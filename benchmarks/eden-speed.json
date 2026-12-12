@@ -1,0 +1,2556 @@
+{
+  "baselineCommit": "9ab469cb7bc9fc3c3ea2d002d04cacbe803944c7",
+  "sha256": {
+    "baseline": "9a7a9493d53017dd0c2260201df126b436ca01244df99b75ec7438eb0a7a600f",
+    "candidate": "f36c6fff59bdce4a7427fc72d98b44ea1014aeb671bcbef04535f7bf99df4263"
+  },
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "viewport": [
+    320,
+    180
+  ],
+  "pairsPerScene": 32,
+  "warmupsPerScene": 3,
+  "method": "Paired moving cameras. CPU elapsed draw + blocking full RGBA readback. Excludes simulation, page load, warmup and comparison. Submitted counts cover the primary geometry pass only. RGB errors in 8-bit levels. Not display FPS.",
+  "summary": {
+    "grove": {
+      "baseline": {
+        "medianMs": 174.6000000005588,
+        "meanMs": 171.6156249999185,
+        "medianSubmitted": 197475.0
+      },
+      "candidate": {
+        "medianMs": 142.7000000011176,
+        "meanMs": 140.38750000012806,
+        "medianSubmitted": 78627.5
+      },
+      "medianSpeedup": 1.223545900484873,
+      "medianPairedSpeedup": 1.2373036034121903,
+      "meanAbsoluteRGB": 0.00039822048611111113,
+      "changedFraction": 7.378472222222222e-05,
+      "over8Fraction": 1.2478298611111112e-05,
+      "worstOver8Fraction": 0.00019097222222222223
+    },
+    "flight": {
+      "baseline": {
+        "medianMs": 121.6499999994412,
+        "meanMs": 124.44687499996508,
+        "medianSubmitted": 78972.0
+      },
+      "candidate": {
+        "medianMs": 109.0,
+        "meanMs": 108.77812500012806,
+        "medianSubmitted": 52100.5
+      },
+      "medianSpeedup": 1.1160550458664331,
+      "medianPairedSpeedup": 1.130933506563978,
+      "meanAbsoluteRGB": 0.0013078703703703705,
+      "changedFraction": 0.00038031684027777776,
+      "over8Fraction": 4.828559027777778e-05,
+      "worstOver8Fraction": 0.00022569444444444443
+    }
+  },
+  "samples": {
+    "grove": [
+      {
+        "pose": {
+          "eye": [
+            -0.4325945362126078,
+            1.6201837546067317,
+            8.567405463787392
+          ],
+          "yaw": 0.067167724132871,
+          "pitch": 0.08930729531984294,
+          "flight": false,
+          "speed": 3.4146266907579887,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 0,
+          "charge": 0,
+          "won": false
+        },
+        "time": 0.659375,
+        "first": "baseline",
+        "baseline": {
+          "ms": 228.5,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 199.5,
+          "submitted": 145225
+        },
+        "meanAbsoluteRGB": 0.0001388888888888889,
+        "changedFraction": 0.00010416666666666667,
+        "over8Fraction": 0.0,
+        "maxChannelError": 7
+      },
+      {
+        "pose": {
+          "eye": [
+            -0.9706991518155085,
+            1.5747288210694408,
+            8.029300848184493
+          ],
+          "yaw": 0.12655474803055985,
+          "pitch": 0.06216099682706644,
+          "flight": false,
+          "speed": 3.543481118041547,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 0,
+          "charge": 0,
+          "won": false
+        },
+        "time": 0.8791666666666667,
+        "first": "candidate",
+        "candidate": {
+          "ms": 219.2000000011176,
+          "submitted": 142758
+        },
+        "baseline": {
+          "ms": 219.40000000037253,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.5143038620643412,
+            1.6257271090475665,
+            7.4856961379356575
+          ],
+          "yaw": 0.18039819532581228,
+          "pitch": 0.023523757330298944,
+          "flight": false,
+          "speed": 3.5496860841902573,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 0,
+          "charge": 0,
+          "won": false
+        },
+        "time": 1.0989583333333333,
+        "first": "baseline",
+        "baseline": {
+          "ms": 202.5,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 183.69999999925494,
+          "submitted": 133261
+        },
+        "meanAbsoluteRGB": 0.0032060185185185186,
+        "changedFraction": 0.0002951388888888889,
+        "over8Fraction": 0.00019097222222222223,
+        "maxChannelError": 47
+      },
+      {
+        "pose": {
+          "eye": [
+            -2.058173428568502,
+            1.5773989893532607,
+            6.941826571431496
+          ],
+          "yaw": 0.2263395193875023,
+          "pitch": -0.0194620306369295,
+          "flight": false,
+          "speed": 3.549984883429975,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 0,
+          "charge": 0,
+          "won": false
+        },
+        "time": 1.31875,
+        "first": "candidate",
+        "candidate": {
+          "ms": 206.90000000037253,
+          "submitted": 130878
+        },
+        "baseline": {
+          "ms": 234,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -2.365223046315775,
+            1.6136427520080938,
+            6.299844933270258
+          ],
+          "yaw": 0.2623663164685035,
+          "pitch": -0.05885011172553459,
+          "flight": false,
+          "speed": 3.436448749732123,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 1.5385416666666667,
+        "first": "baseline",
+        "baseline": {
+          "ms": 227.69999999925494,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 183.80000000074506,
+          "submitted": 126442
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -2.383974226624532,
+            1.590207847244603,
+            5.479278637535892
+          ],
+          "yaw": 0.28827732241313025,
+          "pitch": -0.08893265682130413,
+          "flight": false,
+          "speed": 3.5451639713220366,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 1.7583333333333333,
+        "first": "candidate",
+        "candidate": {
+          "ms": 177.7000000011176,
+          "submitted": 119527
+        },
+        "baseline": {
+          "ms": 205.2000000011176,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 9.837962962962963e-05,
+        "changedFraction": 5.208333333333334e-05,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 11
+      },
+      {
+        "pose": {
+          "eye": [
+            -2.1478491187024447,
+            1.5976002400269862,
+            4.808504385512216
+          ],
+          "yaw": 0.29924849598121633,
+          "pitch": -0.09991351502732795,
+          "flight": false,
+          "speed": 3.4359080289102466,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 1.978125,
+        "first": "baseline",
+        "baseline": {
+          "ms": 183.69999999925494,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 159.69999999925494,
+          "submitted": 113134
+        },
+        "meanAbsoluteRGB": 1.1574074074074073e-05,
+        "changedFraction": 3.472222222222222e-05,
+        "over8Fraction": 0.0,
+        "maxChannelError": 1
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.6225560729485098,
+            1.6123186286644196,
+            4.2569494506326215
+          ],
+          "yaw": 0.29711145364708136,
+          "pitch": -0.09242458726974435,
+          "flight": false,
+          "speed": 3.5438723842833157,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 2.1979166666666665,
+        "first": "candidate",
+        "candidate": {
+          "ms": 154.40000000037253,
+          "submitted": 106900
+        },
+        "baseline": {
+          "ms": 175,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 4.050925925925926e-05,
+        "changedFraction": 1.736111111111111e-05,
+        "over8Fraction": 0.0,
+        "maxChannelError": 4
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.0795683019768167,
+            1.5801550857832625,
+            3.712697042221135
+          ],
+          "yaw": 0.28195980594740055,
+          "pitch": -0.06785025976238691,
+          "flight": false,
+          "speed": 3.5497035062831532,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 2.417708333333333,
+        "first": "baseline",
+        "baseline": {
+          "ms": 184.09999999962747,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 150.90000000037253,
+          "submitted": 101315
+        },
+        "meanAbsoluteRGB": 0.0003356481481481481,
+        "changedFraction": 0.00017361111111111112,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 19
+      },
+      {
+        "pose": {
+          "eye": [
+            -0.5357284440935485,
+            1.624599633970831,
+            3.1687962859064367
+          ],
+          "yaw": 0.25445725235598604,
+          "pitch": -0.030733286997841936,
+          "flight": false,
+          "speed": 3.549985719102853,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 2.6375,
+        "first": "candidate",
+        "candidate": {
+          "ms": 137.30000000074506,
+          "submitted": 95956
+        },
+        "baseline": {
+          "ms": 186.09999999962747,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            0.04998957527511726,
+            1.5743752033257696,
+            2.5830753031072025
+          ],
+          "yaw": 0.21241944378238167,
+          "pitch": 0.015366640479804489,
+          "flight": false,
+          "speed": 3.549999455415789,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 2.857291666666667,
+        "first": "baseline",
+        "baseline": {
+          "ms": 171.09999999962747,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 158.90000000037253,
+          "submitted": 91957
+        },
+        "meanAbsoluteRGB": 0.0002719907407407407,
+        "changedFraction": 0.00019097222222222223,
+        "over8Fraction": 0.0,
+        "maxChannelError": 4
+      },
+      {
+        "pose": {
+          "eye": [
+            0.5938724619783815,
+            1.6254687319432937,
+            2.039192304575858
+          ],
+          "yaw": 0.16367286610824966,
+          "pitch": 0.05543743361791608,
+          "flight": false,
+          "speed": 3.549999973775615,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 3.0770833333333334,
+        "first": "candidate",
+        "candidate": {
+          "ms": 144.7000000011176,
+          "submitted": 92096
+        },
+        "baseline": {
+          "ms": 174.2000000011176,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            1.1377554240291254,
+            1.578182326015354,
+            1.4953093371400494
+          ],
+          "yaw": 0.10775679787662142,
+          "pitch": 0.08526018840991857,
+          "flight": false,
+          "speed": 3.5499999987371678,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 1,
+          "charge": 0,
+          "won": false
+        },
+        "time": 3.296875,
+        "first": "baseline",
+        "baseline": {
+          "ms": 179.2999999988824,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 151.89999999850988,
+          "submitted": 90774
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            1.6816383897082163,
+            1.6151726493298941,
+            0.9514263712016415
+          ],
+          "yaw": 0.047120574354430345,
+          "pitch": 0.09932193798938978,
+          "flight": false,
+          "speed": 3.5499999999391876,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 3.5166666666666666,
+        "first": "candidate",
+        "candidate": {
+          "ms": 148.80000000074506,
+          "submitted": 88569
+        },
+        "baseline": {
+          "ms": 176,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 9.259259259259259e-05,
+        "changedFraction": 1.736111111111111e-05,
+        "over8Fraction": 0.0,
+        "maxChannelError": 8
+      },
+      {
+        "pose": {
+          "eye": [
+            2.2255213555620297,
+            1.5935544673308093,
+            0.40754340533534084
+          ],
+          "yaw": -0.015579708537714253,
+          "pitch": 0.09502325919585297,
+          "flight": false,
+          "speed": 3.5499999999970715,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 3.736458333333333,
+        "first": "baseline",
+        "baseline": {
+          "ms": 166.30000000074506,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 136.40000000037253,
+          "submitted": 86108
+        },
+        "meanAbsoluteRGB": 5.787037037037037e-06,
+        "changedFraction": 1.736111111111111e-05,
+        "over8Fraction": 0.0,
+        "maxChannelError": 1
+      },
+      {
+        "pose": {
+          "eye": [
+            2.4399018154324557,
+            1.5902025091593324,
+            -0.13633956052748755
+          ],
+          "yaw": -0.07759754127238568,
+          "pitch": 0.07315879604940095,
+          "flight": false,
+          "speed": 2.9396733703502766,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 3.95625,
+        "first": "candidate",
+        "candidate": {
+          "ms": 138.69999999925494,
+          "submitted": 83715
+        },
+        "baseline": {
+          "ms": 171.40000000037253,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.003310185185185185,
+        "changedFraction": 0.0007118055555555556,
+        "over8Fraction": 6.944444444444444e-05,
+        "maxChannelError": 109
+      },
+      {
+        "pose": {
+          "eye": [
+            1.9139856788298593,
+            1.6180869728815863,
+            -0.7220596776103528
+          ],
+          "yaw": -0.14050956807415735,
+          "pitch": 0.03466353178350259,
+          "flight": false,
+          "speed": 3.523663793732474,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 4.176041666666666,
+        "first": "baseline",
+        "baseline": {
+          "ms": 189.69999999925494,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 140.7000000011176,
+          "submitted": 73540
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            1.3723594772790766,
+            1.5762247091638033,
+            -1.2659426434730057
+          ],
+          "yaw": -0.19260299738091244,
+          "pitch": -0.007926845003532383,
+          "flight": false,
+          "speed": 3.548727236941037,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 4.395833333333333,
+        "first": "candidate",
+        "candidate": {
+          "ms": 126.09999999962747,
+          "submitted": 67645
+        },
+        "baseline": {
+          "ms": 179.90000000037253,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0010706018518518519,
+        "changedFraction": 0.0004166666666666667,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 89
+      },
+      {
+        "pose": {
+          "eye": [
+            0.8285851855726479,
+            1.6259755091229484,
+            -1.8098256093356582
+          ],
+          "yaw": -0.236259686964697,
+          "pitch": -0.04905188318705721,
+          "flight": false,
+          "speed": 3.5499386998150113,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 4.615625,
+        "first": "baseline",
+        "baseline": {
+          "ms": 146.39999999850988,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 113.09999999962747,
+          "submitted": 64543
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            0.284707452898135,
+            1.5753995336928195,
+            -2.353708575198311
+          ],
+          "yaw": -0.2695673087091604,
+          "pitch": -0.08110930140616561,
+          "flight": false,
+          "speed": 3.5499970480742746,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 4.835416666666666,
+        "first": "candidate",
+        "candidate": {
+          "ms": 108.20000000111759,
+          "submitted": 55821
+        },
+        "baseline": {
+          "ms": 155.59999999962747,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 1.736111111111111e-05,
+        "changedFraction": 1.736111111111111e-05,
+        "over8Fraction": 0.0,
+        "maxChannelError": 3
+      },
+      {
+        "pose": {
+          "eye": [
+            -0.25917526096110627,
+            1.619849146751357,
+            -2.8975915410609634
+          ],
+          "yaw": -0.2910668628101958,
+          "pitch": -0.09817303797750233,
+          "flight": false,
+          "speed": 3.549999857850391,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 5.055208333333333,
+        "first": "baseline",
+        "baseline": {
+          "ms": 126.5,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 176.7000000011176,
+          "submitted": 50861
+        },
+        "meanAbsoluteRGB": 0.0025405092592592593,
+        "changedFraction": 0.0002777777777777778,
+        "over8Fraction": 5.208333333333334e-05,
+        "maxChannelError": 56
+      },
+      {
+        "pose": {
+          "eye": [
+            -0.8448953657810099,
+            1.5830718020413497,
+            -3.48331165814382
+          ],
+          "yaw": -0.2999467563816934,
+          "pitch": -0.09623648798313103,
+          "flight": false,
+          "speed": 3.5499999945793625,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0,
+          "mask": 3,
+          "charge": 0,
+          "won": false
+        },
+        "time": 5.275,
+        "first": "candidate",
+        "candidate": {
+          "ms": 225.69999999925494,
+          "submitted": 45177
+        },
+        "baseline": {
+          "ms": 294.90000000037253,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.3887783311809074,
+            1.608582852546055,
+            -4.027194624006473
+          ],
+          "yaw": -0.2945537547754602,
+          "pitch": -0.0759302741281411,
+          "flight": false,
+          "speed": 3.54999999973897,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0.11666666666666665,
+          "mask": 7,
+          "charge": 0.1506919614539477,
+          "won": false
+        },
+        "time": 5.494791666666667,
+        "first": "baseline",
+        "baseline": {
+          "ms": 256.5,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 261,
+          "submitted": 51223
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.540308522279594,
+            1.604109028233819,
+            -4.733595430401846
+          ],
+          "yaw": -0.27625818468764995,
+          "pitch": -0.041587761871266095,
+          "flight": false,
+          "speed": 3.5020168173872817,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0.3333333333333333,
+          "mask": 7,
+          "charge": 0.37291091472694327,
+          "won": false
+        },
+        "time": 5.714583333333334,
+        "first": "candidate",
+        "candidate": {
+          "ms": 111.20000000111759,
+          "submitted": 48730
+        },
+        "baseline": {
+          "ms": 149,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.5476054365269085,
+            1.586548867995428,
+            -5.4997396162233585
+          ],
+          "yaw": -0.245861461283204,
+          "pitch": 0.0004425697988050786,
+          "flight": false,
+          "speed": 3.547593661171416,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0.55,
+          "mask": 7,
+          "charge": 0.5369869316887711,
+          "won": false
+        },
+        "time": 5.934375,
+        "first": "baseline",
+        "baseline": {
+          "ms": 163.40000000037253,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 106.29999999888241,
+          "submitted": 46883
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.5479568183680226,
+            1.6206420331192621,
+            -6.268760735765844
+          ],
+          "yaw": -0.20469507600972028,
+          "pitch": 0.04239108901882232,
+          "flight": false,
+          "speed": 3.5498839042056396,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 0.7666666666666674,
+          "mask": 7,
+          "charge": 0.6581329408187202,
+          "won": false
+        },
+        "time": 6.154166666666667,
+        "first": "candidate",
+        "candidate": {
+          "ms": 95.79999999888241,
+          "submitted": 45024
+        },
+        "baseline": {
+          "ms": 133.2999999988824,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -1.1153793810472008,
+            1.5759922225077072,
+            -6.917900462598537
+          ],
+          "yaw": -0.15039525732151607,
+          "pitch": 0.07860702961410393,
+          "flight": false,
+          "speed": 3.511644404520643,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 1.0000000000000013,
+          "mask": 7,
+          "charge": 0.7534030360583928,
+          "won": false
+        },
+        "time": 6.373958333333333,
+        "first": "baseline",
+        "baseline": {
+          "ms": 111.80000000074506,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 80.5,
+          "submitted": 45177
+        },
+        "meanAbsoluteRGB": 0.0005381944444444444,
+        "changedFraction": 1.736111111111111e-05,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 55
+      },
+      {
+        "pose": {
+          "eye": [
+            -0.5772754106884536,
+            1.625983403354711,
+            -7.464176632238041
+          ],
+          "yaw": -0.09307139908949058,
+          "pitch": 0.09729694731936375,
+          "flight": false,
+          "speed": 3.5480931435016156,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 1.2166666666666672,
+          "mask": 7,
+          "charge": 0.8179244072457105,
+          "won": false
+        },
+        "time": 6.59375,
+        "first": "candidate",
+        "candidate": {
+          "ms": 70.09999999962747,
+          "submitted": 42094
+        },
+        "baseline": {
+          "ms": 131.5,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            -0.04237747919492876,
+            1.5772167180316945,
+            -8.011781295454186
+          ],
+          "yaw": -0.031670661574959375,
+          "pitch": 0.09800077183783584,
+          "flight": false,
+          "speed": 3.3742406692699873,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 1.4333333333333331,
+          "mask": 7,
+          "charge": 0.8655639512063256,
+          "won": false
+        },
+        "time": 6.813541666666667,
+        "first": "baseline",
+        "baseline": {
+          "ms": 96,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 69.70000000111759,
+          "submitted": 39062
+        },
+        "meanAbsoluteRGB": 0.0010648148148148149,
+        "changedFraction": 1.736111111111111e-05,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 131
+      },
+      {
+        "pose": {
+          "eye": [
+            0.07760429728404435,
+            1.6162508744002908,
+            -8.731249881826113
+          ],
+          "yaw": 0.031117370697159266,
+          "pitch": 0.08058839576404508,
+          "flight": false,
+          "speed": 3.5116591029011537,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 1.649999999999999,
+          "mask": 7,
+          "charge": 0.9007387484403537,
+          "won": false
+        },
+        "time": 7.033333333333333,
+        "first": "candidate",
+        "candidate": {
+          "ms": 60.69999999925494,
+          "submitted": 33761
+        },
+        "baseline": {
+          "ms": 89.80000000074506,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            0.0833820022275913,
+            1.5922493732587866,
+            -9.498023344686082
+          ],
+          "yaw": 0.09254234444472201,
+          "pitch": 0.04827863147900692,
+          "flight": false,
+          "speed": 3.5480938704676674,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 1.866666666666665,
+          "mask": 7,
+          "charge": 0.926710163311115,
+          "won": false
+        },
+        "time": 7.253125,
+        "first": "baseline",
+        "baseline": {
+          "ms": 88.5,
+          "submitted": 197475
+        },
+        "candidate": {
+          "ms": 49.59999999962747,
+          "submitted": 27554
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            0.08366022676630312,
+            1.5981779840540107,
+            -10.267074766972552
+          ],
+          "yaw": 0.14991361350414067,
+          "pitch": 0.007044188787956884,
+          "flight": false,
+          "speed": 3.5499080733921686,
+          "bank": 0,
+          "next": 0,
+          "boost": 0,
+          "elapsed": 2.083333333333331,
+          "mask": 7,
+          "charge": 0.9458862337771781,
+          "won": false
+        },
+        "time": 7.472916666666666,
+        "first": "candidate",
+        "candidate": {
+          "ms": 44.5,
+          "submitted": 23504
+        },
+        "baseline": {
+          "ms": 94.39999999850988,
+          "submitted": 197475
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      }
+    ],
+    "flight": [
+      {
+        "pose": {
+          "eye": [
+            0,
+            13,
+            -42.2879363453117
+          ],
+          "yaw": 0.09503633077594063,
+          "pitch": -0.027316717642459444,
+          "next": 0,
+          "hits": 0,
+          "combo": 0,
+          "peak": 0,
+          "points": 0,
+          "energy": 0.5680000000000013,
+          "time": 1.1999999999999937,
+          "speed": 30.470515570912337,
+          "boost": 0.9997751326758211,
+          "bank": 0,
+          "won": false,
+          "event": "",
+          "eventAge": 2.1999999999999913,
+          "elapsed": 1.1999999999999937,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 0.8999999999999999,
+        "first": "baseline",
+        "baseline": {
+          "ms": 182.40000000037253,
+          "submitted": 78972
+        },
+        "candidate": {
+          "ms": 139.90000000037253,
+          "submitted": 55529
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            0.1259701798076951,
+            12.909301532895224,
+            -51.495289540588246
+          ],
+          "yaw": 0.13857615389871944,
+          "pitch": -0.03867798231890831,
+          "next": 1,
+          "hits": 1,
+          "combo": 1,
+          "peak": 1,
+          "points": 510,
+          "energy": 0.8000000000000013,
+          "time": 1.4999999999999927,
+          "speed": 30.90342333224444,
+          "boost": 0.9999724635506503,
+          "bank": -0.00828026376044496,
+          "won": false,
+          "event": "Bullseye  +510",
+          "eventAge": 0.041666666666666664,
+          "elapsed": 1.4999999999999927,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 1.2,
+        "first": "candidate",
+        "candidate": {
+          "ms": 104.79999999888241,
+          "submitted": 52173
+        },
+        "baseline": {
+          "ms": 146.7000000011176,
+          "submitted": 78972
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            5.521303726806504,
+            10.650776571062524,
+            -60.84490450471003
+          ],
+          "yaw": 0.05372623014368953,
+          "pitch": 0.004997615972374165,
+          "next": 1,
+          "hits": 1,
+          "combo": 1,
+          "peak": 1,
+          "points": 510,
+          "energy": 0.6920000000000012,
+          "time": 1.7999999999999916,
+          "speed": 31.33683413026155,
+          "boost": 0.9999966279847657,
+          "bank": -0.21652766644895685,
+          "won": false,
+          "event": "Bullseye  +510",
+          "eventAge": 0.3416666666666669,
+          "elapsed": 1.7999999999999916,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 1.5,
+        "first": "baseline",
+        "baseline": {
+          "ms": 113.90000000037253,
+          "submitted": 78972
+        },
+        "candidate": {
+          "ms": 101.5,
+          "submitted": 52028
+        },
+        "meanAbsoluteRGB": 0.0002777777777777778,
+        "changedFraction": 3.472222222222222e-05,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 14
+      },
+      {
+        "pose": {
+          "eye": [
+            7.580173123535919,
+            10.376279630622523,
+            -70.27186850330041
+          ],
+          "yaw": 0.07714583284379462,
+          "pitch": -0.00895559971803699,
+          "next": 1,
+          "hits": 1,
+          "combo": 1,
+          "peak": 1,
+          "points": 510,
+          "energy": 0.5840000000000011,
+          "time": 2.0999999999999908,
+          "speed": 31.47973939093003,
+          "boost": 0.9999995870750584,
+          "bank": -0.0756059101926855,
+          "won": false,
+          "event": "Bullseye  +510",
+          "eventAge": 0.6416666666666668,
+          "elapsed": 2.0999999999999908,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 1.7999999999999998,
+        "first": "candidate",
+        "candidate": {
+          "ms": 124.09999999962747,
+          "submitted": 49490
+        },
+        "baseline": {
+          "ms": 150.90000000037253,
+          "submitted": 84718
+        },
+        "meanAbsoluteRGB": 0.0015104166666666666,
+        "changedFraction": 0.00034722222222222224,
+        "over8Fraction": 5.208333333333334e-05,
+        "maxChannelError": 57
+      },
+      {
+        "pose": {
+          "eye": [
+            6.986304179368608,
+            10.581057388747508,
+            -79.72433219458507
+          ],
+          "yaw": 0.16725135517555545,
+          "pitch": -0.035469777942552745,
+          "next": 1,
+          "hits": 1,
+          "combo": 1,
+          "peak": 1,
+          "points": 510,
+          "energy": 0.476000000000001,
+          "time": 2.3999999999999897,
+          "speed": 31.526843776004636,
+          "boost": 0.9999999494346866,
+          "bank": -6.108805806673756e-05,
+          "won": false,
+          "event": "Bullseye  +510",
+          "eventAge": 0.9416666666666658,
+          "elapsed": 2.3999999999999897,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 2.1,
+        "first": "baseline",
+        "baseline": {
+          "ms": 120.59999999962747,
+          "submitted": 84718
+        },
+        "candidate": {
+          "ms": 101.30000000074506,
+          "submitted": 51268
+        },
+        "meanAbsoluteRGB": 0.0013483796296296297,
+        "changedFraction": 0.00026041666666666666,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 55
+      },
+      {
+        "pose": {
+          "eye": [
+            8.017002659698523,
+            9.998738066619842,
+            -89.19975132730661
+          ],
+          "yaw": 0.21425348525805615,
+          "pitch": -0.04146223140564709,
+          "next": 2,
+          "hits": 2,
+          "combo": 2,
+          "peak": 2,
+          "points": 1055,
+          "energy": 0.708000000000001,
+          "time": 2.6999999999999886,
+          "speed": 31.746029436492467,
+          "boost": 0.9999999938079522,
+          "bank": -0.06042932690542634,
+          "won": false,
+          "event": "Bullseye  +545",
+          "eventAge": 0.12499999999999999,
+          "elapsed": 2.6999999999999886,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 2.4,
+        "first": "candidate",
+        "candidate": {
+          "ms": 89.80000000074506,
+          "submitted": 48616
+        },
+        "baseline": {
+          "ms": 109.40000000037253,
+          "submitted": 80869
+        },
+        "meanAbsoluteRGB": 0.0016724537037037038,
+        "changedFraction": 0.0003993055555555556,
+        "over8Fraction": 6.944444444444444e-05,
+        "maxChannelError": 46
+      },
+      {
+        "pose": {
+          "eye": [
+            14.433554825576811,
+            7.514892793911504,
+            -98.76659549379362
+          ],
+          "yaw": 0.1101128699756631,
+          "pitch": 0.026920752282674848,
+          "next": 2,
+          "hits": 2,
+          "combo": 2,
+          "peak": 2,
+          "points": 1055,
+          "energy": 0.6000000000000009,
+          "time": 2.9999999999999876,
+          "speed": 31.98334581068463,
+          "boost": 0.999999999241744,
+          "bank": -0.2559299505840789,
+          "won": false,
+          "event": "Bullseye  +545",
+          "eventAge": 0.4250000000000005,
+          "elapsed": 2.9999999999999876,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 2.6999999999999997,
+        "first": "baseline",
+        "baseline": {
+          "ms": 128.90000000037253,
+          "submitted": 85254
+        },
+        "candidate": {
+          "ms": 118,
+          "submitted": 49279
+        },
+        "meanAbsoluteRGB": 0.0003993055555555556,
+        "changedFraction": 0.00012152777777777777,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 11
+      },
+      {
+        "pose": {
+          "eye": [
+            19.138287152732364,
+            7.343588977188939,
+            -108.37578192070505
+          ],
+          "yaw": 0.023931240710745098,
+          "pitch": 0.05998099593694477,
+          "next": 2,
+          "hits": 2,
+          "combo": 2,
+          "peak": 2,
+          "points": 1055,
+          "energy": 0.49200000000000077,
+          "time": 3.2999999999999865,
+          "speed": 32.061555564341006,
+          "boost": 0.9999999999071467,
+          "bank": -0.18456928423525015,
+          "won": false,
+          "event": "Bullseye  +545",
+          "eventAge": 0.7249999999999999,
+          "elapsed": 3.2999999999999865,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 3.0,
+        "first": "candidate",
+        "candidate": {
+          "ms": 90.80000000074506,
+          "submitted": 48796
+        },
+        "baseline": {
+          "ms": 107.40000000037253,
+          "submitted": 85254
+        },
+        "meanAbsoluteRGB": 0.0011574074074074073,
+        "changedFraction": 0.00036458333333333335,
+        "over8Fraction": 6.944444444444444e-05,
+        "maxChannelError": 25
+      },
+      {
+        "pose": {
+          "eye": [
+            17.76927818604375,
+            7.612847236730377,
+            -117.9989226209111
+          ],
+          "yaw": 0.09507613511452204,
+          "pitch": 0.08146656480644592,
+          "next": 2,
+          "hits": 2,
+          "combo": 2,
+          "peak": 2,
+          "points": 1055,
+          "energy": 0.3840000000000007,
+          "time": 3.5999999999999854,
+          "speed": 32.087330291452865,
+          "boost": 0.9999999999886295,
+          "bank": -0.002449556348159031,
+          "won": false,
+          "event": "Bullseye  +545",
+          "eventAge": 1.0249999999999988,
+          "elapsed": 3.5999999999999854,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 3.3,
+        "first": "baseline",
+        "baseline": {
+          "ms": 101.5,
+          "submitted": 85254
+        },
+        "candidate": {
+          "ms": 89.80000000074506,
+          "submitted": 48873
+        },
+        "meanAbsoluteRGB": 0.0035185185185185185,
+        "changedFraction": 0.00078125,
+        "over8Fraction": 0.0001388888888888889,
+        "maxChannelError": 71
+      },
+      {
+        "pose": {
+          "eye": [
+            20.954449940178367,
+            10.117354434182925,
+            -127.67035824536688
+          ],
+          "yaw": 0.0484489612744713,
+          "pitch": 0.04519743254715305,
+          "next": 3,
+          "hits": 3,
+          "combo": 3,
+          "peak": 3,
+          "points": 1635,
+          "energy": 0.6160000000000005,
+          "time": 3.8999999999999844,
+          "speed": 32.4138599442971,
+          "boost": 0.9999999999986076,
+          "bank": -0.1506581046241756,
+          "won": false,
+          "event": "Bullseye  +580",
+          "eventAge": 0.2333333333333333,
+          "elapsed": 3.8999999999999844,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 3.5999999999999996,
+        "first": "candidate",
+        "candidate": {
+          "ms": 118.20000000111759,
+          "submitted": 47087
+        },
+        "baseline": {
+          "ms": 127,
+          "submitted": 70194
+        },
+        "meanAbsoluteRGB": 0.0,
+        "changedFraction": 0.0,
+        "over8Fraction": 0.0,
+        "maxChannelError": 0
+      },
+      {
+        "pose": {
+          "eye": [
+            23.802856211228793,
+            12.852064282504152,
+            -137.42322586937752
+          ],
+          "yaw": -0.05861782255648947,
+          "pitch": 0.015478240153459714,
+          "next": 3,
+          "hits": 3,
+          "combo": 3,
+          "peak": 3,
+          "points": 1635,
+          "energy": 0.5080000000000005,
+          "time": 4.199999999999994,
+          "speed": 32.57217792857025,
+          "boost": 0.9999999999998296,
+          "bank": -0.09455066358942502,
+          "won": false,
+          "event": "Bullseye  +580",
+          "eventAge": 0.5333333333333339,
+          "elapsed": 4.199999999999994,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 3.9,
+        "first": "baseline",
+        "baseline": {
+          "ms": 88.80000000074506,
+          "submitted": 70194
+        },
+        "candidate": {
+          "ms": 107.69999999925494,
+          "submitted": 47082
+        },
+        "meanAbsoluteRGB": 0.0034780092592592592,
+        "changedFraction": 0.0008680555555555555,
+        "over8Fraction": 0.00022569444444444443,
+        "maxChannelError": 35
+      },
+      {
+        "pose": {
+          "eye": [
+            23.039652662640954,
+            12.852755531248892,
+            -147.20434076731837
+          ],
+          "yaw": -0.08225301093807139,
+          "pitch": 0.05916685877708839,
+          "next": 3,
+          "hits": 3,
+          "combo": 3,
+          "peak": 3,
+          "points": 1635,
+          "energy": 0.40000000000000036,
+          "time": 4.500000000000009,
+          "speed": 32.6243530389904,
+          "boost": 0.999999999999979,
+          "bank": 0.000597485614869416,
+          "won": false,
+          "event": "Bullseye  +580",
+          "eventAge": 0.8333333333333328,
+          "elapsed": 4.500000000000009,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 4.2,
+        "first": "candidate",
+        "candidate": {
+          "ms": 87.59999999962747,
+          "submitted": 46958
+        },
+        "baseline": {
+          "ms": 104.09999999962747,
+          "submitted": 80491
+        },
+        "meanAbsoluteRGB": 0.0011342592592592593,
+        "changedFraction": 8.680555555555556e-05,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 53
+      },
+      {
+        "pose": {
+          "eye": [
+            22.70016689449769,
+            12.644157877459048,
+            -156.99843351555788
+          ],
+          "yaw": -0.11653522483603641,
+          "pitch": 0.10777269712453551,
+          "next": 4,
+          "hits": 4,
+          "combo": 4,
+          "peak": 4,
+          "points": 2250,
+          "energy": 0.6320000000000002,
+          "time": 4.800000000000024,
+          "speed": 32.74831953291986,
+          "boost": 0.9999999999999974,
+          "bank": 0.018558261987531303,
+          "won": false,
+          "event": "Bullseye  +615",
+          "eventAge": 0.05833333333333333,
+          "elapsed": 4.800000000000024,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 4.5,
+        "first": "baseline",
+        "baseline": {
+          "ms": 130.69999999925494,
+          "submitted": 80491
+        },
+        "candidate": {
+          "ms": 102.5,
+          "submitted": 44691
+        },
+        "meanAbsoluteRGB": 0.0012962962962962963,
+        "changedFraction": 0.0003125,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 62
+      },
+      {
+        "pose": {
+          "eye": [
+            17.16300242570497,
+            16.62985994478758,
+            -166.87784417543543
+          ],
+          "yaw": -0.03434059470192128,
+          "pitch": 0.04651413462772683,
+          "next": 4,
+          "hits": 4,
+          "combo": 4,
+          "peak": 4,
+          "points": 2250,
+          "energy": 0.5240000000000001,
+          "time": 5.100000000000039,
+          "speed": 33.05114465453111,
+          "boost": 0.9999999999999991,
+          "bank": 0.21782212676622312,
+          "won": false,
+          "event": "Bullseye  +615",
+          "eventAge": 0.3583333333333336,
+          "elapsed": 5.100000000000039,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 4.8,
+        "first": "candidate",
+        "candidate": {
+          "ms": 77.89999999850988,
+          "submitted": 43845
+        },
+        "baseline": {
+          "ms": 89.90000000037253,
+          "submitted": 66337
+        },
+        "meanAbsoluteRGB": 0.003894675925925926,
+        "changedFraction": 0.00078125,
+        "over8Fraction": 0.00012152777777777777,
+        "maxChannelError": 61
+      },
+      {
+        "pose": {
+          "eye": [
+            16.517401150441067,
+            18.971479794923933,
+            -176.81128523623096
+          ],
+          "yaw": -0.12013814898086632,
+          "pitch": 0.022450246903122317,
+          "next": 4,
+          "hits": 4,
+          "combo": 4,
+          "peak": 4,
+          "points": 2250,
+          "energy": 0.41600000000000004,
+          "time": 5.400000000000054,
+          "speed": 33.15094338699678,
+          "boost": 0.9999999999999991,
+          "bank": 0.045678108207162255,
+          "won": false,
+          "event": "Bullseye  +615",
+          "eventAge": 0.6583333333333334,
+          "elapsed": 5.400000000000054,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 5.1,
+        "first": "baseline",
+        "baseline": {
+          "ms": 129.30000000074506,
+          "submitted": 66337
+        },
+        "candidate": {
+          "ms": 83.09999999962747,
+          "submitted": 45831
+        },
+        "meanAbsoluteRGB": 0.0006712962962962962,
+        "changedFraction": 0.00034722222222222224,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 14
+      },
+      {
+        "pose": {
+          "eye": [
+            16.89286973407682,
+            18.572659266314375,
+            -186.76253249981943
+          ],
+          "yaw": -0.22655667402273258,
+          "pitch": 0.06982315167665448,
+          "next": 4,
+          "hits": 4,
+          "combo": 4,
+          "peak": 4,
+          "points": 2250,
+          "energy": 0.30799999999999994,
+          "time": 5.700000000000069,
+          "speed": 33.18383295358478,
+          "boost": 0.9999999999999991,
+          "bank": -0.0011828240556301585,
+          "won": false,
+          "event": "Bullseye  +615",
+          "eventAge": 0.9583333333333324,
+          "elapsed": 5.700000000000069,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 5.3999999999999995,
+        "first": "candidate",
+        "candidate": {
+          "ms": 117.39999999850988,
+          "submitted": 46132
+        },
+        "baseline": {
+          "ms": 147.90000000037253,
+          "submitted": 82969
+        },
+        "meanAbsoluteRGB": 0.0029976851851851853,
+        "changedFraction": 0.0018229166666666667,
+        "over8Fraction": 0.00012152777777777777,
+        "maxChannelError": 38
+      },
+      {
+        "pose": {
+          "eye": [
+            14.381641429276518,
+            20.187636183427145,
+            -196.75311377012298
+          ],
+          "yaw": -0.2606110832607613,
+          "pitch": 0.0649608339144471,
+          "next": 5,
+          "hits": 5,
+          "combo": 5,
+          "peak": 5,
+          "points": 2900,
+          "energy": 0.5399999999999998,
+          "time": 6.0000000000000835,
+          "speed": 33.482259351443176,
+          "boost": 0.9999999999999991,
+          "bank": 0.12516708267124874,
+          "won": false,
+          "event": "Bullseye  +650",
+          "eventAge": 0.19999999999999998,
+          "elapsed": 6.0000000000000835,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 5.7,
+        "first": "baseline",
+        "baseline": {
+          "ms": 128.59999999962747,
+          "submitted": 82969
+        },
+        "candidate": {
+          "ms": 91.30000000074506,
+          "submitted": 48336
+        },
+        "meanAbsoluteRGB": 0.005821759259259259,
+        "changedFraction": 0.0027430555555555554,
+        "over8Fraction": 0.00019097222222222223,
+        "maxChannelError": 45
+      },
+      {
+        "pose": {
+          "eye": [
+            7.444065977186571,
+            23.532572240540656,
+            -206.83034318059393
+          ],
+          "yaw": -0.19280812244114323,
+          "pitch": -0.025619174966737872,
+          "next": 5,
+          "hits": 5,
+          "combo": 5,
+          "peak": 5,
+          "points": 2900,
+          "energy": 0.4319999999999997,
+          "time": 6.300000000000098,
+          "speed": 33.66176367002402,
+          "boost": 0.9999999999999991,
+          "bank": 0.2845411118333764,
+          "won": false,
+          "event": "Bullseye  +650",
+          "eventAge": 0.5000000000000007,
+          "elapsed": 6.300000000000098,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 6.0,
+        "first": "candidate",
+        "candidate": {
+          "ms": 92.80000000074506,
+          "submitted": 49191
+        },
+        "baseline": {
+          "ms": 101,
+          "submitted": 78193
+        },
+        "meanAbsoluteRGB": 0.0030381944444444445,
+        "changedFraction": 0.00038194444444444446,
+        "over8Fraction": 6.944444444444444e-05,
+        "maxChannelError": 75
+      },
+      {
+        "pose": {
+          "eye": [
+            1.7777567324653603,
+            23.75054710145372,
+            -216.93959995473887
+          ],
+          "yaw": -0.15307050566297373,
+          "pitch": -0.04636852300958691,
+          "next": 5,
+          "hits": 5,
+          "combo": 5,
+          "peak": 5,
+          "points": 2900,
+          "energy": 0.3239999999999996,
+          "time": 6.600000000000113,
+          "speed": 33.720920926764016,
+          "boost": 0.9999999999999991,
+          "bank": 0.23636970045855824,
+          "won": false,
+          "event": "Bullseye  +650",
+          "eventAge": 0.7999999999999996,
+          "elapsed": 6.600000000000113,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 6.3,
+        "first": "baseline",
+        "baseline": {
+          "ms": 150.7999999988824,
+          "submitted": 78193
+        },
+        "candidate": {
+          "ms": 133.2999999988824,
+          "submitted": 52276
+        },
+        "meanAbsoluteRGB": 0.0005613425925925926,
+        "changedFraction": 0.00012152777777777777,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 26
+      },
+      {
+        "pose": {
+          "eye": [
+            2.946436621227191,
+            23.244698077888987,
+            -227.06107922814954
+          ],
+          "yaw": -0.275945093709762,
+          "pitch": -0.048256063570216876,
+          "next": 6,
+          "hits": 6,
+          "combo": 6,
+          "peak": 6,
+          "points": 3585,
+          "energy": 0.5559999999999995,
+          "time": 6.900000000000128,
+          "speed": 33.78894933026484,
+          "boost": 0.9999999999999991,
+          "bank": 0.02462423205824535,
+          "won": false,
+          "event": "Bullseye  +685",
+          "eventAge": 0.05833333333333333,
+          "elapsed": 6.900000000000128,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 6.6,
+        "first": "candidate",
+        "candidate": {
+          "ms": 110.30000000074506,
+          "submitted": 57937
+        },
+        "baseline": {
+          "ms": 112,
+          "submitted": 78193
+        },
+        "meanAbsoluteRGB": 0.0002025462962962963,
+        "changedFraction": 0.00022569444444444443,
+        "over8Fraction": 0.0,
+        "maxChannelError": 8
+      },
+      {
+        "pose": {
+          "eye": [
+            -2.5261563381094314,
+            20.719765899472463,
+            -237.2234233288003
+          ],
+          "yaw": -0.23365074131183539,
+          "pitch": -0.009531159801501186,
+          "next": 6,
+          "hits": 6,
+          "combo": 6,
+          "peak": 6,
+          "points": 3585,
+          "energy": 0.4479999999999994,
+          "time": 7.200000000000143,
+          "speed": 33.93044636054785,
+          "boost": 0.9999999999999991,
+          "bank": 0.22227524195988133,
+          "won": false,
+          "event": "Bullseye  +685",
+          "eventAge": 0.3583333333333336,
+          "elapsed": 7.200000000000143,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 6.8999999999999995,
+        "first": "baseline",
+        "baseline": {
+          "ms": 110.69999999925494,
+          "submitted": 85661
+        },
+        "candidate": {
+          "ms": 102.40000000037253,
+          "submitted": 60482
+        },
+        "meanAbsoluteRGB": 0.0011226851851851851,
+        "changedFraction": 0.00015625,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 70
+      },
+      {
+        "pose": {
+          "eye": [
+            -9.8422341208959,
+            20.4391126330321,
+            -247.41101348973237
+          ],
+          "yaw": -0.11923554284008915,
+          "pitch": -0.055357937023999784,
+          "next": 6,
+          "hits": 6,
+          "combo": 6,
+          "peak": 6,
+          "points": 3585,
+          "energy": 0.3399999999999993,
+          "time": 7.500000000000158,
+          "speed": 33.977077974843134,
+          "boost": 0.9999999999999991,
+          "bank": 0.3165000531310915,
+          "won": false,
+          "event": "Bullseye  +685",
+          "eventAge": 0.6583333333333334,
+          "elapsed": 7.500000000000158,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 7.199999999999999,
+        "first": "candidate",
+        "candidate": {
+          "ms": 129.80000000074506,
+          "submitted": 62354
+        },
+        "baseline": {
+          "ms": 139.40000000037253,
+          "submitted": 78573
+        },
+        "meanAbsoluteRGB": 0.0005266203703703703,
+        "changedFraction": 0.00026041666666666666,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 9
+      },
+      {
+        "pose": {
+          "eye": [
+            -11.357921319832101,
+            20.64793097927917,
+            -257.6069237160621
+          ],
+          "yaw": -0.14706536360727898,
+          "pitch": -0.11321653797742155,
+          "next": 6,
+          "hits": 6,
+          "combo": 6,
+          "peak": 6,
+          "points": 3585,
+          "energy": 0.2319999999999992,
+          "time": 7.800000000000173,
+          "speed": 33.99244584120357,
+          "boost": 0.9999999999999991,
+          "bank": 0.07638249110554486,
+          "won": false,
+          "event": "Bullseye  +685",
+          "eventAge": 0.9583333333333324,
+          "elapsed": 7.800000000000173,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 7.5,
+        "first": "baseline",
+        "baseline": {
+          "ms": 122.69999999925494,
+          "submitted": 78573
+        },
+        "candidate": {
+          "ms": 111.80000000074506,
+          "submitted": 61526
+        },
+        "meanAbsoluteRGB": 0.0008622685185185185,
+        "changedFraction": 0.00036458333333333335,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 9
+      },
+      {
+        "pose": {
+          "eye": [
+            -13.588375090129086,
+            18.67021753322688,
+            -267.8055758945002
+          ],
+          "yaw": -0.15681549343262144,
+          "pitch": -0.11479335491923318,
+          "next": 7,
+          "hits": 7,
+          "combo": 7,
+          "peak": 7,
+          "points": 4305,
+          "energy": 0.4639999999999992,
+          "time": 8.100000000000177,
+          "speed": 33.99751045927524,
+          "boost": 0.9999999999999991,
+          "bank": 0.13826176060026296,
+          "won": false,
+          "event": "Bullseye  +720",
+          "eventAge": 0.22499999999999998,
+          "elapsed": 8.100000000000177,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 7.8,
+        "first": "candidate",
+        "candidate": {
+          "ms": 117.90000000037253,
+          "submitted": 60544
+        },
+        "baseline": {
+          "ms": 125,
+          "submitted": 78573
+        },
+        "meanAbsoluteRGB": 0.0013541666666666667,
+        "changedFraction": 0.00045138888888888887,
+        "over8Fraction": 6.944444444444444e-05,
+        "maxChannelError": 21
+      },
+      {
+        "pose": {
+          "eye": [
+            -20.28790413793526,
+            13.928293369956293,
+            -278.0051317078266
+          ],
+          "yaw": 0.02098135853507894,
+          "pitch": -0.038458195614684436,
+          "next": 7,
+          "hits": 7,
+          "combo": 7,
+          "peak": 7,
+          "points": 4305,
+          "energy": 0.3559999999999991,
+          "time": 8.40000000000016,
+          "speed": 33.9991795495452,
+          "boost": 0.9999999999999991,
+          "bank": 0.27177067032016294,
+          "won": false,
+          "event": "Bullseye  +720",
+          "eventAge": 0.5250000000000006,
+          "elapsed": 8.40000000000016,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 8.1,
+        "first": "baseline",
+        "baseline": {
+          "ms": 160.5,
+          "submitted": 82919
+        },
+        "candidate": {
+          "ms": 132.5,
+          "submitted": 62888
+        },
+        "meanAbsoluteRGB": 0.001105324074074074,
+        "changedFraction": 0.00024305555555555555,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 55
+      },
+      {
+        "pose": {
+          "eye": [
+            -20.05859738901495,
+            13.128597706396093,
+            -288.204985322128
+          ],
+          "yaw": 0.03021460310812442,
+          "pitch": -0.06313331929320233,
+          "next": 7,
+          "hits": 7,
+          "combo": 7,
+          "peak": 7,
+          "points": 4305,
+          "energy": 0.247999999999999,
+          "time": 8.700000000000143,
+          "speed": 33.9997296132005,
+          "boost": 0.9999999999999991,
+          "bank": 0.027427993308019476,
+          "won": false,
+          "event": "Bullseye  +720",
+          "eventAge": 0.8249999999999995,
+          "elapsed": 8.700000000000143,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 8.4,
+        "first": "candidate",
+        "candidate": {
+          "ms": 126.89999999850988,
+          "submitted": 60967
+        },
+        "baseline": {
+          "ms": 112.5,
+          "submitted": 78967
+        },
+        "meanAbsoluteRGB": 0.0006828703703703704,
+        "changedFraction": 6.944444444444444e-05,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 40
+      },
+      {
+        "pose": {
+          "eye": [
+            -18.85429868804525,
+            12.943082538606628,
+            -298.4049370794091
+          ],
+          "yaw": 0.013979374491083498,
+          "pitch": -0.1033909024152611,
+          "next": 8,
+          "hits": 8,
+          "combo": 8,
+          "peak": 8,
+          "points": 5060,
+          "energy": 0.47999999999999887,
+          "time": 9.000000000000126,
+          "speed": 33.999910891607264,
+          "boost": 0.9999999999999991,
+          "bank": -0.05220708303471037,
+          "won": false,
+          "event": "Bullseye  +755",
+          "eventAge": 0.09999999999999999,
+          "elapsed": 9.000000000000126,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 8.7,
+        "first": "baseline",
+        "baseline": {
+          "ms": 111.79999999888241,
+          "submitted": 78967
+        },
+        "candidate": {
+          "ms": 113,
+          "submitted": 58171
+        },
+        "meanAbsoluteRGB": 0.0013599537037037037,
+        "changedFraction": 0.00022569444444444443,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 61
+      },
+      {
+        "pose": {
+          "eye": [
+            -17.319598016674142,
+            8.530310271215159,
+            -308.60492118058886
+          ],
+          "yaw": 0.023488005653624973,
+          "pitch": -0.020745294801258637,
+          "next": 8,
+          "hits": 8,
+          "combo": 8,
+          "peak": 8,
+          "points": 5060,
+          "energy": 0.3719999999999988,
+          "time": 9.300000000000109,
+          "speed": 33.999970633530666,
+          "boost": 0.9999999999999991,
+          "bank": -0.05335967808528058,
+          "won": false,
+          "event": "Bullseye  +755",
+          "eventAge": 0.4000000000000004,
+          "elapsed": 9.300000000000109,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 9.0,
+        "first": "candidate",
+        "candidate": {
+          "ms": 148,
+          "submitted": 57545
+        },
+        "baseline": {
+          "ms": 165.40000000037253,
+          "submitted": 82778
+        },
+        "meanAbsoluteRGB": 2.3148148148148147e-05,
+        "changedFraction": 3.472222222222222e-05,
+        "over8Fraction": 0.0,
+        "maxChannelError": 2
+      },
+      {
+        "pose": {
+          "eye": [
+            -17.302099915981778,
+            7.008418393393423,
+            -318.8049159409902
+          ],
+          "yaw": 0.11343922319805111,
+          "pitch": 0.003807604774270688,
+          "next": 8,
+          "hits": 8,
+          "combo": 8,
+          "peak": 8,
+          "points": 5060,
+          "energy": 0.2639999999999987,
+          "time": 9.600000000000092,
+          "speed": 33.99999032201687,
+          "boost": 0.9999999999999991,
+          "bank": -0.010085400456968667,
+          "won": false,
+          "event": "Bullseye  +755",
+          "eventAge": 0.7,
+          "elapsed": 9.600000000000092,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 9.299999999999999,
+        "first": "baseline",
+        "baseline": {
+          "ms": 119.69999999925494,
+          "submitted": 82778
+        },
+        "candidate": {
+          "ms": 116.80000000074506,
+          "submitted": 58003
+        },
+        "meanAbsoluteRGB": 1.1574074074074073e-05,
+        "changedFraction": 1.736111111111111e-05,
+        "over8Fraction": 0.0,
+        "maxChannelError": 2
+      },
+      {
+        "pose": {
+          "eye": [
+            -17.605445195750406,
+            7.495589083318962,
+            -329.0049142142336
+          ],
+          "yaw": 0.20723710230556694,
+          "pitch": -0.02416751549818734,
+          "next": 8,
+          "hits": 8,
+          "combo": 8,
+          "peak": 8,
+          "points": 5060,
+          "energy": 0.15599999999999858,
+          "time": 9.900000000000075,
+          "speed": 33.999996810533915,
+          "boost": 0.9999999999999991,
+          "bank": 0.008876391258230025,
+          "won": false,
+          "event": "Bullseye  +755",
+          "eventAge": 0.9999999999999989,
+          "elapsed": 9.900000000000075,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 9.6,
+        "first": "candidate",
+        "candidate": {
+          "ms": 98.10000000149012,
+          "submitted": 53746
+        },
+        "baseline": {
+          "ms": 111.59999999962747,
+          "submitted": 76425
+        },
+        "meanAbsoluteRGB": 0.0004398148148148148,
+        "changedFraction": 0.00010416666666666667,
+        "over8Fraction": 1.736111111111111e-05,
+        "maxChannelError": 20
+      },
+      {
+        "pose": {
+          "eye": [
+            -13.732333754339988,
+            5.970042775961381,
+            -339.2049136451655
+          ],
+          "yaw": 0.1988145069894065,
+          "pitch": 0.001395983804786627,
+          "next": 9,
+          "hits": 9,
+          "combo": 9,
+          "peak": 9,
+          "points": 5850,
+          "energy": 0.3879999999999985,
+          "time": 10.200000000000058,
+          "speed": 33.99999894888286,
+          "boost": 0.9999999999999991,
+          "bank": -0.17030847183712408,
+          "won": false,
+          "event": "Bullseye  +790",
+          "eventAge": 0.26666666666666666,
+          "elapsed": 10.200000000000058,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 9.9,
+        "first": "baseline",
+        "baseline": {
+          "ms": 132.5,
+          "submitted": 76425
+        },
+        "candidate": {
+          "ms": 114.30000000074506,
+          "submitted": 52899
+        },
+        "meanAbsoluteRGB": 0.00038773148148148147,
+        "changedFraction": 0.00019097222222222223,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 13
+      },
+      {
+        "pose": {
+          "eye": [
+            -6.607689710497972,
+            5.64064137353987,
+            -349.40491345762405
+          ],
+          "yaw": 0.13835375241853756,
+          "pitch": 0.04045122813427045,
+          "next": 9,
+          "hits": 9,
+          "combo": 9,
+          "peak": 9,
+          "points": 5850,
+          "energy": 0.2799999999999984,
+          "time": 10.50000000000004,
+          "speed": 33.99999965359491,
+          "boost": 0.9999999999999991,
+          "bank": -0.2981676688141893,
+          "won": false,
+          "event": "Bullseye  +790",
+          "eventAge": 0.5666666666666671,
+          "elapsed": 10.50000000000004,
+          "flight": true,
+          "mask": 7,
+          "charge": 0,
+          "paused": false,
+          "assist": true
+        },
+        "time": 10.2,
+        "first": "candidate",
+        "candidate": {
+          "ms": 87.30000000074506,
+          "submitted": 52488
+        },
+        "baseline": {
+          "ms": 98.69999999925494,
+          "submitted": 83865
+        },
+        "meanAbsoluteRGB": 0.0009953703703703704,
+        "changedFraction": 5.208333333333334e-05,
+        "over8Fraction": 3.472222222222222e-05,
+        "maxChannelError": 49
+      }
+    ]
+  }
+}

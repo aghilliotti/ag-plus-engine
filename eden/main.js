@@ -1,3 +1,6 @@
+import { performanceHud } from "./performance.js";
+import { clusterScene, visibleRanges } from "../src/visibility.js";
+import { indexMesh } from "../src/index-mesh.js";
 import { compat } from "./compat.js";
 import { biomeTexture } from "../src/biome.js";
 import { islands } from "./islands.js";
@@ -86,12 +89,16 @@ function start() {
   }
   const pollen = program(shader.pollenVertex, shader.pollenFragment),
     scene = program(shader.vertex, shader.material),
+    grove = program(shader.vertex, shader.opaque),
     sun = program(shader.depth, shader.blank),
     sky = program(shader.full, shader.background),
     water = program(shader.full, shader.water),
     post = program(shader.full, shader.post);
   function geometry(index) {
-    const { data, pages } = index ? islands() : { data: world(), pages: null };
+    const { data: stream, clusters } = clusterScene(
+      index ? islands(false).data : world(),
+    );
+    const { data, indices } = indexMesh(stream, true);
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -106,7 +113,14 @@ function start() {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, off * 4);
     }
-    return { vao, pages, count: data.length / 11 };
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    return {
+      vao,
+      clusters,
+      count: indices.length,
+      bytes: data.byteLength + indices.byteLength,
+    };
   }
   const bind = (unit, t) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -207,28 +221,46 @@ function start() {
   let origin = [0, 0, -3];
   const steps = new Float32Array(12).fill(-100),
     lastStep = [0, 9];
-  function submit(layer, zMin, zMax) {
-    if (!layer.pages) {
-      gl.drawArrays(gl.TRIANGLES, 0, layer.count);
-      return layer.count;
+  const multi = gl.getExtension("WEBGL_multi_draw");
+  let counts = new Int32Array(64),
+    offsets = new Int32Array(64);
+  function submit(ranges) {
+    if (ranges.length > counts.length) {
+      counts = new Int32Array(ranges.length * 2);
+      offsets = new Int32Array(counts.length);
     }
     let count = 0;
-    for (const page of layer.pages)
-      if (page.hi >= zMin && page.lo <= zMax) {
-        gl.drawArrays(gl.TRIANGLES, page.first, page.count);
-        count += page.count;
-      }
+    for (let i = 0; i < ranges.length; i++) {
+      const r = ranges[i];
+      counts[i] = r.count;
+      offsets[i] = r.first * 4;
+      count += r.count;
+      if (!multi)
+        gl.drawElements(gl.TRIANGLES, r.count, gl.UNSIGNED_INT, r.first * 4);
+    }
+    if (multi && ranges.length)
+      multi.multiDrawElementsWEBGL(
+        gl.TRIANGLES,
+        counts,
+        0,
+        gl.UNSIGNED_INT,
+        offsets,
+        0,
+        ranges.length,
+      );
     return count;
   }
-  let main, mirror;
+  let main, mirror, reflectionScale;
   function draw(state, time, w, h) {
-    if (!main || w !== main.w || h !== main.h) {
+    const scale = state.fast ? 0.32 : 0.53;
+    if (!main || w !== main.w || h !== main.h || scale !== reflectionScale) {
+      reflectionScale = scale;
       main?.free();
       mirror?.free();
       canvas.width = w;
       canvas.height = h;
       main = target(w, h);
-      mirror = target(Math.ceil(w * 0.53), Math.ceil(h * 0.53));
+      mirror = target(Math.ceil(w * scale), Math.ceil(h * scale));
     }
     const { eye, yaw, pitch, charge, mask } = state;
     const c = Math.cos(yaw),
@@ -249,7 +281,17 @@ function start() {
       gl.useProgram(sun.p);
       gl.uniform3fv(sun.u.origin, origin);
       gl.uniform1f(sun.u.uFlight, flight);
-      submit(layer, origin[2] - 210, origin[2] + 180);
+      if (flight) {
+        const ranges = [];
+        for (const c of layer.clusters) {
+          if (c.z1 < origin[2] - 210 || c.z0 > origin[2] + 180) continue;
+          const prev = ranges.at(-1);
+          if (prev && prev.first + prev.count === c.first)
+            prev.count += c.count;
+          else ranges.push({ first: c.first, count: c.count });
+        }
+        submit(ranges);
+      } else gl.drawElements(gl.TRIANGLES, layer.count, gl.UNSIGNED_INT, 0);
       bind(2, depth.t);
     }
     if (!flight && !test) {
@@ -277,6 +319,8 @@ function start() {
     const sy =
       Math.max(0.56, (0.55 * h) / w) *
       (1 + flight * 0.105 + 0.09 * (state.boost || 0));
+    if (flight) pilotInput.projectGhost(state, mat, sy);
+    const fov = [(sy * w) / h, sy];
     function run({ p, u }, flip, n = 3) {
       gl.useProgram(p);
       gl.uniform2f(u.px, w, h);
@@ -295,11 +339,14 @@ function start() {
       gl.uniform1i(u.flux, 4);
       gl.uniform1f(u.uFlight, flight);
       gl.uniform1f(u.uBoost, state.boost || 0);
-      gl.uniform1f(u.indirect, state.indirect === false ? 0 : 1);
+      gl.uniform1f(u.indirect, state.fast || state.indirect === false ? 0 : 1);
       gl.uniform3fv(u.origin, origin);
       gl.uniform3fv(u["steps[0]"], steps);
-      if (p === scene.p) {
-        submitted = submit(layer, eye[2] - 275, eye[2] + 45) / 3;
+      if (p === scene.p || p === grove.p) {
+        submitted =
+          submit(
+            visibleRanges(layer.clusters, eye, mat, fov, flip, flight, mask),
+          ) / 3;
         return;
       }
       gl.drawArrays(p === pollen.p ? gl.POINTS : gl.TRIANGLES, 0, n);
@@ -307,9 +354,22 @@ function start() {
     for (const flip of [-1, 1]) {
       useTarget(flip < 0 ? mirror : main);
       bind(0, null);
-      run(scene, flip);
+      if (flip < 0 && mat[4] > 0) {
+        // Highest ray that can hit the ocean plus the maximum ripple offset.
+        const horizon =
+          0.5 +
+          (0.5 * (Math.abs(mat[1]) * fov[0] - mat[7])) / (fov[1] * mat[4]);
+        const rows =
+          Math.ceil(mirror.h * (horizon + (flight ? 0.1 : 0.13))) + 2;
+        if (rows <= 0) continue;
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0, 0, mirror.w, rows);
+      }
+      run(!flight && flip > 0 ? grove : scene, flip);
       run(sky, flip);
+      if (flip < 0) gl.disable(gl.SCISSOR_TEST);
     }
+
     bind(0, mirror.t);
     run(water, 1);
     gl.enable(gl.BLEND);
@@ -334,10 +394,8 @@ function start() {
     return;
   }
   let last = performance.now(),
-    time = 0,
-    budget = 1450000,
-    frames = 0,
-    elapsed = 0;
+    time = 0;
+  const hud = performanceHud();
   function frame(now) {
     let dt = (now - last) * 0.001;
     last = now;
@@ -345,30 +403,10 @@ function start() {
       requestAnimationFrame(frame);
       return;
     }
-    if (dt > 0 && dt < 1) {
-      elapsed += dt;
-      frames++;
-    }
-    if (frames >= 35) {
-      budget = Math.min(
-        2073600,
-        Math.max(
-          265000,
-          elapsed > 1.07
-            ? budget * 0.76
-            : elapsed < 0.68
-              ? budget * 1.09
-              : budget,
-        ),
-      );
-      elapsed = frames = 0;
-    }
-    const scale = Math.min(
-      devicePixelRatio,
-      Math.sqrt(budget / (innerWidth * innerHeight)),
-    );
-    dt = Math.min(0.08, dt);
+    const scale = hud.sample(dt, submitted);
+    dt = Math.max(0, Math.min(0.08, dt));
     const state = pilotInput.tick(dt);
+    state.fast = hud.fast;
     if (!state.paused) time += dt;
     audio(state.mask, state.charge, state.won, state);
     draw(

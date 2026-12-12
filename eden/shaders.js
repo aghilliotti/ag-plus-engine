@@ -125,8 +125,13 @@ vec3 bounce(vec3 P,vec3 N){
 }
 out vec4 color;
 void main(){
+ #ifndef OPAQUE
  if(flip<0.&&p.y<0.)discard;
- vec3 v=eye*vec3(1,flip,1)-p;float dist=length(v);v/=dist; if(uFlight>.5&&dist>195.&&noiseAt(gl_FragCoord.xy/256.)<smoothstep(195.,262.,dist))discard;
+ #endif
+ vec3 v=eye*vec3(1,flip,1)-p;float dist=length(v);v/=dist;
+ #ifndef OPAQUE
+ if(uFlight>.5&&dist>195.&&(dist>262.||noiseAt(gl_FragCoord.xy/256.)<smoothstep(195.,262.,dist)))discard;
+ #endif
  vec3 N=normalize(n);if(dot(v,N)<0.)N=-N;
  vec2 st=p.xz+p.y*vec2(.43,1.3);
  vec3 grain=texture(noiseMap,st*.17).xyz-.5;
@@ -160,6 +165,11 @@ void main(){
  c+=vec3(.046,.24,.41)*uCharge*exp(-.37*abs(p.z+12.)-.33*abs(rim));
  color=encode(haze(c,dist,-v));if(flip<0.&&uFlight>.5)color.a=clamp(p.y*.2,0.,1.);
 }`;
+// Remove discard from the opaque grove pass so hardware can reject hidden fragments early.
+export const opaque = material.replace(
+  "#version 300 es",
+  "#version 300 es\n#define OPAQUE",
+);
 export const water =
   screen +
   shade +

@@ -127,7 +127,12 @@ if ($("premiere")) {
     hero.classList.toggle("playing", running && visible && !dialog.open);
     if (!loop && running && visible && !document.hidden && !dialog.open)
       loop = requestAnimationFrame(render);
-    motion.querySelector("path").setAttribute("d",running?"M2 1h3v14H2zM9 1h3v14H9z":"M2 1v14l11-7z");
+    motion
+      .querySelector("path")
+      .setAttribute(
+        "d",
+        running ? "M2 1h3v14H2zM9 1h3v14H9z" : "M2 1v14l11-7z",
+      );
     motion.setAttribute(
       "aria-label",
       running ? "Pause atmosphere" : "Play atmosphere",
@@ -302,3 +307,124 @@ async function loadBenchmarks() {
   select.onchange = render;
   render();
 }
+
+const startDevice = $("deviceStart");
+if (startDevice)
+  startDevice.onclick = async () => {
+    const info = $("deviceInfo"),
+      view = $("deviceView"),
+      save = $("deviceData");
+    const frame = document.createElement("iframe");
+    frame.title = "EDEN live benchmark";
+    frame.tabIndex = -1;
+    startDevice.disabled = true;
+    info.textContent = "Preparing EDEN…";
+    if (!save.hidden) URL.revokeObjectURL(save.href);
+    save.hidden = true;
+    const poster = view.firstElementChild;
+    let interrupted = document.hidden;
+    const stop = () => {
+      if (document.hidden) interrupted = true;
+    };
+    document.addEventListener("visibilitychange", stop);
+    try {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(
+          () => reject(Error("EDEN took too long to load.")),
+          30000,
+        );
+        frame.onload = () => {
+          clearTimeout(timer);
+          resolve();
+        };
+        frame.src = "Eden.html#test";
+        view.replaceChildren(frame);
+      });
+      const game = frame.contentWindow.eden;
+      if (!game)
+        throw Error(
+          "This test needs WebGL 2. Enable hardware acceleration and retry.",
+        );
+      frame.contentDocument.getElementById("edenHud").style.display = "none";
+      const report = {
+        engine: "4.5",
+        resolution: [960, 540],
+        method:
+          "requestAnimationFrame intervals in ms, fixed resolution, 2 s warmup per scene",
+        scenes: [],
+      };
+      const lines = [];
+      for (const scene of ["Grove", "Flight"]) {
+        info.textContent = lines.concat(scene + " · warming up…").join("\n");
+        if (scene === "Flight") game.launch();
+        let prev,
+          first,
+          begin,
+          state = game.state(),
+          sim = 0;
+        const intervals = [];
+        while (true) {
+          const now = await new Promise(requestAnimationFrame);
+          if (interrupted)
+            throw Error("Test interrupted. Keep this tab visible and retry.");
+          first ??= now;
+          if (now - first >= 2000 && begin === undefined) {
+            begin = now;
+            info.textContent = lines.concat(scene + " · measuring…").join("\n");
+          } else if (begin !== undefined) {
+            intervals.push(now - prev);
+            if (now - begin >= 6000) break;
+          }
+          prev = now;
+          const t = (now - first) / 1000;
+          if (scene === "Flight") {
+            while (sim < t) {
+              const [x, y] = game.rings[state.next];
+              state = game.tick(1 / 60, {
+                h: Math.sign(Math.trunc(x - state.eye[0])),
+                v: Math.sign(Math.trunc(y - state.eye[1])),
+                power: true,
+              });
+              sim += 1 / 60;
+            }
+          } else
+            state = {
+              ...state,
+              eye: [0, 1.7, 9 - t * 0.55],
+              yaw: 0.34 * Math.sin(t),
+              pitch: 0.09 * Math.cos(t),
+            };
+          if (game.draw(state, t, 960, 540).error)
+            throw Error("Graphics error. Retry after closing other tabs.");
+        }
+        const fps =
+          (1000 * intervals.length) / intervals.reduce((a, b) => a + b, 0);
+        const p95 = [...intervals].sort((a, b) => a - b)[
+          Math.ceil(intervals.length * 0.95) - 1
+        ];
+        report.scenes.push({ scene, fps, p95, intervals });
+        lines.push(
+          scene +
+            "   " +
+            fps.toFixed(1) +
+            " FPS  ·  p95 " +
+            p95.toFixed(1) +
+            " ms",
+        );
+      }
+      info.textContent = lines.join("\n");
+      save.href = URL.createObjectURL(
+        new Blob([JSON.stringify(report, null, 2)], {
+          type: "application/json",
+        }),
+      );
+      save.hidden = false;
+    } catch (e) {
+      info.textContent = e.message;
+    } finally {
+      document.removeEventListener("visibilitychange", stop);
+      view.replaceChildren(poster);
+      startDevice.disabled = false;
+      startDevice.textContent = "Run again";
+    }
+  };

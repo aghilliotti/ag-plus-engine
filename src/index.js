@@ -23,3 +23,6 @@ export { spriteBatch } from "./sprites.js";
 export { radianceGLSL, surfaceBuffer } from "./radiance.js";
 export { depthPages } from "./flight-stream.js";
 export { biomeTexture, biomeGLSL } from "./biome.js";
+export { FrameBudget } from "./frame-budget.js";
+export { indexMesh } from "./index-mesh.js";
+export { clusterScene, visibleRanges } from "./visibility.js";

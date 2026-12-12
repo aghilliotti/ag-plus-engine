@@ -1,4 +1,4 @@
-# AG+ Engine 4.0.0
+# AG+ Engine 4.5.0
 MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-engine
 - Playable starter https://ag-plus-engine.aghilliotti.chatgpt.site/game.html
 - Browser script https://ag-plus-engine.aghilliotti.chatgpt.site/ag-plus.js

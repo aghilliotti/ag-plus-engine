@@ -39,6 +39,8 @@ out("demo/slipstream.jpg", "slipstream.jpg");
 
 for (const name of [
   "meridian-v1.json",
+  "eden-speed.json",
+  "scenarios.json",
   "city-4096.json",
   "city-16384.json",
   "city-65536.json",

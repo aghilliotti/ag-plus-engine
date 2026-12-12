@@ -1,4 +1,4 @@
-# AG+ Engine 4.0
+# AG+ Engine 4.5
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
@@ -101,3 +101,9 @@ The mesh adapter computes flat normals and skips degenerate triangles. The suppl
 biomeTexture(gl) creates a repeating RGBA8 texture with mipmaps. Bind it to a free unit and set the biome sampler in a shader containing biomeGLSL. The detail function consumes a material ID and undeformed position and updates a normal, linear albedo and roughness in place. See [surface IDs](src/biome.js) and the [lighting pass](eden/shaders.js). The caller owns the returned texture and deletes it on teardown.
 
 depthPages(vertices, span = 40) accepts the eleven-float triangle stream from surfaceBuffer().finish(). It returns a reordered data array and pages carrying lo and hi world Z, first vertex and vertex count. Reject an interval only when the entire page is outside the view. Use opaque geometry because reordering changes painter order. The EDEN flight path points down the negative Z axis. General cameras need full frustum bounds.
+
+### 4.5 geometry and frame budgets
+
+For a triangle list from `surfaceBuffer().finish()`, call `clusterScene(stream)` before `indexMesh(clustered.data, true)`. The optional true flag overwrites the clustered array during packing. Upload the returned Float32Array data and Uint32Array indices. Keep the original cluster records for visibility. Use `visibleRanges(clusters, eye, mat, [tanHalfX,tanHalfY], flip, flight, mask)` with EDEN's right, up and forward axes, flip of 1 or -1 and collected seed mask. Each range gives a first index and count. Multiply first by four for drawElements byte offsets. The bounds assume EDEN material IDs, deformation rules and projection distances. See eden/main.js for the complete example.
+
+For adaptive resolution, create `new FrameBudget("balanced")`. Supply elapsed seconds and native pixel count to `sample(dt, nativePixels)` every frame. Read `pixels` for the main target budget and `fps` for measured cadence. Switch presets with `select("quality")` or `select("performance")`. The controller adjusts resolution and does not schedule frames.

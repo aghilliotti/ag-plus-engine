@@ -260,6 +260,18 @@ export function compat(canvas, pilotInput, audio) {
     const [x, y, z] = s.eye,
       f = min(h * 0.93, w * 0.99) * (1 - s.boost * 0.1),
       span = max(w, h);
+    pilotInput.projectGhost(s, null, 1, (dx, dy, dz, bank) => {
+      if (dz >= -2) return null;
+      const u = f * (-dx / dz - s.yaw),
+        v = f * (dy / dz + s.pitch);
+      const angle = -s.bank * 0.72;
+      return [
+        innerWidth / 2 + (u * cos(angle) - v * sin(angle)) / scale,
+        innerHeight / 2 + (u * sin(angle) + v * cos(angle)) / scale,
+        -dz,
+        angle - bank,
+      ];
+    });
     c.setTransform(1, 0, 0, 1, w * 0.5, h * 0.5);
     c.rotate(-s.bank * 0.72);
     c.translate(-s.yaw * f, s.pitch * f);

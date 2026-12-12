@@ -1,3 +1,4 @@
+import { ghostRace, pose, split } from "./ghost.js";
 import { glider, rings } from "./course.js";
 const seeds = [
   [-2.4, 5],
@@ -46,6 +47,9 @@ const ui = `
 #edenHud .timing{position:absolute;top:calc(var(--pad) + 56px);left:var(--pad);letter-spacing:.07em;font-size:11px;text-shadow:0 1px 4px #001221}
 #edenHud .timing strong{display:block;font-size:clamp(19px,2.5vw,34px);letter-spacing:-.025em}
 #edenHud .chain{color:#ffdc98;font-weight:bold;display:block;margin-top:4px}
+#edenHud .pace{color:#affff4;display:block;margin-top:4px;letter-spacing:.02em}
+#edenHud .ghost{position:absolute;width:100%;height:100%;inset:0;color:#99fff5}
+#edenHud .ghost path{fill:#66f7da61;stroke:#adfff3;stroke-width:1.2;vector-effect:non-scaling-stroke}
 #edenHud .notice{position:absolute;top:25%;width:100%;text-align:center;color:#ffe4af;font-size:clamp(16px,2vw,24px);font-weight:600;text-shadow:0 1px 8px #011927,0 1px 4px #012027}
 #edenHud .notice.warn{color:#ffc0aa}
 #edenHud .launchcue{position:absolute;inset:34% 0 auto;text-align:center;white-space:pre-line;line-height:1.7;background:linear-gradient(90deg,transparent,#031622ad,transparent);padding:12px 0;font-weight:500;letter-spacing:.05em}
@@ -84,12 +88,13 @@ const ui = `
 <div class="hint">WASD &nbsp; Move<br>Drag &nbsp; Look</div>
 <div class="stick move"><b></b><span>MOVE</span></div><div class="stick look"><b></b><span>LOOK</span></div>
 <div class="board" hidden>
-<div class="timing"><span></span><strong></strong><span class="chain"></span></div>
+<svg class="ghost" aria-hidden="true" hidden><polyline/><polyline/><path d="M0 -4L-20 1L-5 2L0 6L5 2L20 1Z M-5 2L0 -4L5 2"/></svg>
+<div class="timing"><span></span><strong></strong><span class="chain"></span><span class="pace"></span></div>
 <div class="aim"><svg viewBox="0 0 20 20"><path d="m4 13 6-6 6 6"/></svg></div>
 <div class="launchcue"></div><div class="notice"></div>
 <div class="energy"><span></span><div><em></em></div></div>
 </div>
-<div class="finish" hidden><small></small><h2 role="status"></h2><p></p><footer><button class="retry">Retry flight</button><button class="replay">Play again</button></footer></div>
+<div class="finish" hidden><small></small><h2 role="status"></h2><p></p><p class="pace"></p><footer><button class="retry">Retry flight</button><button class="replay">Play again</button></footer></div>
 `;
 export function pilot(canvas, height) {
   const hud = document.createElement("div");
@@ -159,6 +164,70 @@ export function pilot(canvas, height) {
     notice = find(".notice");
   const touch = matchMedia("(pointer:coarse), (max-width:680px)");
   const pauseBtn = find(".pause");
+  const race = ghostRace(),
+    pace = find(".timing .pace"),
+    ghost = find(".ghost"),
+    wing = find(".ghost path"),
+    trails = ghost.querySelectorAll("polyline");
+  let rival, record;
+  function projectGhost(s, mat, sy, fallback) {
+    if (!rival || s.won || s.time <= 0 || s.time > rival.time) {
+      ghost.setAttribute("hidden", "");
+      return;
+    }
+    const f = innerHeight / (2 * sy);
+    function project(t) {
+      const sample = pose(rival, t);
+      if (!sample) return null;
+      const [x, y, z, r] = sample,
+        dx = x - s.eye[0],
+        dy = y - s.eye[1],
+        dz = z - s.eye[2];
+      if (fallback) return fallback(dx, dy, dz, r);
+      const axis = (i) => dx * mat[i] + dy * mat[i + 1] + dz * mat[i + 2];
+      const depth = axis(6);
+      if (depth < 2) return null;
+      return [
+        innerWidth / 2 + (f * axis(0)) / depth,
+        innerHeight / 2 - (f * axis(3)) / depth,
+        depth,
+        s.bank - r,
+      ];
+    }
+    const position = project(s.time);
+    if (!position) {
+      ghost.setAttribute("hidden", "");
+      return;
+    }
+    ghost.removeAttribute("hidden");
+    const [x, y, depth, angle] = position;
+    const size = (d) => clamp((f * 0.058) / d, 0.36, 2.1);
+    wing.setAttribute(
+      "transform",
+      "translate(" +
+        x +
+        " " +
+        y +
+        ") rotate(" +
+        (angle * 180) / Math.PI +
+        ") scale(" +
+        size(depth) +
+        ")",
+    );
+    ghost.style.opacity = Math.min(0.85, (depth - 2) / 4);
+    const lines = ["", ""];
+    for (let i = 0; i < 7; i++) {
+      const point = i === 0 ? position : project(s.time - i * 0.055);
+      if (!point) break;
+      const [px, py, d, a] = point,
+        radius = size(d) * 19;
+      const u = Math.cos(a) * radius,
+        v = Math.sin(a) * radius;
+      lines[0] += px - u + "," + (py - v) + " ";
+      lines[1] += px + u + "," + (py + v) + " ";
+    }
+    trails.forEach((line, i) => line.setAttribute("points", lines[i]));
+  }
   function launch() {
     clear();
     won = paused = false;
@@ -169,6 +238,9 @@ export function pilot(canvas, height) {
     board.hidden = false;
     finish.hidden = true;
     run = glider();
+    rival = race.start();
+    record = false;
+    ghost.setAttribute("hidden", "");
     find(".hint").innerHTML = "WASD &nbsp; Steer<br>Space &nbsp; Boost";
     find(".move span").textContent = "STEER";
     find(".look span").textContent = "BOOST";
@@ -219,6 +291,11 @@ export function pilot(canvas, height) {
         if (Number.isSafeInteger(previous)) best = Math.max(best, previous);
         localStorage.setItem("eden.flight.v4", String(best));
       } catch {}
+      find(".finish .pace").textContent = record
+        ? "New ghost saved · Race it on retry"
+        : rival
+          ? "Ghost · " + rival.hits + "/18 in " + rival.time.toFixed(2) + " s"
+          : "";
       find(".finish small").textContent =
         (hits === 18
           ? "PERFECT FLIGHT"
@@ -242,6 +319,17 @@ export function pilot(canvas, height) {
     find(".timing span").textContent =
       hits + "/18 GATES  ·  " + Math.max(0, time).toFixed(1) + " s";
     find(".timing strong").textContent = points.toLocaleString("en-US");
+    if (rival) {
+      const delta = time - split(rival, s.eye[2]);
+      const label =
+        time < 0
+          ? rival.hits + "/18 · " + rival.time.toFixed(2) + " s"
+          : Math.abs(delta).toFixed(2) +
+            " s " +
+            (delta > 0 ? "behind" : "ahead");
+      if (pace.textContent !== "Ghost · " + label)
+        pace.textContent = "Ghost · " + label;
+    } else pace.textContent = "";
     find(".chain").textContent = combo > 1 ? combo + "× streak" : "";
     find(".energy span").textContent = Math.round(speed * 3.6) + " km/h";
     find(".energy em").style.transform = "scaleX(" + energy + ")";
@@ -400,6 +488,7 @@ export function pilot(canvas, height) {
       const power =
         input?.power ?? (keys.has("Space") || keys.has("ShiftLeft") || !!look);
       const result = run.advance(dt, h, v, power, assist);
+      record = race.record(result);
       display(result);
       return state();
     }
@@ -470,5 +559,5 @@ export function pilot(canvas, height) {
     };
   }
   reset();
-  return { tick, reset, state, launch, rings };
+  return { tick, reset, state, launch, rings, projectGhost };
 }

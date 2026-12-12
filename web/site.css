@@ -1172,3 +1172,34 @@ html {
     animation: none;
   }
 }
+.times {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 42px 0 24px;
+  font-size: clamp(0.87rem, 2.2vw, 1.65rem);
+  font-variant-numeric: tabular-nums;
+}
+.times td,
+.times th {
+  text-align: right;
+  padding: 18px 0;
+  border-bottom: 1px solid #ffffff27;
+}
+.times th:first-child {
+  text-align: left;
+}
+.times td:last-child {
+  color: var(--accent);
+}
+#deviceInfo {
+  margin: 20px 0 0;
+  font-size: 1rem;
+  white-space: pre-line;
+}
+#deviceView iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+  border-radius: 10px;
+  pointer-events: none;
+}

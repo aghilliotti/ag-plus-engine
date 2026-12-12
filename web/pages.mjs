@@ -1,3 +1,12 @@
+import { readFileSync } from "node:fs";
+const speed = JSON.parse(readFileSync("benchmarks/eden-speed.json"));
+const trials = JSON.parse(readFileSync("benchmarks/scenarios.json"));
+const timing = Object.entries(speed.summary)
+  .map(([scene, result]) => {
+    const { baseline, candidate } = result;
+    return `<tr><th scope="row">${scene === "grove" ? "Grove" : "Flight"}</th><td>${baseline.medianMs.toFixed(1)} ms</td><td>${candidate.medianMs.toFixed(1)} ms</td><td>${result.medianSpeedup.toFixed(2)}×</td></tr>`;
+  })
+  .join("");
 import { writeFileSync, copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 const dir = process.argv[2] || "dist/site";
@@ -21,7 +30,7 @@ function page(file, title, body) {
 <body class="${file}"><header><div class="wrap head">${brand}<nav id="navigation"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="Studio.html">Studio</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
 <div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
 <main>${body}</main>
-<footer class="wrap">${brand}<small>AG+ Engine 4.0 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
+<footer class="wrap">${brand}<small>AG+ Engine 4.5 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
   );
 }
 page(
@@ -34,7 +43,7 @@ page(
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="eyebrow">Open source &nbsp; / &nbsp; Release 4.0</div>
+<div class="eyebrow">Open source &nbsp; / &nbsp; Release 4.5</div>
 <h1>AG<span>+</span> Engine</h1>
 <p>A 3D game engine for the browser. Explore EDEN on foot, then race through the islands by air.</p>
 <div class="buttons"><a class="button hot" href="Eden.html">${play}Play EDEN</a><button class="button glass" id="trailer">Watch gameplay <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
@@ -57,9 +66,9 @@ ${[
 <dialog id="screening"><div><small>EDEN &nbsp; / &nbsp; In-engine capture</small><button aria-label="Close film" id="closeFilm">×</button></div><video id="show" controls playsinline preload="none" poster="eden.jpg" src="eden.mp4"></video><a href="Eden.html">Play EDEN &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a></dialog>
 <section class="wrap chapters"><div class="eyebrow">Inside EDEN</div><h2>Beyond the gate.</h2>
 <div class="two"><a href="Eden.html"><img loading="lazy" src="eden-night.jpg" alt="Luminous creatures flying out of the gate"><small>01 &nbsp; / &nbsp; Exploration</small><h3>The flooded grove</h3><p>Follow the compass through the water. Gather three golden seeds to wake the gate and release the sky rays.</p></a>
-<a href="Eden.html#flight"><img loading="lazy" src="isles.jpg" alt="The ocean course through the island cliffs"><small>02 &nbsp; / &nbsp; Time trial</small><h3>Flight of the rays</h3><p>Thread 18 rings across 630 meters of open water. Fly through the center to refill your boost and keep your streak alive.</p></a></div>
+<a href="Eden.html#flight"><img loading="lazy" src="isles.jpg" alt="The ocean course through the island cliffs"><small>02 &nbsp; / &nbsp; Time trial</small><h3>Flight of the rays</h3><p>Thread 18 rings across 630 meters of open water. Fly through the center to refill your boost. Finish once, then race the ghost of your best run.</p></a></div>
 <div class="buttons"><a class="button hot" href="Eden.html#flight">Start flight &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a><a class="button glass" href="Eden.html" download>${download} Save offline</a></div></section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">Create with 4.0</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Helix.html" class="button glass">Inspect a GLB</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">Create with 4.5</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Helix.html" class="button glass">Inspect a GLB</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
 <div class="features">
 <a href="Manta.html" class="feature"><img loading="lazy" src="manta.jpg" alt="A manta ray gliding through sunbeams"><small>Skeletal animation</small><h3>Manta</h3><p>Blend swimming motions and reveal the 29 joints behind each wingbeat.</p></a>
@@ -83,12 +92,21 @@ page(
   "benchmarks",
   "Benchmarks • AG+ Engine",
   `
-<section class="wrap block intro"><div class="eyebrow">Performance lab</div><h1>Benchmarks</h1><p>Compare AG+, Three.js, Babylon.js and PlayCanvas in three 2D tests. Lower frame times are better. These tests use Chromium with SwiftShader software rendering. Small differences can fall within run-to-run variation.</p>
+<section class="wrap block intro"><div class="eyebrow">Performance lab</div><h1>Benchmarks</h1><p>EDEN on AG+ 4.5 against the same camera paths in 4.0. Each scene uses ${speed.pairsPerScene} moving views. Lower frame times are better.</p>
+<table class="times"><thead><tr><th>Scene</th><th>4.0</th><th>4.5</th><th>Speedup</th></tr></thead><tbody>${timing}</tbody></table>
+<div class="explain"><p>Median draw time including full pixel readback at 320 × 180 in Chromium with SwiftShader. This measures software rendering. Display FPS depends on your device. The two builds differed by less than 0.01 of an 8-bit level per color channel on average in both scenes.</p>
+<div class="buttons"><a href="eden-speed.json" class="button glass">Frame data</a><a href="${github}/blob/main/benchmarks/eden-speed.py" class="button glass">Method</a></div></div>
+</section>
+<section class="wide" id="device"><div class="wrap split"><div><div class="eyebrow">Local test / EDEN</div><h2>Fly on your GPU.</h2>
+<p>Keep this tab visible for two six-second runs at 960 × 540. We measure browser frame intervals after warmup. Your screen refresh rate can limit FPS. Results stay on your device.</p>
+<div class="buttons"><button class="button hot" id="deviceStart">Run on this device</button><a class="button glass" download="EDEN-device.json" hidden id="deviceData">Save JSON</a></div>
+<p id="deviceInfo" role="status"></p></div><div id="deviceView"><img src="flight.jpg" alt="An ocean checkpoint"></div></div></section>
+<section class="wrap block intro"><div class="eyebrow">4.0 / 2D</div><h2>Engine comparison</h2><p>Compare AG+, Three.js, Babylon.js and PlayCanvas in three 2D tests. Lower frame times are better. These tests use Chromium with SwiftShader software rendering. Small differences can fall within run-to-run variation.</p>
 <div class="toolbar"><label>Workload<select id="scene"></select></label><div class="switch" aria-label="Timing metric"><button id="mean" aria-pressed="true">Mean</button><button id="tail" aria-pressed="false">95th percentile</button></div></div>
 <div id="chart" aria-live="polite">Loading measurements…</div>
 <div class="explain"><p id="notes"></p><div class="buttons"><a class="button glass" id="raw" download>Raw JSON</a><a class="button glass" id="method">Methodology</a></div></div>
 </section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">4.0 / EDEN</div><h2>Flight test.</h2><p>Our scripted pilot crossed all 18 rings in 19.33 seconds and earned 14,067 points. With steering and boost left idle, the same assist system reached 7 rings and earned 2,379 points. Times use the simulation clock. Chromium also checked replay and simultaneous touch input.</p><div class="buttons"><a class="button glass" href="eden-check.json">Test results</a><a class="button glass" href="${github}/blob/main/eden/verify.py">Test script</a></div></div><div><img src="flight.jpg" alt="An ocean checkpoint" loading="lazy"></div></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">4.5 / EDEN</div><h2>Flight test.</h2><p>In ${trials.scenarios.toLocaleString("en-US")} paired simulations, the scripted pilot averaged ${trials.steered[0]} rings against ${trials.neutral[0].toFixed(2)} for zero steering with matched boost. Input rates ranged from 30 to 240 Hz.</p><p>In a separate browser run, our scripted pilot crossed all 18 rings in 19.33 seconds and earned 14,067 points. With steering and boost left idle, the same assist system reached 7 rings and earned 2,379 points. Times use the simulation clock. Chromium also checked replay and simultaneous touch input.</p><div class="buttons"><a class="button glass" href="scenarios.json">Simulations</a><a class="button glass" href="eden-check.json">Browser run</a><a class="button glass" href="${github}/blob/main/eden/verify.py">Test script</a></div></div><div><img src="isles.jpg" alt="Island course" loading="lazy"></div></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">3.0 / Summit</div><h2>Terrain in memory.</h2><p>Across ten camera stops at 512 × 288, Summit loaded 434 tiles and evicted 274. Resident tiles peaked at 160, using 5.22 MiB of vertex buffers. This excludes shared indices, render targets and driver overhead.</p><div class="buttons"><a class="button glass" href="summit.json">Flight data</a><a class="button glass" href="Summit.html">Fly Summit</a></div></div><div><img loading="lazy" src="summit.jpg" alt="Summit flight"></div></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">Local test</div><h2>Test your own device.</h2><p>Afterlight checks 12 views for identical pixels before comparing full and paged rendering. Choose Benchmark in the demo and keep the tab active.</p><a href="Afterlight.html" class="button hot">${play} Launch Afterlight</a></div><img src="city.jpg" alt="Afterlight skyline"></div></section>`,
 );
@@ -96,7 +114,7 @@ page(
   "docs",
   "Getting started • AG+ Engine",
   `
-<section class="wrap block intro docsbody"><div class="eyebrow">JavaScript SDK / 4.0</div><h1>Getting started</h1><p>Save the SDK beside an HTML file. Paste the example below into the file and open it in a WebGL 2 browser.</p>
+<section class="wrap block intro docsbody"><div class="eyebrow">JavaScript SDK / 4.5</div><h1>Getting started</h1><p>Save the SDK beside an HTML file. Paste the example below into the file and open it in a WebGL 2 browser.</p>
 <div class="buttons"><a href="ag-plus.js" download class="button hot">${download} Download SDK</a><a href="${github}/blob/main/SDK.md" class="button glass">API reference</a></div>
 <div class="sample"><button id="copy">Copy code</button><pre><code id="snippet">&lt;canvas width="800" height="450"&gt;&lt;/canvas&gt;
 &lt;script src="ag-plus.js"&gt;&lt;/script&gt;

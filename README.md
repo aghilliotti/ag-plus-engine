@@ -1,14 +1,16 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v4.0.0
+Browser game runtime and rendering lab · MIT · v4.5.0
 
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
 
-## EDEN · 4.0
+## EDEN · 4.5
 
 [Play EDEN](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html) · [Download the offline game](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Eden.html) · [Rendering notes and tests](eden/README.md)
 
 Gather three seeds in a flooded forest. The gate opens under a ringed planet and a flock of luminous rays takes flight. Launch into a 630-meter race through 18 gates among island cliffs and waterfalls. [Race directly](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#flight) with keyboard or touch. The Canvas 2D fallback includes the same scoring and steering model.
+
+Retry the course to chase a personal ghost. Open graphics settings for frame stats and adaptive quality. [Measure your own browser](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#device) or inspect the [4.0 vs 4.5 report](benchmarks/eden-speed.json). The renderer comparison covers moving cameras on software WebGL, with identical resolution, default lighting and full pixel readback. The [20,000 steering scenarios](benchmarks/scenarios.json) test simulation separately.
 
 ## Build a game
 

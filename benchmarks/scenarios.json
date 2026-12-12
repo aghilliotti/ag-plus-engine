@@ -1,0 +1,394 @@
+{
+  "reproduce": "node benchmarks/scenarios.mjs",
+  "node": "v24.24.0",
+  "courseSHA256": "337cd1439d4dec3d3c7b18f720ec0e1a02c6eb348160fa541c506e4b79e26fc2",
+  "outcomesSHA256": "7c39a840b8b634e3b98d5628042a7567cabc0da2e603a9a3b95bab505ef2286d",
+  "scope": "Simulation only. Each seed pairs a scripted gate follower and zero steering with matching boost, assist, jitter and occasional 100 ms frames. Hz is nominal input rate. No graphics, AI generation or human tests.",
+  "seeds": [
+    1,
+    20000
+  ],
+  "scenarios": 20000,
+  "flights": 40000,
+  "gates": 18,
+  "replayChecks": 40,
+  "wins": 20000,
+  "allGates": 20000,
+  "metrics": [
+    "mean gates hit",
+    "mean points",
+    "mean finish seconds"
+  ],
+  "steered": [
+    18,
+    12755.0088,
+    24.2074
+  ],
+  "neutral": [
+    3.5574,
+    1227.2927,
+    31.512
+  ],
+  "groups": [
+    {
+      "hz": 30,
+      "assist": false,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12804.068,
+        24.046
+      ],
+      "neutral": [
+        1,
+        442.981,
+        33.102
+      ]
+    },
+    {
+      "hz": 60,
+      "assist": true,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12775.565,
+        24.1398
+      ],
+      "neutral": [
+        6.104,
+        2010.586,
+        30.6331
+      ]
+    },
+    {
+      "hz": 90,
+      "assist": false,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12800.282,
+        24.0405
+      ],
+      "neutral": [
+        1,
+        445.292,
+        32.6046
+      ]
+    },
+    {
+      "hz": 120,
+      "assist": true,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12778.805,
+        24.0836
+      ],
+      "neutral": [
+        6.105,
+        1981.099,
+        30.2072
+      ]
+    },
+    {
+      "hz": 240,
+      "assist": false,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12679.965,
+        24.5127
+      ],
+      "neutral": [
+        1,
+        441.053,
+        32.1117
+      ]
+    },
+    {
+      "hz": 30,
+      "assist": true,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12788.122,
+        24.0551
+      ],
+      "neutral": [
+        6.089,
+        2045.314,
+        30.6976
+      ]
+    },
+    {
+      "hz": 60,
+      "assist": false,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12685.579,
+        24.4879
+      ],
+      "neutral": [
+        1,
+        438.252,
+        32.891
+      ]
+    },
+    {
+      "hz": 90,
+      "assist": true,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12802.266,
+        24.0032
+      ],
+      "neutral": [
+        6.085,
+        1974.114,
+        30.3928
+      ]
+    },
+    {
+      "hz": 120,
+      "assist": false,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12711.376,
+        24.361
+      ],
+      "neutral": [
+        1,
+        440.733,
+        32.297
+      ]
+    },
+    {
+      "hz": 240,
+      "assist": true,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12799.34,
+        24.0225
+      ],
+      "neutral": [
+        6.106,
+        2003.378,
+        29.9609
+      ]
+    },
+    {
+      "hz": 30,
+      "assist": false,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12713.749,
+        24.4019
+      ],
+      "neutral": [
+        1,
+        439.636,
+        33.2229
+      ]
+    },
+    {
+      "hz": 60,
+      "assist": true,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12750.542,
+        24.2641
+      ],
+      "neutral": [
+        6.133,
+        2025.974,
+        30.7534
+      ]
+    },
+    {
+      "hz": 90,
+      "assist": false,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12792.687,
+        24.0541
+      ],
+      "neutral": [
+        1,
+        443.754,
+        32.5768
+      ]
+    },
+    {
+      "hz": 120,
+      "assist": true,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12749.677,
+        24.2447
+      ],
+      "neutral": [
+        6.113,
+        1996.088,
+        30.4227
+      ]
+    },
+    {
+      "hz": 240,
+      "assist": false,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12795.259,
+        24.0326
+      ],
+      "neutral": [
+        1,
+        446.707,
+        31.6698
+      ]
+    },
+    {
+      "hz": 30,
+      "assist": true,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12671.194,
+        24.5502
+      ],
+      "neutral": [
+        6.14,
+        2070.075,
+        31.0293
+      ]
+    },
+    {
+      "hz": 60,
+      "assist": false,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12783.141,
+        24.0768
+      ],
+      "neutral": [
+        1,
+        443.967,
+        32.6728
+      ]
+    },
+    {
+      "hz": 90,
+      "assist": true,
+      "control": "keys",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12661.654,
+        24.565
+      ],
+      "neutral": [
+        6.159,
+        2013.496,
+        30.8339
+      ]
+    },
+    {
+      "hz": 120,
+      "assist": false,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12780.874,
+        24.0771
+      ],
+      "neutral": [
+        1,
+        444.795,
+        32.0845
+      ]
+    },
+    {
+      "hz": 240,
+      "assist": true,
+      "control": "stick",
+      "scenarios": 1000,
+      "wins": 1000,
+      "allGates": 1000,
+      "steered": [
+        18,
+        12776.031,
+        24.1303
+      ],
+      "neutral": [
+        6.114,
+        1998.56,
+        30.0765
+      ]
+    }
+  ]
+}
