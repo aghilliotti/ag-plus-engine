@@ -1,0 +1,18 @@
+{
+  "scope": "Seeded single axis-aligned box vs swept circle, independent time-of-impact oracle and final separation check. Excludes multi-contact, rigid bodies and frame time.",
+  "seed": 1689177,
+  "cases": 100000,
+  "hits": 39272,
+  "misses": 60728,
+  "maxWorldError": 2.7839041897540035e-14,
+  "sourceSHA256": "c6f187a8c6da175d36230aaf39b653899c5f9e42d7a440a277ada7bd049f4bc5",
+  "sixBoxSeparation": {
+    "seed": 39177,
+    "generated": 80000,
+    "excludedInitialOverlaps": 16800,
+    "valid": 63200,
+    "failed": 0,
+    "nearContact": 7679,
+    "scope": "Check final separation after two movements. No independent trajectory oracle."
+  }
+}

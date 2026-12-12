@@ -5,6 +5,9 @@ MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-eng
 - API inventory https://ag-plus-engine.aghilliotti.chatgpt.site/api.json
 - Guide https://github.com/aghilliotti/ag-plus-engine/blob/main/SDK.md
 
+## Build a 3D adventure
+Start with play/lumen.json and play/schema.json. Use the ag-plus-engine/play package export, which includes TypeScript declarations and a deterministic 60 Hz planar simulation. See play/README.md. Use node tools/adventure.mjs play/lumen.json --replay play/route.json --out game.html and check state.won and state.deaths. Change the route when changing the level. Export to a new path. Test with CHROME pointing to Chromium and python play/verify.py after npm run build. Studio Play uses ag-play-1, separate from classic Studio. It renders through the PlayCanvas scene adapter. https://ag-plus-engine.aghilliotti.chatgpt.site/Play.html
+
 ## Build and verify
 Clone the repository and run node tools/create.mjs my-game. Open my-game/index.html locally. No runtime network required. Edit the game rules and keep keyboard, touch, restart and score feedback. Use the AGPlus global after the classic script. For modules use src/index.js. The package root exposes the core SDK plus start. Use ag-plus-engine/core for the standalone API and ag-plus-engine/scene-app for the separate PlayCanvas GLB adapter.
 Start from examples/game.html for action games, examples/crystals.html for instancing and examples/mesh-gpu.html for native WebGPU. Use WebGL2 for local files. WebGPU requires a compatible adapter and a secure context.

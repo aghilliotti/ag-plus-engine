@@ -1,0 +1,86 @@
+{
+  "format": "ag-play-1",
+  "title": "Lumen",
+  "objects": [
+    { "id": "landing", "kind": "spawn", "x": 0, "z": 7 },
+    { "id": "moonGate", "kind": "exit", "x": 0, "z": -7 },
+    { "id": "willow", "kind": "light", "x": -9, "z": 6.5 },
+    { "id": "lotus", "kind": "light", "x": -9, "z": -6.5 },
+    { "id": "iris", "kind": "light", "x": 9, "z": -6.5 },
+    { "id": "reed", "kind": "light", "x": 9, "z": 6.5 },
+    { "id": "heart", "kind": "light", "x": 0, "z": 0 },
+    {
+      "id": "westStair",
+      "kind": "wall",
+      "x": -4.75,
+      "z": 3.5,
+      "w": 5,
+      "d": 1.1
+    },
+    {
+      "id": "eastStair",
+      "kind": "wall",
+      "x": 4.75,
+      "z": 3.5,
+      "w": 5,
+      "d": 1.1
+    },
+    {
+      "id": "westArch",
+      "kind": "wall",
+      "x": -4.75,
+      "z": -3.5,
+      "w": 5,
+      "d": 1.1
+    },
+    {
+      "id": "eastArch",
+      "kind": "wall",
+      "x": 4.75,
+      "z": -3.5,
+      "w": 5,
+      "d": 1.1
+    },
+    { "id": "westPier", "kind": "wall", "x": -4.5, "z": 0, "w": 1.4, "d": 2.5 },
+    { "id": "eastPier", "kind": "wall", "x": 4.5, "z": 0, "w": 1.4, "d": 2.5 },
+    { "id": "westWing", "kind": "wall", "x": -11.25, "z": 0, "w": 1.5, "d": 3 },
+    { "id": "eastWing", "kind": "wall", "x": 11.25, "z": 0, "w": 1.5, "d": 3 },
+    {
+      "id": "westWatch",
+      "kind": "sentry",
+      "x": -8.5,
+      "z": 0,
+      "axis": "x",
+      "range": 1.5,
+      "speed": 2.4
+    },
+    {
+      "id": "eastWatch",
+      "kind": "sentry",
+      "x": 8.5,
+      "z": 0,
+      "axis": "x",
+      "range": 1.5,
+      "speed": 1.9
+    },
+    {
+      "id": "gatekeeper",
+      "kind": "sentry",
+      "x": 0,
+      "z": -3.5,
+      "axis": "x",
+      "range": 1.7,
+      "speed": 2.2
+    },
+    {
+      "id": "riverGuard",
+      "kind": "sentry",
+      "x": 0,
+      "z": 3.5,
+      "axis": "x",
+      "range": 1.7,
+      "speed": 1.6
+    }
+  ],
+  "model": null
+}

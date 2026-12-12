@@ -85,3 +85,4 @@ execFileSync(process.execPath, [
   "dist/Vaults.html",
 ]);
 await import("./scene-app/build.js");
+await (await import("./play/build.js")).buildPlay();

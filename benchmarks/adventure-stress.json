@@ -1,0 +1,115 @@
+{
+  "command": "node benchmarks/adventure-stress.mjs",
+  "scope": "Headless ESM runtime only. Randomized short traces and negative validation cases. No solver, level-completion, security, browser, device or throughput evaluation.",
+  "node": "v24.24.0",
+  "platform": "linux-x64",
+  "sha256": {
+    "benchmarks/adventure-stress.mjs": "e9a4c8d3c3e077160a592af2206c926dbcdac96f687a93fdbaeb6f6360a05161",
+    "play/sdk.js": "43c04c80ed73ae7a1f26502e4df7c5dce49095fc26e28828242b3047586b460b",
+    "play/lumen.json": "cb493cc9aac329800b42624d02cc0006099e2f8e84c08362332e1781880f1552",
+    "src/adventure.js": "1fc6fedd949b0a5c2e2b79a6f73cb0cd54bba89d6c074ae2129a9eedbc6c5a66",
+    "src/motion.js": "c6f187a8c6da175d36230aaf39b653899c5f9e42d7a440a277ada7bd049f4bc5",
+    "package.json": "ee4bae9bc00ff8b48230871954b48b4632bed51a02ace1eefb7ef3eabc83fa6e"
+  },
+  "seeds": "Inclusive integer ranges below. Each case starts with an independent 32-bit LCG, multiplier 1664525 and increment 1013904223.",
+  "hashMethod": "SHA-256 of newline-separated case hashes in seed order, including a final LF. Case hashes cover JSON inputs. Result hashes cover JSON observations or rejection paths.",
+  "groups": {
+    "restart": {
+      "description": "Four random inputs held three ticks each. Compare every returned state after reset and replay.",
+      "firstSeed": 1090519040,
+      "lastSeed": 1090544039,
+      "cases": 25000,
+      "passed": 25000,
+      "failed": 0,
+      "distinctInputs": 25000,
+      "inputsSha256": "c8854427bfcd79dda38962ab2a352b9a2e936152d4dd71c72e2b19af1b41b82b",
+      "resultsSha256": "af959608a36a4ef74af831673fa692fc21ecd648ae9d854f89ef68c4a908f79b"
+    },
+    "custom": {
+      "description": "Vary spawn, lights, exit, wall and patrol. Resume a JSON snapshot in a fresh runtime at tick six and compare every subsequent state and final save.",
+      "firstSeed": 1107296256,
+      "lastSeed": 1107321255,
+      "cases": 25000,
+      "passed": 25000,
+      "failed": 0,
+      "graceAtSave": 10406,
+      "lightsAtSave": 19844,
+      "dashAtSave": 12034,
+      "distinctInputs": 25000,
+      "inputsSha256": "8c4c98750476b252a78b3829421c86a26f0c809cb06eb7410d02e5ce05d60cd7",
+      "resultsSha256": "aa73a5cb64269c889428810e957680facfe40697e162063151bb5c466879072d"
+    },
+    "badProject": {
+      "description": "Mutate one property, position or cardinality in each generated scene. Require TypeError and the expected path.",
+      "firstSeed": 1124073472,
+      "lastSeed": 1124098471,
+      "cases": 25000,
+      "passed": 25000,
+      "failed": 0,
+      "rejections": {
+        "objects[2].x": 1666,
+        "objects[5].range": 1667,
+        "objects[0].id": 1667,
+        "format": 1668,
+        "objects[1].id": 1667,
+        "objects[4].d": 1666,
+        "objects[5].speed": 1667,
+        "objects": 1666,
+        "title": 1668,
+        "objects[3].z": 1668,
+        "objects[0].extra": 1666,
+        "objects[0]": 1667,
+        "objects[5].kind": 1666,
+        "objects[5].axis": 1666,
+        "model": 1665
+      },
+      "distinctInputs": 25000,
+      "inputsSha256": "d519d42cf7388a08c6b2bf31499939213937fdb749d145d29ba8d01a4a29ebbc",
+      "resultsSha256": "e1aa8c3df783b874af8372419b14ade901821a809359995cc10a8cde9bd2d075"
+    },
+    "badSave": {
+      "description": "Corrupt a JSON save after random input. Require field-specific rejection and no change to live state.",
+      "firstSeed": 1140850688,
+      "lastSeed": 1140875687,
+      "cases": 25000,
+      "passed": 25000,
+      "failed": 0,
+      "rejections": {
+        "snapshot.layout": 1671,
+        "snapshot.won": 1672,
+        "snapshot.deaths": 1673,
+        "snapshot.x": 1671,
+        "snapshot.cooldown": 1671,
+        "snapshot.tick": 3328,
+        "snapshot.lights": 3327,
+        "snapshot.dash": 1664,
+        "snapshot.extra": 1664,
+        "snapshot.grace": 1666,
+        "snapshot.held": 1663,
+        "snapshot.yaw": 1664,
+        "snapshot.z": 1666
+      },
+      "distinctInputs": 25000,
+      "inputsSha256": "c2468ad236544a392aee2288ce4e34db18b737e6f9dbf9a7528d68fbecef6b5b",
+      "resultsSha256": "efd604891ecaabc1f53e6f3300ffb6befec111f9abc08bd3d9feeb10225b6407"
+    }
+  },
+  "failures": [],
+  "probes": {
+    "note": "Observations outside the 100,000 case total. Check the limits of discrete sentry detection and save validation.",
+    "crossing": {
+      "spawn": [
+        0.55,
+        0.65
+      ],
+      "guard": "x = 11 sin(6t), z = 0",
+      "minimumDistance": 0.65,
+      "hitRadius": 0.75,
+      "firstTickDeaths": 1
+    },
+    "acceptedSyntheticTickZeroWin": false
+  },
+  "total": 100000,
+  "failed": 0,
+  "elapsedMs": 8816
+}

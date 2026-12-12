@@ -4,6 +4,7 @@ const trials = JSON.parse(readFileSync("benchmarks/scenarios.json"));
 const normal = JSON.parse(readFileSync("benchmarks/eden-balanced10.json"));
 const visual = JSON.parse(readFileSync("benchmarks/eden-visual.json"));
 const puzzles = JSON.parse(readFileSync("benchmarks/puzzles.json"));
+const probe = JSON.parse(readFileSync("benchmarks/lumen-software.json"));
 const orbit = JSON.parse(readFileSync("indirect/check.json"));
 const timing = [normal, speed]
   .map((run) =>
@@ -32,7 +33,7 @@ function page(file, title, body) {
   const home = file === "index";
   const description = {
     index:
-      "Play EDEN, inspect Beacon’s source and build browser games with the open-source AG+ JavaScript SDK.",
+      "Play EDEN, remix Lumen in Studio Play, inspect Beacon’s source and build browser games with the open-source AG+ JavaScript SDK.",
     benchmarks:
       "Measure EDEN on your device and inspect reproducible GPU, image fidelity and game simulation tests.",
     docs: "Start a WebGL game with the AG+ JavaScript SDK, inspect textured GLB scenes or create playable puzzles in Forge.",
@@ -91,6 +92,13 @@ ${[
 <div class="two"><a href="Eden.html"><img loading="lazy" src="eden-night.jpg" alt="Luminous creatures flying out of the gate"><small>01 &nbsp; / &nbsp; Exploration</small><h3>The flooded grove</h3><p>Follow the compass through the water. Gather three golden seeds to wake the gate and release the sky rays.</p></a>
 <a href="Eden.html#flight"><img loading="lazy" src="isles.jpg" alt="The ocean course through the island cliffs"><small>02 &nbsp; / &nbsp; Time trial</small><h3>Flight of the rays</h3><p>Thread 18 rings across 630 meters of open water. Fly through the center to refill your boost. Qualify to race the ghost of your best run.</p></a></div>
 <div class="buttons"><a class="button hot" href="Eden.html#flight">Start flight &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a><a class="button glass" href="Eden.html" download>${download} Save offline</a></div></section>
+<section class="lumen" id="lumen"><div class="wrap split">
+<div><div class="eyebrow">Studio Play &nbsp; / &nbsp; Experimental</div><h2>Lumen</h2>
+<p>Guide a moth through a flooded garden. Dodge the sentries and collect every light to open the gate.</p>
+<p>Open the same garden in Studio Play. Move a wall, change a patrol and export your version as a single HTML file.</p>
+<div class="buttons"><a class="button hot" href="Lumen.html">${play}Play Lumen</a><a class="button glass" href="Play.html">Open Studio Play</a></div>
+</div><a href="Lumen.html"><img loading="lazy" decoding="async" width="1440" height="900" src="lumen.jpg" alt="Play Lumen, an overhead view of the moth among stone ruins and lily pads"></a>
+</div></section>
 <section class="wide beacon" id="beacon"><div class="wrap split"><div><div class="eyebrow">Built with the public SDK</div><h2>Beacon</h2><p>Jump between mechanical islands in this 3D platformer. Play a round, then open the source to see how a single HTML file uses the same SDK you can download here.</p><div class="buttons"><a href="Beacon.html" class="button hot">${play}Play Beacon</a><a href="${github}/blob/main/examples/Beacon.html" class="button glass">View source</a><a class="button glass" download href="Beacon-offline.html">Save game</a></div></div><a href="Beacon.html"><img loading="lazy" src="beacon.jpg" alt="Play Beacon, a platform game on mechanical islands"></a></div></section>
 <section><div class="wrap split"><div><div class="eyebrow">Create with 10.0</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos" tabindex="-1"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
@@ -125,6 +133,13 @@ page(
 <div class="explain"><p>Median draw time with pixel readback at 320 × 180 on Chromium SwiftShader. Performance mode simplifies shading and cloud detail in 10.0. Average color error is ${speed.summary.grove.meanAbsoluteRGB.toFixed(2)} in the grove and ${speed.summary.flight.meanAbsoluteRGB.toFixed(2)} in flight on a 0–255 scale. Timing varies across runs.</p>
 <div class="buttons"><a href="eden-balanced10.json" class="button glass">Balanced</a><a href="eden-speed10.json" class="button glass">Fast</a><a href="${github}/blob/b9ef045b39d451db8a1cfebeac6ad3bbff166e05/benchmarks/eden-speed.py" class="button glass">Method</a></div></div>
 </section>
+<section class="wrap split" id="lumen-test"><div><div class="eyebrow">Device test / Lumen</div><h2>How smooth is the flight?</h2>
+<p>Run a 20-second sample or a 20-minute endurance test. Lumen follows a fixed route as your browser records frame intervals and stalls over 50 ms. Keep the tab in focus. Download the raw results locally.</p></div>
+<div><p>These intervals include browser and display scheduling. Hardware, power settings, screen size and refresh rate all affect the result.</p>
+<p>Our 20-second software-rendered Chromium sample at ${probe.buffer.join(" × ")} was slow. The median interval was ${probe.summary.p50Ms.toFixed(1)} ms, with a 95th percentile of ${probe.summary.p95Ms.toFixed(1)} ms. <a href="lumen-software.json">Inspect the ${probe.summary.intervals} intervals</a>.</p><div class="buttons"><a class="button hot" href="PlayProbe.html">Test this device</a><a class="button glass" href="${github}/blob/main/play/MEASURE.md">View method</a></div></div></section>
+<section class="wrap split" id="correctness"><div><div class="eyebrow">Studio Play / Correctness</div><h2>Collision and play tests</h2>
+<p>Compare circle movement against an independent calculation in 100,000 single-box cases. Another 100,000 cases exercise game inputs, scenes and saves. The browser tests cover the playable build.</p></div>
+<div class="buttons"><a class="button glass" href="contact-review.json">Collision results</a><a class="button glass" href="adventure-stress.json">Simulation results</a><a class="button glass" href="play-check.json">Browser results</a><a class="button glass" href="${github}/blob/main/ENGINE-PLAN.md">Engine plan</a></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">10.0 archive / Orbit</div><h2>Inside the belt.</h2><p>The GPU kept ${orbit.culled.submitted.toLocaleString("en-US")} of 65,536 asteroids in view. Automatic detail reduced triangle submissions from 3,605,880 to 315,656 in that view. This measures geometry work. Frame time depends on your device.</p><div class="buttons"><a class="button hot" href="Orbit.html">Open Orbit</a><a class="button glass" href="orbit-check.json">Draw counts</a></div></div><img loading="lazy" src="orbit.jpg" alt="Orbit on WebGPU"></div></section>
 <section class="wrap split"><div><div class="eyebrow">10.0 archive / Image checks</div><h2>Frame by frame.</h2><p>Six desktop and portrait views of the original race and grove were compared with 4.5 at standard quality. Minimum structural similarity was ${visual.minSSIM.toFixed(4)} out of 1. These checks cover the original lighting only.</p><div class="buttons"><a href="eden-visual.jpg" class="button hot">Compare frames</a><a href="eden-visual.json" class="button glass">Metrics</a></div></div><img loading="lazy" src="eden-night.jpg" alt="Charged gate in EDEN"></section>
 <section class="wide" id="device" tabindex="-1"><div class="wrap split"><div><div class="eyebrow">Current build / EDEN</div><h2>Test your browser.</h2>
@@ -162,6 +177,14 @@ batch.add([0, 1, 6], 1, [0, 0, 0, 1], [0.1, 0.9, 1, 1])
 draw({ eye: [0,2,0], yaw: 0, pitch: 0, fov: 1,
        time: 0, night: 1, instances: [batch] })
 &lt;/script&gt;</code></pre></div>
+<h2 id="studio-play">Edit Lumen in Studio Play.</h2>
+<p>Open the experimental editor in a desktop browser with WebGL 2. Studio Play and Lumen render through the separate AG+ PlayCanvas adapter. Drag a light to a new spot and choose Play to test the route.</p>
+<p>Fly with WASD or the arrow keys and press Space to dash. On a touchscreen, drag to steer and tap Dash. Collect every light, then enter the gate.</p>
+<p>Choose Save JSON to keep an editable project. Choose Export game for a standalone HTML file you can play offline.</p>
+<div class="buttons"><a class="button hot" href="Play.html">Open Studio Play</a><a class="button glass" href="Lumen.html">Play Lumen</a><a class="button glass" href="${github}/tree/main/play">Project source</a></div>
+<h3>Replay the garden from the command line</h3>
+<p>From the repository root, install the dependencies with npm ci. This command validates the starter project, replays the recorded inputs and writes a new HTML file. Use an unused output filename.</p>
+<pre class="play-command"><code>node tools/adventure.mjs play/lumen.json --replay play/route.json --out garden.html</code></pre>
 <h2>Explore a working game.</h2><p>Beacon uses the public SDK for a 3D platformer. Read the game source and compare it with the playable version.</p><div class="buttons"><a class="button hot" href="Beacon.html">Play Beacon</a><a class="button glass" href="${github}/blob/main/examples/Beacon.html">Game source</a></div>
 <h2>Load a textured scene.</h2><p>Workshop uses the separate PlayCanvas adapter to load a textured GLB. For raw triangle geometry, Helix demonstrates streaming several levels of detail.</p><div class="buttons"><a class="button hot" href="Workshop.html">Open Workshop</a><a class="button glass" href="Helix.html">Open Helix</a><a class="button glass" href="${github}/tree/main/scene-app">Adapter source</a></div>
 <h2>Build a puzzle in Forge.</h2><p>Open the editor, change the map and run the solver. Download a complete game or share the JSON with a coding assistant. Each puzzle must have a solution before export.</p><div class="buttons"><a class="button hot" href="Forge.html">Open Forge</a><a class="button glass" href="vaults.json" download>Vaults JSON</a><a class="button glass" href="${github}/tree/main/blueprints">Format guide</a></div><h2>Start with a playable game.</h2><p>Steer across three lanes and collect five crystals. The starter includes touch controls, a fixed time step and a repeatable input test. Give your coding agent the guide to modify the game.</p><div class="buttons"><a href="game.html" class="button hot">Play Gold Rush</a><a href="llms.txt" class="button glass">Agent guide</a><a href="${github}/blob/main/examples/game.html" class="button glass">Source</a></div><h2>Choose a renderer.</h2><p>The built-in water and sky environment uses WebGL 2. The WebGPU mesh and particle renderers are separate entry points. For WebGPU examples use HTTPS or localhost.</p>

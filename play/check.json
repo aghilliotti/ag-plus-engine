@@ -1,0 +1,69 @@
+{
+  "scope": "Offline Chromium with software WebGL 2. Deterministic steps and input checks, not hardware FPS or human playtesting.",
+  "sha256": {
+    "Play.html": "9687f1f9653c6425c4074b4af04a944e75562700d2a273580ea58b8a58551165",
+    "Lumen.html": "30bd81470052fcf6d61d1a81cfe2353024c443a7bb24ea6e519345dfe33766d7",
+    "Workshop.html": "7abaee74d4c39ccfef86eaa48f5fa5f5db9417e065b98f0868a84a61c485939f"
+  },
+  "chromium": "158.0.8127.0",
+  "positionEditAndUndoReusedCanvas": true,
+  "editor": [
+    "Helix GLB replacement",
+    "Workshop GLB round trip",
+    "title edit and undo/redo",
+    "JSON save, new and reload",
+    "rejected malformed project and model"
+  ],
+  "preview": {
+    "won": true,
+    "tick": 805,
+    "deaths": 0,
+    "lights": [
+      "willow",
+      "lotus",
+      "iris",
+      "reed",
+      "heart"
+    ]
+  },
+  "previewCycles": 10,
+  "exportedKeyboard": {
+    "won": true,
+    "tick": 805,
+    "deaths": 0,
+    "lights": [
+      "willow",
+      "lotus",
+      "iris",
+      "reed",
+      "heart"
+    ]
+  },
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "mirroredRoute": {
+    "won": true,
+    "tick": 805,
+    "deaths": 0,
+    "lights": [
+      "reed",
+      "iris",
+      "lotus",
+      "willow",
+      "heart"
+    ]
+  },
+  "recovery": [
+    "pause freeze",
+    "saved checkpoint reload",
+    "WebGL loss, restore and continued movement"
+  ],
+  "portraitMapSwitch": true,
+  "emulatedTouch": [
+    "390 x 844",
+    "reduced motion",
+    "simultaneous drag and dash"
+  ],
+  "pageErrors": [],
+  "externalRequests": [],
+  "contextLimitWarnings": []
+}

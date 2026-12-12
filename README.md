@@ -4,6 +4,14 @@ Browser game runtime and rendering lab · MIT · v10.0.0
 
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
 
+## From an animated model to a playable game
+
+[Play Lumen](https://ag-plus-engine.aghilliotti.chatgpt.site/Lumen.html) · [Edit the level](https://ag-plus-engine.aghilliotti.chatgpt.site/Play.html) · [Run the device test](https://ag-plus-engine.aghilliotti.chatgpt.site/PlayProbe.html)
+
+Studio Play is an experimental desktop editor. Drag a wall, set a patrol, import an embedded GLB, play and export one offline HTML file. The editor, headless tools and player share the same project and planar simulation. Rendering uses the PlayCanvas adapter. Original Studio projects use a different format.
+
+Read the [creator guide](play/README.md), [engineering plan](ENGINE-PLAN.md) and [release review](REVIEW.md). Run `npm run play:check` for a replay, `npm run test:contact` for collision checks or `npm run verify` for browser integration. Use Node 22.12+ and a desktop WebGL 2 browser.
+
 ## Build and ship your own game
 
 [Play Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) or [inspect its source](examples/Beacon.html). This platformer uses the same classic SDK as a generated project. It uses keyboard and touch controls, collision, three checkpoints and a complete win and replay loop.

@@ -12,7 +12,13 @@
     "site": "node web/assemble.mjs",
     "create": "node tools/create.mjs",
     "verify:games": "python benchmarks/verify-projects.py",
-    "verify": "npm run build && npm test && python benchmarks/release-check.py"
+    "verify": "npm run build && npm test && python benchmarks/release-check.py",
+    "play:build": "node play/build.js",
+    "play:check": "node tools/adventure.mjs play/lumen.json --replay play/route.json",
+    "test:contact": "node benchmarks/contact-review.mjs",
+    "test:adventure": "node benchmarks/adventure-stress.mjs",
+    "verify:probe": "python play/verify-probe.py",
+    "verify:play": "npm run play:build && npm run play:check && npm run test:contact && npm run test:adventure && python play/verify.py && npm run verify:probe"
   },
   "keywords": [],
   "author": "",
@@ -33,6 +39,10 @@
     "./core": "./src/index.js",
     "./ag-plus.js": "./ag-plus.js",
     "./scene-app": "./src/scene-app.js",
-    "./adapter": "./src/engine.js"
+    "./adapter": "./src/engine.js",
+    "./play": {
+      "types": "./play/sdk.d.ts",
+      "default": "./play/sdk.js"
+    }
   }
 }

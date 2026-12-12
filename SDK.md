@@ -1,5 +1,7 @@
 # AG+ Engine 10.0
 
+[Studio Play](play/README.md) provides a typed `ag-plus-engine/play` entry for headless games and swept circle movement. Import `exampleAdventure`, `validateAdventure` and `createAdventure` to build a deterministic game loop. The classic SDK exposes the same functions under `AGPlus`. Use `node tools/adventure.mjs play/lumen.json --replay play/route.json --out game.html` for a first standalone export. Check `state.won` separately from command success.
+
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
 For a portable 3D game run `node tools/create.mjs my-game beacon`. In that folder use `python verify.py index.html`, `node export.mjs release.html` and `python verify.py release.html`. The exporter inlines the SDK and refuses to overwrite an existing output.

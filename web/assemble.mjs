@@ -22,6 +22,9 @@ for (const name of [
   "Nova.html",
   "Eden.html",
   "Workshop.html",
+  "Play.html",
+  "Lumen.html",
+  "PlayProbe.html",
   "Orbit.html",
   "Forge.html",
   "Atlas.html",
@@ -87,7 +90,37 @@ out("blueprints/vaults.json", "vaults.json");
 out("summit/check.json", "summit10.json");
 out("indirect/check.json", "orbit-check.json");
 out("blueprints/schema.json", "blueprint-schema.json");
+out("play/lumen.json", "lumen.json");
+out("play/route.json", "route.json");
+out("play/schema.json", "play-schema.json");
+const playEvidence = JSON.parse(read("play/check.json"));
+for (const name of ["Lumen.html", "Play.html", "Workshop.html"]) {
+  const hash = createHash("sha256")
+    .update(read("dist/" + name))
+    .digest("hex");
+  if (playEvidence.sha256[name] !== hash)
+    throw Error(
+      "Browser verification is stale for " +
+        name +
+        ". Rerun play/verify.py and review dist/play-check.json.",
+    );
+}
+const stress = JSON.parse(read("benchmarks/adventure-stress.json"));
+if (
+  stress.total !== 100000 ||
+  stress.failed ||
+  !playEvidence.exportedKeyboard.won
+)
+  throw Error("Incomplete Studio Play checks");
+for (const [source, hash] of Object.entries(stress.sha256))
+  if (createHash("sha256").update(read(source)).digest("hex") !== hash)
+    throw Error("Review fresh simulation results after editing " + source);
+out("play/check.json", "play-check.json");
+out("benchmarks/lumen-software.json", "lumen-software.json");
+out("benchmarks/adventure-stress.json", "adventure-stress.json");
+out("benchmarks/contact-review.json", "contact-review.json");
 const media = [
+  "lumen.jpg",
   "beacon.jpg",
   "thumb-eden.jpg",
   "thumb-eden-night.jpg",

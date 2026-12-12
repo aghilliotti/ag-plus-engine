@@ -17,6 +17,7 @@
     "biomeTexture",
     "blendPoses",
     "clusterScene",
+    "createAdventure",
     "createBlueprint",
     "createIndirectRenderer",
     "createMeshRenderer",
@@ -25,7 +26,9 @@
     "createRenderer",
     "decodeGLB",
     "depthPages",
+    "exampleAdventure",
     "indexMesh",
+    "moveCircle",
     "radianceGLSL",
     "random",
     "raycast",
@@ -39,7 +42,9 @@
     "stats",
     "streamGLB",
     "surfaceBuffer",
+    "sweepCircleBox",
     "sweepSphere",
+    "validateAdventure",
     "validateBlueprint",
     "visibleRanges"
   ],
@@ -55,6 +60,14 @@
     "./core": "Core SDK",
     "./adapter": "PlayCanvas start",
     "./scene-app": "createSceneApp",
-    "./ag-plus.js": "Classic script. Use AGPlus in HTML."
+    "./ag-plus.js": "Classic script. Use AGPlus in HTML.",
+    "./play": "Adventure runtime and planar collision, with TypeScript declarations"
+  },
+  "adventure": {
+    "format": "ag-play-1",
+    "example": "play/lumen.json",
+    "schema": "play/schema.json",
+    "verify": "npm run play:check",
+    "guide": "play/README.md"
   }
 }
