@@ -1,4 +1,4 @@
-# AG+ Engine 1.1
+# AG+ Engine 2.0
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
@@ -48,6 +48,12 @@ For repeated objects with fixed transforms, append nearby items together and cal
 
 `spring(x, velocity, target, omega, seconds)` returns the next position and velocity for critical damping. `sweepSphere(from, to, center, radius)` returns the first time fraction in [0,1] for a segment entering a sphere, or null. For two spheres use the sum of the radii in relative coordinates. `screenRay(camera, aspect, u, v)` converts top-left normalized coordinates to a unit direction. `raycast(chunks, origin, direction, limit)` returns the nearest triangle hit with distance, material, point and normal. See [Slipstream](demo/slipstream.js) for a complete scoring and replay loop.
 
+## WebGPU entry points
+
+Use HTTPS or localhost. The [native mesh renderer](MESH.md) accepts the same Cluster and Instances types as the WebGL 2 environment. Create it with `await AGPlus.createMeshRenderer(canvas)` on a fresh canvas. It requires WebGPU.
+
+The particle renderer uses `await AGPlus.createOrbitalRenderer(canvas, particles, {backend:"auto"})`. Supply a Float32Array of up to 1,048,576 records. Each record holds 16 floats. See [Nova's field generator](nova/scene.js) for the layout and [the demo](nova/main.js) for controls. Select auto, webgpu or webgl2. Inspect the returned backend and fallbackReason. Call draw(camera), idle() to wait for completion and dispose() when finished. GPU visibility counts use asynchronous readback.
+
 ## Scope
 
-The 1.0 target is a small procedural WebGL2 runtime, a playable reference game and reproducible evaluation tools. It does not provide a scene editor, general rigid-body solver, skeletal animation, asset streaming or a native WebGPU renderer. The PlayCanvas lab can request WebGPU separately.
+Version 2.0 adds native WebGPU paths for opaque instanced meshes and orbital particles. The WebGL 2 renderer continues to handle Meridian, Afterlight and the default SDK environment. Scene editing, general rigid-body simulation, skeletal animation and asset streaming remain outside this release.

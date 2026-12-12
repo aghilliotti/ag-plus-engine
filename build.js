@@ -66,3 +66,4 @@ writeFileSync(
     read("LICENSE", "utf8") +
     "-->",
 );
+await import("./nova/build.js");

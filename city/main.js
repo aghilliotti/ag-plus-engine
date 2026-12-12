@@ -137,7 +137,7 @@ async function benchmark(poses = 12, rounds = 2) {
       throw Error("Graphics error. Run again.");
   }
   const result = {
-    version: "1.1.0",
+    version: "2.0.0",
     browser: navigator.userAgent,
     width: w,
     height: h,

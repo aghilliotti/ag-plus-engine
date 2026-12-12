@@ -1,0 +1,107 @@
+import { writeFileSync, copyFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+const dir = process.argv[2] || "dist/site";
+mkdirSync(dir, { recursive: true });
+const github = "https://github.com/aghilliotti/ag-plus-engine";
+const brand =
+  '<a class="logo" href="/" aria-label="AG+ Engine home">AG<span>+</span></a>';
+const git =
+  '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.6 11.6 0 0 0-3.67 22.6c.58.1.8-.25.8-.56l-.02-2.16c-3.24.7-3.92-1.4-3.92-1.4-.53-1.34-1.3-1.7-1.3-1.7-1.06-.72.09-.71.09-.71 1.17.08 1.78 1.2 1.78 1.2 1.05 1.8 2.74 1.29 3.4.99.1-.76.4-1.28.74-1.58-2.58-.3-5.3-1.3-5.3-5.76 0-1.27.45-2.3 1.2-3.12-.12-.29-.52-1.48.11-3.08 0 0 .98-.31 3.2 1.19a11 11 0 0 1 5.82 0c2.22-1.5 3.2-1.19 3.2-1.19.63 1.6.23 2.79.1 3.08.75.82 1.2 1.85 1.2 3.12 0 4.47-2.71 5.45-5.3 5.74.42.36.8 1.07.8 2.16l-.02 3.22c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .6"/></svg>';
+const play =
+  '<svg width="17" height="17" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2.5v15L17 10z"/></svg>';
+const download =
+  '<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></svg>';
+function page(file, title, body) {
+  const home = file === "index";
+  writeFileSync(
+    join(dir, file + ".html"),
+    `<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a090d">
+<title>${title}</title><meta name="description" content="Build browser games with AG+ Engine. Play the demos, inspect the benchmarks and download the open-source JavaScript SDK."><meta property="og:title" content="${title}"><meta property="og:image" content="https://ag-plus-engine.aghilliotti.chatgpt.site/city.jpg"><meta property="og:type" content="website"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css"></head>
+<body class="${file}"><header><div class="wrap head">${brand}<nav id="navigation"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
+<div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
+<main>${body}</main>
+<footer class="wrap">${brand}<small>AG+ Engine 2.0 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
+  );
+}
+page(
+  "index",
+  "AG+ Engine • Open-source browser game engine",
+  `
+<section class="hero">
+<video id="film" poster="city.jpg" playsinline muted loop preload="none" aria-hidden="true"></video>
+<div class="shade"></div>
+<div class="wrap stage">
+<div class="pitch">
+<div class="eyebrow">Open source &nbsp; / &nbsp; Version 2.0</div>
+<h1>AG<span>+</span> Engine</h1>
+<p>Build 3D games for the browser with a lightweight JavaScript engine powered by WebGPU and WebGL 2.</p>
+<div class="buttons"><a class="button hot" id="launch" href="Afterlight.html">${play}<span>Launch Afterlight</span></a><a class="button glass" href="benchmarks.html">View benchmarks</a></div>
+</div>
+<div class="deck">
+<div class="caption"><button id="motion" aria-label="Pause footage"><svg width="16" height="16" fill="currentColor"><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg></button><div><small>In-engine footage</small><strong id="clipname">Afterlight</strong></div></div>
+<div class="strip" aria-label="Choose a scene">
+${[
+  ["city", "Afterlight"],
+  ["meridian", "Meridian"],
+  ["nova", "Nova"],
+]
+  .map(
+    ([id, name], i) =>
+      `<button class="shot" data-id="${id}" aria-pressed="${!i}"><img src="${id}.jpg" alt=""><span>${name}</span></button>`,
+  )
+  .join("")}
+</div></div></div></section>
+<section class="wrap block" id="demos"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
+<div class="features">
+<a href="Nova.html" class="feature"><img loading="lazy" src="nova.jpg" alt="Nova star field"><small>WebGPU · WebGL 2 fallback</small><h3>Nova</h3><p>Orbit two galaxies at up to 1,048,576 particles. See which renderer your browser selects.</p></a>
+<a href="Meridian.html" class="feature"><img loading="lazy" src="slipstream.jpg" alt="Slipstream flight challenge"><small>WebGL 2 · Playable</small><h3>Meridian</h3><p>Choose Race to fly through 11 gates. Watch your recorded inputs recreate the flight.</p></a>
+<a href="Afterlight.html" class="feature"><img loading="lazy" src="city.jpg" alt="A neon waterfront"><small>WebGL 2 · Stress test</small><h3>Afterlight</h3><p>Scale the city to 65,536 buildings. Compare two rendering paths and export your timings.</p></a>
+</div></section>
+<section class="iris"><div class="wrap"><div class="eyebrow">Native WebGPU</div><h2>Inside Iris.</h2><p>Travel through a tunnel built from 1,280 moving segments. One instanced draw submits 153,600 triangles under three point lights.</p><a class="button hot" href="mesh-gpu.html">${play} Launch Iris</a></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">Developer kit</div><h2>Your first scene.</h2><p>Start with one script and a canvas. Explore the source for an animated field of 512 crystals.</p><div class="buttons"><a class="button hot" href="docs.html">Read the docs</a><a class="button glass" href="crystals.html">Run example</a></div></div><pre><code><em>const</em> draw = AGPlus.createRenderer(canvas)
+
+draw({
+  eye: [0, 4, 0],
+  yaw: 0, pitch: -0.08,
+  fov: 1, time: 0, night: 1,
+  instances: [crystals]
+})</code></pre></div></section>`,
+);
+page(
+  "benchmarks",
+  "Benchmarks • AG+ Engine",
+  `
+<section class="wrap block intro"><div class="eyebrow">Performance lab</div><h1>Benchmarks</h1><p>Compare AG+, Three.js, Babylon.js and PlayCanvas in three 2D tests. Lower frame times are better.</p>
+<div class="toolbar"><label>Workload<select id="scene"></select></label><div class="switch" aria-label="Timing metric"><button id="mean" aria-pressed="true">Mean</button><button id="tail" aria-pressed="false">95th percentile</button></div></div>
+<div id="chart" aria-live="polite">Loading measurements…</div>
+<div class="explain"><p id="notes"></p><div class="buttons"><a class="button glass" id="raw" download>Raw JSON</a><a class="button glass" id="method">Methodology</a></div></div>
+</section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">Local test</div><h2>Test your own device.</h2><p>Afterlight checks 12 views for identical pixels before comparing full and paged rendering. Choose Benchmark in the demo and keep the tab active.</p><a href="Afterlight.html" class="button hot">${play} Launch Afterlight</a></div><img src="city.jpg" alt="Afterlight skyline"></div></section>`,
+);
+page(
+  "docs",
+  "Getting started • AG+ Engine",
+  `
+<section class="wrap block intro docsbody"><div class="eyebrow">JavaScript SDK / 2.0</div><h1>Getting started</h1><p>Save the SDK beside an HTML file. Paste the example below into the file and open it in a WebGL 2 browser.</p>
+<div class="buttons"><a href="ag-plus.js" download class="button hot">${download} Download SDK</a><a href="${github}/blob/main/SDK.md" class="button glass">API reference</a></div>
+<div class="sample"><button id="copy">Copy code</button><pre><code id="snippet">&lt;canvas width="800" height="450"&gt;&lt;/canvas&gt;
+&lt;script src="ag-plus.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+const { Cluster, Instances, createRenderer } = AGPlus
+const draw = createRenderer(document.querySelector("canvas"))
+const mesh = new Cluster()
+mesh.point(-1, 0, 0, 2)
+mesh.point(1, 0, 0, 2)
+mesh.point(0, 2, 0, 2)
+mesh.i.push(0, 1, 2)
+const batch = new Instances(mesh.finish(), 1)
+batch.add([0, 1, 6], 1, [0, 0, 0, 1], [0.1, 0.9, 1, 1])
+draw({ eye: [0,2,0], yaw: 0, pitch: 0, fov: 1,
+       time: 0, night: 1, instances: [batch] })
+&lt;/script&gt;</code></pre></div>
+<h2>Choose a renderer.</h2><p>The built-in water and sky environment uses WebGL 2. The WebGPU mesh and particle renderers are separate entry points. For WebGPU examples use HTTPS or localhost.</p>
+<div class="buttons"><a href="crystals.html" class="button glass">WebGL 2 crystals</a><a href="mesh-gpu.html" class="button glass">WebGPU meshes</a><a href="Nova.html" class="button glass">Nova particles</a></div></section>`,
+);
+for (const name of ["site.js", "site.css", "mark.svg"])
+  copyFileSync("web/" + name, join(dir, name));

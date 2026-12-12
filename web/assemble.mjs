@@ -1,0 +1,73 @@
+import {
+  copyFileSync as cp,
+  writeFileSync,
+  readFileSync as read,
+  existsSync,
+} from "node:fs";
+import { join } from "node:path";
+import "./pages.mjs";
+const dir = process.argv[2] || "dist/site";
+const out = (p, n) => cp(p, join(dir, n));
+const font = "node_modules/@fontsource/space-grotesk/";
+for (const w of [400, 500, 600, 700]) {
+  const name = "space-grotesk-latin-" + w + "-normal.woff2";
+  out(font + "files/" + name, name);
+}
+out(font + "LICENSE", "font-license.txt");
+for (const name of [
+  "ag-plus.js",
+  "Afterlight.html",
+  "Meridian.html",
+  "Nova.html",
+])
+  out("dist/" + name, name);
+for (const name of ["crystals.html", "mesh-gpu.html"])
+  writeFileSync(
+    join(dir, name),
+    read("examples/" + name, "utf8").replaceAll("../ag-plus.js", "ag-plus.js"),
+  );
+out("demo/slipstream.jpg", "slipstream.jpg");
+
+for (const name of [
+  "meridian-v1.json",
+  "city-4096.json",
+  "city-16384.json",
+  "city-65536.json",
+])
+  out("benchmarks/" + name, name);
+const report = JSON.parse(read("benchmarks/duel/results.json"));
+if (
+  report.trials < 4 ||
+  report.scenes.length !== 3 ||
+  report.scenes.some(
+    (s) =>
+      s.engines.length !== 4 ||
+      s.engines.some(
+        (e) =>
+          e.trials.length !== report.trials ||
+          e.trials.some((t) => t.checked.length !== 6),
+      ),
+  )
+)
+  throw Error("Incomplete benchmark run");
+out("benchmarks/duel/results.json", "duel.json");
+const media = [
+  "iris.jpg",
+  ...["city", "meridian", "nova"].flatMap((id) => [id + ".jpg", id + ".mp4"]),
+];
+for (const name of media) {
+  if (process.argv[3]) out(join(process.argv[3], name), name);
+  else if (!existsSync(join(dir, name))) {
+    const res = await fetch(
+      "https://ag-plus-engine.aghilliotti.chatgpt.site/" + name,
+    );
+    if (
+      !res.ok ||
+      !res.headers
+        .get("content-type")
+        ?.startsWith(name.endsWith(".mp4") ? "video/" : "image/")
+    )
+      throw Error("Missing footage " + name);
+    writeFileSync(join(dir, name), new Uint8Array(await res.arrayBuffer()));
+  }
+}

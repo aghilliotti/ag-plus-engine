@@ -69,18 +69,22 @@ export function spring(x, v, target, omega, dt) {
 export function sweepSphere(from, to, center, radius) {
   if (!Number.isFinite(radius) || radius < 0)
     throw RangeError("Invalid radius");
-  let a = 0,
-    b = 0,
-    c = -radius * radius;
-  for (let i = 0; i < 3; i++) {
-    const d = to[i] - from[i],
-      m = from[i] - center[i];
-    a += d * d;
-    b += d * m;
-    c += m * m;
-  }
+  const dx = to[0] - from[0],
+    dy = to[1] - from[1],
+    dz = to[2] - from[2];
+  const x = from[0] - center[0],
+    y = from[1] - center[1],
+    z = from[2] - center[2];
+  const a = dx * dx + dy * dy + dz * dz,
+    b = dx * x + dy * y + dz * z;
+  const c = x * x + y * y + z * z - radius * radius;
   if (c <= 0) return 0;
-  const disc = b * b - a * c;
+  // The usual b² - ac loses the entire radius term on a long sweep.
+  // Use the squared cross product to isolate perpendicular distance.
+  const u = dy * z - dz * y,
+    v = dz * x - dx * z,
+    w = dx * y - dy * x;
+  const disc = a * radius * radius - (u * u + v * v + w * w);
   if (b >= 0 || disc < 0) return null;
   const t = c / (-b + Math.sqrt(disc));
   return t <= 1 ? t : null;

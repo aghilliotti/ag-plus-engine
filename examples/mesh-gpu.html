@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Iris • AG+ Engine</title>
+  <style>
+    body {
+      margin: 0;
+      color: #fff;
+      background: #070a14;
+      font: 16px system-ui;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+    }
+    footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 60px 5vw 5vh;
+      display: flex;
+      align-items: end;
+      gap: 12px;
+      background: linear-gradient(transparent, #070a14d9);
+    }
+    section {
+      margin-right: auto;
+    }
+    h1 {
+      font-weight: 400;
+      font-size: clamp(54px, 7vw, 94px);
+      line-height: 1;
+      margin: 12px 0;
+      letter-spacing: -0.05em;
+    }
+    small {
+      font: 12px monospace;
+      letter-spacing: 2px;
+      color: #88e5ff;
+    }
+    button {
+      border: 1px solid #ffffff77;
+      border-radius: 40px;
+      background: #12192997;
+      color: white;
+      font: inherit;
+      padding: 12px 18px;
+    }
+    button:hover {
+      background: #254560;
+    }
+    p {
+      margin: 0;
+    }
+    #message {
+      position: fixed;
+      top: 12vh;
+      left: 8vw;
+      right: 8vw;
+      font-size: 20px;
+    }
+  </style>
+  <canvas
+    aria-label="Rotating corridor of interlocking cyan and orange mechanical irises"
+  ></canvas>
+  <div id="message" role="status">Starting WebGPU…</div>
+  <footer>
+    <section>
+      <small>AG+ / WEBGPU</small>
+      <h1>Iris</h1>
+      <p id="stats"></p>
+    </section>
+    <button disabled>Pause</button>
+  </footer>
+  <script src="../ag-plus.js"></script>
+  <script>
+    const canvas = document.querySelector("canvas"),
+      button = document.querySelector("button"),
+      message = document.getElementById("message");
+    async function start() {
+      const draw = await AGPlus.createMeshRenderer(canvas);
+      const g = new AGPlus.Cluster();
+      function bar(x, y, z, w, h, d, mat) {
+        const k = g.v.length / 4;
+        for (const a of [z - d, z + d])
+          for (const [u, v] of [
+            [-w, -h],
+            [w, -h],
+            [w, h],
+            [-w, h],
+          ])
+            g.point(x + u, y + v, a, mat);
+        for (let i = 0; i < 4; i++)
+          g.quad(k + i, k + ((i + 1) % 4), k + ((i + 1) % 4) + 4, k + i + 4);
+        g.quad(k, k + 1, k + 2, k + 3);
+        g.quad(k + 4, k + 5, k + 6, k + 7);
+      }
+      bar(0, 0, 0, 0.68, 0.34, 0.43, 0);
+      bar(0.09, 0, -0.45, 0.39, 0.29, 0.06, 0);
+      bar(0.01, 0, -0.52, 0.028, 0.27, 0.028, 1);
+      bar(0.25, 0.16, -0.53, 0.15, 0.029, 0.029, 4);
+      bar(0.25, -0.16, -0.53, 0.15, 0.029, 0.029, 4);
+      bar(-0.28, 0, -0.52, 0.035, 0.22, 0.035, 4);
+      bar(-0.54, 0, 0, 0.055, 0.36, 0.34, 2);
+      bar(-0.47, 0, -0.48, 0.048, 0.245, 0.09, 2);
+      bar(0.21, 0, -0.515, 0.17, 0.018, 0.012, 2);
+      bar(0.36, 0.36, 0, 0.07, 0.05, 0.21, 1);
+      const batch = new AGPlus.Instances(g.finish(), 40 * 32);
+      let t = 0,
+        last = 0,
+        paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
+        stopped = false;
+      function label() {
+        button.textContent = paused ? "Play" : "Pause";
+      }
+      button.onclick = () => {
+        paused = !paused;
+        last = 0;
+        label();
+        frameIfPaused();
+      };
+      button.disabled = false;
+      label();
+      function resize() {
+        const scale = Math.min(
+          devicePixelRatio,
+          1.5,
+          Math.sqrt(1800000 / (innerWidth * innerHeight)),
+        );
+        canvas.width = Math.max(2, Math.round(innerWidth * scale));
+        canvas.height = Math.max(2, Math.round(innerHeight * scale));
+        frameIfPaused();
+      }
+      function frameIfPaused() {
+        if (paused && !stopped) render();
+      }
+      function render() {
+        batch.clear();
+        const offset = t * 2;
+        for (let row = 0; row < 40; row++) {
+          const z = row * 1.65 - (offset % 1.65);
+          const step = row + Math.floor(offset / 1.65);
+          const r = 4.5 + 0.77 * Math.sin(step * 0.58 + t * 0.68);
+          const angle = step * 0.09 + 0.15 * Math.sin(t * 0.8 + step * 0.33);
+          const tint =
+            step % 5 === 0 ? [1, 0.14, 0.012, 2.2] : [0.005, 0.48, 1, 1.65];
+          for (let i = 0; i < 32; i++) {
+            const a = angle + (i * Math.PI) / 16;
+            batch.add(
+              [r * Math.cos(a), r * Math.sin(a), z],
+              1,
+              [0, 0, Math.sin(a * 0.5), Math.cos(a * 0.5)],
+              tint,
+            );
+          }
+        }
+        const lights = [
+          { position: [0, 2, 4], radius: 13, color: [0.06, 1.5, 3] },
+          { position: [-2, -2, 9], radius: 11, color: [4, 0.4, 0.04] },
+          { position: [2, 0.5, 18], radius: 13, color: [0.1, 3, 7] },
+        ];
+        const result = draw({
+          eye: [Math.sin(t * 0.54) * 1.8, Math.cos(t * 0.43) * 1.25, -1],
+          yaw: 0.09 * Math.sin(t * 0.41),
+          pitch: -0.08 * Math.cos(t * 0.65),
+          fov: 1.26,
+          instances: [batch],
+          lights,
+        });
+        document.getElementById("stats").textContent =
+          result.submitted.toLocaleString() +
+          " instances · " +
+          result.calls +
+          " draw call";
+      }
+      function frame(now) {
+        if (stopped) return;
+        if (!paused) {
+          if (last) t += Math.min(0.1, (now - last) / 1000);
+          render();
+        }
+        last = now;
+        requestAnimationFrame(frame);
+      }
+      draw.lost.then(() => {
+        stopped = true;
+        button.disabled = true;
+        message.textContent = "WebGPU device lost. Reload to reconnect.";
+      });
+      addEventListener("resize", resize);
+      resize();
+      message.textContent = "";
+      requestAnimationFrame(frame);
+    }
+    start().catch((e) => {
+      message.textContent = e.message;
+    });
+  </script>
+</html>

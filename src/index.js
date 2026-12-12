@@ -8,3 +8,5 @@ export { stats, Clock, Resolution } from "./timing.js";
 export function createRenderer(canvas, chunks = []) {
   return renderer(canvas, chunks, sky);
 }
+export { createMeshRenderer } from "./mesh-gpu.js";
+export { createOrbitalRenderer } from "./gpu.js";

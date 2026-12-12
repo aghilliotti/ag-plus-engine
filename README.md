@@ -1,6 +1,18 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v1.1.0
+Browser game runtime and rendering lab · MIT · v2.0.0
+
+[Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
+
+## Native WebGPU
+
+**[Nova](https://ag-plus-engine.aghilliotti.chatgpt.site/Nova.html)** runs orbital particle simulation, visibility filtering and indirect drawing in WebGPU. It selects a WebGL 2 point renderer when WebGPU is unavailable. Choose up to 1,048,576 particles. The limit describes capacity. Measured frame rates depend on the device.
+
+**[Iris](https://ag-plus-engine.aghilliotti.chatgpt.site/mesh-gpu.html)** renders 1,280 animated tunnel components with three point lights. See [the mesh API and limitations](MESH.md). The native opaque mesh renderer is separate from the WebGL 2 water and landscape renderer.
+
+The [2.0 comparison](benchmarks/duel/README.md) checks three 2D workloads against Three.js, Babylon.js and PlayCanvas. Its scope is WebGL 2 sprite rendering. The [site pipeline](web/README.md) assembles the benchmark page from checked-in measurements.
+
+## Afterlight
 
 ![Afterlight, the AG+ city benchmark](city/afterlight.jpg)
 

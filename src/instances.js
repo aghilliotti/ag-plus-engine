@@ -1,4 +1,12 @@
 import { visibleBox } from "./landscape.js";
+// Array.every skips holes. Check each slot at GPU storage precision.
+function finiteVector(v, size) {
+  if (v.length !== size) return false;
+  for (let i = 0; i < size; i++)
+    if (!Number.isFinite(v[i]) || !Number.isFinite(Math.fround(v[i])))
+      return false;
+  return true;
+}
 // Each instance stores translation, uniform scale, rotation and RGBA tint.
 export class Instances {
   count = 0;
@@ -92,15 +100,14 @@ export class Instances {
     if (i >= this.data.length) throw RangeError("Instance batch full");
     const len = Math.hypot(...rotation);
     if (
-      position.length !== 3 ||
-      !position.every(Number.isFinite) ||
-      !tint.every(Number.isFinite) ||
+      !finiteVector(position, 3) ||
+      !finiteVector(tint, 4) ||
       rotation.length !== 4 ||
-      tint.length !== 4 ||
       !(len > 0) ||
       !Number.isFinite(len) ||
-      !(scale > 0) ||
-      !Number.isFinite(scale)
+      !Number.isFinite(scale) ||
+      !(Math.fround(scale) > 0) ||
+      !Number.isFinite(Math.fround(scale))
     )
       throw RangeError("Invalid transform");
     this.pages = null;
