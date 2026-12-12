@@ -2,6 +2,25 @@
 
 Browser game runtime and rendering lab · MIT · v10.0.0
 
+## Native 3D SDK
+
+[Start with the SDK](docs/native.md) · [Get the browser script](https://ag-plus-engine.aghilliotti.chatgpt.site/ag-native.js) · [Measure your device](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#native-device)
+
+AG+ runs a shared scene in a WebGL 2 browser or headlessly in Node. The native module includes a typed scene graph, instanced rendering, static 3D collision, ray picking, animated GLB node transforms, input and replay. You can use it independently of the games, editor and PlayCanvas adapter.
+
+```sh
+npm ci
+npm run build
+npm run pack:native
+node tools/native.mjs init scene.json
+node tools/native.mjs check scene.json
+node tools/native.mjs pack scene.json scene.html
+```
+
+Install the generated dist/ag-plus-native-10.0.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
+
+See [CPU comparisons](benchmarks/graph.json), [renderer checks](benchmarks/native-check.json) and the [release review](REVIEW.md). The examples below exercise several different backends, each with its own limits.
+
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
 
 ## [Play EDEN Tidefall](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#tide)

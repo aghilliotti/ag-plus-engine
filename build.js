@@ -51,6 +51,15 @@ await build({
   outfile: "dist/ag-plus.js",
   banner: { js: "/*!" + read("LICENSE", "utf8") + "*/" },
 });
+await build({
+  entryPoints: ["src/native.js"],
+  bundle: true,
+  format: "iife",
+  globalName: "AGPlus",
+  minify: true,
+  outfile: "dist/ag-native.js",
+  banner: { js: "/*!" + read("LICENSE", "utf8") + "*/" },
+});
 const city = await build({
   entryPoints: ["city/main.js"],
   bundle: true,

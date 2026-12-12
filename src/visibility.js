@@ -32,7 +32,7 @@ function hidden(id, mask, pearls) {
 export function clusterScene(data) {
   if (data.length % 33) throw RangeError("Incomplete EDEN triangle");
   const buckets = new Map(),
-    keys = new Int32Array(data.length / 33);
+    owners = new Array(data.length / 33);
   let scale = 1;
   for (let i = 2; i < data.length; i += 11) {
     if (Math.abs(data[i]) > 64) {
@@ -49,7 +49,7 @@ export function clusterScene(data) {
       ((data[i + 2] + data[i + 13] + data[i + 24]) * scale) / 3,
     );
     const key = special ? -special : spread(x) | (spread(z) << 1);
-    keys[i / 33] = key;
+
     let c = buckets.get(key);
     if (!c) {
       c = {
@@ -61,6 +61,7 @@ export function clusterScene(data) {
       };
       buckets.set(key, c);
     }
+    owners[i / 33] = c;
     c.count += 3;
   }
   const tiles = [...buckets.values()].sort((a, b) => a.key - b.key);
@@ -72,7 +73,7 @@ export function clusterScene(data) {
     first += c.count;
   }
   for (let i = 0; i < data.length; i += 33) {
-    const c = buckets.get(keys[i / 33]);
+    const c = owners[i / 33];
     for (let j = 0; j < 33; j++) output[c.cursor + j] = data[i + j];
     c.cursor += 33;
   }
@@ -92,41 +93,58 @@ export function clusterScene(data) {
             break;
           }
         }
-      const c = {
-        special,
-        first: start,
-        count,
-        x0: Infinity,
-        y0: Infinity,
-        z0: Infinity,
-        x1: -Infinity,
-        y1: -Infinity,
-        z1: -Infinity,
-        push: 0,
-      };
-      for (let i = start * 11; i < (start + count) * 11; i += 11) {
+      let x0 = Infinity,
+        y0 = Infinity,
+        z0 = Infinity,
+        x1 = -Infinity,
+        y1 = -Infinity,
+        z1 = -Infinity,
+        push = 0;
+      const stop = (start + count) * 11;
+      for (let i = start * 11; i < stop; i += 11) {
         const x = output[i],
           y = output[i + 1],
           z = output[i + 2],
-          sway = Math.abs(output[i + 9]),
-          id = output[i + 10];
-        const wind = 0.96 * sway;
+          id = output[i + 10],
+          sway = Math.abs(output[i + 9]);
+        let dx = 0.96 * sway,
+          dy = 0,
+          dz = 0,
+          px = x,
+          py = y;
         if (id === 2 && y < 2.6)
-          c.push = Math.max(c.push, Math.min(0.7, sway * 10));
-        // Tidefall's orrery spins in XY about [0, 11, -24].
-        const orbit = id === 20 ? Math.hypot(x, y - 11) : 0;
-        const drift = id === 25 ? 0.15 : 0;
-        const bob = verticalMotion(id);
-        const px = id === 20 ? 0 : x,
-          py = id === 20 ? 11 : y;
-        c.x0 = Math.min(c.x0, px - orbit - wind - drift);
-        c.x1 = Math.max(c.x1, px + orbit + wind + drift);
-        c.y0 = Math.min(c.y0, py - orbit - bob);
-        c.y1 = Math.max(c.y1, py + orbit + bob);
-        c.z0 = Math.min(c.z0, z - drift);
-        c.z1 = Math.max(c.z1, z + drift);
+          push = Math.max(push, Math.min(0.7, sway * 10));
+        if (id === 20) {
+          // The orrery rotates in XY about [0, 11, -24].
+          px = 0;
+          py = 11;
+          dy = Math.hypot(x, y - 11);
+          dx += dy;
+        } else if (id >= 7) {
+          dy = verticalMotion(id);
+          if (id === 25) {
+            dz = 0.15;
+          }
+        }
+        x0 = Math.min(x0, px - dx - dz);
+        x1 = Math.max(x1, px + dx + dz);
+        y0 = Math.min(y0, py - dy);
+        y1 = Math.max(y1, py + dy);
+        z0 = Math.min(z0, z - dz);
+        z1 = Math.max(z1, z + dz);
       }
-      clusters.push(c);
+      clusters.push({
+        special,
+        first: start,
+        count,
+        x0,
+        y0,
+        z0,
+        x1,
+        y1,
+        z1,
+        push,
+      });
       start += count;
     }
   }

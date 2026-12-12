@@ -1,5 +1,27 @@
 # AG+ Engine | Independent release review
 
+## Native SDK review · December 12, 2026
+
+**Decision** Ship the standalone SDK as experimental. Withhold the 10/10 rating. This internal engineering review evaluates reusable APIs and delivery. The older showcase score below is historical.
+
+**Distribution.** The 70,686-byte uncompressed classic script runs without a server. A second project installed the local archive with an empty npm cache and zero dependencies. Strict TypeScript compilation, CLI initialization, validation, packaging, headless stepping and picking passed. The source checkout still uses npm dependencies for the full package. The archive has no registry release. [Install check](benchmarks/native-install.mjs)
+
+**Correctness.** The release passed 199 Node tests with Chromium enabled and nine browser suites. The native browser check rendered a GLB, decoded an embedded PNG, sampled a translation clip, picked its triangle and restored an instanced scene after forced context loss. A padded canvas stayed at the expected size and a paused resize redrew without advancing simulation. A separate headless test replayed recorded movement at a different cadence against the same solids. These are automated checks, with no external replication. [Browser evidence](benchmarks/native-check.json) · [Runtime tests](test/native.test.js)
+
+**Native CPU.** The [graph test](benchmarks/graph.mjs) applied identical position and quaternion edits to 10,513 nodes using four paths. Measured milliseconds per frame below are median / p95 over 60 samples after 12 warmups per workload. Every matrix matched the double-precision reference to within 0.000002. Both native paths produced identical matrices. The hot loop now avoids revalidating full node descriptions, keeps a dense queue of changed nodes and reuses unpublished matrices. Bound writers reject removed targets.
+
+| Edits | AG+ bound | AG+ by ID | Three.js default | Three.js selective |
+|---|---:|---:|---:|---:|
+| 16 leaves | 0.058 / 0.249 | 0.063 / 0.213 | 1.095 / 1.735 | 0.030 / 0.083 |
+| 105 mixed | 0.182 / 0.291 | 0.201 / 0.431 | 1.034 / 1.577 | 0.190 / 0.294 |
+| 10,240 leaves | 5.010 / 6.702 | 6.392 / 7.570 | 5.194 / 6.511 | 8.188 / 10.520 |
+
+The optimized Three.js helper clearly won sparse updates. Dense median times for bound AG+ and default Three.js were close, with a better p95 for Three.js. A single Node host gives no evidence of browser frame rate or battery life. [Raw samples and exact versions](benchmarks/graph.json)
+
+**Rendering.** One shared box mesh and material produced 10,000 visible instances in one draw with shadows off, plus 4,096 culled. A single edit recomputed one world matrix and submitted 64 bytes. Visibility or material changes can cost more. The stage still traverses the scene on an edit. The [Meridian comparison](benchmarks/meridian-current.json) used the separate terrain path, where all 864 timed images matched across three adapters at 512 × 288 in SwiftShader. The six-trial median moving sample was 87.30 ms for AG+ and 88.79 ms for Three.js batching. Fixed-camera p95 was 14.10 ms versus 12.55 ms. Blocking readback and software rasterization make those results unsuitable for hardware FPS claims.
+
+**Open gaps.** Native models lack skinning, morph targets, cubic interpolation, additional material maps and transparent sorting. The physics controller sweeps axis-aligned boxes against static boxes. Real-device thermals, driver behavior, long-running memory use, production asset compatibility, project migration and external developer adoption remain unverified. The [engine plan](ENGINE-PLAN.md) prioritizes those gaps over additional content.
+
 ## Tidefall review · December 12, 2026
 
 **5.0/10 on the six graded categories.** Ship the short WebGL 2 score attack. Rendering and art moves from 4 to 5. The authored observatory, moving clockwork, shaders, geometry checks and in-engine capture are integrated on one backend. The other five graded categories stay at 5. That gives 425 weighted points over 85 units. Performance and battery remain ungraded. This is an internal engineering judgment, with no independent player or competitive validation.

@@ -1,23 +1,23 @@
 {
   "baseline": "66ea3b59e674e5f40187d456139e64fc12c57b78",
-  "checkoutHead": "66ea3b59e674e5f40187d456139e64fc12c57b78",
+  "checkoutHead": "be256ff082026cb146dad6e143ba46e4e6e1ec43",
   "workingTreeChanges": true,
   "node": "v24.24.0",
   "esbuild": "0.28.2",
   "release": "10.0.0",
-  "lockSha256": "8658321977a3c6c305c7cbcf2c717b0935e046fe6512d70e5814b25fdae68dd8",
+  "lockSha256": "2c5a5e5dac0b5c47e619aeefa072c6f46dd87c3b4e131b01c08ad7e87e5354b5",
   "builds": {
     "prior": {
       "visibilitySha256": "70b5615555c57eb8b50a0b3228019771a0019720c59a6776faa7c576550fa437",
-      "pageSha256": "0b2e6eb1a2b8a689377cb39bcc8fdf3c1254793d8f41f990ce9ad011e21a25d1"
+      "pageSha256": "787fc65d394cec4df68666bc5681df34590049bc45ce9c46b7f6b6cc1bcc14fc"
     },
     "candidate": {
-      "visibilitySha256": "a3bcff4b82b51d9efbd0815c426d8866e2eb704b3b4d235662e114105d0c35bd",
-      "pageSha256": "58be4c32e366dc94d4991bd5df17cd6e074865537d353a846301a2a9328ff42a"
+      "visibilitySha256": "2e7eb53aab5e6b9fe77bcdd3e8433646b15a1fa857173c57a3c428220501b91e",
+      "pageSha256": "68560bbfcbada47eeba0f9fb24de7fa824091378de5e70f4ff9400356359b04f"
     },
     "full": {
-      "visibilitySha256": "79262a948a1201c14a0feabb18fb95ba52b6737eb3d24e90c141c1d25d8f4b6f",
-      "pageSha256": "a61d2fc8f2f9e53e21c7e4d71266c5840653b7ecf053bd6e17caceafff15e332"
+      "visibilitySha256": "bf8f83aa07702f61f37a06d0fbc35593d0a37d6ae17b275c8e2400b64337a75b",
+      "pageSha256": "541c53def15b912754071664201ca009d4491ab0551a76252160c510b8c5f3c0"
     }
   },
   "matchesDistEden": true,

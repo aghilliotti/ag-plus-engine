@@ -1,7 +1,7 @@
 {
   "name": "ag-plus-engine",
   "version": "10.0.0",
-  "description": "AG+ Engine with native WebGPU meshes and particles, WebGL2 environments and reproducible benchmarks",
+  "description": "AG+ browser game engine with a native scene graph, glTF assets, WebGL 2 rendering, deterministic input and 3D collision",
   "main": "./src/package.js",
   "scripts": {
     "test": "node --test",
@@ -18,7 +18,10 @@
     "test:contact": "node benchmarks/contact-review.mjs",
     "test:adventure": "node benchmarks/adventure-stress.mjs",
     "verify:probe": "python play/verify-probe.py",
-    "verify:play": "npm run play:build && npm run play:check && npm run test:contact && npm run test:adventure && python play/verify.py && npm run verify:probe"
+    "verify:play": "npm run play:build && npm run play:check && npm run test:contact && npm run test:adventure && python play/verify.py && npm run verify:probe",
+    "scene": "node tools/native.mjs",
+    "verify:native": "node --test test/native*.test.js && python benchmarks/native-check.py",
+    "pack:native": "node tools/pack-native.mjs"
   },
   "keywords": [],
   "author": "",
@@ -43,6 +46,32 @@
     "./play": {
       "types": "./play/sdk.d.ts",
       "default": "./play/sdk.js"
-    }
+    },
+    "./native": {
+      "types": "./src/native.d.ts",
+      "default": "./src/native.js"
+    },
+    "./ag-native.js": "./ag-native.js"
+  },
+  "files": [
+    "src",
+    "play/sdk.js",
+    "play/sdk.d.ts",
+    "play/lumen.json",
+    "play/schema.json",
+    "demo/shaders.js",
+    "demo/particles.js",
+    "ag-plus.js",
+    "ag-native.js",
+    "tools/native.mjs",
+    "SDK.md",
+    "docs",
+    "api.json",
+    "llms.txt",
+    "examples",
+    "LICENSE"
+  ],
+  "bin": {
+    "ag-scene": "tools/native.mjs"
   }
 }

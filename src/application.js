@@ -1,0 +1,179 @@
+import { Runtime } from "./runtime.js";
+import { Scene } from "./scene.js";
+import { PhysicsWorld } from "./physics.js";
+import { createStage } from "./stage.js";
+
+// The same step function runs with or without a canvas. Input, scenes and
+// models are caller-owned. The engine owns the stage, observer and clock.
+export function createEngine({
+  canvas,
+  scene = new Scene(),
+  physics = new PhysicsWorld(),
+  camera = {},
+  graphics,
+  pixelRatio = 1,
+  step,
+  render,
+  hz,
+  maxSteps,
+  capacity,
+  playback,
+} = {}) {
+  if (!Number.isFinite(pixelRatio) || pixelRatio <= 0)
+    throw RangeError("Invalid pixel ratio");
+  if (step !== undefined && typeof step !== "function")
+    throw TypeError("Expected step callback");
+  if (render !== undefined && typeof render !== "function")
+    throw TypeError("Expected render callback");
+  let disposed = false,
+    stage,
+    observer,
+    lastDraw = null,
+    suspended = false,
+    manual = false;
+  const life = new AbortController();
+  const runtime = new Runtime({
+    hz,
+    maxSteps,
+    capacity,
+    playback,
+    step: (dt, actions, tick) => step?.(app, dt, actions, tick),
+    render: (alpha) => {
+      render?.(app, alpha);
+      if (stage && !disposed) draw();
+    },
+  });
+  function requireLive() {
+    if (disposed) throw Error("Engine disposed");
+  }
+  function resize() {
+    requireLive();
+    if (!canvas) return;
+    syncSize();
+  }
+  function syncSize(rect) {
+    const css = getComputedStyle(canvas);
+    const cssW =
+      rect?.width ??
+      canvas.clientWidth -
+        parseFloat(css.paddingLeft) -
+        parseFloat(css.paddingRight);
+    const cssH =
+      rect?.height ??
+      canvas.clientHeight -
+        parseFloat(css.paddingTop) -
+        parseFloat(css.paddingBottom);
+    const width = Math.round(cssW * pixelRatio),
+      height = Math.round(cssH * pixelRatio);
+    if (
+      !(width > 0 && height > 0) ||
+      (canvas.width === width && canvas.height === height)
+    )
+      return;
+    const originalW = css.width,
+      originalH = css.height;
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    // A canvas with intrinsic layout must keep its original CSS dimensions.
+    // Leave responsive stylesheet values alone if the layout is unchanged.
+    if (css.width !== originalW) canvas.style.width = originalW;
+    if (css.height !== originalH) canvas.style.height = originalH;
+    if (lastDraw && !suspended) draw();
+  }
+  function draw() {
+    requireLive();
+    if (!stage) throw Error("Drawing requires a canvas");
+    lastDraw = stage.draw(scene, camera);
+    return lastDraw;
+  }
+  function reconcile() {
+    const hidden = canvas && (document.hidden || suspended);
+    if (hidden || manual) runtime.pause();
+    else if (runtime.paused) runtime.resume();
+  }
+  const app = {
+    scene,
+    physics,
+    camera,
+    runtime,
+    get stats() {
+      return lastDraw;
+    },
+    get disposed() {
+      return disposed;
+    },
+    draw,
+    resize,
+    start(input) {
+      requireLive();
+      runtime.start(input);
+      reconcile();
+      return app;
+    },
+    stop() {
+      requireLive();
+      runtime.stop();
+      return app;
+    },
+    pause() {
+      requireLive();
+      manual = true;
+      reconcile();
+      return app;
+    },
+    resume() {
+      requireLive();
+      manual = false;
+      reconcile();
+      return app;
+    },
+    advance(seconds, actions) {
+      requireLive();
+      return runtime.advance(seconds, actions);
+    },
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      life.abort();
+      observer?.disconnect();
+      runtime.dispose();
+      stage?.dispose();
+      stage = undefined;
+    },
+  };
+  if (canvas) {
+    try {
+      resize();
+      stage = createStage(canvas, graphics);
+      const events = { signal: life.signal };
+      canvas.addEventListener(
+        "webglcontextlost",
+        () => {
+          suspended = true;
+          reconcile();
+        },
+        events,
+      );
+      canvas.addEventListener(
+        "webglcontextrestored",
+        () => {
+          suspended = false;
+          reconcile();
+          draw();
+        },
+        events,
+      );
+      document.addEventListener("visibilitychange", reconcile, events);
+      if (typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(([entry]) => {
+          if (!disposed) syncSize(entry.contentRect);
+        });
+        observer.observe(canvas);
+      }
+    } catch (error) {
+      app.dispose();
+      throw error;
+    }
+  }
+  return app;
+}

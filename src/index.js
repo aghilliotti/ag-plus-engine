@@ -24,6 +24,7 @@ export { radianceGLSL, surfaceBuffer } from "./radiance.js";
 export { depthPages } from "./flight-stream.js";
 export { biomeTexture, biomeGLSL } from "./biome.js";
 export { FrameBudget } from "./frame-budget.js";
+export * from "./native.js";
 export { indexMesh } from "./index-mesh.js";
 export { clusterScene, visibleRanges } from "./visibility.js";
 export { createIndirectRenderer } from "./indirect.js";

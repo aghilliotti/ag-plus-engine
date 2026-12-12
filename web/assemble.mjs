@@ -16,6 +16,7 @@ for (const w of [400, 500, 600, 700]) {
 }
 out(font + "LICENSE", "font-license.txt");
 for (const name of [
+  "ag-native.js",
   "ag-plus.js",
   "Afterlight.html",
   "Meridian.html",
@@ -52,6 +53,11 @@ for (const name of [
 out("demo/slipstream.jpg", "slipstream.jpg");
 
 for (const name of [
+  "native-device.js",
+  "native-check.json",
+  "graph.json",
+  "meridian-current.json",
+  "eden-mesh.json",
   "meridian-v1.json",
   "eden-speed.json",
   "tide-cull.json",
@@ -66,6 +72,19 @@ for (const name of [
   "city-65536.json",
 ])
   out("benchmarks/" + name, name);
+// Source fingerprints keep the public data tied to the SDK build.
+for (const report of ["native-check", "meridian-current", "graph"]) {
+  const sample = JSON.parse(read("benchmarks/" + report + ".json"));
+  for (const [source, hash] of Object.entries(sample.sha256)) {
+    // The standalone Three test page is built only by npm run compare3d.
+    if (source === "dist/three-test.html" && !existsSync(source)) continue;
+    const input = source.startsWith("three/")
+      ? "node_modules/" + source
+      : source;
+    if (createHash("sha256").update(read(input)).digest("hex") !== hash)
+      throw Error("Stale " + report + " measurements for " + source);
+  }
+}
 const report = JSON.parse(read("benchmarks/duel/results.json"));
 if (
   report.trials < 4 ||

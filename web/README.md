@@ -6,6 +6,8 @@ The first view uses a 1600 × 900 still and an eight-second, 960 × 540 muted ca
 
 ## Refresh the benchmark page
 
+Refresh native measurements separately. Build the SDK, copy dist/ag-native.js and dist/ag-plus.js to the repository root, then run `python benchmarks/native-check.py` and review dist/native-check.json before copying it to benchmarks. On an idle host use `node benchmarks/graph.mjs > benchmarks/graph.json`, then `npm run compare3d` and `python benchmarks/compare3d.py`. Use `node benchmarks/eden-mesh.mjs > benchmarks/eden-mesh.json` for the CPU preparation comparison with the pinned baseline. Review the fixed text in web/pages.mjs and REVIEW.md against all distributions, including losses. The assembler checks hashes for the graph, native browser checks and Meridian test sources. The local device probe runs on demand and never uploads data.
+
 1. Run the [four-engine test](../benchmarks/duel/README.md) on an idle machine. Keep resolution, trial order and adapter versions in the report. Validate with `python benchmarks/duel/check.py dist/duel/results.json`.
 2. Review the captured renderer string and sample variation. For a matching SwiftShader run copy the validated file to benchmarks/duel/results.json. Adapt the methodology and labels in web/site.js if the backend, workload or measurement changes.
 3. Run `npm run build`, then `node web/assemble.mjs /absolute/path/to/site/dist` in the engine checkout. The generator checks the run counts and replaces the public measurements and downloads together. Keep historical data versioned separately.

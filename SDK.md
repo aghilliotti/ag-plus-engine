@@ -1,5 +1,9 @@
 # AG+ Engine 10.0
 
+Start with the [native 3D guide](docs/native.md) for an independent project. Use `ag-plus-engine/native` in the full package or the standalone `ag-native.js` script. These entry points expose the same scene, runtime, rendering, model, animation, picking and physics APIs. `npm run pack:native` builds the dependency-free local install archive after a build.
+
+The following sections cover the classic API and its optional adapters.
+
 [Studio Play](play/README.md) provides a typed `ag-plus-engine/play` entry for headless games and swept circle movement. Import `exampleAdventure`, `validateAdventure` and `createAdventure` to build a deterministic game loop. The classic SDK exposes the same functions under `AGPlus`. Use `node tools/adventure.mjs play/lumen.json --replay play/route.json --out game.html` for a first standalone export. Check `state.won` separately from command success.
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.

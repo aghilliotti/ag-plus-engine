@@ -1,4 +1,21 @@
 import { readFileSync } from "node:fs";
+const native = JSON.parse(readFileSync("benchmarks/native-check.json"));
+const graph = JSON.parse(readFileSync("benchmarks/graph.json"));
+const meridian = JSON.parse(readFileSync("benchmarks/meridian-current.json"));
+const graphRows = Object.values(graph.scenarios)
+  .map(({ editsPerFrame, summary }) => {
+    const cell = (x) =>
+      `<td>${x.p50.toFixed(3)}<br><small>${x.p95.toFixed(3)}</small></td>`;
+    return `<tr><th scope="row">${editsPerFrame.toLocaleString("en-US")}</th>${cell(summary.native)}${cell(summary.nativeId)}${cell(summary.threeDefault)}${cell(summary.threeDirty)}</tr>`;
+  })
+  .join("");
+const renderRows = Object.entries(meridian.summary)
+  .map(([name, stats]) => {
+    const pair = (x) =>
+      `<td>${x.mean.toFixed(2)}<br><small>${x.p95.toFixed(2)}</small></td>`;
+    return `<tr><th scope="row">${name}</th>${pair(stats.moving)}${pair(stats.anchored)}</tr>`;
+  })
+  .join("");
 const visibility = JSON.parse(readFileSync("benchmarks/tide-cull.json"));
 const current = JSON.parse(readFileSync("benchmarks/tide-balanced.json"));
 const ranges = Object.values(current.summary).map((s) =>
@@ -48,7 +65,7 @@ function page(file, title, body) {
     index:
       "Play EDEN Tidefall, remix Lumen in Studio Play, inspect Beacon’s source and build browser games with the open-source AG+ JavaScript SDK.",
     benchmarks:
-      "Measure EDEN on your device and inspect reproducible GPU, image fidelity and game simulation tests.",
+      "Profile the AG+ native WebGL 2 SDK on your device and compare CPU and rendering measurements with Three.js.",
     docs: "Start a WebGL game with the AG+ JavaScript SDK, inspect textured GLB scenes or create playable puzzles in Forge.",
   }[file];
   const origin = "https://ag-plus-engine.aghilliotti.chatgpt.site/";
@@ -180,9 +197,41 @@ page(
   "benchmarks",
   "Benchmarks • AG+ Engine",
   `
-<section class="wrap block intro"><div class="eyebrow">Performance lab</div><h1>Benchmarks</h1><p>Measure Tidefall, the grove and the flight course on this device. Explore how the latest renderer cuts geometry work and what that changes in practice.</p>
-<div class="buttons"><a class="button hot" href="#device">Test this device</a><a class="button glass" href="#compare">Compare engines</a><a class="button glass" href="Eden.html#tide">Play Tidefall</a></div>
-</section>
+<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK / WebGL 2</div><h1>Benchmarks</h1>
+<p>Measure the cost of moving 10,000 objects in your browser. Compare the scene graph against Three.js or inspect every sample from our rendering tests.</p>
+<div class="buttons"><a class="button hot" href="#native-device">Test this device</a><a class="button glass" href="#transforms">Compare engines</a><a class="button glass" href="#device">Game tests</a></div></section>
+<section class="wide" id="native-device"><div class="wrap split"><div><div class="eyebrow">Your device / 12 seconds</div><h2>One draw call.</h2>
+<p>We draw 10,000 boxes at 960 × 540. Each pass animates a different number of boxes, from zero to 100 to all 10,000. Keep the tab visible. Without WebGL 2, the test measures CPU updates only. Results stay on your device.</p>
+<div class="buttons"><button class="button hot" id="nativeStart">Run native test</button><a class="button glass" id="nativeSave" download="AG-native-device.json" hidden>Save JSON</a></div>
+<p id="nativeInfo" role="status">Each pass has one second of warmup and three seconds of measured frame intervals. Display refresh limits apply.</p></div>
+<div><canvas width="960" height="540" id="nativeView" aria-label="Instanced box test"></canvas>
+<p class="probe-caption" id="nativeCaption">The engine submits 120,000 triangles per frame. All boxes share geometry and material. Shadows are off.</p></div></div></section>
+<script defer src="ag-native.js"></script><script defer src="native-device.js"></script>
+<section class="wrap block intro" id="transforms"><div class="eyebrow">CPU / Scene graph</div><h2>Moving a hierarchy.</h2>
+<p>We applied the same edits to ${graph.hierarchy.nodes.toLocaleString("en-US")} nodes in AG+ and Three.js ${graph.versions.three}. The top number is median time in milliseconds. The smaller number is the 95th percentile. Lower is faster.</p>
+<table class="times native-times" aria-label="CPU update time in milliseconds, median and p95"><thead><tr><th>Edits</th><th>AG+<br>bound</th><th>AG+<br>by ID</th><th>Three<br>default</th><th>Three<br>selective</th></tr></thead><tbody>${graphRows}</tbody></table>
+<div class="explain"><p>AG+ can bind the update function once or look up the node by ID. Both Three.js runs use object references. The selective version updates only changed branches. It won the 16-edit test. The dense results for AG+ bound and default Three.js were close.</p>
+<p>Node ${graph.versions.node}, ${graph.method.measured} measured frames per workload after ${graph.method.warmup} warmups, rotating test order. We checked every world matrix after each update. AG+ stores float32 transforms. Three.js uses doubles. Rendering and validation of the results are outside the timer.</p>
+<div class="buttons"><a class="button glass" href="graph.json">CPU samples</a><a class="button glass" href="${github}/blob/main/benchmarks/graph.mjs">Run the comparison</a></div></div></section>
+<section class="wrap block intro"><div class="eyebrow">Native SDK / GPU uploads</div><h2>What changes in a frame?</h2>
+<p>Of ${native.instances.first.instances.toLocaleString("en-US")} boxes, the camera saw 10,000. AG+ culled the other ${native.instances.first.culled.toLocaleString("en-US")}. One box moved while the camera stayed still.</p>
+<table class="times" aria-label="Work submitted per frame"><thead><tr><th>Frame</th><th>Transforms</th><th>Uploads</th><th>Draws</th></tr></thead><tbody>${[
+    ["First", "first"],
+    ["Unchanged", "idle"],
+    ["One edit", "change"],
+  ]
+    .map(([name, key]) => {
+      const row = native.instances[key];
+      return `<tr><th scope="row">${name}</th><td>${row.transforms.toLocaleString("en-US")}</td><td>${row.uploadedBytes.toLocaleString("en-US")} B</td><td>${row.drawCalls}</td></tr>`;
+    })
+    .join("")}</tbody></table>
+<div class="explain"><p>Offline Chromium used software WebGL 2. Uploads count mesh and instance payloads. The test checks pixels, forces a context reset and confirms that the restored frame matches. These are work counts. They cannot predict hardware FPS.</p>
+<div class="buttons"><a class="button glass" href="native-check.json">Draw counters</a><a class="button glass" href="${github}/blob/main/benchmarks/native-check.py">Verification code</a><a class="button glass" href="eden-mesh.json">Mesh preparation data</a></div></div></section>
+<section class="wrap block intro" id="meridian-current"><div class="eyebrow">Meridian / Three.js ${meridian.threeVersion}</div><h2>Matching every pixel.</h2>
+<p>Meridian uses AG+’s landscape renderer, separate from the native material pipeline. We compared it with two Three.js configurations using the same geometry, shaders and camera paths. All ${meridian.rows.length * 2 * meridian.methodology.framesPerScenario} measured frames passed image and geometry checks.</p>
+<table class="times native-times" aria-label="Meridian sample time in milliseconds, typical mean and p95"><thead><tr><th>Renderer</th><th>Moving</th><th>Fixed</th></tr></thead><tbody>${renderRows}</tbody></table>
+<div class="explain"><p>Milliseconds including a blocking pixel readback at 512 × 288 on Chromium SwiftShader. Each cell shows the median of six trial means above the median of six p95s. Lower is faster. The fixed camera reuses cached work. Both Three.js versions had shorter p95 times in that case. The small mean differences do not establish a general winner.</p>
+<div class="buttons"><a class="button glass" href="meridian-current.json">Rendering samples</a><a class="button glass" href="${github}/blob/main/benchmarks/compare3d.py">Test code</a><a class="button glass" href="#compare">Archived 2D comparisons</a></div></div></section>
 <section class="wide" id="device" tabindex="-1"><div class="wrap split"><div><div class="eyebrow">Current build / EDEN</div><h2>Test your browser.</h2>
 <p>Keep this tab visible for three six-second runs at 960 × 540. Each scene warms up for two seconds. We measure browser frame intervals after warmup. Your screen refresh rate can limit FPS. Results stay on your device.</p>
 <div class="buttons"><button class="button hot" id="deviceStart">Run on this device</button><a class="button glass" download="EDEN-device.json" hidden id="deviceData">Save JSON</a></div>
@@ -228,23 +277,31 @@ page(
   "docs",
   "Getting started • AG+ Engine",
   `
-<section class="wrap block intro docsbody"><div class="eyebrow">JavaScript SDK / 10.0</div><h1>Getting started</h1><p>Save the SDK beside an HTML file. Paste the example below into the file and open it in a WebGL 2 browser.</p>
-<div class="buttons"><a href="ag-plus.js" download class="button hot">${download} Download SDK</a><a href="${github}/blob/main/SDK.md" class="button glass">API reference</a></div>
+<section class="wrap block intro docsbody" id="native"><div class="eyebrow">Native SDK / JavaScript + TypeScript</div><h1>Getting started</h1>
+<p>Save ag-native.js beside an HTML file, paste this example and open it in a WebGL 2 browser. Three objects share one mesh and render in one draw call.</p>
+<div class="buttons"><a href="ag-native.js" download class="button hot">${download} Native SDK</a><a href="${github}/blob/main/docs/native.md" class="button glass">Developer guide</a><a href="benchmarks.html#native-device" class="button glass">Test performance</a></div>
 <div class="sample"><button id="copy">Copy code</button><pre><code id="snippet">&lt;canvas width="800" height="450"&gt;&lt;/canvas&gt;
-&lt;script src="ag-plus.js"&gt;&lt;/script&gt;
+&lt;script src="ag-native.js"&gt;&lt;/script&gt;
 &lt;script&gt;
-const { Cluster, Instances, createRenderer } = AGPlus
-const draw = createRenderer(document.querySelector("canvas"))
-const mesh = new Cluster()
-mesh.point(-1, 0, 0, 2)
-mesh.point(1, 0, 0, 2)
-mesh.point(0, 2, 0, 2)
-mesh.i.push(0, 1, 2)
-const batch = new Instances(mesh.finish(), 1)
-batch.add([0, 1, 6], 1, [0, 0, 0, 1], [0.1, 0.9, 1, 1])
-draw({ eye: [0,2,0], yaw: 0, pitch: 0, fov: 1,
-       time: 0, night: 1, instances: [batch] })
+const { createEngine, boxGeometry } = AGPlus
+const app = createEngine({canvas: document.querySelector("canvas")})
+const mesh = boxGeometry()
+for (const x of [-1.3, 0, 1.3]) {
+  app.scene.add({id: String(x), mesh, position: [x, 0, 0]})
+}
+console.log(app.draw())
 &lt;/script&gt;</code></pre></div>
+<h2>Build offline.</h2>
+<p>Clone the repository. These commands build the dependency-free native package, validate a scene and export a single HTML file. Use a fresh filename each time you export.</p>
+<pre class="play-command"><code>npm ci
+npm run build
+npm run pack:native
+node tools/native.mjs init scene.json
+node tools/native.mjs check scene.json
+node tools/native.mjs pack scene.json scene.html</code></pre>
+<p>Import <code>ag-plus-engine/native</code> from the full package. The smaller local archive exposes <code>ag-plus-native</code>. Both include typed scene editing, triangle picking, node animation, fixed-step replay, static box collision and WebGL 2 rendering.</p>
+<p>The GLB importer supports opaque materials and embedded base color textures. Skinned models, transparent materials and morph targets need a different pipeline.</p>
+<div class="buttons"><a href="${github}/tree/main/docs" class="button glass">Module guides</a><a href="ag-plus.js" download class="button glass">Full SDK</a><a href="${github}/blob/main/SDK.md" class="button glass">Classic API</a></div>
 <h2 id="studio-play">Edit Lumen in Studio Play.</h2>
 <p>Open the experimental editor in a desktop browser with WebGL 2. Studio Play and Lumen render through the separate AG+ PlayCanvas adapter. Drag a light to a new spot and choose Play to test the route.</p>
 <p>Fly with WASD or the arrow keys and press Space to dash. On a touchscreen, drag to steer and tap Dash. Collect every light, then enter the gate.</p>

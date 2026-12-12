@@ -1,5 +1,5 @@
 {
-  "sha256": "58be4c32e366dc94d4991bd5df17cd6e074865537d353a846301a2a9328ff42a",
+  "sha256": "68560bbfcbada47eeba0f9fb24de7fa824091378de5e70f4ff9400356359b04f",
   "method": "Offline Chromium WebGL2. Two scripted routes at 60 simulation ticks/s. Timings are in-game seconds. Touch input is emulated.",
   "routes": {
     "time": {

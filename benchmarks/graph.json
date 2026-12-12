@@ -1,0 +1,3295 @@
+{
+  "versions": {
+    "native": "10.0.0",
+    "three": "0.187.0",
+    "threeRevision": "187",
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66"
+  },
+  "environment": {
+    "platform": "linux",
+    "release": "6.18.64",
+    "arch": "x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "logicalCPUs": 9,
+    "execArgv": []
+  },
+  "sha256": {
+    "benchmarks/graph.mjs": "6a1ba1e479db3e0805c8bd438b4d582ed59e1a4ac12644e48e62203d614fe261",
+    "src/scene.js": "f518676fcded1fa26ccfd5ec7e00b21159407b48ab60a643fc8c0a0b14176408",
+    "three/build/three.module.js": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341",
+    "three/build/three.core.js": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578"
+  },
+  "method": {
+    "warmup": 12,
+    "measured": 60,
+    "orders": [
+      [
+        "native",
+        "nativeId",
+        "threeDirty",
+        "threeDefault"
+      ],
+      [
+        "nativeId",
+        "threeDefault",
+        "native",
+        "threeDirty"
+      ],
+      [
+        "threeDefault",
+        "threeDirty",
+        "nativeId",
+        "native"
+      ],
+      [
+        "threeDirty",
+        "native",
+        "threeDefault",
+        "nativeId"
+      ]
+    ],
+    "scope": "CPU milliseconds applying identical position and quaternion edits plus world transform propagation. No meshes or rendering. Construction, input generation and matrix verification outside timing. All measured samples retained.",
+    "native": "Prebound Scene.bindTransform handles plus Scene.update. Includes per-call TRS validation, float32 output.",
+    "nativeId": "Scene.set by string ID, then Scene.update. Includes public API validation and float32 output.",
+    "threeDefault": "Object3D references with default matrixAutoUpdate and root.updateMatrixWorld(). Three uses JS double precision.",
+    "threeDirty": "Custom helper using Object3D references with matrixAutoUpdate off. Timed updateMatrix calls and dirty ancestor checks propagate only edited subtrees.",
+    "statistics": "Nearest-rank p50/p95. Paired threeOverNative divides Three time by native time for each frame. Above 1 favors native. Single-process observations include GC and scheduling noise.",
+    "workloads": "Sparse updates 16 leaves. Mixed updates a sector, 8 branches and 96 leaves with overlap. Dense updates every leaf. Nonuniform scales are fixed."
+  },
+  "hierarchy": {
+    "nodes": 10513,
+    "levels": 4,
+    "roots": 1,
+    "sectors": 16,
+    "branches": 256,
+    "leaves": 10240
+  },
+  "scenarios": {
+    "sparse": {
+      "editsPerFrame": 16,
+      "affectedPerFrame": {
+        "min": 16,
+        "max": 16
+      },
+      "parity": {
+        "frames": 73,
+        "matricesPerAdapter": 767449,
+        "maxAbsoluteError": 9.779382885710675e-7,
+        "absoluteTolerance": 0.00002,
+        "threeVariantsExact": true,
+        "nativeVariantsExact": true
+      },
+      "summary": {
+        "native": {
+          "p50": 0.05794799999989664,
+          "p95": 0.2487189999999373
+        },
+        "nativeId": {
+          "p50": 0.0634059999999863,
+          "p95": 0.21264099999984865
+        },
+        "threeDirty": {
+          "p50": 0.02986800000007861,
+          "p95": 0.0828590000000986
+        },
+        "threeDefault": {
+          "p50": 1.0948330000001079,
+          "p95": 1.7353979999999183
+        }
+      },
+      "paired": {
+        "threeDirty": {
+          "threeOverNative": {
+            "p50": 0.4829798090275666,
+            "p95": 1.3244315832963263
+          },
+          "nativeWins": 9,
+          "threeWins": 51,
+          "ties": 0
+        },
+        "threeDefault": {
+          "threeOverNative": {
+            "p50": 17.34602294655916,
+            "p95": 39.94413737961543
+          },
+          "nativeWins": 60,
+          "threeWins": 0,
+          "ties": 0
+        }
+      },
+      "rows": [
+        {
+          "frame": 13,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.5148390000000518,
+            "nativeId": 0.41089399999998477,
+            "threeDirty": 0.03443000000004304,
+            "threeDefault": 1.2148989999999458
+          }
+        },
+        {
+          "frame": 14,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.36783200000002125,
+            "threeDefault": 0.985826999999972,
+            "native": 0.28646500000002106,
+            "threeDirty": 0.0326670000000604
+          }
+        },
+        {
+          "frame": 15,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.7353979999999183,
+            "threeDirty": 0.18176100000005135,
+            "nativeId": 0.30282900000008794,
+            "native": 0.2487189999999373
+          }
+        },
+        {
+          "frame": 16,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.049473999999918306,
+            "native": 0.12273200000004181,
+            "threeDefault": 1.889680999999996,
+            "nativeId": 0.1672280000000228
+          }
+        },
+        {
+          "frame": 17,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.13064699999995355,
+            "nativeId": 0.05719999999996617,
+            "threeDirty": 0.03145000000017717,
+            "threeDefault": 1.043150000000196
+          }
+        },
+        {
+          "frame": 18,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.08209000000010747,
+            "threeDefault": 1.1207460000000538,
+            "native": 0.07853999999997541,
+            "threeDirty": 0.028766000000132408
+          }
+        },
+        {
+          "frame": 19,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.2333579999999529,
+            "threeDirty": 0.03699800000003961,
+            "nativeId": 0.09870300000011412,
+            "native": 0.05794799999989664
+          }
+        },
+        {
+          "frame": 20,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.036355999999841515,
+            "native": 0.09428699999989476,
+            "threeDefault": 1.7939899999998943,
+            "nativeId": 0.11020699999994577
+          }
+        },
+        {
+          "frame": 21,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.08290499999998246,
+            "nativeId": 0.046824000000015076,
+            "threeDirty": 0.030230000000074142,
+            "threeDefault": 1.1546220000000176
+          }
+        },
+        {
+          "frame": 22,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.1309160000000702,
+            "threeDefault": 0.8346839999999247,
+            "native": 0.12526600000001054,
+            "threeDirty": 0.027948000000151296
+          }
+        },
+        {
+          "frame": 23,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 0.9234729999998308,
+            "threeDirty": 0.032213000000183456,
+            "nativeId": 0.06134300000007897,
+            "native": 0.0238529999999173
+          }
+        },
+        {
+          "frame": 24,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.030492000000094777,
+            "native": 0.053765999999995984,
+            "threeDefault": 0.909099999999853,
+            "nativeId": 0.05667100000005121
+          }
+        },
+        {
+          "frame": 25,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.07864700000004632,
+            "nativeId": 0.026057999999920867,
+            "threeDirty": 0.028249999999843567,
+            "threeDefault": 0.945114999999987
+          }
+        },
+        {
+          "frame": 26,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.07033599999999751,
+            "threeDefault": 1.1179070000000593,
+            "native": 0.06182600000011007,
+            "threeDirty": 0.03389100000003964
+          }
+        },
+        {
+          "frame": 27,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.1091510000001108,
+            "threeDirty": 0.03644000000008418,
+            "nativeId": 0.06895699999995486,
+            "native": 0.033374000000094384
+          }
+        },
+        {
+          "frame": 28,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.036912000000029366,
+            "native": 0.10686000000009699,
+            "threeDefault": 1.0747980000001007,
+            "nativeId": 0.07547399999998561
+          }
+        },
+        {
+          "frame": 29,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.05783500000006825,
+            "nativeId": 0.02684599999997772,
+            "threeDirty": 0.02986800000007861,
+            "threeDefault": 0.9057390000000396
+          }
+        },
+        {
+          "frame": 30,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.05660699999998542,
+            "threeDefault": 0.8608150000000023,
+            "native": 0.06990700000005745,
+            "threeDirty": 0.034169999999903666
+          }
+        },
+        {
+          "frame": 31,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.104863000000023,
+            "threeDirty": 0.037894000000051165,
+            "nativeId": 0.0773269999999684,
+            "native": 0.035988000000088505
+          }
+        },
+        {
+          "frame": 32,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.0371069999998781,
+            "native": 0.20287499999994907,
+            "threeDefault": 1.2246939999999995,
+            "nativeId": 0.07968200000004799
+          }
+        },
+        {
+          "frame": 33,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.05700200000001132,
+            "nativeId": 0.02891100000010738,
+            "threeDirty": 0.03062499999987267,
+            "threeDefault": 0.9887579999999616
+          }
+        },
+        {
+          "frame": 34,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.054364000000077795,
+            "threeDefault": 0.8824500000000626,
+            "native": 0.05248099999994338,
+            "threeDirty": 0.028121999999939362
+          }
+        },
+        {
+          "frame": 35,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 0.8258619999999155,
+            "threeDirty": 0.030076999999891996,
+            "nativeId": 0.056958999999778825,
+            "native": 0.024989000000005035
+          }
+        },
+        {
+          "frame": 36,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.030602000000044427,
+            "native": 0.05086299999993571,
+            "threeDefault": 0.89358500000003,
+            "nativeId": 0.05427299999996649
+          }
+        },
+        {
+          "frame": 37,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.0811710000000403,
+            "nativeId": 0.02546299999994517,
+            "threeDirty": 0.027620000000069922,
+            "threeDefault": 0.7820099999999002
+          }
+        },
+        {
+          "frame": 38,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.06936999999993532,
+            "threeDefault": 1.2999589999999444,
+            "native": 0.06006500000012238,
+            "threeDirty": 0.03333699999984674
+          }
+        },
+        {
+          "frame": 39,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.1153470000001562,
+            "threeDirty": 0.033868000000211396,
+            "nativeId": 0.07752699999991819,
+            "native": 0.07671600000003309
+          }
+        },
+        {
+          "frame": 40,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.03755800000021736,
+            "native": 0.06462200000009943,
+            "threeDefault": 1.151061000000027,
+            "nativeId": 0.07271799999989526
+          }
+        },
+        {
+          "frame": 41,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.05689099999995051,
+            "nativeId": 0.026282000000037442,
+            "threeDirty": 0.029211000000032072,
+            "threeDefault": 0.8337980000001153
+          }
+        },
+        {
+          "frame": 42,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.054461000000173954,
+            "threeDefault": 0.8180669999999282,
+            "native": 0.048756000000139466,
+            "threeDirty": 0.09094800000002579
+          }
+        },
+        {
+          "frame": 43,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.9408140000000458,
+            "threeDirty": 0.038525000000163345,
+            "nativeId": 0.07395999999994274,
+            "native": 0.029997999999977765
+          }
+        },
+        {
+          "frame": 44,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.0828590000000986,
+            "native": 0.06619399999999587,
+            "threeDefault": 1.165124999999989,
+            "nativeId": 0.06694999999990614
+          }
+        },
+        {
+          "frame": 45,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.07288500000004206,
+            "nativeId": 0.0398529999999937,
+            "threeDirty": 0.05948199999988901,
+            "threeDefault": 1.2128060000000005
+          }
+        },
+        {
+          "frame": 46,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.0634059999999863,
+            "threeDefault": 0.8069580000001224,
+            "native": 0.05051299999990988,
+            "threeDirty": 0.022420999999894775
+          }
+        },
+        {
+          "frame": 47,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 0.8852979999999206,
+            "threeDirty": 0.032038000000056854,
+            "nativeId": 0.05948800000010124,
+            "native": 0.02419000000008964
+          }
+        },
+        {
+          "frame": 48,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.02257099999997081,
+            "native": 0.04782199999999648,
+            "threeDefault": 1.2638569999999163,
+            "nativeId": 0.056237000000010084
+          }
+        },
+        {
+          "frame": 49,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.051652999999987514,
+            "nativeId": 0.023940000000038708,
+            "threeDirty": 0.02383500000019012,
+            "threeDefault": 0.7719240000001264
+          }
+        },
+        {
+          "frame": 50,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.07237699999996039,
+            "threeDefault": 1.1129379999999855,
+            "native": 0.05809699999986151,
+            "threeDirty": 0.02687500000001819
+          }
+        },
+        {
+          "frame": 51,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.3468540000001212,
+            "threeDirty": 0.029493000000002212,
+            "nativeId": 0.08828199999993558,
+            "native": 0.03265499999997701
+          }
+        },
+        {
+          "frame": 52,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.038043999999899825,
+            "native": 0.06782599999996819,
+            "threeDefault": 1.3043179999999666,
+            "nativeId": 0.0706000000000131
+          }
+        },
+        {
+          "frame": 53,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.053598999999849184,
+            "nativeId": 0.025695000000041546,
+            "threeDirty": 0.02366800000004332,
+            "threeDefault": 0.8040720000001329
+          }
+        },
+        {
+          "frame": 54,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.05066099999999096,
+            "threeDefault": 0.8293839999998909,
+            "native": 0.04775500000005195,
+            "threeDirty": 0.021398000000090178
+          }
+        },
+        {
+          "frame": 55,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.149073000000044,
+            "threeDirty": 0.027610999999978958,
+            "nativeId": 0.06531100000006518,
+            "native": 0.028767000000016196
+          }
+        },
+        {
+          "frame": 56,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.02974299999982577,
+            "native": 0.061804000000165615,
+            "threeDefault": 1.1556369999998424,
+            "nativeId": 0.07048499999996238
+          }
+        },
+        {
+          "frame": 57,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.06310499999995045,
+            "nativeId": 0.03894900000000234,
+            "threeDirty": 0.027037999999947715,
+            "threeDefault": 1.341707999999926
+          }
+        },
+        {
+          "frame": 58,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.21264099999984865,
+            "threeDefault": 1.1142110000000685,
+            "native": 0.13309300000014446,
+            "threeDirty": 0.022809999999935826
+          }
+        },
+        {
+          "frame": 59,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 0.802693999999974,
+            "threeDirty": 0.023615999999947235,
+            "nativeId": 0.056490999999823543,
+            "native": 0.026337000000012267
+          }
+        },
+        {
+          "frame": 60,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.02212599999984377,
+            "native": 0.051087000000052285,
+            "threeDefault": 0.9202440000001388,
+            "nativeId": 0.0548710000000483
+          }
+        },
+        {
+          "frame": 61,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.05109500000003209,
+            "nativeId": 0.0279009999999289,
+            "threeDirty": 0.021355999999968844,
+            "threeDefault": 0.8011209999999664
+          }
+        },
+        {
+          "frame": 62,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.04987000000005537,
+            "threeDefault": 0.8399149999997917,
+            "native": 0.04719900000009147,
+            "threeDirty": 0.021884000000000015
+          }
+        },
+        {
+          "frame": 63,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 1.3599289999999655,
+            "threeDirty": 0.028831999999965774,
+            "nativeId": 0.06491800000003423,
+            "native": 0.03266599999983555
+          }
+        },
+        {
+          "frame": 64,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.02673400000003312,
+            "native": 0.05276600000001963,
+            "threeDefault": 1.1467029999998886,
+            "nativeId": 0.06930499999998574
+          }
+        },
+        {
+          "frame": 65,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.1266209999998864,
+            "nativeId": 0.044988999999986845,
+            "threeDirty": 0.027377999999998792,
+            "threeDefault": 1.5203040000001238
+          }
+        },
+        {
+          "frame": 66,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.09940899999992325,
+            "threeDefault": 1.0043620000001283,
+            "native": 0.058809999999994034,
+            "threeDirty": 0.023574000000053275
+          }
+        },
+        {
+          "frame": 67,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 0.8124009999999089,
+            "threeDirty": 0.02356499999996231,
+            "nativeId": 0.05398000000013781,
+            "native": 0.07257000000004155
+          }
+        },
+        {
+          "frame": 68,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.03208700000004683,
+            "native": 0.46055999999998676,
+            "threeDefault": 1.6041089999998803,
+            "nativeId": 0.07015999999998712
+          }
+        },
+        {
+          "frame": 69,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "native": 0.05487599999992199,
+            "nativeId": 0.07674099999985629,
+            "threeDirty": 0.026504000000159067,
+            "threeDefault": 1.0948330000001079
+          }
+        },
+        {
+          "frame": 70,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "nativeId": 0.06871399999999994,
+            "threeDefault": 1.2912220000000616,
+            "native": 0.05819799999994757,
+            "threeDirty": 0.029372999999850435
+          }
+        },
+        {
+          "frame": 71,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDefault": 0.9548549999999523,
+            "threeDirty": 0.08881400000018402,
+            "nativeId": 0.058751999999913096,
+            "native": 0.02726000000006934
+          }
+        },
+        {
+          "frame": 72,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 16,
+          "affected": 16,
+          "ms": {
+            "threeDirty": 0.023832999999967797,
+            "native": 0.04567799999995259,
+            "threeDefault": 0.8386740000000827,
+            "nativeId": 0.05142799999998715
+          }
+        }
+      ]
+    },
+    "mixed": {
+      "editsPerFrame": 105,
+      "affectedPerFrame": {
+        "min": 1028,
+        "max": 1035
+      },
+      "parity": {
+        "frames": 73,
+        "matricesPerAdapter": 767449,
+        "maxAbsoluteError": 0.0000012150337873606532,
+        "absoluteTolerance": 0.00002,
+        "threeVariantsExact": true,
+        "nativeVariantsExact": true
+      },
+      "summary": {
+        "native": {
+          "p50": 0.18171299999994517,
+          "p95": 0.29058499999996457
+        },
+        "nativeId": {
+          "p50": 0.20072499999969295,
+          "p95": 0.43147599999974773
+        },
+        "threeDirty": {
+          "p50": 0.1900700000001052,
+          "p95": 0.2939770000000408
+        },
+        "threeDefault": {
+          "p50": 1.0339579999999842,
+          "p95": 1.5766610000000583
+        }
+      },
+      "paired": {
+        "threeDirty": {
+          "threeOverNative": {
+            "p50": 1.0707395323252022,
+            "p95": 1.636339194492871
+          },
+          "nativeWins": 38,
+          "threeWins": 22,
+          "ties": 0
+        },
+        "threeDefault": {
+          "threeOverNative": {
+            "p50": 6.0689042518544705,
+            "p95": 8.807655603019349
+          },
+          "nativeWins": 60,
+          "threeWins": 0,
+          "ties": 0
+        }
+      },
+      "rows": [
+        {
+          "frame": 13,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "native": 0.18901400000004287,
+            "nativeId": 0.14683599999989383,
+            "threeDirty": 0.22679700000003322,
+            "threeDefault": 1.205598000000009
+          }
+        },
+        {
+          "frame": 14,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "nativeId": 0.2644740000000638,
+            "threeDefault": 1.0643019999999979,
+            "native": 0.19243600000004335,
+            "threeDirty": 0.18503300000020317
+          }
+        },
+        {
+          "frame": 15,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1029,
+          "ms": {
+            "threeDefault": 1.5766610000000583,
+            "threeDirty": 0.4604900000001635,
+            "nativeId": 0.286391999999978,
+            "native": 0.13979999999992287
+          }
+        },
+        {
+          "frame": 16,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDirty": 0.2229619999998249,
+            "native": 0.21432400000003327,
+            "threeDefault": 0.9695979999999054,
+            "nativeId": 0.20545300000003408
+          }
+        },
+        {
+          "frame": 17,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1033,
+          "ms": {
+            "native": 0.19643199999995886,
+            "nativeId": 0.15502500000002328,
+            "threeDirty": 0.2939770000000408,
+            "threeDefault": 1.1921270000000277
+          }
+        },
+        {
+          "frame": 18,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1033,
+          "ms": {
+            "nativeId": 0.2550179999998363,
+            "threeDefault": 0.9904249999999593,
+            "native": 0.18761300000005576,
+            "threeDirty": 0.18865899999991598
+          }
+        },
+        {
+          "frame": 19,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "threeDefault": 1.0972690000000966,
+            "threeDirty": 0.18686299999990297,
+            "nativeId": 0.24302399999987756,
+            "native": 0.1413199999999506
+          }
+        },
+        {
+          "frame": 20,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.1858830000001035,
+            "native": 0.17846800000006624,
+            "threeDefault": 1.0015209999999115,
+            "nativeId": 0.20140300000002753
+          }
+        },
+        {
+          "frame": 21,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "native": 0.19311599999991813,
+            "nativeId": 0.15497100000015962,
+            "threeDirty": 0.35661899999990965,
+            "threeDefault": 0.9671329999998761
+          }
+        },
+        {
+          "frame": 22,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "nativeId": 0.24994000000015149,
+            "threeDefault": 0.9789080000000467,
+            "native": 0.19436399999995047,
+            "threeDirty": 0.18928200000004836
+          }
+        },
+        {
+          "frame": 23,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "threeDefault": 1.0080559999998968,
+            "threeDirty": 0.18404099999997925,
+            "nativeId": 0.20057900000006157,
+            "native": 0.13737500000002
+          }
+        },
+        {
+          "frame": 24,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "threeDirty": 0.22119799999995848,
+            "native": 0.1770129999999881,
+            "threeDefault": 0.9659360000000561,
+            "nativeId": 0.20073299999990013
+          }
+        },
+        {
+          "frame": 25,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "native": 0.2192809999999099,
+            "nativeId": 0.15243800000007468,
+            "threeDirty": 0.18688699999984237,
+            "threeDefault": 0.9539990000000671
+          }
+        },
+        {
+          "frame": 26,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "nativeId": 0.20637599999986378,
+            "threeDefault": 1.193559999999934,
+            "native": 0.2361390000000938,
+            "threeDirty": 0.1801309999998466
+          }
+        },
+        {
+          "frame": 27,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1028,
+          "ms": {
+            "threeDefault": 1.0446119999999155,
+            "threeDirty": 0.1698119999998653,
+            "nativeId": 0.2002580000000762,
+            "native": 0.40536299999985204
+          }
+        },
+        {
+          "frame": 28,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.20062899999993533,
+            "native": 0.17782099999999446,
+            "threeDefault": 0.976760000000013,
+            "nativeId": 0.1992649999999685
+          }
+        },
+        {
+          "frame": 29,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "native": 0.22267799999985982,
+            "nativeId": 0.16039500000010776,
+            "threeDirty": 0.17230300000005627,
+            "threeDefault": 1.009802000000036
+          }
+        },
+        {
+          "frame": 30,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "nativeId": 0.4452839999999014,
+            "threeDefault": 1.1576390000000174,
+            "native": 0.18896999999992659,
+            "threeDirty": 0.1769170000000031
+          }
+        },
+        {
+          "frame": 31,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDefault": 1.1978240000000824,
+            "threeDirty": 0.17534500000010667,
+            "nativeId": 0.6118240000000696,
+            "native": 0.2190650000000005
+          }
+        },
+        {
+          "frame": 32,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.19146700000010242,
+            "native": 0.22142400000007,
+            "threeDefault": 0.9735379999999623,
+            "nativeId": 0.2122349999999642
+          }
+        },
+        {
+          "frame": 33,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1033,
+          "ms": {
+            "native": 0.21449200000006385,
+            "nativeId": 0.31073399999991125,
+            "threeDirty": 0.19494600000007267,
+            "threeDefault": 1.0293870000000425
+          }
+        },
+        {
+          "frame": 34,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "nativeId": 0.2282270000000608,
+            "threeDefault": 0.9759699999999611,
+            "native": 0.20644100000004073,
+            "threeDirty": 0.1920679999998356
+          }
+        },
+        {
+          "frame": 35,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "threeDefault": 1.0519879999999375,
+            "threeDirty": 0.19349099999999453,
+            "nativeId": 0.22173099999986334,
+            "native": 0.1567410000000109
+          }
+        },
+        {
+          "frame": 36,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDirty": 0.19474200000013298,
+            "native": 0.2036040000000412,
+            "threeDefault": 1.1482569999998304,
+            "nativeId": 0.35922499999992397
+          }
+        },
+        {
+          "frame": 37,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1035,
+          "ms": {
+            "native": 0.2186589999998887,
+            "nativeId": 0.19989400000008573,
+            "threeDirty": 0.2916820000000371,
+            "threeDefault": 1.9004909999998745
+          }
+        },
+        {
+          "frame": 38,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1034,
+          "ms": {
+            "nativeId": 0.2504149999999754,
+            "threeDefault": 1.8161099999999806,
+            "native": 0.29058499999996457,
+            "threeDirty": 0.20941199999992932
+          }
+        },
+        {
+          "frame": 39,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDefault": 0.9888499999999567,
+            "threeDirty": 0.1900700000001052,
+            "nativeId": 0.25393800000006195,
+            "native": 0.15401700000006713
+          }
+        },
+        {
+          "frame": 40,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.1907770000000255,
+            "native": 0.2996809999999641,
+            "threeDefault": 1.04654000000005,
+            "nativeId": 0.31987600000002203
+          }
+        },
+        {
+          "frame": 41,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "native": 0.2281839999998283,
+            "nativeId": 0.21741399999996247,
+            "threeDirty": 0.22176100000001497,
+            "threeDefault": 0.9577970000000278
+          }
+        },
+        {
+          "frame": 42,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "nativeId": 0.25347099999999045,
+            "threeDefault": 1.0910480000000007,
+            "native": 0.3608039999999164,
+            "threeDirty": 0.18625799999995252
+          }
+        },
+        {
+          "frame": 43,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1033,
+          "ms": {
+            "threeDefault": 1.0525149999998575,
+            "threeDirty": 0.17596000000003187,
+            "nativeId": 0.19513499999993655,
+            "native": 0.17045399999983601
+          }
+        },
+        {
+          "frame": 44,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.17604899999992085,
+            "native": 0.17460499999992862,
+            "threeDefault": 1.1325510000001486,
+            "nativeId": 0.19368499999995947
+          }
+        },
+        {
+          "frame": 45,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "native": 0.2158119999999144,
+            "nativeId": 0.1402210000001105,
+            "threeDirty": 0.172649999999976,
+            "threeDefault": 1.0128489999999601
+          }
+        },
+        {
+          "frame": 46,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "nativeId": 0.3466919999998481,
+            "threeDefault": 0.9878129999999601,
+            "native": 0.2065500000001066,
+            "threeDirty": 0.17755699999997887
+          }
+        },
+        {
+          "frame": 47,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1033,
+          "ms": {
+            "threeDefault": 0.9759189999999762,
+            "threeDirty": 0.2143750000000182,
+            "nativeId": 0.23233200000004217,
+            "native": 0.13589299999989635
+          }
+        },
+        {
+          "frame": 48,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.21488399999998364,
+            "native": 0.1718710000000101,
+            "threeDefault": 1.1733819999999469,
+            "nativeId": 0.35630799999989904
+          }
+        },
+        {
+          "frame": 49,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "native": 0.21677999999997155,
+            "nativeId": 0.1445650000000569,
+            "threeDirty": 0.28059699999994336,
+            "threeDefault": 0.9612839999999778
+          }
+        },
+        {
+          "frame": 50,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "nativeId": 0.19719399999985399,
+            "threeDefault": 1.4456529999997656,
+            "native": 0.18171299999994517,
+            "threeDirty": 0.23884300000008807
+          }
+        },
+        {
+          "frame": 51,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1029,
+          "ms": {
+            "threeDefault": 4.9559549999999035,
+            "threeDirty": 0.19021100000009028,
+            "nativeId": 0.20072499999969295,
+            "native": 0.14786499999991065
+          }
+        },
+        {
+          "frame": 52,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.22772799999984272,
+            "native": 0.17361699999992197,
+            "threeDefault": 1.1038699999999153,
+            "nativeId": 0.1970309999996971
+          }
+        },
+        {
+          "frame": 53,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "native": 0.22632599999997183,
+            "nativeId": 0.1385379999996985,
+            "threeDirty": 0.22177000000010594,
+            "threeDefault": 1.1563869999999952
+          }
+        },
+        {
+          "frame": 54,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "nativeId": 0.18457100000023274,
+            "threeDefault": 1.0918049999995674,
+            "native": 0.1961590000000797,
+            "threeDirty": 0.19214199999987613
+          }
+        },
+        {
+          "frame": 55,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "threeDefault": 0.9914449999996577,
+            "threeDirty": 0.18378600000005463,
+            "nativeId": 0.2078630000000885,
+            "native": 0.1230769999997392
+          }
+        },
+        {
+          "frame": 56,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDirty": 0.19657600000027742,
+            "native": 0.18358900000021094,
+            "threeDefault": 1.0339579999999842,
+            "nativeId": 0.43147599999974773
+          }
+        },
+        {
+          "frame": 57,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1034,
+          "ms": {
+            "native": 0.16486199999962992,
+            "nativeId": 0.12980500000003303,
+            "threeDirty": 0.22989800000004834,
+            "threeDefault": 1.1550649999999223
+          }
+        },
+        {
+          "frame": 58,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1033,
+          "ms": {
+            "nativeId": 0.25539100000014514,
+            "threeDefault": 1.0616460000001098,
+            "native": 0.16062300000021423,
+            "threeDirty": 0.17154600000003484
+          }
+        },
+        {
+          "frame": 59,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1035,
+          "ms": {
+            "threeDefault": 1.0890490000001591,
+            "threeDirty": 0.17309900000009293,
+            "nativeId": 0.17417199999999866,
+            "native": 0.12364799999977549
+          }
+        },
+        {
+          "frame": 60,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.3649060000002464,
+            "native": 0.15762099999983548,
+            "threeDefault": 0.9878309999999146,
+            "nativeId": 0.1811689999999544
+          }
+        },
+        {
+          "frame": 61,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "native": 0.17083800000000338,
+            "nativeId": 0.1338940000000548,
+            "threeDirty": 0.1776239999999234,
+            "threeDefault": 1.1660400000000664
+          }
+        },
+        {
+          "frame": 62,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "nativeId": 0.26438899999993737,
+            "threeDefault": 0.9777199999998629,
+            "native": 0.22934099999974933,
+            "threeDirty": 0.1793840000000273
+          }
+        },
+        {
+          "frame": 63,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDefault": 1.0166610000001128,
+            "threeDirty": 0.17589099999986502,
+            "nativeId": 0.16761600000018007,
+            "native": 0.11426600000004328
+          }
+        },
+        {
+          "frame": 64,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDirty": 0.1890200000002551,
+            "native": 0.15008199999965655,
+            "threeDefault": 1.1750699999997778,
+            "nativeId": 0.18209399999977904
+          }
+        },
+        {
+          "frame": 65,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "native": 0.1578150000000278,
+            "nativeId": 0.1244209999999839,
+            "threeDirty": 0.23362799999995332,
+            "threeDefault": 0.9687149999999747
+          }
+        },
+        {
+          "frame": 66,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "nativeId": 0.22354500000028565,
+            "threeDefault": 0.9766909999998461,
+            "native": 0.1635969999997542,
+            "threeDirty": 0.203117999999904
+          }
+        },
+        {
+          "frame": 67,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1032,
+          "ms": {
+            "threeDefault": 0.9661590000000615,
+            "threeDirty": 0.1886899999999514,
+            "nativeId": 0.18129399999997986,
+            "native": 0.11565399999972215
+          }
+        },
+        {
+          "frame": 68,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "threeDirty": 0.18544199999996636,
+            "native": 0.15354999999999563,
+            "threeDefault": 1.1061890000000858,
+            "nativeId": 0.17706799999996292
+          }
+        },
+        {
+          "frame": 69,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "native": 0.1609840000000986,
+            "nativeId": 0.1250519999998687,
+            "threeDirty": 0.22989200000029086,
+            "threeDefault": 1.0200110000000677
+          }
+        },
+        {
+          "frame": 70,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 105,
+          "affected": 1030,
+          "ms": {
+            "nativeId": 0.7018509999998059,
+            "threeDefault": 1.0806170000000748,
+            "native": 0.15493500000002314,
+            "threeDirty": 0.18565799999987576
+          }
+        },
+        {
+          "frame": 71,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDefault": 0.9722179999998843,
+            "threeDirty": 0.1825859999999011,
+            "nativeId": 0.16544199999998455,
+            "native": 0.11158199999999852
+          }
+        },
+        {
+          "frame": 72,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 105,
+          "affected": 1031,
+          "ms": {
+            "threeDirty": 0.18363600000020597,
+            "native": 0.2330010000000584,
+            "threeDefault": 0.9722639999999956,
+            "nativeId": 0.17232400000011694
+          }
+        }
+      ]
+    },
+    "dense": {
+      "editsPerFrame": 10240,
+      "affectedPerFrame": {
+        "min": 10240,
+        "max": 10240
+      },
+      "parity": {
+        "frames": 73,
+        "matricesPerAdapter": 767449,
+        "maxAbsoluteError": 9.924103672176443e-7,
+        "absoluteTolerance": 0.00002,
+        "threeVariantsExact": true,
+        "nativeVariantsExact": true
+      },
+      "summary": {
+        "native": {
+          "p50": 5.01038699999981,
+          "p95": 6.7017460000006395
+        },
+        "nativeId": {
+          "p50": 6.39232500000071,
+          "p95": 7.570123999999851
+        },
+        "threeDirty": {
+          "p50": 8.187789000000066,
+          "p95": 10.520348999999442
+        },
+        "threeDefault": {
+          "p50": 5.193723000000318,
+          "p95": 6.510630999999194
+        }
+      },
+      "paired": {
+        "threeDirty": {
+          "threeOverNative": {
+            "p50": 1.622408628353659,
+            "p95": 1.9231113813319762
+          },
+          "nativeWins": 60,
+          "threeWins": 0,
+          "ties": 0
+        },
+        "threeDefault": {
+          "threeOverNative": {
+            "p50": 1.014381788549285,
+            "p95": 1.2744955858859877
+          },
+          "nativeWins": 32,
+          "threeWins": 28,
+          "ties": 0
+        }
+      },
+      "rows": [
+        {
+          "frame": 13,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.707641999999851,
+            "nativeId": 6.672668000000158,
+            "threeDirty": 7.637718999999834,
+            "threeDefault": 4.920614999999998
+          }
+        },
+        {
+          "frame": 14,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 5.663637999999992,
+            "threeDefault": 5.446460999999999,
+            "native": 4.6256699999999,
+            "threeDirty": 8.432154000000082
+          }
+        },
+        {
+          "frame": 15,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.726286999999957,
+            "threeDirty": 8.49658700000009,
+            "nativeId": 5.78203399999984,
+            "native": 4.4545170000001235
+          }
+        },
+        {
+          "frame": 16,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.911816999999701,
+            "native": 4.536883999999645,
+            "threeDefault": 5.451915999999983,
+            "nativeId": 6.272701999999754
+          }
+        },
+        {
+          "frame": 17,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 5.483754000000317,
+            "nativeId": 5.66478700000016,
+            "threeDirty": 7.96468700000014,
+            "threeDefault": 4.964198000000124
+          }
+        },
+        {
+          "frame": 18,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 6.8926980000001095,
+            "threeDefault": 5.342139000000316,
+            "native": 5.8752660000000105,
+            "threeDirty": 9.295446999999967
+          }
+        },
+        {
+          "frame": 19,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.734318000000258,
+            "threeDirty": 8.600241000000096,
+            "nativeId": 5.364645999999993,
+            "native": 4.915117000000009
+          }
+        },
+        {
+          "frame": 20,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.704056000000037,
+            "native": 4.7507809999997335,
+            "threeDefault": 4.779935000000023,
+            "nativeId": 5.242029999999886
+          }
+        },
+        {
+          "frame": 21,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.881953999999951,
+            "nativeId": 6.399808000000121,
+            "threeDirty": 7.568667999999889,
+            "threeDefault": 4.513739000000442
+          }
+        },
+        {
+          "frame": 22,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 5.437410999999884,
+            "threeDefault": 4.347687999999835,
+            "native": 6.3576850000004015,
+            "threeDirty": 7.757342999999764
+          }
+        },
+        {
+          "frame": 23,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.549469999999928,
+            "threeDirty": 7.866109999999935,
+            "nativeId": 6.536884999999984,
+            "native": 5.0013709999998355
+          }
+        },
+        {
+          "frame": 24,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.342065000000275,
+            "native": 5.01038699999981,
+            "threeDefault": 5.3968150000000605,
+            "nativeId": 5.593078999999761
+          }
+        },
+        {
+          "frame": 25,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.26529199999959,
+            "nativeId": 5.574339000000236,
+            "threeDirty": 7.904477000000043,
+            "threeDefault": 4.915190999999595
+          }
+        },
+        {
+          "frame": 26,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 6.483191000000261,
+            "threeDefault": 5.4251869999998235,
+            "native": 6.036024999999881,
+            "threeDirty": 8.6226800000004
+          }
+        },
+        {
+          "frame": 27,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 5.548303000000033,
+            "threeDirty": 8.187789000000066,
+            "nativeId": 7.570123999999851,
+            "native": 5.210135000000264
+          }
+        },
+        {
+          "frame": 28,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.442782999999963,
+            "native": 4.948988000000099,
+            "threeDefault": 6.043640999999752,
+            "nativeId": 5.597491999999875
+          }
+        },
+        {
+          "frame": 29,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 5.195320000000265,
+            "nativeId": 5.771544000000176,
+            "threeDirty": 8.028463000000102,
+            "threeDefault": 5.584929999999986
+          }
+        },
+        {
+          "frame": 30,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 7.092329000000063,
+            "threeDefault": 5.0458159999998315,
+            "native": 4.9742770000002565,
+            "threeDirty": 9.375688000000082
+          }
+        },
+        {
+          "frame": 31,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 5.275204000000031,
+            "threeDirty": 7.724787000000106,
+            "nativeId": 5.929522000000361,
+            "native": 6.3874980000000505
+          }
+        },
+        {
+          "frame": 32,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.733515999999781,
+            "native": 4.431848000000173,
+            "threeDefault": 5.234869999999773,
+            "nativeId": 6.0681399999998575
+          }
+        },
+        {
+          "frame": 33,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 5.6707870000000185,
+            "nativeId": 6.684280999999828,
+            "threeDirty": 10.375079999999798,
+            "threeDefault": 7.227392999999665
+          }
+        },
+        {
+          "frame": 34,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 6.48944500000016,
+            "threeDefault": 5.275262000000112,
+            "native": 5.902692999999999,
+            "threeDirty": 8.68686200000002
+          }
+        },
+        {
+          "frame": 35,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.658236000000215,
+            "threeDirty": 7.817692999999963,
+            "nativeId": 5.602696999999807,
+            "native": 5.343182999999954
+          }
+        },
+        {
+          "frame": 36,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 8.008080999999947,
+            "native": 4.988086999999723,
+            "threeDefault": 5.738652999999886,
+            "nativeId": 6.05174100000022
+          }
+        },
+        {
+          "frame": 37,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.298117999999704,
+            "nativeId": 5.293065999999726,
+            "threeDirty": 7.835293999999976,
+            "threeDefault": 5.75987699999996
+          }
+        },
+        {
+          "frame": 38,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 5.82730999999967,
+            "threeDefault": 4.51040600000033,
+            "native": 5.900795000000016,
+            "threeDirty": 7.76647899999989
+          }
+        },
+        {
+          "frame": 39,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.922976999999719,
+            "threeDirty": 7.923991999999998,
+            "nativeId": 5.943980999999894,
+            "native": 6.134461999999985
+          }
+        },
+        {
+          "frame": 40,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 8.149081999999908,
+            "native": 4.735254999999597,
+            "threeDefault": 4.873986000000059,
+            "nativeId": 7.481578000000354
+          }
+        },
+        {
+          "frame": 41,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 5.911745000000337,
+            "nativeId": 7.07290200000034,
+            "threeDirty": 8.52602700000034,
+            "threeDefault": 5.637420999999904
+          }
+        },
+        {
+          "frame": 42,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 6.230549000000337,
+            "threeDefault": 4.807472999999845,
+            "native": 4.617467000000033,
+            "threeDirty": 8.046179999999822
+          }
+        },
+        {
+          "frame": 43,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.6725979999996525,
+            "threeDirty": 7.371469000000161,
+            "nativeId": 5.850875000000087,
+            "native": 4.722426999999698
+          }
+        },
+        {
+          "frame": 44,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.784101000000192,
+            "native": 4.576477000000068,
+            "threeDefault": 5.008995000000141,
+            "nativeId": 5.952273999999761
+          }
+        },
+        {
+          "frame": 45,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.890463999999611,
+            "nativeId": 6.341628000000128,
+            "threeDirty": 8.226562000000285,
+            "threeDefault": 4.651256999999987
+          }
+        },
+        {
+          "frame": 46,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 6.773999999999887,
+            "threeDefault": 4.620456999999988,
+            "native": 4.719000000000051,
+            "threeDirty": 7.8742849999998725
+          }
+        },
+        {
+          "frame": 47,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.94561799999974,
+            "threeDirty": 8.124183000000357,
+            "nativeId": 6.741191999999955,
+            "native": 4.97381200000018
+          }
+        },
+        {
+          "frame": 48,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.719955000000027,
+            "native": 5.360551000000214,
+            "threeDefault": 5.830489000000398,
+            "nativeId": 6.789583000000221
+          }
+        },
+        {
+          "frame": 49,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 5.380251000000044,
+            "nativeId": 6.91302399999995,
+            "threeDirty": 8.542011000000002,
+            "threeDefault": 5.377480999999989
+          }
+        },
+        {
+          "frame": 50,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 6.268712999999934,
+            "threeDefault": 4.416419000000133,
+            "native": 4.960317999999916,
+            "threeDirty": 7.610925999999836
+          }
+        },
+        {
+          "frame": 51,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.587374000000182,
+            "threeDirty": 8.550240999999914,
+            "nativeId": 5.597116999999798,
+            "native": 4.706900000000132
+          }
+        },
+        {
+          "frame": 52,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 11.038026000000173,
+            "native": 5.582229000000098,
+            "threeDefault": 4.450654000000213,
+            "nativeId": 5.808038000000124
+          }
+        },
+        {
+          "frame": 53,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.878067999999985,
+            "nativeId": 5.793567000000621,
+            "threeDirty": 8.316366000000016,
+            "threeDefault": 5.266407000000072
+          }
+        },
+        {
+          "frame": 54,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 6.508982999999716,
+            "threeDefault": 5.551609000000099,
+            "native": 6.977163999999902,
+            "threeDirty": 10.846072000000277
+          }
+        },
+        {
+          "frame": 55,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 6.510630999999194,
+            "threeDirty": 10.469159000000218,
+            "nativeId": 6.930801000000429,
+            "native": 4.820252999999866
+          }
+        },
+        {
+          "frame": 56,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 8.13062699999955,
+            "native": 5.9495730000007825,
+            "threeDefault": 6.187823000000208,
+            "nativeId": 6.5048509999996895
+          }
+        },
+        {
+          "frame": 57,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 5.306923000000097,
+            "nativeId": 5.9893319999991945,
+            "threeDirty": 8.987202999999681,
+            "threeDefault": 5.17889600000035
+          }
+        },
+        {
+          "frame": 58,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 7.299001999999746,
+            "threeDefault": 5.0466230000001815,
+            "native": 6.593243000000257,
+            "threeDirty": 8.682772000000114
+          }
+        },
+        {
+          "frame": 59,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 6.183626000000004,
+            "threeDirty": 10.045780000000377,
+            "nativeId": 6.550770000000739,
+            "native": 5.223711999999978
+          }
+        },
+        {
+          "frame": 60,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 7.918234000000666,
+            "native": 4.490020000000186,
+            "threeDefault": 5.193723000000318,
+            "nativeId": 5.932308999999805
+          }
+        },
+        {
+          "frame": 61,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 5.313284000000749,
+            "nativeId": 6.860759000000144,
+            "threeDirty": 9.449854999999843,
+            "threeDefault": 5.410800000000563
+          }
+        },
+        {
+          "frame": 62,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 10.052136000000246,
+            "threeDefault": 5.778002000000015,
+            "native": 6.7017460000006395,
+            "threeDirty": 11.250363000000107
+          }
+        },
+        {
+          "frame": 63,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 5.003937999999835,
+            "threeDirty": 9.48649800000021,
+            "nativeId": 7.122792000000118,
+            "native": 5.316495000000032
+          }
+        },
+        {
+          "frame": 64,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 8.424959999999373,
+            "native": 5.161189999999806,
+            "threeDefault": 5.317941000000246,
+            "nativeId": 6.655655999999908
+          }
+        },
+        {
+          "frame": 65,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.610072999999829,
+            "nativeId": 7.41021499999988,
+            "threeDirty": 8.960395000000062,
+            "threeDefault": 5.036151000000245
+          }
+        },
+        {
+          "frame": 66,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 5.73094299999957,
+            "threeDefault": 5.021124000000782,
+            "native": 4.92262700000083,
+            "threeDirty": 8.839162999999644
+          }
+        },
+        {
+          "frame": 67,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 4.924135000000206,
+            "threeDirty": 8.680190999999468,
+            "nativeId": 6.7310630000001765,
+            "native": 7.182227000000239
+          }
+        },
+        {
+          "frame": 68,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 9.95738800000072,
+            "native": 7.245522999999594,
+            "threeDefault": 8.399374999999964,
+            "nativeId": 12.077774000000318
+          }
+        },
+        {
+          "frame": 69,
+          "order": [
+            "native",
+            "nativeId",
+            "threeDirty",
+            "threeDefault"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "native": 4.635957000000417,
+            "nativeId": 6.39232500000071,
+            "threeDirty": 8.124026000000413,
+            "threeDefault": 5.9181780000008075
+          }
+        },
+        {
+          "frame": 70,
+          "order": [
+            "nativeId",
+            "threeDefault",
+            "native",
+            "threeDirty"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "nativeId": 7.279154000000744,
+            "threeDefault": 6.682781999999861,
+            "native": 5.59459599999991,
+            "threeDirty": 10.520348999999442
+          }
+        },
+        {
+          "frame": 71,
+          "order": [
+            "threeDefault",
+            "threeDirty",
+            "nativeId",
+            "native"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDefault": 5.352095999999619,
+            "threeDirty": 9.097920000000158,
+            "nativeId": 7.429413999999269,
+            "native": 5.69356499999958
+          }
+        },
+        {
+          "frame": 72,
+          "order": [
+            "threeDirty",
+            "native",
+            "threeDefault",
+            "nativeId"
+          ],
+          "edits": 10240,
+          "affected": 10240,
+          "ms": {
+            "threeDirty": 8.308197000000291,
+            "native": 5.373271999999815,
+            "threeDefault": 6.450275000000147,
+            "nativeId": 7.7292059999999765
+          }
+        }
+      ]
+    }
+  }
+}

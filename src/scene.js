@@ -1,0 +1,639 @@
+const fallback = Object.freeze({ color: Object.freeze([0.8, 0.8, 0.8]) });
+const fields = [
+  "parent",
+  "position",
+  "rotation",
+  "scale",
+  "visible",
+  "mesh",
+  "material",
+];
+const world = 1,
+  visibility = 2,
+  appearance = 4;
+
+function check(ok, message) {
+  if (!ok) throw new TypeError(message);
+}
+function object(value, label) {
+  check(
+    value !== null &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      !ArrayBuffer.isView(value),
+    label + " must be an object",
+  );
+}
+function finite(n) {
+  return Number.isFinite(n) && Number.isFinite(Math.fround(n));
+}
+function isTransform(key) {
+  return key === "position" || key === "rotation" || key === "scale";
+}
+function isVector(v, n) {
+  return (
+    (Array.isArray(v) ||
+      v instanceof Float32Array ||
+      v instanceof Float64Array) &&
+    v.length === n
+  );
+}
+function vector(v, n, label) {
+  check(
+    (Array.isArray(v) ||
+      v instanceof Float32Array ||
+      v instanceof Float64Array) &&
+      v.length === n,
+    label + " must have " + n + " components",
+  );
+  const copy = Array.from(v);
+  check(copy.every(finite), label + " must contain finite float32 values");
+  return copy;
+}
+function geometry(mesh) {
+  object(mesh, "mesh");
+  const { positions, indices, normals, uvs } = mesh;
+  check(
+    positions instanceof Float32Array &&
+      positions.length >= 9 &&
+      positions.length % 3 === 0,
+    "mesh.positions must contain float32 xyz vertices",
+  );
+  const count = positions.length / 3;
+  check(
+    (indices instanceof Uint16Array || indices instanceof Uint32Array) &&
+      indices.length > 0 &&
+      indices.length % 3 === 0,
+    "mesh.indices must contain unsigned triangle indices",
+  );
+  for (const i of indices) check(i < count, "mesh.indices out of range");
+  for (const [name, v, size] of [
+    ["positions", positions, 3],
+    ["normals", normals, 3],
+    ["uvs", uvs, 2],
+  ]) {
+    if (v === undefined) continue;
+    check(
+      v instanceof Float32Array &&
+        v.length === size * count &&
+        v.every(Number.isFinite),
+      "mesh." + name + " has invalid size, type or values",
+    );
+  }
+}
+function material(m) {
+  object(m, "material");
+  for (const key of ["metallic", "roughness"]) {
+    const v = m[key];
+    check(
+      v === undefined || (Number.isFinite(v) && v >= 0 && v <= 1),
+      key + " must be between 0 and 1",
+    );
+  }
+  for (const key of ["color", "emissive"]) {
+    if (m[key] === undefined) continue;
+    const c = vector(m[key], 3, key);
+    check(
+      c.every((v) => v >= 0 && (key === "emissive" || v <= 1)),
+      key + " outside supported range",
+    );
+  }
+  if (m.doubleSided !== undefined)
+    check(typeof m.doubleSided === "boolean", "doubleSided must be boolean");
+  const source = m.baseColorTexture;
+  if (source !== undefined) {
+    object(source, "baseColorTexture");
+    const width = source.naturalWidth ?? source.videoWidth ?? source.width;
+    const height = source.naturalHeight ?? source.videoHeight ?? source.height;
+    check(
+      Number.isSafeInteger(width) &&
+        Number.isSafeInteger(height) &&
+        width > 0 &&
+        height > 0,
+      "baseColorTexture needs decoded image dimensions",
+    );
+  }
+}
+
+// Column-major affine parent * T * R * S. Compute in JS doubles until the
+// final write to the GPU-facing float32 matrix.
+function compose(n, parent) {
+  const q = n.rotation,
+    scale = n.scale,
+    pos = n.position,
+    x = q[0],
+    y = q[1],
+    z = q[2],
+    w = q[3],
+    a = scale[0],
+    b = scale[1],
+    c = scale[2];
+  // A matrix published to a renderer must retain its identity and values.
+  // Group transforms which never leave the graph can update in place.
+  const m = n.exposed || !n.matrix ? new Float32Array(16) : n.matrix;
+  const ax = (1 - 2 * (y * y + z * z)) * a,
+    ay = 2 * (x * y + z * w) * a,
+    az = 2 * (x * z - y * w) * a;
+  const bx = 2 * (x * y - z * w) * b,
+    by = (1 - 2 * (x * x + z * z)) * b,
+    bz = 2 * (y * z + x * w) * b;
+  const cx = 2 * (x * z + y * w) * c,
+    cy = 2 * (y * z - x * w) * c,
+    cz = (1 - 2 * (x * x + y * y)) * c;
+  if (parent) {
+    for (let i = 0; i < 3; i++) {
+      const u = parent[i],
+        v = parent[i + 4],
+        t = parent[i + 8];
+      m[i] = u * ax + v * ay + t * az;
+      m[i + 4] = u * bx + v * by + t * bz;
+      m[i + 8] = u * cx + v * cy + t * cz;
+      m[i + 12] = u * pos[0] + v * pos[1] + t * pos[2] + parent[i + 12];
+    }
+  } else {
+    m[0] = ax;
+    m[1] = ay;
+    m[2] = az;
+    m[4] = bx;
+    m[5] = by;
+    m[6] = bz;
+    m[8] = cx;
+    m[9] = cy;
+    m[10] = cz;
+    m[12] = pos[0];
+    m[13] = pos[1];
+    m[14] = pos[2];
+  }
+  m[15] = 1;
+  const det =
+    m[0] * (m[5] * m[10] - m[6] * m[9]) -
+    m[4] * (m[1] * m[10] - m[2] * m[9]) +
+    m[8] * (m[1] * m[6] - m[2] * m[5]);
+  if (
+    !det ||
+    !Number.isFinite(det) ||
+    !Number.isFinite(m[12]) ||
+    !Number.isFinite(m[13]) ||
+    !Number.isFinite(m[14])
+  )
+    throw RangeError("Invalid float32 world transform for " + n.id);
+  return m;
+}
+
+export class Scene {
+  #nodes = new Map();
+  #dirty = [];
+  #meshes = new WeakSet();
+  #materials = new WeakSet();
+  #items = [];
+  #revision = 0;
+  #visited = 0;
+  #recomputed = 0;
+
+  get size() {
+    return this.#nodes.size;
+  }
+  get revision() {
+    return this.#revision;
+  }
+  get stats() {
+    return {
+      visited: this.#visited,
+      recomputed: this.#recomputed,
+      renderable: this.#items.length,
+    };
+  }
+
+  #lookup(id) {
+    const n = this.#nodes.get(id);
+    if (!n) throw RangeError("Unknown scene node: " + String(id));
+    return n;
+  }
+
+  #validate(values) {
+    object(values, "node");
+    const patch = {};
+    for (const key of Object.keys(values)) {
+      check(fields.includes(key), "Unknown node field: " + key);
+      const v = values[key];
+      switch (key) {
+        case "parent":
+          patch.parent = v === null ? null : this.#lookup(v);
+          break;
+        case "position":
+        case "scale":
+          patch[key] = vector(v, 3, key);
+          if (key === "scale")
+            check(
+              patch.scale.every((k) => Math.fround(k) !== 0),
+              "scale components cannot be zero",
+            );
+          break;
+        case "rotation": {
+          const q = vector(v, 4, key),
+            length = Math.hypot(...q);
+          check(
+            Math.abs(length - 1) <= 0.001,
+            "rotation requires a unit XYZW quaternion",
+          );
+          patch.rotation = q.map((k) => k / length);
+          break;
+        }
+        case "visible":
+          check(typeof v === "boolean", "visible must be boolean");
+          patch.visible = v;
+          break;
+        case "mesh":
+          if (v !== null && !this.#meshes.has(v)) {
+            geometry(v);
+            this.#meshes.add(v);
+          }
+          patch.mesh = v;
+          break;
+        case "material":
+          if (v !== null && !this.#materials.has(v)) {
+            material(v);
+            this.#materials.add(v);
+          }
+          patch.material = v === null ? fallback : v;
+          break;
+      }
+    }
+    return patch;
+  }
+
+  add(spec) {
+    object(spec, "node");
+    const { id, ...fields } = spec;
+    check(
+      typeof id === "string" && id.trim().length > 0,
+      "Node id must be a nonempty string",
+    );
+    check(!this.#nodes.has(id), "Duplicate node id: " + id);
+    const n = {
+      id,
+      parent: null,
+      position: [0, 0, 0],
+      rotation: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+      visible: true,
+      mesh: null,
+      material: fallback,
+
+      children: null,
+      flags: world | visibility | appearance,
+      index: -1,
+      matrix: null,
+      exposed: false,
+      slot: -1,
+      removed: false,
+      shown: false,
+    };
+    Object.assign(n, this.#validate(fields));
+    this.#nodes.set(id, n);
+    if (n.parent) (n.parent.children ??= new Set()).add(n);
+    this.#queue(n);
+    this.#revision++;
+    return this;
+  }
+
+  #queue(n) {
+    if (n.slot !== -1) return;
+    n.slot = this.#dirty.length;
+    this.#dirty.push(n);
+  }
+
+  // Bind once when a controller will repeatedly drive the same node.
+  bindTransform(id) {
+    const n = this.#lookup(id);
+    return (position, rotation, scale) => {
+      if (n.removed) throw RangeError("Removed scene node: " + id);
+      this.#transform(n, position, rotation, scale);
+    };
+  }
+
+  #transform(n, p, q, s) {
+    // Validate every component before mutating any local state.
+    let x, y, z, a, b, c, d, sx, sy, sz;
+    if (p !== undefined) {
+      if (
+        !isVector(p, 3) ||
+        !finite((x = p[0])) ||
+        !finite((y = p[1])) ||
+        !finite((z = p[2]))
+      )
+        throw TypeError("Invalid position");
+    }
+    if (q !== undefined) {
+      if (
+        !isVector(q, 4) ||
+        !finite((a = q[0])) ||
+        !finite((b = q[1])) ||
+        !finite((c = q[2])) ||
+        !finite((d = q[3]))
+      )
+        throw TypeError("Invalid rotation");
+      const length = Math.sqrt(a * a + b * b + c * c + d * d);
+      if (Math.abs(length - 1) > 0.001)
+        throw TypeError("rotation requires a unit XYZW quaternion");
+      a /= length;
+      b /= length;
+      c /= length;
+      d /= length;
+    }
+    if (s !== undefined) {
+      if (
+        !isVector(s, 3) ||
+        !finite((sx = s[0])) ||
+        !finite((sy = s[1])) ||
+        !finite((sz = s[2])) ||
+        !Math.fround(sx) ||
+        !Math.fround(sy) ||
+        !Math.fround(sz)
+      )
+        throw TypeError("Invalid scale");
+    }
+    if (p !== undefined) {
+      n.position[0] = x;
+      n.position[1] = y;
+      n.position[2] = z;
+    }
+    if (q !== undefined) {
+      n.rotation[0] = a;
+      n.rotation[1] = b;
+      n.rotation[2] = c;
+      n.rotation[3] = d;
+    }
+    if (s !== undefined) {
+      n.scale[0] = sx;
+      n.scale[1] = sy;
+      n.scale[2] = sz;
+    }
+    this.#mark(n, world);
+    this.#revision++;
+  }
+
+  set(id, partial) {
+    const n = this.#lookup(id);
+    object(partial, "node");
+    const keys = Object.keys(partial);
+    if (
+      keys.length &&
+      keys.length <= 3 &&
+      keys.every(isTransform) &&
+      keys.every((k) => partial[k] !== undefined)
+    ) {
+      this.#transform(
+        n,
+        Object.hasOwn(partial, "position") ? partial.position : undefined,
+        Object.hasOwn(partial, "rotation") ? partial.rotation : undefined,
+        Object.hasOwn(partial, "scale") ? partial.scale : undefined,
+      );
+      return this;
+    }
+    const patch = this.#validate(partial);
+    let bits = 0;
+    if ("parent" in patch && patch.parent !== n.parent) {
+      for (let p = patch.parent; p; p = p.parent)
+        check(p !== n, "Scene parent cycle");
+      n.parent?.children.delete(n);
+      if (patch.parent) (patch.parent.children ??= new Set()).add(n);
+      bits |= world | visibility;
+    }
+    Object.assign(n, patch);
+    if (patch.position || patch.scale || patch.rotation) bits |= world;
+    if ("visible" in patch) bits |= visibility;
+    if ("mesh" in patch || "material" in patch) {
+      n.flags |= appearance;
+      this.#queue(n);
+    }
+    this.#mark(n, bits);
+    this.#revision++;
+    return this;
+  }
+
+  #mark(n, bits) {
+    if (!bits || (n.flags & bits) === bits) return;
+    if (!n.children?.size) {
+      n.flags |= bits;
+      this.#queue(n);
+      return;
+    }
+    // Each bit already set here is also pending on every descendant.
+    // Repeated edits before a frame stop at the first dirty ancestor.
+    const stack = [n];
+    while (stack.length) {
+      const node = stack.pop();
+      if ((node.flags & bits) === bits) continue;
+      node.flags |= bits;
+      this.#queue(node);
+      if (node.children) for (const child of node.children) stack.push(child);
+    }
+  }
+
+  // Dense swap removal keeps sparse edits independent of total scene size.
+  #hide(n) {
+    if (n.index === -1) return;
+    const last = this.#items.pop();
+    if (n.index < this.#items.length) {
+      this.#items[n.index] = last;
+      this.#nodes.get(last.id).index = n.index;
+    }
+    n.index = -1;
+  }
+
+  remove(id) {
+    const n = this.#lookup(id);
+    n.parent?.children.delete(n);
+    const stack = [n];
+    while (stack.length) {
+      const node = stack.pop();
+      if (node.children) for (const child of node.children) stack.push(child);
+      this.#hide(node);
+      this.#nodes.delete(node.id);
+      node.removed = true;
+      if (node.slot !== -1) {
+        const other = this.#dirty.pop();
+        if (other !== node) {
+          other.slot = node.slot;
+          this.#dirty[other.slot] = other;
+        }
+        node.slot = -1;
+      }
+      node.children = null;
+      node.parent = null;
+      node.mesh = null;
+      node.material = fallback;
+    }
+    this.#revision++;
+    return this;
+  }
+
+  has(id) {
+    return this.#nodes.has(id);
+  }
+
+  get(id) {
+    const n = this.#lookup(id);
+    return {
+      id: n.id,
+      parent: n.parent?.id ?? null,
+      position: [...n.position],
+      rotation: [...n.rotation],
+      scale: [...n.scale],
+      visible: n.visible,
+      mesh: n.mesh,
+      material: n.material,
+    };
+  }
+
+  worldMatrix(id) {
+    const n = this.#lookup(id);
+    if (n.flags & world) this.update();
+    return n.matrix.slice();
+  }
+
+  update() {
+    this.#visited = this.#recomputed = 0;
+    if (!this.#dirty.length) return this.#items;
+    const stack = [];
+    const dirty = this.#dirty;
+    try {
+      for (let i = 0; i < dirty.length; i++) {
+        let n = dirty[i];
+        if (n.flags) {
+          while (n.parent?.flags) {
+            stack.push(n);
+            n = n.parent;
+          }
+          do {
+            this.#visited++;
+            if (n.flags & world) {
+              n.matrix = compose(n, n.parent?.matrix);
+              n.exposed = false;
+              this.#recomputed++;
+            }
+            if (n.flags & visibility)
+              n.shown = n.visible && (!n.parent || n.parent.shown);
+            if (n.shown && n.mesh) {
+              n.exposed = true;
+              if (n.index === -1) n.index = this.#items.length;
+              this.#items[n.index] = {
+                id: n.id,
+                matrix: n.matrix,
+                mesh: n.mesh,
+                material: n.material,
+              };
+            } else this.#hide(n);
+            n.flags = 0;
+            if (!stack.length) break;
+            n = stack.pop();
+          } while (n);
+        }
+        dirty[i].slot = -1;
+      }
+      dirty.length = 0;
+    } catch (error) {
+      // Pending edits can be corrected and retried, including after removal.
+      for (let i = 0; i < dirty.length; i++) dirty[i].slot = i;
+      throw error;
+    }
+    return this.#items;
+  }
+}
+
+function dimension(v, name) {
+  if (!finite(v) || v < 2 ** -126)
+    throw RangeError(name + " must be a positive finite float32 dimension");
+}
+
+export function boxGeometry(width = 1, height = 1, depth = 1) {
+  const dimensions = [width, height, depth];
+  dimensions.forEach((d, i) => dimension(d, ["width", "height", "depth"][i]));
+  const positions = [],
+    normals = [],
+    uvs = [],
+    indices = [];
+  for (let axis = 0; axis < 3; axis++)
+    for (const sign of [-1, 1]) {
+      const u = (axis + 1) % 3,
+        v = (axis + 2) % 3,
+        base = positions.length / 3;
+      for (const [s, t] of [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ]) {
+        const normal = [0, 0, 0],
+          p = [0, 0, 0];
+        normal[axis] = sign;
+        p[axis] = (dimensions[axis] * sign) / 2;
+        p[u] = dimensions[u] * (s - 0.5) * sign;
+        p[v] = dimensions[v] * (t - 0.5);
+        positions.push(...p);
+        normals.push(...normal);
+        uvs.push(s, t);
+      }
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    uvs: new Float32Array(uvs),
+    indices: new Uint16Array(indices),
+  };
+}
+
+export function sphereGeometry(radius = 1, segments = 32) {
+  dimension(radius, "radius");
+  if (!Number.isInteger(segments) || segments < 3 || segments > 1024)
+    throw RangeError("segments must be an integer between 3 and 1024");
+  const rows = Math.ceil(segments / 2),
+    stride = segments + 1,
+    count = (rows + 1) * stride;
+  const positions = new Float32Array(count * 3),
+    normals = new Float32Array(count * 3),
+    uvs = new Float32Array(count * 2);
+  const Index = count <= 65536 ? Uint16Array : Uint32Array;
+  const indices = new Index(segments * (rows - 1) * 6);
+  const cos = new Float64Array(stride),
+    sin = new Float64Array(stride);
+  for (let i = 0; i <= segments; i++) {
+    const theta = i === segments ? 0 : (i / segments) * 2 * Math.PI;
+    cos[i] = Math.cos(theta);
+    sin[i] = Math.sin(theta);
+  }
+  let cursor = 0;
+  for (let j = 0; j <= rows; j++) {
+    const v = j / rows,
+      ring = j === rows ? 0 : Math.sin(Math.PI * v),
+      y = Math.cos(Math.PI * v);
+    for (let i = 0; i <= segments; i++) {
+      const a = j * stride + i,
+        b = a + stride;
+      const x = ring * cos[i],
+        z = ring * sin[i];
+      normals[a * 3] = x;
+      normals[a * 3 + 1] = y;
+      normals[a * 3 + 2] = z;
+      positions[a * 3] = x * radius;
+      positions[a * 3 + 1] = y * radius;
+      positions[a * 3 + 2] = z * radius;
+      uvs[a * 2] = i / segments;
+      uvs[a * 2 + 1] = v;
+      if (i === segments || j === rows) continue;
+      if (j !== 0) {
+        indices[cursor++] = a;
+        indices[cursor++] = a + 1;
+        indices[cursor++] = b;
+      }
+      if (j !== rows - 1) {
+        indices[cursor++] = a + 1;
+        indices[cursor++] = b + 1;
+        indices[cursor++] = b;
+      }
+    }
+  }
+  return { positions, normals, uvs, indices };
+}

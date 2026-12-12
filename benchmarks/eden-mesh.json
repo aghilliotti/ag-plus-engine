@@ -1,0 +1,671 @@
+{
+  "scope": "Node CPU geometry preparation, current scene generators. No GPU upload, device memory, frame rate or browser startup measurement.",
+  "baseline": "be256ff082026cb146dad6e143ba46e4e6e1ec43",
+  "checkoutHead": "be256ff082026cb146dad6e143ba46e4e6e1ec43",
+  "workingTreeChanges": true,
+  "node": "v24.24.0",
+  "esbuild": "0.28.2",
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "platform": "linux",
+  "arch": "x64",
+  "bundleSha256": {
+    "baseline": "c18b6bd545dc637e05218c17035b18f2eb1bb9505648bf664b905843ba097841",
+    "candidate": "be8a73326540ef86cafbddbf700714e6768c8d52cf4e1a7db91cdccff7e62c05"
+  },
+  "pairs": 10,
+  "warmupPerImplementation": 2,
+  "seed": 3921,
+  "scenes": {
+    "tidefall": {
+      "surfaceCapacityBytes": {
+        "baseline": 19464192,
+        "candidate": 19464192
+      },
+      "runs": [
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 663.565,
+            "generateMs": 206.846906,
+            "clusterMs": 190.36561600000005,
+            "indexMs": 35.76631999999995,
+            "totalMs": 432.978842
+          },
+          "candidate": {
+            "cpuMs": 729.227,
+            "generateMs": 289.23503600000004,
+            "clusterMs": 204.20307200000025,
+            "indexMs": 43.93716399999994,
+            "totalMs": 537.3752720000002
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 604.969,
+            "generateMs": 217.9021419999999,
+            "clusterMs": 186.82227899999998,
+            "indexMs": 55.653330000000096,
+            "totalMs": 460.377751
+          },
+          "candidate": {
+            "cpuMs": 461.883,
+            "generateMs": 175.627927,
+            "clusterMs": 117.50081,
+            "indexMs": 39.00633599999992,
+            "totalMs": 332.1350729999999
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 401.897,
+            "generateMs": 158.07461899999998,
+            "clusterMs": 100.06730799999968,
+            "indexMs": 48.261511000000155,
+            "totalMs": 306.4034379999998
+          },
+          "candidate": {
+            "cpuMs": 359.561,
+            "generateMs": 177.21952599999986,
+            "clusterMs": 33.277300000000196,
+            "indexMs": 38.29216099999985,
+            "totalMs": 248.7889869999999
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 252.091,
+            "generateMs": 127.74838900000032,
+            "clusterMs": 32.64545999999973,
+            "indexMs": 23.712307000000237,
+            "totalMs": 184.10615600000028
+          },
+          "baseline": {
+            "cpuMs": 431.848,
+            "generateMs": 249.0339159999994,
+            "clusterMs": 38.02831700000024,
+            "indexMs": 47.20864200000051,
+            "totalMs": 334.27087500000016
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 384.258,
+            "generateMs": 201.58637099999942,
+            "clusterMs": 37.099710000000414,
+            "indexMs": 46.107238999999936,
+            "totalMs": 284.79331999999977
+          },
+          "baseline": {
+            "cpuMs": 380.327,
+            "generateMs": 152.71815499999957,
+            "clusterMs": 91.87677600000006,
+            "indexMs": 48.05153100000007,
+            "totalMs": 292.6464619999997
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 567.149,
+            "generateMs": 204.5833160000002,
+            "clusterMs": 87.55461599999944,
+            "indexMs": 94.61306200000035,
+            "totalMs": 386.750994
+          },
+          "baseline": {
+            "cpuMs": 340.231,
+            "generateMs": 163.92667600000004,
+            "clusterMs": 30.536237999999685,
+            "indexMs": 48.507347000000664,
+            "totalMs": 242.9702610000004
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 359.677,
+            "generateMs": 189.10138499999994,
+            "clusterMs": 38.85232900000028,
+            "indexMs": 42.49630700000034,
+            "totalMs": 270.45002100000056
+          },
+          "baseline": {
+            "cpuMs": 470.375,
+            "generateMs": 269.8077949999997,
+            "clusterMs": 55.96007300000019,
+            "indexMs": 44.081608999999844,
+            "totalMs": 369.84947699999975
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 394.433,
+            "generateMs": 186.31265199999962,
+            "clusterMs": 55.73215700000037,
+            "indexMs": 64.04542299999957,
+            "totalMs": 306.09023199999956
+          },
+          "candidate": {
+            "cpuMs": 357.838,
+            "generateMs": 166.86944099999982,
+            "clusterMs": 37.3516410000002,
+            "indexMs": 48.75413599999956,
+            "totalMs": 252.9752179999996
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 379.966,
+            "generateMs": 188.17545599999994,
+            "clusterMs": 32.639695000000756,
+            "indexMs": 48.24954399999933,
+            "totalMs": 269.06469500000003
+          },
+          "candidate": {
+            "cpuMs": 300.044,
+            "generateMs": 138.87195899999915,
+            "clusterMs": 57.39075100000082,
+            "indexMs": 30.210143999999673,
+            "totalMs": 226.47285399999964
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 359.434,
+            "generateMs": 185.45526699999937,
+            "clusterMs": 31.363165000000663,
+            "indexMs": 48.40195700000004,
+            "totalMs": 265.22038900000007
+          },
+          "baseline": {
+            "cpuMs": 423.02,
+            "generateMs": 165.6320740000001,
+            "clusterMs": 88.22255899999982,
+            "indexMs": 59.02089599999999,
+            "totalMs": 312.8755289999999
+          }
+        }
+      ],
+      "medianMs": {
+        "cpuMs": {
+          "baseline": 412.45849999999996,
+          "candidate": 359.619
+        },
+        "generateMs": {
+          "baseline": 187.24405399999978,
+          "candidate": 181.3373964999996
+        },
+        "clusterMs": {
+          "baseline": 72.091316,
+          "candidate": 38.10198500000024
+        },
+        "indexMs": {
+          "baseline": 48.255527499999744,
+          "candidate": 43.21673550000014
+        },
+        "totalMs": {
+          "baseline": 309.63948349999987,
+          "candidate": 267.8352050000003
+        }
+      },
+      "pairedRatio": {
+        "cpuMs": 0.8721725855090157,
+        "generateMs": 1.0076620583555376,
+        "clusterMs": 0.6822428474689846,
+        "indexMs": 0.8067561665082863,
+        "totalMs": 0.8340883904653711
+      },
+      "geometry": {
+        "triangles": 127735,
+        "vertices": 195932,
+        "clusters": 7148,
+        "uploadBytes": 10153828,
+        "surfaceSha256": "2b65620e2d43562c74f5c4012de35f273fb8ac0aa791de3bd909b0ad2edf341c",
+        "clusterSha256": "919ce04ccfadec82831c7ac4a92506c252f252bf3d1cb0c2518a2395efd0605e",
+        "vertexSha256": "9644c05300823dc179985f79b89cc7ba93b187089455dd4a60abf51f8b9239ed",
+        "indexSha256": "304c09417808f903220fa3c6056f7e807c22794158f88f231ba76ae45c9cb50c"
+      }
+    },
+    "grove": {
+      "surfaceCapacityBytes": {
+        "baseline": 38928384,
+        "candidate": 38928384
+      },
+      "runs": [
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 678.689,
+            "generateMs": 376.6657210000012,
+            "clusterMs": 55.745240999998714,
+            "indexMs": 61.9668070000007,
+            "totalMs": 494.3777690000006
+          },
+          "candidate": {
+            "cpuMs": 716.317,
+            "generateMs": 352.3268360000002,
+            "clusterMs": 73.08302800000092,
+            "indexMs": 76.96326599999884,
+            "totalMs": 502.37312999999995
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 692.081,
+            "generateMs": 430.981898,
+            "clusterMs": 48.273057999998855,
+            "indexMs": 52.55961600000046,
+            "totalMs": 531.8145719999993
+          },
+          "candidate": {
+            "cpuMs": 1141.18,
+            "generateMs": 610.0079459999997,
+            "clusterMs": 66.12536100000034,
+            "indexMs": 58.68001499999991,
+            "totalMs": 734.813322
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 795.077,
+            "generateMs": 512.8451770000011,
+            "clusterMs": 68.6318629999987,
+            "indexMs": 68.85956100000112,
+            "totalMs": 650.3366010000009
+          },
+          "baseline": {
+            "cpuMs": 855.816,
+            "generateMs": 560.1469930000003,
+            "clusterMs": 61.780249999999796,
+            "indexMs": 63.17288600000029,
+            "totalMs": 685.1001290000004
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 1080.018,
+            "generateMs": 496.25575000000026,
+            "clusterMs": 103.24244499999986,
+            "indexMs": 324.91043100000024,
+            "totalMs": 924.4086260000004
+          },
+          "candidate": {
+            "cpuMs": 1205.922,
+            "generateMs": 834.8597030000001,
+            "clusterMs": 108.13920700000017,
+            "indexMs": 44.544191999999384,
+            "totalMs": 987.5431019999996
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 540.807,
+            "generateMs": 334.9058420000001,
+            "clusterMs": 38.44966800000111,
+            "indexMs": 43.28942399999869,
+            "totalMs": 416.6449339999999
+          },
+          "baseline": {
+            "cpuMs": 665.166,
+            "generateMs": 339.96097799999916,
+            "clusterMs": 87.93923799999902,
+            "indexMs": 47.94934900000226,
+            "totalMs": 475.84956500000044
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 643.904,
+            "generateMs": 359.0500809999976,
+            "clusterMs": 54.654177000000345,
+            "indexMs": 64.8229739999988,
+            "totalMs": 478.52723199999673
+          },
+          "baseline": {
+            "cpuMs": 1486.925,
+            "generateMs": 1190.348829999999,
+            "clusterMs": 70.62237300000197,
+            "indexMs": 65.00741099999868,
+            "totalMs": 1325.9786139999997
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 655.596,
+            "generateMs": 379.0514329999969,
+            "clusterMs": 51.013921000001574,
+            "indexMs": 72.45067600000039,
+            "totalMs": 502.51602999999886
+          },
+          "candidate": {
+            "cpuMs": 577.084,
+            "generateMs": 302.3957109999974,
+            "clusterMs": 44.853030000002036,
+            "indexMs": 68.76072199999908,
+            "totalMs": 416.0094629999985
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 569.76,
+            "generateMs": 343.078639000003,
+            "clusterMs": 44.3094609999971,
+            "indexMs": 49.01769899999999,
+            "totalMs": 436.4057990000001
+          },
+          "baseline": {
+            "cpuMs": 562.463,
+            "generateMs": 320.22745700000087,
+            "clusterMs": 43.62908900000184,
+            "indexMs": 44.61274599999888,
+            "totalMs": 408.4692920000016
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 636.715,
+            "generateMs": 331.1719540000013,
+            "clusterMs": 42.947596999998495,
+            "indexMs": 50.043423999999504,
+            "totalMs": 424.1629749999993
+          },
+          "baseline": {
+            "cpuMs": 646.569,
+            "generateMs": 335.1415390000002,
+            "clusterMs": 48.13267199999973,
+            "indexMs": 53.06419300000198,
+            "totalMs": 436.3384040000019
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 682.667,
+            "generateMs": 377.6382790000025,
+            "clusterMs": 44.030275999997684,
+            "indexMs": 74.2162559999997,
+            "totalMs": 495.8848109999999
+          },
+          "candidate": {
+            "cpuMs": 788.903,
+            "generateMs": 363.51915400000144,
+            "clusterMs": 54.6393739999985,
+            "indexMs": 63.1478500000012,
+            "totalMs": 481.30637800000113
+          }
+        }
+      ],
+      "medianMs": {
+        "cpuMs": {
+          "baseline": 680.678,
+          "candidate": 680.1105
+        },
+        "generateMs": {
+          "baseline": 378.3448559999997,
+          "candidate": 355.6884584999989
+        },
+        "clusterMs": {
+          "baseline": 53.379581000000144,
+          "candidate": 54.64677549999942
+        },
+        "indexMs": {
+          "baseline": 62.569846500000494,
+          "candidate": 60.913932500000556
+        },
+        "totalMs": {
+          "baseline": 499.2004204999994,
+          "candidate": 479.91680499999893
+        }
+      },
+      "pairedRatio": {
+        "cpuMs": 0.9988664258452655,
+        "generateMs": 0.9738711429929086,
+        "clusterMs": 1.0315120974801153,
+        "indexMs": 0.9731161321432753,
+        "totalMs": 0.9713487661121628
+      },
+      "geometry": {
+        "triangles": 197475,
+        "vertices": 200558,
+        "clusters": 6343,
+        "uploadBytes": 11194252,
+        "surfaceSha256": "c3d4010f569f123aa38339dee8cc60e2889a75ed987264f973341b0e6d466e78",
+        "clusterSha256": "7b3fbd90824bf56e9e272a0280e94f816415dca08592afbf7c4ddf008a53a776",
+        "vertexSha256": "4c8abfdde5052d8fb64211c1470112a6d30ce58270ff3677b551667525b36ff6",
+        "indexSha256": "9eba0c3dbea710138680ec105c2f8e84eee9b065d7478301e7798c3b712f7c3e"
+      }
+    },
+    "flight": {
+      "surfaceCapacityBytes": {
+        "baseline": 19464192,
+        "candidate": 19464192
+      },
+      "runs": [
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 289.39,
+            "generateMs": 138.40463900000032,
+            "clusterMs": 28.637159000001702,
+            "indexMs": 31.33064099999683,
+            "totalMs": 198.37243899999885
+          },
+          "candidate": {
+            "cpuMs": 301.371,
+            "generateMs": 156.0037850000008,
+            "clusterMs": 30.078269000001455,
+            "indexMs": 29.230995999998413,
+            "totalMs": 215.31305000000066
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 285.497,
+            "generateMs": 134.32238900000084,
+            "clusterMs": 104.46774799999912,
+            "indexMs": 32.50685800000065,
+            "totalMs": 271.2969950000006
+          },
+          "candidate": {
+            "cpuMs": 383.131,
+            "generateMs": 190.6154209999986,
+            "clusterMs": 40.243398000002344,
+            "indexMs": 45.67822999999771,
+            "totalMs": 276.53704899999866
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 278.522,
+            "generateMs": 151.19885599999907,
+            "clusterMs": 43.14106900000115,
+            "indexMs": 36.44217900000149,
+            "totalMs": 230.7821040000017
+          },
+          "baseline": {
+            "cpuMs": 406.829,
+            "generateMs": 261.24029399999927,
+            "clusterMs": 40.59124299999894,
+            "indexMs": 46.30346600000121,
+            "totalMs": 348.1350029999994
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 373.578,
+            "generateMs": 226.5118399999992,
+            "clusterMs": 34.53995799999757,
+            "indexMs": 56.42431399999987,
+            "totalMs": 317.47611199999665
+          },
+          "baseline": {
+            "cpuMs": 318.339,
+            "generateMs": 212.0362950000017,
+            "clusterMs": 28.787757999998576,
+            "indexMs": 28.686311000001297,
+            "totalMs": 269.5103640000016
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 323.637,
+            "generateMs": 195.63732600000003,
+            "clusterMs": 37.88271700000041,
+            "indexMs": 41.050372000001516,
+            "totalMs": 274.57041500000196
+          },
+          "baseline": {
+            "cpuMs": 347.52,
+            "generateMs": 212.62805899999876,
+            "clusterMs": 26.13575100000162,
+            "indexMs": 39.22361599999931,
+            "totalMs": 277.9874259999997
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 328.963,
+            "generateMs": 175.93545599999925,
+            "clusterMs": 38.369839999999385,
+            "indexMs": 33.751116000003094,
+            "totalMs": 248.05641200000173
+          },
+          "candidate": {
+            "cpuMs": 327.056,
+            "generateMs": 173.07212900000013,
+            "clusterMs": 46.891027000001486,
+            "indexMs": 42.351143999996566,
+            "totalMs": 262.3142999999982
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 276.092,
+            "generateMs": 149.77981499999805,
+            "clusterMs": 26.666149000000587,
+            "indexMs": 36.60702400000082,
+            "totalMs": 213.05298799999946
+          },
+          "baseline": {
+            "cpuMs": 310.622,
+            "generateMs": 175.46493399999963,
+            "clusterMs": 32.042412999999215,
+            "indexMs": 34.23067499999888,
+            "totalMs": 241.73802199999773
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 375.907,
+            "generateMs": 219.30313600000227,
+            "clusterMs": 41.25785099999848,
+            "indexMs": 42.78629899999942,
+            "totalMs": 303.34728600000017
+          },
+          "candidate": {
+            "cpuMs": 445.847,
+            "generateMs": 275.2173550000007,
+            "clusterMs": 42.618610000001354,
+            "indexMs": 44.44302299999981,
+            "totalMs": 362.27898800000185
+          }
+        },
+        {
+          "first": "baseline",
+          "baseline": {
+            "cpuMs": 361.495,
+            "generateMs": 208.3775629999982,
+            "clusterMs": 56.36800399999993,
+            "indexMs": 42.81934100000217,
+            "totalMs": 307.5649080000003
+          },
+          "candidate": {
+            "cpuMs": 357.997,
+            "generateMs": 212.38256399999955,
+            "clusterMs": 42.39859300000171,
+            "indexMs": 31.65339799999856,
+            "totalMs": 286.4345549999998
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "cpuMs": 289.848,
+            "generateMs": 166.8700659999995,
+            "clusterMs": 34.88980999999694,
+            "indexMs": 39.566156000000774,
+            "totalMs": 241.3260319999972
+          },
+          "baseline": {
+            "cpuMs": 335.873,
+            "generateMs": 221.32511299999896,
+            "clusterMs": 27.803115000002435,
+            "indexMs": 31.178883000000496,
+            "totalMs": 280.3071110000019
+          }
+        }
+      ],
+      "medianMs": {
+        "cpuMs": {
+          "baseline": 332.418,
+          "candidate": 325.3465
+        },
+        "generateMs": {
+          "baseline": 210.20692899999995,
+          "candidate": 181.84377499999937
+        },
+        "clusterMs": {
+          "baseline": 35.2061264999993,
+          "candidate": 39.06305750000138
+        },
+        "indexMs": {
+          "baseline": 33.99089550000099,
+          "candidate": 40.308264000001145
+        },
+        "totalMs": {
+          "baseline": 274.64221050000015,
+          "candidate": 268.44235750000007
+        }
+      },
+      "pairedRatio": {
+        "cpuMs": 0.9922632565440033,
+        "generateMs": 1.0014725262577417,
+        "clusterMs": 1.0565701117772286,
+        "indexMs": 1.0579972415801309,
+        "totalMs": 1.0035114313127194
+      },
+      "geometry": {
+        "triangles": 139628,
+        "vertices": 147772,
+        "clusters": 6975,
+        "uploadBytes": 8177504,
+        "surfaceSha256": "154e55274f879952e37530299f14248c46d6395e4dc2a0067bf0a80725fd2c2e",
+        "clusterSha256": "8c74c014424303ff2c1583f3530910e0acafaf34bf5c1835bbecda0ea9c28960",
+        "vertexSha256": "599c3ed80dbf93c43616ddeec3feb4494d79dbb128ebca744125530266f3343d",
+        "indexSha256": "0682eaed733ce26a0db53b9bd4efb805f763a664d9780a16d0e718bc482ba0d2"
+      }
+    }
+  }
+}

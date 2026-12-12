@@ -1,12 +1,13 @@
 // A Three.js implementation of Meridian's passes with shared shaders and geometry.
 import * as T from "three";
 import { world } from "../demo/world.js";
-import { basis, random } from "../src/landscape.js";
+import { basis, random, planes, visibleBox } from "../src/landscape.js";
 import { flight } from "../demo/flight.js";
 import * as s from "../demo/shaders.js";
 const canvas = document.querySelector("canvas");
 const renderer = new T.WebGLRenderer({
   canvas,
+  context: canvas.getContext("webgl2", { alpha: false, antialias: false }),
   alpha: false,
   antialias: false,
 });
@@ -109,10 +110,15 @@ if (batch) {
 const scene = new T.Scene();
 if (batch) scene.add(batch);
 else scene.add(...objects);
-const frustum = new T.Frustum();
-const view = new T.Matrix4();
-const clip = new T.Matrix4();
-const sphere = new T.Sphere();
+// Static transforms: the shared shaders work in world coordinates.
+scene.matrixWorldAutoUpdate = false;
+renderer.info.autoReset = false;
+const gl = renderer.getContext();
+const band = new T.WebGLRenderTarget(w, h, { depthBuffer: false });
+let bandBuffer,
+  ready = false;
+window.threeRevision = T.REVISION;
+
 for (const obj of objects) obj.frustumCulled = false;
 let previous = "";
 window.meridian = {
@@ -129,65 +135,87 @@ window.meridian = {
     const key = [...f.eye, f.yaw, f.pitch, f.night, cull].join(",");
     const cached = cache && key === previous;
     previous = key;
-    renderer.info.autoReset = false;
+
     renderer.info.reset();
-    if (!cached)
+    // Match the release renderer's conservative reflection bounds. Both
+    // backends test exactly the same boxes and submit the same triangles.
+    const clipping = planes(m, tx, ty);
+    const rows = Math.max(
+      1,
+      Math.min(
+        h >> 1,
+        Math.ceil((0.5 - (0.5 * Math.tan(f.pitch)) / ty + 0.133) * (h >> 1)) +
+          2,
+      ),
+    );
+    const reflected = clipping.slice();
+    const edge = ty * ((2 * rows) / (h >> 1) - 1);
+    reflected[3] = [...m.slice(6).map((v, i) => v * edge - m[i + 3]), 0.0001];
+    if (!cached) {
+      mirror.scissorTest = cull;
+      mirror.scissor.set(0, 0, w >> 1, rows);
       for (const flip of [-1, 1]) {
         uniforms.flip.value = flip;
         uniforms.tex.value = null;
-        view.set(
-          m[0],
-          m[1],
-          m[2],
-          0,
-          m[3],
-          m[4],
-          m[5],
-          0,
-          -m[6],
-          -m[7],
-          -m[8],
-          0,
-          0,
-          0,
-          0,
-          1,
-        );
-        view.multiply(new T.Matrix4().makeTranslation(-eye.x, -eye.y, -eye.z));
-        clip.makePerspective(
-          -tx * 0.08,
-          tx * 0.08,
-          ty * 0.08,
-          -ty * 0.08,
-          0.08,
-          450,
-        );
-        frustum.setFromProjectionMatrix(clip.multiply(view));
-        let index = 0;
-        if (batch) batch.material = flip > 0 ? front : back;
-        for (const obj of objects) {
-          sphere.copy(obj.geometry.boundingSphere);
-          sphere.center.y *= flip;
-          obj.visible = !cull || frustum.intersectsSphere(sphere);
-          if (batch) batch.setVisibleAt(index++, obj.visible);
-          else obj.material = flip > 0 ? front : back;
+        const mat = flip > 0 ? front : back;
+        const bounds = flip > 0 ? clipping : reflected;
+        if (batch) batch.material = mat;
+        for (let i = 0; i < objects.length; i++) {
+          const visible = !cull || visibleBox(chunks[i], f.eye, bounds, flip);
+          if (batch) batch.setVisibleAt(i, visible);
+          else {
+            objects[i].visible = visible;
+            objects[i].material = mat;
+          }
         }
         renderer.setRenderTarget(flip < 0 ? mirror : main);
         renderer.clearDepth();
         renderer.render(scene, camera);
         renderer.render(sky, camera);
       }
+      ready = false;
+    }
     uniforms.flip.value = 1;
     uniforms.tex.value = mirror.texture;
     renderer.setRenderTarget(main);
     renderer.render(sea, camera);
     uniforms.tex.value = main.texture;
-    renderer.setRenderTarget(null);
+    // The water cannot change pixels above the horizon plus the filter
+    // radius. Preserve those rows, as AG+ does, and blit to the canvas.
+    const stop = Math.max(
+      0,
+      Math.min(h, Math.ceil(h * (0.5 - (0.5 * Math.tan(f.pitch)) / ty)) + 19),
+    );
+    const reuse = cached && stop < h * 0.78;
+    if (reuse) {
+      band.scissorTest = ready;
+      band.scissor.set(0, 0, w, stop);
+      renderer.setRenderTarget(band);
+      bandBuffer ??= gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    } else renderer.setRenderTarget(null);
     renderer.render(post, camera);
+    if (reuse) {
+      renderer.setRenderTarget(null);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, bandBuffer);
+      gl.blitFramebuffer(
+        0,
+        0,
+        w,
+        h,
+        0,
+        0,
+        w,
+        h,
+        gl.COLOR_BUFFER_BIT,
+        gl.NEAREST,
+      );
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      ready = true;
+    }
     return {
       cached,
       batches: renderer.info.render.calls,
-      triangles: renderer.info.render.triangles,
+      triangles: renderer.info.render.triangles - (cached ? 2 : 4),
     };
   },
 };

@@ -18,9 +18,33 @@ vec3 agDisplay(vec3 c){
  return pow(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.),vec3(1./2.2));
 }`;
 // Packed 11-float triangles: position, normal, linear color, bend amplitude and surface ID.
-export function surfaceBuffer() {
-  let data = new Float32Array(33 * 1152),
+// Known-size scenes can skip intermediate allocations and growth copies.
+export function surfaceBuffer(initialTriangles = 1152) {
+  if (!Number.isSafeInteger(initialTriangles) || initialTriangles < 1)
+    throw RangeError("Expected positive triangle capacity");
+  let data = new Float32Array(33 * initialTriangles),
     used = 0;
+  function writeVertex(offset, v, id) {
+    if (!v || v.length < 9) throw RangeError("Missing vertex data");
+    const dst = data;
+    for (let j = 0; j < 9; j++) dst[offset + j] = v[j];
+    dst[offset + 9] = v[9] ?? 0;
+    dst[offset + 10] = id;
+    // Ten finite Float32 values cannot overflow a double. Summing the
+    // rounded values catches NaNs, infinities and Float32 conversion overflow.
+    const sum =
+      dst[offset] +
+      dst[offset + 1] +
+      dst[offset + 2] +
+      dst[offset + 3] +
+      dst[offset + 4] +
+      dst[offset + 5] +
+      dst[offset + 6] +
+      dst[offset + 7] +
+      dst[offset + 8] +
+      dst[offset + 9];
+    if (!Number.isFinite(sum)) throw RangeError("Invalid vertex");
+  }
   function tri(a, b, c, id) {
     if (used + 33 > data.length) {
       const next = new Float32Array(data.length * 2);
@@ -29,21 +53,10 @@ export function surfaceBuffer() {
     }
     if (!Number.isSafeInteger(id) || id < 0 || id > 65535)
       throw RangeError("Invalid surface ID");
-    const start = used;
-    for (const v of [a, b, c]) {
-      if (!v || v.length < 9) {
-        used = start;
-        throw RangeError("Missing vertex data");
-      }
-      for (let i = 0; i < 9; i++) data[used++] = v[i];
-      data[used++] = v[9] ?? 0;
-      data[used++] = id;
-    }
-    for (let i = start; i < used; i++)
-      if (!Number.isFinite(data[i])) {
-        used = start;
-        throw RangeError("Invalid vertex");
-      }
+    writeVertex(used, a, id);
+    writeVertex(used + 11, b, id);
+    writeVertex(used + 22, c, id);
+    used += 33;
   }
   // Convert AG+ Cluster or decodeGLB output. Normals follow triangle winding.
   function mesh({ vertices: v, indices: idx }, id, color = [0.5, 0.5, 0.5]) {

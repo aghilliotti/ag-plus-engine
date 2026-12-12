@@ -1,5 +1,16 @@
 # AG+ Engine | Plan for a production browser game engine
 
+## Current priority · native SDK
+
+The acceptance unit is a developer project created outside this repository. Benchmark changes on reusable modules. Keep game-specific systems, art, cinematics and site design outside the engine score. All test inputs, supported extensions and fallback behavior should be reproducible from a clean checkout.
+
+1. **Standalone path delivered.** Install the local package offline, validate and pack a scene, load an animated model, handle input and replay the simulation in Node. [Source and limitations](docs/native.md) and [repeatable checks](benchmarks/native-install.mjs).
+2. **Renderer and scene updates.** Measure end-to-end edit cost across many materials, shadow casters and cameras. Track CPU culling, bytes submitted, GPU time, p95 and memory separately. Stress sustained churn and context recovery. The current one-draw test covers shared geometry only.
+3. **Asset compatibility and simulation.** Exercise an independently authored GLB corpus. Add skinning, morphs, additional maps and transparent sorting with pixel references and failure fixtures. Test mesh and slope collision separately from static boxes. Keep browser and Node replays equivalent.
+4. **Production acceptance.** Record sustained device traces on integrated graphics, Android and iOS. Require independent reproduction, an external developer shipping from the guide, upgrade tests and a tested rollback. No leadership grade until those gates are supported.
+
+The original program below records the broader product plan. Native SDK acceptance takes priority over showcase work.
+
 **Decision date** December 12, 2026 · **Baseline** [0a35c70](https://github.com/aghilliotti/ag-plus-engine/tree/0a35c70) · **Owner** Release lead
 
 ## Decision and definition of success

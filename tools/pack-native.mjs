@@ -1,0 +1,103 @@
+// Build a portable npm archive without external runtime or installation dependencies.
+import { execFileSync } from "node:child_process";
+import {
+  mkdtempSync,
+  copyFileSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  rmSync,
+  chmodSync,
+  readdirSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("../", import.meta.url));
+const dest = resolve(process.argv[2] ?? join(root, "dist"));
+const dir = mkdtempSync(join(tmpdir(), "AG Plus SDK "));
+const source = (path) => join(root, path);
+const copy = (path) => copyFileSync(source(path), join(dir, path));
+const { version, description, license } = JSON.parse(
+  readFileSync(source("package.json")),
+);
+const native = { types: "./src/native.d.ts", default: "./src/native.js" };
+try {
+  if (
+    !readFileSync(source("ag-native.js")).equals(
+      readFileSync(source("dist/ag-native.js")),
+    )
+  )
+    throw Error(
+      "Stale ag-native.js. Build and sync the browser script before packing.",
+    );
+  mkdirSync(dest, { recursive: true });
+  for (const folder of ["src", "tools", "docs"]) mkdirSync(join(dir, folder));
+  for (const file of [
+    "native",
+    "application",
+    "geometry",
+    "model",
+    "physics",
+    "project",
+    "resource-cache",
+    "runtime",
+    "scene",
+    "stage",
+    "scene-clip",
+    "scene-pick",
+  ]) {
+    copy("src/" + file + ".js");
+    copy("src/" + file + ".d.ts");
+  }
+  for (const file of [
+    "src/radiance.js",
+    "LICENSE",
+    "tools/native.mjs",
+    "ag-native.js",
+  ])
+    copy(file);
+  chmodSync(join(dir, "tools/native.mjs"), 0o755);
+  for (const file of readdirSync(source("docs")).filter((f) =>
+    f.endsWith(".md"),
+  )) {
+    const guide = readFileSync(source("docs/" + file), "utf8").replaceAll(
+      "ag-plus-engine/native",
+      "ag-plus-native",
+    );
+    writeFileSync(join(dir, "docs", file), guide);
+  }
+  copyFileSync(join(dir, "docs/native.md"), join(dir, "README.md"));
+  const pkg = {
+    name: "ag-plus-native",
+    version,
+    description,
+    license,
+    type: "module",
+    private: true,
+    main: "./src/native.js",
+    types: native.types,
+    exports: {
+      ".": native,
+      "./native": native,
+      "./ag-native.js": "./ag-native.js",
+    },
+    bin: { "ag-scene": "tools/native.mjs" },
+  };
+  writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2) + "\n");
+  const path = execFileSync(
+    "npm",
+    [
+      "pack",
+      "--ignore-scripts",
+      "--offline",
+      "--quiet",
+      "--pack-destination",
+      dest,
+    ],
+    { cwd: dir, encoding: "utf8" },
+  ).trim();
+  console.log(join(dest, path));
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}

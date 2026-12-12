@@ -5,10 +5,16 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 os.chdir(root)
 report = []
-for check in ["verify-projects", "test/sprite-state", "eden/recovery", "eden/flight-qa", "eden/verify", "eden/tide-qa", "scene-app/check", "play/verify"]:
+for check in ["native-check", "verify-projects", "test/sprite-state", "eden/recovery", "eden/flight-qa", "eden/verify", "eden/tide-qa", "scene-app/check", "play/verify"]:
     script = ("benchmarks/" if "/" not in check else "") + check + ".py"
     start = time.monotonic()
     print("Running", script, flush=True)
     subprocess.run([sys.executable, script], check=True, timeout=480 if check == "play/verify" else 360)
     report.append({"check": script, "elapsedSeconds": round(time.monotonic()-start, 2)})
 Path("dist/release-check.json").write_text(json.dumps(report,indent=2)+"\n")
+# Smoke-test the publishable unit without a registry or a populated npm cache.
+import tempfile
+with tempfile.TemporaryDirectory(prefix="SDK package ") as folder:
+    subprocess.run(["node", "tools/pack-native.mjs", folder], check=True, timeout=90)
+    archive, = Path(folder).glob("*.tgz")
+    subprocess.run(["node", "benchmarks/native-install.mjs", str(archive)], check=True, timeout=90)

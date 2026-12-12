@@ -1484,3 +1484,36 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+#nativeView {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: repeating-linear-gradient(
+    45deg,
+    #10151b 0px 4px,
+    #11191e 4px 8px
+  );
+}
+#nativeInfo,
+.split .probe-caption {
+  margin: 1.25rem 0 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+.native-times td:last-child {
+  color: inherit;
+}
+.native-times small {
+  opacity: 0.68;
+  font-size: 0.8em;
+}
+#native-device,
+#transforms,
+#native-bench,
+#native {
+  scroll-margin-top: 5rem;
+}
