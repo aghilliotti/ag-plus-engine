@@ -193,3 +193,14 @@ test("minified classic bundle runs its Blob in an isolated realm and cleans up",
   assert.deepEqual([...(await prepare(triangle)).indices], triangle.indices);
   assert.equal(terminated, 4);
 });
+test("mesh preparation preserves authored tangent frames and rejects invalid handedness", async () => {
+  const input = {
+    ...triangle,
+    tangents: [1, 0, 0, 1, 1, 0, 0, -1, 1, 0, 0, 1],
+  };
+  const mesh = await prepareGeometry(input);
+  assert.deepEqual([...mesh.tangents], input.tangents);
+  input.tangents[3] = 0;
+  assert.equal(mesh.tangents[3], 1);
+  await assert.rejects(prepareGeometry(input), /tangent/);
+});

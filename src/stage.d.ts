@@ -1,3 +1,5 @@
+import type { Light } from "./lights.js";
+import type { Environment } from "./environment.js";
 import type { Scene } from "./scene.js";
 type Triple = readonly [number, number, number] | Float32Array;
 export interface Camera {
@@ -9,11 +11,26 @@ export interface Camera {
   near?: number;
   far?: number;
 }
+export interface HDROptions {
+  exposure?: number;
+  bloom?: number;
+  threshold?: number;
+  levels?: number;
+  maxBytes?: number;
+}
 export interface StageOptions {
+  /** Dynamic local or directional lights. At most 16. */
+  lights?: readonly Light[];
+  environment?: Environment;
+  skinning?: "cpu" | "gpu";
+  /** Linear HDR rendering, exposure and optional bloom. */
+  hdr?: boolean | HDROptions;
   /** RGB linear radiance. */
   background?: Triple;
   /** Direction from a surface towards the directional light. */
   sun?: Triple;
+  /** Scale the built-in sun. Set to zero to use only authored lights. */
+  sunIntensity?: number;
   ambient?: number;
   shadows?: boolean;
 }
@@ -24,6 +41,13 @@ export interface StageStats {
   culled: number;
   /** Submitted attribute, index, instance and base-level RGBA bytes. */
   uploadedBytes: number;
+  /** Bytes written to palette textures this frame (included in uploadedBytes). */
+  paletteBytes: number;
+  gpuSkins: number;
+  transparentDrawCalls: number;
+  postDrawCalls: number;
+  /** Estimated color, depth and bloom storage, excluding driver overhead. */
+  hdrBytes: number;
   shadowDrawCalls: number;
   shadowTriangles: number;
   batches: number;

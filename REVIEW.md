@@ -1,30 +1,47 @@
 # AG+ Engine | Release reviews
 
-## Native SDK 10.1 · December 12, 2026
+## Native SDK 10.2 · December 12, 2026
 
-**Decision.** Ship as experimental. The native engine has a working path from a skinned GLB through animation, shading, picking and context recovery. The hardware and independent project evidence needed for a production recommendation is still missing. This is an internal review.
+**Decision.** Ship the experimental SDK. The renderer now handles animated surfaces and lighting together. The tests establish correctness on the fixtures below. Hardware performance and production asset compatibility remain open.
 
-**Distribution.** The standalone script grew from 70,686 to 116,722 bytes before compression. The local archive includes the renderer, simulation, loaders, declarations, guides and CLI with zero runtime dependencies. Install with an empty cache using the [consumer test](benchmarks/native-install.mjs). The repository package also contains older adapters and has dependencies.
+**Distribution.** The standalone script grew from 116,722 to 150,176 bytes before compression. The local SDK archive installs offline in a separate project with an empty cache and no runtime dependencies. The [consumer test](benchmarks/native-install.mjs) covers the executable CLI, strict TypeScript, the headless runtime, animation, an environment bake, sphere dynamics and character movement. The repository package includes additional adapters.
 
-**Animation.** An offline [two-joint fixture](benchmarks/native-pipeline.py) uses four vertices, a cubic clip and five material slots. The rendered center moved in the expected direction and three picks followed the deformed mesh. An unchanged pose did no shadow work. Each changed pose updated 96 bytes of vertex and normal data. After WebGL context restoration the final red-channel pixel hash matched. This synthetic asset cannot establish compatibility with arbitrary authoring tools.
+### Rendering
 
-**Experimental WebGPU.** The [browser run](benchmarks/native-pipeline.json) started with 10,000 of 14,096 boxes visible in one indirect batch. Every visibility count matched the WebGL 2 reference, including reflected geometry, swapped meshes and scattered edits. The two backends have different upload accounting. WebGPU counts 116 bytes of frame and command data in the single-batch case. One matrix edit took 180 bytes total. Moving 100 separated objects used 6,920 bytes including a compact list and the frame data. Moving 10,000 consecutive objects used 640,116 bytes. Scene traversal and CPU packing still cost time. The [device test](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#native-device) reports frame intervals separately.
+The [skinning comparison](benchmarks/native-renderer.py) renders a mesh with 65,341 vertices, 128,880 triangles and 64 joints through two WebGL 2 paths. The GPU path uploads joint indices and weights on creation. Each animated frame then transfers only the span of changed matrix rows. Four pairs of RGB readbacks matched exactly at 256 × 192 in Chromium SwiftShader. A [separate test](test/stage-palette.test.js) exercises reflected joints, smooth normals, tangents and delayed CPU picking.
 
-**CPU transforms.** The [graph comparison](benchmarks/graph.json) measured 60 frames after 12 warmups on one Node host. Each run checked all 10,513 world transforms outside the timer. Cells show median / p95 in milliseconds. AG+ stores Float32 matrices. Three.js r187 uses doubles.
+| Pose | CPU skinning upload | GPU skinning upload |
+|---|---:|---:|
+| First draw | 2,864,256 B | 4,175,172 B |
+| All joints moved | 1,568,184 B | 4,096 B |
+| One joint moved | 1,568,184 B | 64 B |
+| Unchanged | 0 B | 0 B |
+
+These counts exclude uniforms and allocation overhead. The savings depend on geometry and joint count. Picking or other CPU geometry queries still perform deformation. The [device test](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#skinning) reports four passes in CPU, GPU, GPU, CPU order. Software frame intervals varied widely. No hardware FPS improvement can be inferred.
+
+The [HDR test](benchmarks/native-renderer.json) checks linear alpha blending, bloom spread, a cleared frame, odd dimensions, a one-pixel target, an allocation limit, a baked image environment, a changing point light and context restoration. [Alpha tests](test/stage-alpha.test.js) cover shadow cutouts and reversed camera order. The [GLB test](test/stage-model.test.js) checks an animated spotlight and factor times PNG alpha. [WebGPU tests](test/gpu-stage.test.js) cover UV0 maps, reflected normal directions and alpha testing. WebGPU still lacks mipmaps, GPU skinning, extra lights, HDR, blending and shadows.
+
+### Other comparison results
+
+The [scene graph benchmark](benchmarks/graph.json) measured 60 frames after 12 warmups on a single Node host. Each iteration checked 10,513 transforms outside the timer. Each cell shows median / p95 in milliseconds. AG+ stores Float32 matrices and Three.js r187 uses doubles.
 
 | Edits | AG+ bound | AG+ by ID | Three.js default | Three.js selective |
 |---|---:|---:|---:|---:|
-| 16 leaves | 0.053 / 0.427 | 0.057 / 0.387 | 0.874 / 7.952 | 0.029 / 0.151 |
-| 105 mixed | 0.173 / 0.379 | 0.180 / 0.272 | 0.981 / 1.276 | 0.182 / 0.259 |
-| 10,240 leaves | 4.423 / 6.079 | 5.667 / 8.177 | 4.937 / 5.923 | 7.786 / 9.652 |
+| 16 leaves | 0.052 / 0.117 | 0.057 / 0.109 | 0.921 / 2.189 | 0.032 / 0.071 |
+| 105 mixed | 0.174 / 0.329 | 0.195 / 0.345 | 0.913 / 1.060 | 0.174 / 0.365 |
+| 10,240 leaves | 6.091 / 8.003 | 6.868 / 10.136 | 5.363 / 7.283 | 9.003 / 13.438 |
 
-Three.js selective won sparse edits. AG+ bound had the lowest mixed and dense medians. The best Three.js p95 was lower for every workload. The [separate landscape comparison](benchmarks/meridian-current.json) found small differences across 864 matching, software-rendered frames at 512 × 288. The median moving trial mean was 75.19 ms on AG+ and 76.60 ms on Three.js batching. The lowest fixed-camera mean belonged to individual Three.js meshes. The timings include blocking readback and cannot establish hardware FPS.
+Selective Three.js was faster on sparse edits. Default Three.js was faster on dense edits. Bound AG+ and selective Three.js were effectively tied on the mixed median. The dense AG+ median increased from 4.423 ms in the earlier 10.1 run. Repeat under controlled host load before attributing the change to specific code.
 
-**Simulation.** A [streamed terrain test](test/native.test.js) checked that a sphere moving 1,800 units per second remained supported, then fell when the supporting chunk was evicted. The test replaced the triangle snapshot between simulation ticks. Streaming budgets rely on caller estimates. Snapshot building is synchronous. Sphere contacts use a bounded solver with no angular dynamics, and dense piles can exhaust the collision budget.
+The [separate Meridian test](benchmarks/meridian-current.json) compared 864 matching software-rendered frames at 512 × 288 with blocking readback. The moving median trial mean was 76.64 ms on AG+ and 81.45 ms on batched Three.js. Fixed means were 8.15 ms and 8.24 ms respectively. Fixed p95 slightly favored batched Three.js. This terrain path does not measure the new HDR renderer.
 
-**Remaining risks.** WebGPU lacks materials with textures and shadow maps. Skinning runs on the CPU. The GLB subset lacks morph targets, transparent sorting and authored tangent frames. Test sustained mobile GPU behavior, physical memory, driver recovery, independently authored models and a shipped external project before revisiting the [production criteria](ENGINE-PLAN.md).
+### Simulation and remaining risks
 
-[Previous native SDK assessment at 9084385](https://github.com/aghilliotti/ag-plus-engine/blob/9084385a8c2aefc6819f2e2107ba7f91b6983ea9/REVIEW.md)
+The [capsule tests](test/terrain-collision.test.js) exercise thin obstacles between the two caps, slopes, steps, ceiling clearance and recovery. [CharacterMotor](test/terrain-collision-character.test.js) uses a fixed tick and accepts a replacement terrain snapshot. Snapshot rebuilding is synchronous. The controller has one assisted step per move and no moving-platform solver. Sphere dynamics still has a finite contact budget and no angular dynamics.
+
+Before recommending the engine for production, test sustained performance across physical GPUs and phones, independently authored rigs, morph targets, overlapping translucent meshes, large-world shadows, browser memory pressure and a complete external project. See the [engineering plan](ENGINE-PLAN.md).
+
+[Earlier native SDK review at 80412c3](https://github.com/aghilliotti/ag-plus-engine/blob/80412c319f65857cb22b7aca64b8f6fc0c851a63/REVIEW.md)
 
 ## Tidefall review · December 12, 2026
 

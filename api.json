@@ -1,8 +1,9 @@
 {
-  "version": "10.1.0",
+  "version": "10.2.0",
   "global": "AGPlus",
   "exports": [
     "AnimationClip",
+    "CharacterMotor",
     "Clock",
     "Cluster",
     "FrameBudget",
@@ -21,6 +22,7 @@
     "TileStream",
     "VirtualSurface",
     "WorldStream",
+    "bakeEnvironment",
     "basis",
     "bindActions",
     "biomeGLSL",
@@ -98,6 +100,7 @@
   },
   "native": {
     "exports": [
+      "CharacterMotor",
       "PhysicsWorld",
       "ResourceCache",
       "Runtime",
@@ -107,6 +110,7 @@
       "SphereWorld",
       "TerrainCollision",
       "WorldStream",
+      "bakeEnvironment",
       "bindActions",
       "boxGeometry",
       "cameraRay",

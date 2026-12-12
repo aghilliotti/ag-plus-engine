@@ -1,9 +1,9 @@
 {
   "method": "Offline Chromium, SwiftShader Vulkan and WebGL 2. Work counters and pixels only. No hardware timings.",
   "sha256": {
-    "dist/ag-native.js": "bb902c732db28001f1762b76b10e2ccbd59ea93263cb5ce01f8e4d56a29fb858",
-    "tools/native.mjs": "3e12f2044e237f43a02c7e25410186500b23e5dd2343645e7aeafc4654a6aca3",
-    "benchmarks/native-pipeline.py": "92be9423516300b0c08e5882a21d4555a8828d0c320f8bbeae6622664b72821c"
+    "dist/ag-native.js": "8e80e2b7ea5edc7a01ad270c479b5f9d883a95d5943c36154ed0919e3ddf26de",
+    "tools/native.mjs": "dccab54e67a052fa189d489077b3c1223a8a29ce02a567df5fc9a24e730991a5",
+    "benchmarks/native-pipeline.py": "11efd3144c7d69abd1e853fad74dc4408714535a9b984fbf9385b2e263ada615"
   },
   "browser": "158.0.8127.0",
   "animation": {
@@ -14,6 +14,11 @@
         "visible": 1,
         "culled": 0,
         "uploadedBytes": 216,
+        "hdrBytes": 0,
+        "postDrawCalls": 0,
+        "paletteBytes": 0,
+        "gpuSkins": 0,
+        "transparentDrawCalls": 0,
         "shadowDrawCalls": 1,
         "shadowTriangles": 2,
         "batches": 1,
@@ -40,6 +45,11 @@
         "visible": 1,
         "culled": 0,
         "uploadedBytes": 0,
+        "hdrBytes": 0,
+        "postDrawCalls": 0,
+        "paletteBytes": 0,
+        "gpuSkins": 0,
+        "transparentDrawCalls": 0,
         "shadowDrawCalls": 0,
         "shadowTriangles": 0,
         "batches": 1,
@@ -66,6 +76,11 @@
         "visible": 1,
         "culled": 0,
         "uploadedBytes": 96,
+        "hdrBytes": 0,
+        "postDrawCalls": 0,
+        "paletteBytes": 0,
+        "gpuSkins": 0,
+        "transparentDrawCalls": 0,
         "shadowDrawCalls": 1,
         "shadowTriangles": 2,
         "batches": 1,
@@ -92,6 +107,11 @@
         "visible": 1,
         "culled": 0,
         "uploadedBytes": 96,
+        "hdrBytes": 0,
+        "postDrawCalls": 0,
+        "paletteBytes": 0,
+        "gpuSkins": 0,
+        "transparentDrawCalls": 0,
         "shadowDrawCalls": 1,
         "shadowTriangles": 2,
         "batches": 1,
@@ -118,6 +138,11 @@
         "visible": 1,
         "culled": 0,
         "uploadedBytes": 0,
+        "hdrBytes": 0,
+        "postDrawCalls": 0,
+        "paletteBytes": 0,
+        "gpuSkins": 0,
+        "transparentDrawCalls": 0,
         "shadowDrawCalls": 0,
         "shadowTriangles": 0,
         "batches": 1,
@@ -144,6 +169,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 2030588
       },
       "visible": 10000,
@@ -156,6 +182,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 116
       },
       "visible": 10000,
@@ -168,6 +195,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 180
       },
       "visible": 10000,
@@ -180,6 +208,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 260
       },
       "visible": 10000,
@@ -192,6 +221,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 196
       },
       "visible": 10000,
@@ -204,6 +234,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 180
       },
       "visible": 9999,
@@ -216,6 +247,7 @@
         "instances": 14096,
         "batches": 2,
         "meshes": 2,
+        "textures": 0,
         "uploadedBytes": 2030608
       },
       "visible": 9999,
@@ -228,6 +260,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 2029940
       },
       "visible": 9999,
@@ -240,6 +273,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 6920
       },
       "visible": 9899,
@@ -252,6 +286,7 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 116
       },
       "visible": 9899,
@@ -264,11 +299,12 @@
         "instances": 14096,
         "batches": 1,
         "meshes": 1,
+        "textures": 0,
         "uploadedBytes": 640116
       },
       "visible": 10000,
       "glVisible": 10000,
-      "hash": 3529096507,
+      "hash": 3237621852,
       "nonblank": 96942
     },
     "paused": true,

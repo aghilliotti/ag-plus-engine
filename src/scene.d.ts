@@ -6,17 +6,25 @@ type Rotation =
 
 /** Treat shared geometry and all attached arrays as immutable. */
 export interface Geometry {
-  /** Dynamic render geometry advances this when positions or normals change. */
+  /** Dynamic render geometry advances this when positions, normals or tangents change. */
   readonly revision?: number;
   positions: Float32Array;
   indices: Uint16Array | Uint32Array;
   normals?: Float32Array;
+  /** Object-space unit XYZ and handedness (+1 or -1) per vertex. */
+  tangents?: Float32Array;
   uvs?: Float32Array;
 }
 
 /** Linear RGB factors. Replace the material to change its appearance. */
 export interface Material {
   color?: Triple;
+  /** Base color alpha multiplier in [0,1]. Defaults to 1. */
+  opacity?: number;
+  /** OPAQUE ignores alpha and is the default. */
+  alphaMode?: "OPAQUE" | "MASK" | "BLEND";
+  /** MASK discards fragments below this value in [0,1]. Defaults to 0.5. */
+  alphaCutoff?: number;
   metallic?: number;
   roughness?: number;
   emissive?: Triple;

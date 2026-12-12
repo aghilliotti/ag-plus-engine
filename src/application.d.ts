@@ -1,3 +1,4 @@
+import type { Light } from "./lights.js";
 import type { GPUStage, GPUStageStats, GPUStageOptions } from "./gpu-stage.js";
 import { Runtime, Actions, ActionProvider, Replay } from "./runtime.js";
 import { Scene } from "./scene.js";
@@ -9,6 +10,8 @@ export interface EngineOptions {
   physics?: PhysicsWorld;
   camera?: Camera;
   graphics?: StageOptions;
+  /** Inherited when spreading a loaded scene. Explicit graphics.lights takes priority. */
+  lights?: readonly Light[];
   pixelRatio?: number;
   step?: (app: Engine, dt: number, actions: Actions, tick: number) => void;
   render?: (app: Engine, alpha: number) => void;
@@ -40,7 +43,7 @@ export interface GPUEngine extends EngineBase<GPUStageStats> {
 }
 export interface GPUEngineOptions extends Omit<
   EngineOptions,
-  "canvas" | "graphics" | "step" | "render"
+  "canvas" | "graphics" | "lights" | "step" | "render"
 > {
   canvas: HTMLCanvasElement;
   graphics?: GPUStageOptions;

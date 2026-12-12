@@ -1,6 +1,6 @@
 # AG+ native 3D SDK
 
-Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports opaque, untextured scenes.
+Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports opaque and masked materials with five texture slots.
 
 ## Start in a browser
 
@@ -27,7 +27,7 @@ Use one classic script per page. The larger ag-plus.js distribution includes all
 From a source checkout with Node 22 or 24, run `npm ci`, `npm run build` and `npm run pack:native`. The last command creates a local npm archive in dist. The commands below assume you copied the archive into a separate, empty project. No registry publication is required.
 
 ```sh
-npm install --offline ./ag-plus-native-10.1.0.tgz
+npm install --offline ./ag-plus-native-10.2.0.tgz
 npx --offline ag-scene init scene.json
 npx --offline ag-scene check scene.json
 npx --offline ag-scene pack scene.json scene.html
@@ -70,6 +70,7 @@ A minimal document looks like this.
   "format": "ag-scene-1",
   "meshes": [{"id":"box","type":"box","size":[1,1,1]}],
   "materials": [{"id":"iron","metallic":0.8,"roughness":0.32}],
+  "lights": [{"type":"point","position":[1,3,2],"color":[1,0.75,0.5],"intensity":8}],
   "nodes": [
     {"id":"object","mesh":"box","material":"iron","parent":"group"},
     {"id":"group"},
@@ -78,7 +79,7 @@ A minimal document looks like this.
 }
 ```
 
-`compileScene(document)` resolves forward references, shares geometry and material objects by ID and returns scene, physics, camera and rebuildColliders. Each mesh is a box with full XYZ dimensions or a sphere with radius and optional segments (4 to 128). The compiler allows 4,096 meshes, 4,096 materials and 100,000 nodes with a conservative two-million-vertex budget. Transforms use +Y up, local positions, XYZW unit quaternions and nonzero scales. Camera options include eye, target, up, vertical fov in radians, near and far. Unknown properties and parent cycles fail validation.
+`compileScene(document)` resolves forward references, shares geometry and material objects by ID and returns scene, physics, camera, lights and rebuildColliders. Use `createEngine({canvas, ...project})` to include authored lights. Explicit `graphics.lights` wins, including an empty list. Up to 16 lights can reference node IDs. Materials accept opacity, alphaMode and alphaCutoff. Each mesh is a box with full XYZ dimensions or a sphere with radius and optional segments (4 to 128). The compiler allows 4,096 meshes, 4,096 materials and 100,000 nodes with a conservative two-million-vertex budget. Transforms use +Y up, local positions, XYZW unit quaternions and nonzero scales. Camera options include eye, target, up, vertical fov in radians, near and far. Unknown properties and parent cycles fail validation.
 
 Solid IDs create static world-axis-aligned boxes around the transformed mesh bounds. A rotated shape or sphere can have empty space inside its collision box. Call rebuildColliders() after moving, deleting or replacing a solid or its ancestors. It replaces the entire physics world contents using the original solid IDs still present. A hidden solid stays solid. Keep additional manual colliders in a separate world or add them again after rebuilding.
 
@@ -91,7 +92,7 @@ const model = await AGPlus.loadModel(await file.arrayBuffer())
 const animator = new AGPlus.SceneAnimator(model.scene)
 if (model.animations.length) animator.play(model.animations[0])
 const app = AGPlus.createEngine({
-  canvas, scene: model.scene,
+  canvas, scene: model.scene, lights: model.lights,
   camera: AGPlus.fitCamera(model.scene, {aspect: canvas.clientWidth / canvas.clientHeight}),
   step(_, dt) { animator.advance(dt) }
 })
@@ -100,7 +101,7 @@ app.start()
 function destroy() { app.dispose(); model.dispose() }
 ```
 
-See the [model subset](model.md) and [keyframe guide](animation.md). The importer handles opaque triangles, four [joint influences](skin.md) per vertex and cubic splines. WebGL 2 supports base color, metallic-roughness, normal, occlusion and emissive maps on the first UV set. Morph targets and transparent materials remain unsupported.
+See the [model subset](model.md) and [keyframe guide](animation.md). The importer handles authored tangents, four [joint influences](skin.md) per vertex, cubic splines, punctual lights and all three glTF alpha modes. WebGL 2 supports base color, metallic-roughness, normal, occlusion and emissive maps on the first UV set. Morph targets remain unsupported. The WebGL 2 path defaults to GPU joint matrices. Use the [lighting guide](lights.md) to move lights with scene nodes and [environment baking](environment.md) to light a scene from a panorama. Enable linear blending and bloom with `graphics: {hdr:{bloom:.12}}`. See [stage settings and limits](stage.md) for device requirements and transparency sorting.
 
 ## Stream a world and update collision
 
@@ -122,7 +123,7 @@ function step(dt, eye) {
 }
 ```
 
-Before the first step, call `stream.update(spawn)`, await `stream.idle()` and check `stream.has(spawnChunkId)`. Keep required ground loaded while the player moves. Empty space has no collider. The [triangle hierarchy](terrain-collision.md) copies the selected geometry synchronously. For large worlds, use simplified collision meshes. [SphereWorld](sphere-world.md) reports catch-up loss and collision limits. Dispose the stream on shutdown.
+Before the first step, call `stream.update(spawn)`, await `stream.idle()` and check `stream.has(spawnChunkId)`. Keep required ground loaded while the player moves. Empty space has no collider. For a walking player, use [CharacterMotor](terrain-collision.md) for continuous capsule sweeps, steps, jumping and gravity. Update its terrain alongside the sphere solver. The [triangle hierarchy](terrain-collision.md) copies the selected geometry synchronously. For large worlds, use simplified collision meshes. [SphereWorld](sphere-world.md) reports catch-up loss and collision limits. Dispose the stream on shutdown.
 
 ## Test without a browser
 
@@ -151,4 +152,4 @@ The default fixed step is 60 Hz. Input is quantized before simulation and record
 - The engine owns its runtime, stage and resize listener. Call dispose() when finished. The caller owns controls, imported models and images. Keep texture sources open for context restoration.
 - [Scene](scene.md) describes shared resources and bound transforms. [Stage](stage.md) describes the material model, shadows, culling and draw counters. [Picking](picking.md) returns the triangle under a ray. [Physics](physics.md) covers swept static boxes, steps and sliding.
 - [prepareGeometry](geometry.md) validates indexed data and computes normals. The browser path can run in a worker. ResourceCache tracks caller-supplied byte sizes and evicts the least recently used entries through disposal callbacks. One oversized entry may occupy the cache alone. This cache does not measure total GPU memory.
-- From the repository, run `npm run verify` with Python Playwright installed and CHROME pointing at Chromium. `node benchmarks/graph.mjs` compares transform propagation with Three.js. `python benchmarks/native-check.py` checks rendered output and work counters. `python benchmarks/native-pipeline.py` exercises an animated GLB, five material maps, picking and an indirect WebGPU workload in Chromium with SwiftShader. The [public benchmark page](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#native-bench) links the raw results.
+- From the repository, run `npm run verify` with Python Playwright installed and CHROME pointing at Chromium. `node benchmarks/graph.mjs` compares transform propagation with Three.js. `python benchmarks/native-check.py` checks rendered output and work counters. `python benchmarks/native-pipeline.py` exercises an animated GLB, five material maps, picking and an indirect WebGPU workload in Chromium with SwiftShader. `python benchmarks/native-renderer.py` compares GPU and CPU animation uploads and pixels, then exercises HDR, bloom, lighting and context restoration. The [public benchmark page](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#native-bench) links the raw results.

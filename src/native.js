@@ -14,3 +14,5 @@ export { TerrainCollision } from "./terrain-collision.js";
 export { WorldStream, loadWorldChunk } from "./world-stream.js";
 export { createGPUStage } from "./gpu-stage.js";
 export { SphereWorld } from "./sphere-world.js";
+export { bakeEnvironment } from "./environment.js";
+export { CharacterMotor } from "./character.js";

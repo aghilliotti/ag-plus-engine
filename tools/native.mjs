@@ -55,6 +55,7 @@ function run() {
     meshes: new Set(items.map((item) => item.mesh)).size,
     colliders: project.physics?.size ?? 0,
     animations: project.animations?.length ?? 0,
+    lights: project.lights.length,
     skinnedPrimitives: items.filter((item) => item.mesh.revision !== undefined)
       .length,
     triangles: items.reduce((n, item) => n + item.mesh.indices.length / 3, 0),

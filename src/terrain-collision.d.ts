@@ -15,7 +15,7 @@ export interface TerrainHit {
   distance: number;
   /** World-space point on the triangle. */
   point: Triple;
-  /** Unit direction from the surface toward the sphere. */
+  /** Unit direction from the surface toward the moving shape. */
   normal: Triple;
   penetration: number;
 }
@@ -26,6 +26,8 @@ export interface TerrainMoveOptions {
   iterations?: number;
   /** Optional downward reach in world units, default zero. */
   snapDistance?: number;
+  /** Maximum assisted step up, in world units, default zero. */
+  stepHeight?: number;
 }
 export interface TerrainMove {
   position: Triple;
@@ -46,6 +48,21 @@ export class TerrainCollision {
   readonly size: number;
   readonly stats: TerrainStats;
   sweep(center: Vector, radius: number, delta: Vector): TerrainHit | null;
+  /** Upright capsule, midpoint center, total height including both caps. */
+  sweepCapsule(
+    center: Vector,
+    radius: number,
+    height: number,
+    delta: Vector,
+  ): TerrainHit | null;
+  /** Upright capsule, midpoint center, total height including both caps. */
+  moveCapsule(
+    center: Vector,
+    radius: number,
+    height: number,
+    delta: Vector,
+    options?: TerrainMoveOptions,
+  ): TerrainMove;
   move(
     center: Vector,
     radius: number,

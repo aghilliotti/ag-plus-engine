@@ -9,6 +9,8 @@ export async function loadWorldChunk(buffer, { sceneIndex, signal } = {}) {
   try {
     model = await loadModel(buffer, { sceneIndex });
     signal?.throwIfAborted();
+    if (model.lights.length)
+      throw new TypeError("Streamed GLB chunks must use scene-level lights");
     if (model.animations.length)
       throw new TypeError(
         "Animated scenes cannot be streamed as static world chunks",

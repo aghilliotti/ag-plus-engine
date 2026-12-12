@@ -1,0 +1,281 @@
+{
+  "method": "Offline Chromium SwiftShader. WebGL 2 buffer payloads and RGBA8 readbacks. No hardware timing.",
+  "sha256": {
+    "dist/ag-native.js": "8e80e2b7ea5edc7a01ad270c479b5f9d883a95d5943c36154ed0919e3ddf26de",
+    "benchmarks/native-renderer.py": "3894a750f4e721b9d180b04abd40acbe0d8555ccdd391af24d39814529595835"
+  },
+  "browser": "158.0.8127.0",
+  "skinning": {
+    "vertices": 65341,
+    "joints": 64,
+    "triangles": 128880,
+    "runs": [
+      {
+        "cpu": {
+          "uploadedBytes": 2864256,
+          "paletteBytes": 0,
+          "gpuSkins": 0,
+          "visible": 1
+        },
+        "gpu": {
+          "uploadedBytes": 4175172,
+          "paletteBytes": 4096,
+          "gpuSkins": 1,
+          "visible": 1
+        },
+        "channelsOverTwo": 0,
+        "meanRGBError": 0,
+        "redHash": 3248115830,
+        "lit": 5889,
+        "picked": "body"
+      },
+      {
+        "cpu": {
+          "uploadedBytes": 1568184,
+          "paletteBytes": 0,
+          "gpuSkins": 0,
+          "visible": 1
+        },
+        "gpu": {
+          "uploadedBytes": 4096,
+          "paletteBytes": 4096,
+          "gpuSkins": 1,
+          "visible": 1
+        },
+        "channelsOverTwo": 0,
+        "meanRGBError": 0,
+        "redHash": 748187397,
+        "lit": 5929,
+        "picked": "body"
+      },
+      {
+        "cpu": {
+          "uploadedBytes": 1568184,
+          "paletteBytes": 0,
+          "gpuSkins": 0,
+          "visible": 1
+        },
+        "gpu": {
+          "uploadedBytes": 64,
+          "paletteBytes": 64,
+          "gpuSkins": 1,
+          "visible": 1
+        },
+        "channelsOverTwo": 0,
+        "meanRGBError": 0,
+        "redHash": 309302413,
+        "lit": 5943,
+        "picked": "body"
+      },
+      {
+        "cpu": {
+          "uploadedBytes": 0,
+          "paletteBytes": 0,
+          "gpuSkins": 0,
+          "visible": 1
+        },
+        "gpu": {
+          "uploadedBytes": 0,
+          "paletteBytes": 0,
+          "gpuSkins": 1,
+          "visible": 1
+        },
+        "channelsOverTwo": 0,
+        "meanRGBError": 0,
+        "redHash": 309302413,
+        "lit": 5943,
+        "picked": "body"
+      }
+    ]
+  },
+  "hdr": {
+    "plain": {
+      "center": [
+        255,
+        232,
+        99
+      ],
+      "edge": [
+        0,
+        0,
+        0
+      ],
+      "postDrawCalls": 1,
+      "hdrBytes": 589824,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 904
+    },
+    "bloom": {
+      "center": [
+        255,
+        235,
+        109
+      ],
+      "edge": [
+        82,
+        12,
+        1
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 720768,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 904
+    },
+    "idle": {
+      "center": [
+        255,
+        235,
+        109
+      ],
+      "edge": [
+        82,
+        12,
+        1
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 720768,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 0
+    },
+    "clean": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "edge": [
+        0,
+        0,
+        0
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 720768,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 0
+    },
+    "resized": {
+      "center": [
+        255,
+        234,
+        105
+      ],
+      "edge": [
+        23,
+        2,
+        0
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 121148,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 904
+    },
+    "tiny": {
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "edge": [
+        0,
+        0,
+        0
+      ],
+      "postDrawCalls": 2,
+      "hdrBytes": 20,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 0
+    },
+    "reset": {
+      "center": [
+        255,
+        235,
+        109
+      ],
+      "edge": [
+        82,
+        12,
+        1
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 720768,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 904
+    },
+    "cappedOut": true,
+    "blend": {
+      "center": [
+        165,
+        0,
+        0
+      ],
+      "edge": [
+        165,
+        0,
+        0
+      ],
+      "postDrawCalls": 1,
+      "hdrBytes": 589824,
+      "shadowDrawCalls": 0,
+      "transparent": 1,
+      "uploads": 904
+    },
+    "sky": {
+      "center": [
+        9,
+        34,
+        180
+      ],
+      "edge": [
+        9,
+        34,
+        180
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 720768,
+      "shadowDrawCalls": 1,
+      "transparent": 0,
+      "uploads": 4196676
+    },
+    "lit": {
+      "center": [
+        250,
+        35,
+        184
+      ],
+      "edge": [
+        250,
+        35,
+        184
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 720768,
+      "shadowDrawCalls": 0,
+      "transparent": 0,
+      "uploads": 0
+    },
+    "restored": {
+      "center": [
+        250,
+        35,
+        184
+      ],
+      "edge": [
+        250,
+        35,
+        184
+      ],
+      "postDrawCalls": 10,
+      "hdrBytes": 720768,
+      "shadowDrawCalls": 1,
+      "transparent": 0,
+      "uploads": 4196676
+    }
+  }
+}

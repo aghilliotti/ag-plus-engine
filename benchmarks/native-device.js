@@ -34,6 +34,7 @@
     save.removeAttribute("href");
     const webgpu = backend?.value === "webgpu";
     if (backend) backend.disabled = true;
+    if ($("skinStart")) $("skinStart").disabled = true;
     // A canvas cannot switch context types between runs.
     const old = $("nativeView"),
       canvas = old.cloneNode(false);
@@ -59,6 +60,7 @@
       stage?.dispose();
       start.textContent = "Run native test";
       if (backend) backend.disabled = false;
+      if ($("skinStart")) $("skinStart").disabled = false;
       cancel = null;
       info.textContent = message;
     }

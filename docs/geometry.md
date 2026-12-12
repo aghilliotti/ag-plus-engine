@@ -27,3 +27,5 @@ Supplied normals are normalized. Otherwise each vertex receives the normalized s
 By default each call attempts a dedicated browser Blob worker. Input is cloned and output buffers are transferred back. For small meshes, pass `{ worker: false }` to avoid startup and cloning costs. Node and browsers that block workers run the same computation locally. Local execution can block the calling thread.
 
 Call `controller.abort()` to cancel pending work. Cancellation rejects with the signal's reason and terminates an active worker. A local computation can be cancelled before it starts, but cannot be interrupted mid-loop.
+
+Supply `tangents` to preserve authored tangent frames. Each vertex needs four finite components with unit XYZ and a W sign of +1 or −1. Both the worker and local path copy the data. Without this attribute the WebGL 2 shader derives the frame from the surface and its UVs.

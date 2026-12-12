@@ -229,3 +229,69 @@ test("Streamed ground, picking, camera bounds and dynamic contacts use the same 
   assert.equal(scene.size, 0);
   assert.equal(sdk.TerrainCollision.fromScene(scene).size, 0);
 });
+
+test("scene documents retain isolated alpha settings and node-bound lights with exact error paths", () => {
+  const doc = sceneDoc();
+  doc.lights = [
+    { node: "rig", type: "spot", color: [1, 0.45, 0], intensity: 8, range: 5 },
+  ];
+  Object.assign(doc.materials[0], { alphaMode: "BLEND", opacity: 0.4 });
+  const model = sdk.compileScene(doc);
+  doc.lights[0].color[1] = 0;
+  doc.materials[0].opacity = 1;
+  assert.equal(model.lights[0].color[1], 0.45);
+  assert.equal(model.scene.get("one").material.opacity, 0.4);
+  assert.equal(model.scene.get("two").material.alphaMode, "BLEND");
+  for (const [key, value] of [
+    ["opacity", -1],
+    ["alphaCutoff", 2],
+    ["alphaMode", "other"],
+  ]) {
+    const d = sceneDoc();
+    d.materials[0][key] = value;
+    assert.throws(
+      () => sdk.compileScene(d),
+      (e) => e.path === "$.materials[0]." + key,
+    );
+  }
+  for (const lights of [
+    [{ type: "spot", node: "missing" }],
+    [{ type: "point", intensity: -1 }],
+    Array(17).fill({ type: "point" }),
+    [null],
+    null,
+  ]) {
+    assert.throws(
+      () => sdk.compileScene({ ...doc, lights }),
+      (e) => e.path?.startsWith("$.lights"),
+    );
+  }
+});
+
+test("CharacterMotor preserves airborne velocity and recomputes ground on chunk eviction", () => {
+  const scene = new sdk.Scene().add({
+    id: "ground",
+    position: [0, -0.5, 0],
+    mesh: sdk.boxGeometry(8, 1, 8),
+  });
+  const ground = sdk.TerrainCollision.fromScene(scene),
+    empty = new sdk.TerrainCollision([]);
+  const player = new sdk.CharacterMotor(ground, {
+    position: [0, 1, 0],
+    height: 2,
+    radius: 0.3,
+    snapDistance: 0.35,
+  });
+  assert.equal(player.grounded, true);
+  player.setTerrain(empty);
+  assert.equal(player.grounded, false);
+  assert.ok(player.step(1 / 60).velocity[1] < 0);
+  player.setTerrain(ground);
+  assert.equal(player.grounded, true);
+  const jump = player.step(1 / 60, [1, 0], true);
+  player.setTerrain(ground);
+  assert.deepEqual(player.velocity, jump.velocity);
+  assert.deepEqual(player.position, jump.position);
+  assert.equal(player.grounded, false);
+  assert.ok(player.step(1 / 60, [1, 0], true).velocity[1] < jump.velocity[1]);
+});

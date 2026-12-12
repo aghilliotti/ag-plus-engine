@@ -346,7 +346,7 @@ async function verifyStage(createStage, Scene, boxGeometry, sphereGeometry) {
   assert(next.draw(grid).visible === 1, "rebuild after upload failure");
   assert(gl.getError() === gl.NO_ERROR, "WebGL error");
   next.dispose();
-  const animated = createStage(canvas, { shadows: true });
+  const animated = createStage(canvas, { shadows: true, skinning: "cpu" });
   const skinScene = new Scene().add({ id: "joint" }).add({
     id: "panel",
     material: combined,

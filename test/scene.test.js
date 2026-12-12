@@ -349,3 +349,49 @@ test("Failed world update leaves the pending queue repairable after dense remova
   assert.equal(s.update().length, 1);
   assert.equal(s.stats.visited, 0);
 });
+
+test("Alpha options and tangents validate before a resource replacement", () => {
+  const valid = {
+    ...mesh,
+    tangents: new Float32Array((mesh.positions.length / 3) * 4),
+  };
+  for (let i = 0; i < valid.tangents.length; i += 4)
+    valid.tangents.set([1, 0, 0, i % 8 ? 1 : -1], i);
+  const scene = new Scene().add({ id: "mesh", mesh: valid });
+  for (const alphaMode of ["MASK", "OPAQUE", "BLEND"])
+    scene.set("mesh", { material: { alphaMode, opacity: 0, alphaCutoff: 1 } });
+  const before = scene.revision;
+  for (const material of [
+    { alphaMode: "mask" },
+    { alphaMode: null },
+    { opacity: "1" },
+    { opacity: Infinity },
+    { opacity: 1.1 },
+    { opacity: -0.1 },
+    { alphaCutoff: NaN },
+    { alphaCutoff: -1 },
+    { alphaCutoff: 1.01 },
+  ])
+    assert.throws(() => scene.set("mesh", { material }), /alpha|opacity/);
+  for (const tangents of [
+    new Float64Array(valid.tangents),
+    valid.tangents.slice(4),
+    ...[
+      [0, 0, 0, 1],
+      [1, 0, 0, 0],
+      [1, 0, 0, 2],
+      [1, 0, NaN, 1],
+      [0, 0, 0.9, -1],
+    ].map((v) => {
+      const copy = valid.tangents.slice();
+      copy.set(v, copy.length - 4);
+      return copy;
+    }),
+  ])
+    assert.throws(
+      () => scene.set("mesh", { mesh: { ...mesh, tangents } }),
+      /tangents/,
+    );
+  assert.equal(scene.revision, before);
+  assert.equal(scene.update()[0].mesh, valid);
+});

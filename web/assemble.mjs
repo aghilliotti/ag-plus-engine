@@ -54,6 +54,8 @@ out("demo/slipstream.jpg", "slipstream.jpg");
 
 for (const name of [
   "native-device.js",
+  "native-skin-device.js",
+  "native-renderer.json",
   "native-check.json",
   "native-pipeline.json",
   "graph.json",
@@ -74,7 +76,7 @@ for (const name of [
 ])
   out("benchmarks/" + name, name);
 // Source fingerprints keep the public data tied to the SDK build.
-for (const report of ["native-check", "native-pipeline", "meridian-current", "graph"]) {
+for (const report of ["native-check", "native-pipeline", "native-renderer", "meridian-current", "graph"]) {
   const sample = JSON.parse(read("benchmarks/" + report + ".json"));
   for (const [source, hash] of Object.entries(sample.sha256)) {
     // The standalone Three test page is built only by npm run compare3d.

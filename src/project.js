@@ -1,3 +1,4 @@
+import { prepareLights } from "./lights.js";
 import { view } from "./stage.js";
 import { Scene, boxGeometry, sphereGeometry } from "./scene.js";
 import { PhysicsWorld } from "./physics.js";
@@ -114,7 +115,14 @@ function validateCamera(camera) {
 // Resolve a portable scene once. Authoring references use IDs, while renderer
 // batches use object identity. Material and geometry data stay shared.
 export function compileScene(doc) {
-  fields(doc, "$", ["format", "meshes", "materials", "nodes", "camera"]);
+  fields(doc, "$", [
+    "format",
+    "meshes",
+    "materials",
+    "nodes",
+    "camera",
+    "lights",
+  ]);
   check(doc.format === "ag-scene-1", "$.format", "must be ag-scene-1");
   const camera = validateCamera(doc.camera === undefined ? {} : doc.camera);
   let vertexBudget = 2_000_000;
@@ -163,19 +171,28 @@ export function compileScene(doc) {
         "roughness",
         "emissive",
         "doubleSided",
+        "alphaMode",
+        "opacity",
+        "alphaCutoff",
       ]);
       const { id: _, ...copy } = m;
       if (m.color !== undefined)
         copy.color = vector(m.color, path + ".color", 0, 1);
       if (m.emissive !== undefined)
         copy.emissive = vector(m.emissive, path + ".emissive", 0);
-      for (const k of ["roughness", "metallic"])
+      for (const k of ["roughness", "metallic", "opacity", "alphaCutoff"])
         if (m[k] !== undefined)
           check(
             Number.isFinite(m[k]) && m[k] >= 0 && m[k] <= 1,
             path + "." + k,
             "must be in [0,1]",
           );
+      if (m.alphaMode !== undefined)
+        check(
+          ["OPAQUE", "MASK", "BLEND"].includes(m.alphaMode),
+          path + ".alphaMode",
+          "must be OPAQUE, MASK or BLEND",
+        );
       if (m.doubleSided !== undefined)
         check(
           typeof m.doubleSided === "boolean",
@@ -232,6 +249,37 @@ export function compileScene(doc) {
     );
   }
   scene.update();
+  const authored = doc.lights === undefined ? [] : doc.lights;
+  check(
+    Array.isArray(authored) && authored.length <= 16,
+    "$.lights",
+    "must be an array of at most 16 lights",
+  );
+  const lights = Array.from(authored, (light, i) => {
+    const path = "$.lights[" + i + "]";
+    fields(light, path, [
+      "type",
+      "node",
+      "position",
+      "direction",
+      "color",
+      "intensity",
+      "range",
+      "innerConeAngle",
+      "outerConeAngle",
+    ]);
+    if (light.node !== undefined) reference(nodes, light.node, path + ".node");
+    const copy = { ...light };
+    for (const key of ["position", "direction", "color"])
+      if (light[key] !== undefined)
+        copy[key] = vector(light[key], path + "." + key);
+    try {
+      prepareLights([copy]);
+    } catch (error) {
+      check(false, path, error.message);
+    }
+    return copy;
+  });
   const solids = order.filter((n) => n.solid).map((n) => n.spec.id);
   const sizes = new WeakMap();
   function rebuildColliders() {
@@ -284,5 +332,5 @@ export function compileScene(doc) {
     for (const box of boxes) physics.add(box);
   }
   rebuildColliders();
-  return { scene, physics, camera, rebuildColliders };
+  return { scene, physics, camera, lights, rebuildColliders };
 }

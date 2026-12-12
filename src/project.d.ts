@@ -1,5 +1,6 @@
 import type { Scene } from "./scene.js";
 import type { PhysicsWorld } from "./physics.js";
+import type { Light } from "./lights.js";
 type V3 = [number, number, number];
 export interface SceneDocument {
   format: "ag-scene-1";
@@ -11,6 +12,7 @@ export interface SceneDocument {
     far?: number;
     fov?: number;
   };
+  lights?: Light[];
   meshes: (
     | { id: string; type: "box"; size?: V3 }
     | { id: string; type: "sphere"; radius?: number; segments?: number }
@@ -22,6 +24,9 @@ export interface SceneDocument {
     metallic?: number;
     roughness?: number;
     doubleSided?: boolean;
+    alphaMode?: "OPAQUE" | "MASK" | "BLEND";
+    opacity?: number;
+    alphaCutoff?: number;
   }[];
   nodes: {
     id: string;
@@ -37,6 +42,7 @@ export interface SceneDocument {
 }
 export interface CompiledScene {
   scene: Scene;
+  lights: Light[];
   physics: PhysicsWorld;
   camera: Required<NonNullable<SceneDocument["camera"]>>;
   rebuildColliders(): void;

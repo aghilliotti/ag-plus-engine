@@ -1,7 +1,10 @@
 import type { Scene } from "./scene.js";
 import type { Camera, StageOptions } from "./stage.js";
-export interface GPUStageOptions extends Omit<StageOptions, "shadows"> {
-  /** Stage-owned GPU buffer and depth allocation budget. Defaults to 256 MiB. */
+export interface GPUStageOptions extends Omit<
+  StageOptions,
+  "shadows" | "lights" | "environment" | "skinning" | "hdr" | "sunIntensity"
+> {
+  /** Stage-owned GPU buffer, material image and depth allocation budget. Defaults to 256 MiB. */
   maxBytes?: number;
   shadows?: false;
 }
@@ -9,6 +12,7 @@ export interface GPUStageStats {
   instances: number;
   batches: number;
   meshes: number;
+  textures: number;
   uploadedBytes: number;
 }
 export interface GPUStage {

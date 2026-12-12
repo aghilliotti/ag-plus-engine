@@ -1,19 +1,50 @@
 import { radianceGLSL } from "./radiance.js";
 
+import { postProcess, hdrSettings } from "./post.js";
+import { gpuPose } from "./scene.js";
+import { lightGLSL, prepareLights } from "./lights.js";
+import { environmentGLSL, bindEnvironment } from "./environment.js";
+
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec2 uv;
 layout(location=3) in mat4 model;
+layout(location=7) in vec4 tangent;
+layout(location=8) in vec4 joint;
+layout(location=9) in vec4 weight;
+uniform bool skinned;
+uniform highp sampler2D bones;
 uniform mat4 camera;
+out vec4 T;
+mat4 pose(int j) {
+  return mat4(texelFetch(bones,ivec2(0,j),0), texelFetch(bones,ivec2(1,j),0),
+              texelFetch(bones,ivec2(2,j),0), texelFetch(bones,ivec2(3,j),0));
+}
 out vec3 P,N;
 out vec2 UV;
 void main(){
-  vec4 world=model*vec4(position,1.);
+  vec3 p=position,n=normal,t=tangent.xyz;
+  float hand=tangent.w;
+  if(skinned){
+    mat4 m=mat4(0.);
+    for(int i=0;i<4;i++) if(weight[i]>0.) m+=weight[i]*pose(int(joint[i]));
+    p=(m*vec4(p,1.)).xyz;
+    mat3 b=mat3(m);
+    mat3 cof=mat3(cross(b[1],b[2]),cross(b[2],b[0]),cross(b[0],b[1]));
+    float s=determinant(b)<0.?-1.:1.;
+    vec3 bent=cof*n;
+    if(dot(bent,bent)>0.)n=s*normalize(bent);
+    vec3 axis=b*t;
+    if(dot(axis,axis)>0.)t=normalize(axis);
+    hand*=s;
+  }
+  vec4 world=model*vec4(p,1.);
   gl_Position=camera*world;
   P=world.xyz;
   // Inverse transpose also handles shear from nested nonuniform TRS.
-  N=transpose(inverse(mat3(model)))*normal;
+  N=transpose(inverse(mat3(model)))*n;
+  T=vec4(mat3(model)*t,hand*(determinant(mat3(model))<0.?-1.:1.));
   UV=uv;
 }`;
 
@@ -29,9 +60,13 @@ const maps = [
 const fragment = `#version 300 es
 precision highp float;
 in vec3 P,N;
+in vec4 T;
+uniform bool authoredTangent;
+uniform int mode;
+uniform float opacity,cutoff;
 in vec2 UV;
 uniform vec3 eye,sun,baseColor,emission;
-uniform float ambient,rough,metal;
+uniform float ambient,rough,metal,sunIntensity;
 uniform bool flatNormal;
 uniform int mapMask;
 uniform float normalScale,occlusionStrength;
@@ -41,6 +76,13 @@ uniform highp sampler2D baseMap,mrMap,normalMap,aoMap,emissiveMap;
 vec3 mappedNormal(vec3 n){
   vec3 m=texture(normalMap,UV).xyz*2.-1.;
   m.xy*=normalScale;
+  float side=gl_FrontFacing?1.:-1.;
+  if(authoredTangent) {
+    vec3 axis=T.xyz-n*dot(n,T.xyz);
+    if(dot(axis,axis)<1e-20 || dot(m,m)<1e-12)return n;
+    axis=normalize(axis);
+    return normalize(side*axis*m.x + cross(n,axis)*sign(T.w)*m.y + n*m.z);
+  }
   vec3 dx=dFdx(P),dy=dFdy(P);
   vec2 a=dFdx(UV),b=dFdy(UV);
   float det=a.x*b.y-b.x*a.y;
@@ -53,7 +95,6 @@ vec3 mappedNormal(vec3 n){
   vec3 bitangent=cross(n,t);
   float handedness=sign(dot(bitangent,v));
   if(handedness==0.)return n;
-  float side=gl_FrontFacing?1.:-1.;
   return normalize(side*(t*m.x+bitangent*handedness*m.y)+n*m.z);
 }
 #ifdef SHADOW
@@ -70,6 +111,12 @@ float visibility(vec3 n){
 #endif
 out vec4 pixel;
 ${radianceGLSL}
+#ifdef LIGHTS
+${lightGLSL}
+#endif
+#ifdef ENVIRONMENT
+${environmentGLSL}
+#endif
 void main(){
   vec3 n=flatNormal?normalize(cross(dFdx(P),dFdy(P))):normalize(N);
   if(!flatNormal && !gl_FrontFacing)n=-n;
@@ -77,7 +124,12 @@ void main(){
   vec3 color=baseColor;
   float metallic=metal,roughness=rough,ao=1.;
   vec3 emissive=emission;
-  if((mapMask&1)!=0)color*=texture(baseMap,UV).rgb;
+  float alpha=opacity;
+  if((mapMask&1)!=0){
+    vec4 albedo=texture(baseMap,UV);
+    color*=albedo.rgb;
+    alpha*=albedo.a;
+  }
   if((mapMask&2)!=0){
     vec2 mr=texture(mrMap,UV).bg;
     metallic*=mr.x;
@@ -90,22 +142,40 @@ void main(){
   #ifdef SHADOW
   light=visibility(n);
   #endif
-  vec3 direct=agDirect(color,metallic,roughness,n,v,sun)*vec3(3.9,3.75,3.55)*light;
+  vec3 direct=agDirect(color,metallic,roughness,n,v,sun)*vec3(3.9,3.75,3.55)*light*sunIntensity;
+  #ifdef LIGHTS
+  direct+=agLights(P,n,v,color,metallic,roughness);
+  #endif
+  #ifdef ENVIRONMENT
+  vec3 c=emissive+direct+ambient*ao*agEnvironment(n,v,color,metallic,roughness);
+  #else
   // Analytic sky and ground approximation for surfaces outside direct light.
   vec3 sky=mix(vec3(.32,.28,.26),vec3(.89,.95,1.),.5+.5*n.y);
   float edge=pow(1.-clamp(dot(n,v),0.,1.),5.);
   vec3 f=mix(vec3(.04),color,metallic);
   vec3 spec=mix(f,vec3(1.),edge)*(1.-.53*roughness)*(.81+.48*reflect(-v,n).y);
   vec3 c=emissive+direct+ambient*ao*(sky*color*(1.-metallic)+spec);
+  #endif
+  if(mode==1 && alpha<cutoff)discard;
+  #ifdef HDR
+  pixel=vec4(clamp(c,0.,16384.),mode==2?alpha:1.);
+  #else
   // ACES fit, then the piecewise sRGB output transfer.
   c=clamp(c,0.,16384.);
   c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
-  pixel=vec4(mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1.);
+  pixel=vec4(mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),mode==2?alpha:1.);
+  #endif
 }`;
 
 const depthFragment = `#version 300 es
 precision highp float;
-void main(){}`;
+in vec2 UV;
+uniform highp sampler2D baseMap;
+uniform bool textured;
+uniform float opacity,cutoff;
+void main(){
+  if(cutoff>0. && opacity*(textured ? texture(baseMap,UV).a : 1.)<cutoff)discard;
+}`;
 
 function finite(x, label) {
   if (!Number.isFinite(x) || !Number.isFinite(Math.fround(x)))
@@ -342,10 +412,10 @@ function scope(gl) {
     },
   };
 }
-function program(gl, owner, source) {
+function program(gl, owner, source, vertexSource = vertex) {
   const id = owner.make("Program");
   for (const [type, code] of [
-    [gl.VERTEX_SHADER, vertex],
+    [gl.VERTEX_SHADER, vertexSource],
     [gl.FRAGMENT_SHADER, source],
   ]) {
     const shader = gl.createShader(type);
@@ -425,13 +495,25 @@ function uploadMesh(gl, m, stats) {
     stats.uploadedBytes += array.byteLength;
     return buffer;
   }
-  const dynamic = m.revision !== undefined;
+  const dynamic = !m.skin && m.revision !== undefined;
   m.attributes = [
     upload(positions, dynamic),
     upload(normals, dynamic),
     upload(uvs),
+    upload(m.mesh.tangents, dynamic),
+    upload(m.skin?.indices),
+    upload(m.skin && new Float32Array(m.skin.weights)),
   ];
-  m.uploaded = m.revision;
+  if (m.skin) {
+    m.bones = m.owner.make("Texture");
+    gl.activeTexture(gl.TEXTURE0 + 6);
+    gl.bindTexture(gl.TEXTURE_2D, m.bones);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 4, m.skin.joints.length);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    m.lastPose = new Float32Array(m.skin.gpuPalette.length);
+    m.lastPose.fill(NaN);
+  } else m.uploaded = m.revision;
   m.index = m.owner.make("Buffer");
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
@@ -441,9 +523,45 @@ function uploadMesh(gl, m, stats) {
 // CPU bounds can advance while a mesh is culled. Defer the GPU update until
 // a pass actually consumes it, then share the upload across all its batches.
 function refreshMesh(gl, m, stats) {
-  const { positions, normals } = m.mesh;
-  for (let i = 0; i < 2; i++) {
-    const data = i === 0 ? positions : normals;
+  if (m.skin) {
+    const pose = m.skin.gpuPalette,
+      last = m.lastPose;
+    // Restrict writes to the rows containing changed joints. Both passes
+    // read this palette and neither needs a deformed CPU vertex stream.
+    let lo = 0,
+      hi = pose.length;
+    while (lo < hi && pose[lo] === last[lo]) lo++;
+    while (hi > lo && pose[hi - 1] === last[hi - 1]) hi--;
+    if (lo < hi) {
+      const first = lo >> 4,
+        rows = Math.ceil(hi / 16) - first;
+      gl.activeTexture(gl.TEXTURE0 + 6);
+      gl.bindTexture(gl.TEXTURE_2D, m.bones);
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        first,
+        4,
+        rows,
+        gl.RGBA,
+        gl.FLOAT,
+        pose,
+        first * 16,
+      );
+      stats.paletteBytes += rows * 64;
+      stats.uploadedBytes += rows * 64;
+      last.set(pose);
+    }
+    m.uploaded = m.revision;
+    return;
+  }
+  const { positions, normals, tangents } = m.mesh;
+  for (const [i, data] of [
+    [0, positions],
+    [1, normals],
+    [3, tangents],
+  ]) {
     if (!data) continue;
     gl.bindBuffer(gl.ARRAY_BUFFER, m.attributes[i]);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
@@ -460,9 +578,24 @@ function setupGroup(gl, g, stats) {
   m.attributes.forEach((handle, i) => {
     if (!handle) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, handle);
-    gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i, i === 2 ? 2 : 3, gl.FLOAT, false, 0, 0);
+    const location = i < 3 ? i : i + 4;
+    const type =
+      i === 4
+        ? m.skin.indices instanceof Uint8Array
+          ? gl.UNSIGNED_BYTE
+          : gl.UNSIGNED_SHORT
+        : gl.FLOAT;
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(
+      location,
+      i < 2 ? 3 : i === 2 ? 2 : 4,
+      type,
+      false,
+      0,
+      0,
+    );
   });
+  g.offset = 0;
   g.buffer = g.owner.make("Buffer");
   gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
   for (let i = 0; i < 4; i++) {
@@ -583,6 +716,11 @@ function empty(contextLost = false) {
     visible: 0,
     culled: 0,
     uploadedBytes: 0,
+    hdrBytes: 0,
+    postDrawCalls: 0,
+    paletteBytes: 0,
+    gpuSkins: 0,
+    transparentDrawCalls: 0,
     shadowDrawCalls: 0,
     shadowTriangles: 0,
     batches: 0,
@@ -593,7 +731,20 @@ function empty(contextLost = false) {
   };
 }
 function renderer(gl, settings) {
-  const { sun, background, ambient, shadows } = settings;
+  const {
+    sun,
+    background,
+    ambient,
+    shadows,
+    skinning,
+    environment,
+    lights,
+    bindLights,
+  } = settings;
+  const transparent = [];
+  const maxJoints = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  let initialBytes = 0,
+    post;
   const owner = scope(gl),
     meshes = new Map(),
     groups = new Set(),
@@ -609,6 +760,8 @@ function renderer(gl, settings) {
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
     for (const group of groups) group.owner.free();
     for (const item of meshes.values()) item.owner.free();
     for (const item of colors.values()) item.owner.free();
@@ -619,38 +772,76 @@ function renderer(gl, settings) {
     data.clear();
     dynamic.clear();
     bindings.fill(null);
+    post?.dispose();
     owner.free();
     sceneRef = null;
   }
   try {
+    const flags = [
+      settings.hdr && "HDR",
+      shadows && "SHADOW",
+      environment && "ENVIRONMENT",
+      lights && "LIGHTS",
+    ].filter(Boolean);
     main = program(
       gl,
       owner,
-      shadows
-        ? fragment.replace("#version 300 es", "#version 300 es\n#define SHADOW")
-        : fragment,
+      fragment.replace(
+        "#version 300 es",
+        ["#version 300 es", ...flags.map((f) => "#define " + f)].join("\n"),
+      ),
     );
+    if (settings.hdr)
+      post = postProcess(gl, settings.hdr, owner, scope, program);
     gl.useProgram(main.id);
     maps.forEach(([, name], unit) => gl.uniform1i(main.u[name], unit));
-    if (shadows) gl.uniform1i(main.u.depthMap, maps.length);
+    gl.uniform1i(main.u.bones, 6);
+    if (environment)
+      initialBytes = bindEnvironment(gl, main.id, environment, 7, owner);
+    if (shadows) {
+      gl.uniform1i(main.u.depthMap, maps.length);
+      gl.activeTexture(gl.TEXTURE0 + maps.length);
+      shadow = shadowPass(gl, owner);
+      gl.useProgram(shadow.id);
+      gl.uniform1i(shadow.u.bones, 6);
+      gl.uniform1i(shadow.u.baseMap, 0);
+    }
     gl.useProgram(null);
-    if (shadows) shadow = shadowPass(gl, owner);
   } catch (error) {
     clear();
     throw error;
   }
-  function syncScene(items) {
+  function syncScene(items, scene) {
+    // Some mobile devices allow fewer than 4096 rows in one palette texture.
+    if (
+      skinning === "gpu" &&
+      maxJoints < 4096 &&
+      items.some(
+        (item) => item.skin?.gpuReady && item.skin.joints.length > maxJoints,
+      )
+    )
+      scene.update();
     for (const m of meshes.values()) m.used = false;
     for (const t of colors.values()) t.used = false;
     for (const t of data.values()) t.used = false;
     for (const g of groups) g.count = 0;
-    for (const { mesh, material, matrix } of items) {
-      let geometry = meshes.get(mesh);
+    for (const item of items) {
+      const { material, matrix } = item;
+      const skin =
+        skinning === "gpu" &&
+        item.skin?.gpuReady &&
+        item.skin.joints.length <= maxJoints
+          ? item.skin
+          : null;
+      const mesh = skin?.source ?? item.mesh;
+      const key = skin ?? mesh;
+      let geometry = meshes.get(key);
       if (!geometry) {
         geometry = {
           mesh,
-          box: meshBounds(mesh),
-          revision: mesh.revision,
+          skin,
+          box: skin ? skin.gpuBounds : meshBounds(mesh),
+          revision: skin ? skin.gpuRevision : mesh.revision,
           length: mesh.positions.length,
           hasNormals: mesh.normals !== undefined,
           indices: mesh.indices,
@@ -658,8 +849,8 @@ function renderer(gl, settings) {
           owner: scope(gl),
           sides: [new Map(), new Map()],
         };
-        meshes.set(mesh, geometry);
-        if (mesh.revision !== undefined) dynamic.add(geometry);
+        meshes.set(key, geometry);
+        if (skin || mesh.revision !== undefined) dynamic.add(geometry);
       }
       geometry.used = true;
       const side = mirrored(matrix) ? 1 : 0;
@@ -671,6 +862,7 @@ function renderer(gl, settings) {
           table,
           side,
           material,
+          blend: material.alphaMode === "BLEND",
           owner: scope(gl),
           items: [],
           maps: [],
@@ -723,6 +915,17 @@ function renderer(gl, settings) {
   function updateBounds() {
     let changed = false;
     for (const m of dynamic) {
+      if (m.skin) {
+        if (m.skin.gpuRevision === m.revision) continue;
+        m.box = m.skin.gpuBounds;
+        m.revision = m.skin.gpuRevision;
+        for (const table of m.sides)
+          for (const g of table.values())
+            for (const slot of g.items)
+              projectBox(slot.box, slot.matrix, m.box);
+        changed = true;
+        continue;
+      }
       const { revision, positions, normals, indices, uvs } = m.mesh;
       if (revision === m.revision) continue;
       checkRevision(revision);
@@ -743,24 +946,53 @@ function renderer(gl, settings) {
     }
     return changed;
   }
-  function submit(g, count, stats) {
+  function bindMaps(g, stats, depth = false) {
+    for (const { unit, entry } of g.maps) {
+      if ((depth && unit !== 0) || bindings[unit] === entry) continue;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      if (entry.tex) gl.bindTexture(gl.TEXTURE_2D, entry.tex);
+      else entry.tex = image(gl, entry.owner, entry.source, entry.srgb, stats);
+      bindings[unit] = entry;
+    }
+  }
+  function submit(g, count, stats, u, offset = 0) {
     const geometry = g.geometry;
     const n = geometry.mesh.indices.length;
     gl.frontFace(g.side ? gl.CW : gl.CCW);
     if (g.material.doubleSided) gl.disable(gl.CULL_FACE);
     else gl.enable(gl.CULL_FACE);
     gl.bindVertexArray(g.vao);
+    gl.uniform1i(u.skinned, geometry.skin ? 1 : 0);
+    if (geometry.skin) {
+      gl.activeTexture(gl.TEXTURE0 + 6);
+      gl.bindTexture(gl.TEXTURE_2D, geometry.bones);
+    }
+    if (offset !== g.offset) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
+      for (let i = 0; i < 4; i++)
+        gl.vertexAttribPointer(
+          3 + i,
+          4,
+          gl.FLOAT,
+          false,
+          64,
+          64 * offset + 16 * i,
+        );
+      g.offset = offset;
+    }
     gl.drawElementsInstanced(gl.TRIANGLES, n, geometry.type, 0, count);
     stats.drawCalls++;
     stats.triangles += count * (n / 3);
   }
   function draw(scene, items, camera) {
     const stats = empty();
+    stats.uploadedBytes = initialBytes;
+    initialBytes = 0;
     const sceneChanged =
       scene !== sceneRef ||
       scene.revision !== revision ||
       revision === undefined;
-    if (sceneChanged) syncScene(items);
+    if (sceneChanged) syncScene(items, scene);
     const changed = updateBounds() || sceneChanged;
     if (
       changed ||
@@ -768,7 +1000,21 @@ function renderer(gl, settings) {
       camera.m.some((x, i) => x !== projection[i])
     ) {
       const frustum = planes(camera.m);
-      for (const g of groups) syncGroup(gl, g, frustum, shadows, stats);
+      transparent.length = 0;
+      for (const g of groups) {
+        syncGroup(gl, g, frustum, shadows && !g.blend, stats);
+        if (!g.blend) continue;
+        const m = camera.m;
+        for (let i = 0; i < g.visible; i++) {
+          const slot = g.order[i],
+            b = slot.box;
+          slot.depth = m[3] * b[0] + m[7] * b[1] + m[11] * b[2] + m[15];
+          slot.offset = i;
+          slot.group = g;
+          transparent.push(slot);
+        }
+      }
+      transparent.sort((a, b) => b.depth - a.depth);
       projection = camera.m;
     }
     gl.enable(gl.DEPTH_TEST);
@@ -779,6 +1025,7 @@ function renderer(gl, settings) {
     gl.cullFace(gl.BACK);
     gl.colorMask(true, true, true, true);
     gl.clearDepth(1);
+    bindings.fill(null);
     if (shadow && changed && groups.size) {
       lightVP = lightMatrix(sun, groups);
       gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.target);
@@ -788,14 +1035,26 @@ function renderer(gl, settings) {
       gl.uniformMatrix4fv(shadow.u.camera, false, lightVP);
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.25, 1);
-      for (const g of groups) submit(g, g.count, stats);
+      for (const g of groups) {
+        if (g.blend) continue;
+        const masked = g.material.alphaMode === "MASK";
+        if (masked) bindMaps(g, stats, true);
+        gl.uniform1i(shadow.u.textured, masked && g.mask & 1 ? 1 : 0);
+        gl.uniform1f(shadow.u.opacity, g.material.opacity ?? 1);
+        gl.uniform1f(
+          shadow.u.cutoff,
+          masked ? (g.material.alphaCutoff ?? 0.5) : 0,
+        );
+        submit(g, g.count, stats, shadow.u);
+      }
       gl.disable(gl.POLYGON_OFFSET_FILL);
       stats.shadowDrawCalls = stats.drawCalls;
       stats.shadowTriangles = stats.triangles;
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (post) post.begin(gl.drawingBufferWidth, gl.drawingBufferHeight);
+    else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    gl.clearColor(...background, 1);
+    gl.clearColor(...(post ? settings.linearBackground : background), 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const u = main.u;
     gl.useProgram(main.id);
@@ -803,15 +1062,15 @@ function renderer(gl, settings) {
     gl.uniform3fv(u.eye, camera.eye);
     gl.uniform3fv(u.sun, sun);
     gl.uniform1f(u.ambient, ambient);
+    gl.uniform1f(u.sunIntensity, settings.sunIntensity);
+    if (lights) bindLights(gl, main.id, scene);
     if (shadow && groups.size) {
       gl.activeTexture(gl.TEXTURE0 + maps.length);
       gl.bindTexture(gl.TEXTURE_2D, shadow.texture);
       gl.uniformMatrix4fv(u.lightVP, false, lightVP);
     }
 
-    bindings.fill(null);
-    for (const g of groups) {
-      if (!g.visible) continue;
+    function shade(g, count, offset = 0) {
       const {
         color = [0.8, 0.8, 0.8],
         metallic = 0,
@@ -820,14 +1079,14 @@ function renderer(gl, settings) {
         normalScale = 1,
         occlusionStrength = 1,
       } = g.material;
-      for (const { unit, entry } of g.maps) {
-        if (bindings[unit] === entry) continue;
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        if (entry.tex) gl.bindTexture(gl.TEXTURE_2D, entry.tex);
-        else
-          entry.tex = image(gl, entry.owner, entry.source, entry.srgb, stats);
-        bindings[unit] = entry;
-      }
+      bindMaps(g, stats);
+      gl.uniform1i(
+        u.mode,
+        g.blend ? 2 : g.material.alphaMode === "MASK" ? 1 : 0,
+      );
+      gl.uniform1f(u.opacity, g.material.opacity ?? 1);
+      gl.uniform1f(u.cutoff, g.material.alphaCutoff ?? 0.5);
+      gl.uniform1i(u.authoredTangent, g.geometry.mesh.tangents ? 1 : 0);
       gl.uniform1i(u.mapMask, g.mask);
       if (g.mask & 4) gl.uniform1f(u.normalScale, normalScale);
       if (g.mask & 8) gl.uniform1f(u.occlusionStrength, occlusionStrength);
@@ -836,12 +1095,47 @@ function renderer(gl, settings) {
       gl.uniform3fv(u.emission, emissive);
       gl.uniform1f(u.metal, metallic);
       gl.uniform1f(u.rough, roughness);
-      submit(g, g.visible, stats);
-      stats.visible += g.visible;
+      submit(g, count, stats, u, offset);
+      stats.visible += count;
       stats.batches++;
+    }
+    for (const g of groups) {
+      if (g.geometry.skin) stats.gpuSkins += g.count;
+      if (g.visible && !g.blend) shade(g, g.visible);
+    }
+    if (transparent.length) {
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.blendFuncSeparate(
+        gl.SRC_ALPHA,
+        gl.ONE_MINUS_SRC_ALPHA,
+        gl.ONE,
+        gl.ONE_MINUS_SRC_ALPHA,
+      );
+      gl.depthMask(false);
+      // Consecutive back-to-front instances in one stream can still batch.
+      for (let i = 0; i < transparent.length;) {
+        const { group, offset } = transparent[i];
+        let j = i + 1;
+        while (
+          j < transparent.length &&
+          transparent[j].group === group &&
+          transparent[j].offset === offset + j - i
+        )
+          j++;
+        shade(group, j - i, offset);
+        stats.transparentDrawCalls++;
+        i = j;
+      }
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
     }
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    if (post) {
+      post.end(stats);
+      gl.bindVertexArray(null);
+    }
     gl.useProgram(null);
     stats.instances = items.length;
     stats.culled = stats.instances - stats.visible;
@@ -869,11 +1163,28 @@ export function createStage(canvas, options = {}) {
     background = [0.02, 0.025, 0.035],
     sun = [0.45, 0.85, 0.4],
     ambient = 0.3,
+    sunIntensity = 1,
     shadows = false,
+    skinning = "gpu",
+    lights,
+    environment,
   } = options;
   if (typeof shadows !== "boolean" || finite(ambient, "ambient") < 0)
     throw RangeError("Invalid shadows or ambient");
+  if (skinning !== "gpu" && skinning !== "cpu")
+    throw TypeError("Expected gpu or cpu skinning");
+  if (finite(sunIntensity, "sunIntensity") < 0)
+    throw RangeError("Negative sunIntensity");
   const settings = {
+    sunIntensity,
+    hdr: hdrSettings(options.hdr),
+    linearBackground: triple(background, "background", true).map((x) =>
+      Math.min(16384, x),
+    ),
+    skinning,
+    lights,
+    environment,
+    bindLights: prepareLights(lights),
     sun: unit(triple(sun, "sun"), "sun"),
     ambient,
     shadows,
@@ -926,7 +1237,8 @@ export function createStage(canvas, options = {}) {
       camera,
       gl.drawingBufferWidth / gl.drawingBufferHeight,
     );
-    const items = scene.update();
+    const items =
+      skinning === "gpu" && scene[gpuPose] ? scene[gpuPose]() : scene.update();
     if (!Array.isArray(items)) throw TypeError("Expected scene render items");
     try {
       gpu ??= renderer(gl, settings);

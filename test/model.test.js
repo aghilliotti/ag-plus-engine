@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { importGLB, loadModel } from "../src/model.js";
+import { importGLB, inspectGLB, loadModel } from "../src/model.js";
 import { sculpture } from "../assets/geometry.js";
 
 function encode(doc, bin) {
@@ -115,6 +115,9 @@ test("binary scene loads interleaved static primitives and shares geometry and m
   assert.equal(a.material, b.material);
   assert.deepEqual(a.material, {
     color: [0.5, 0.4, 0.3],
+    opacity: 1,
+    alphaMode: "OPAQUE",
+    alphaCutoff: 0.5,
     metallic: 0.8,
     roughness: 0.2,
     doubleSided: true,
@@ -210,7 +213,13 @@ test("rejects corrupt containers, invalid bounds, unsupported features and broke
       /roughness/,
     ],
     [(d) => (d.materials[0].normalTexture = {}), /normalTexture/],
-    [(d) => (d.materials[0].alphaMode = "BLEND"), /OPAQUE/],
+    [(d) => (d.materials[0].alphaMode = "ADD"), /alphaMode/],
+    [(d) => (d.materials[0].alphaCutoff = 1.01), /alphaCutoff/],
+    [(d) => (d.materials[0].alphaCutoff = null), /alphaCutoff/],
+    [
+      (d) => (d.materials[0].pbrMetallicRoughness.baseColorFactor[3] = -0.1),
+      /baseColorFactor/,
+    ],
     [(d) => (d.skins = [{}]), /skins/],
     [(d) => (d.animations = [{}]), /animations/],
     [
@@ -412,6 +421,8 @@ test("all PBR slots share decoded images and respect the selected scene", async 
   };
   const data = textured(true, (d) => {
     const m = d.materials[0];
+    m.alphaMode = "MASK";
+    m.pbrMetallicRoughness.baseColorFactor[3] = 0.6;
     m.normalTexture = { index: 0, scale: -0.5 };
     m.occlusionTexture = { index: 0, strength: 0 };
     m.emissiveTexture = { index: 0 };
@@ -421,6 +432,8 @@ test("all PBR slots share decoded images and respect the selected scene", async 
   assert.equal(decoded, 1);
   const m = model.scene.update()[0].material;
   assert.ok(m.baseColorTexture);
+  assert.equal(m.alphaMode, "MASK");
+  assert.equal(m.opacity, 0.6);
   for (const role of [
     "normalTexture",
     "occlusionTexture",
@@ -684,4 +697,142 @@ test("GLB cubic channels preserve tangent triples and scale by the time interval
   const { scene, animations } = importGLB(file);
   animations[0].seek(scene, 1);
   assert.deepEqual(scene.get("node_0").position, [4, 0, 0]);
+});
+
+test("material opacity survives all alpha modes, including a zero cutoff", async () => {
+  for (const alphaMode of ["OPAQUE", "MASK", "BLEND"]) {
+    const file = fixture((doc) => {
+      const m = doc.materials[0];
+      m.alphaMode = alphaMode;
+      if (alphaMode === "MASK") m.alphaCutoff = 0;
+      m.pbrMetallicRoughness.baseColorFactor[3] = 0.25;
+    });
+    for (const model of [importGLB(file), await loadModel(file)]) {
+      const { material } = model.scene.get("node_2");
+      assert.equal(material.alphaMode, alphaMode);
+      assert.equal(material.opacity, 0.25);
+      assert.equal(material.alphaCutoff, alphaMode === "MASK" ? 0 : 0.5);
+    }
+  }
+});
+
+function tangentFixture(edit = () => {}) {
+  return fixture((doc, bytes) => {
+    const bin = new Uint8Array(bytes.length + 48);
+    bin.set(bytes);
+    const values = new Float32Array(bin.buffer, bytes.length);
+    values.set([1, 0, 0, -1, 0, 1, 0, 1, -1, 0, 0, -1]);
+    doc.buffers[0].byteLength = bin.length;
+    doc.bufferViews.push({
+      buffer: 0,
+      byteOffset: bytes.length,
+      byteLength: 48,
+    });
+    const accessor = {
+      type: "VEC4",
+      componentType: 5126,
+      count: 3,
+      bufferView: 2,
+    };
+    doc.accessors.push(accessor);
+    const parts = doc.meshes[0].primitives;
+    const attributes = { ...parts[0].attributes, TANGENT: 4 };
+    parts[1] = { ...parts[0], attributes };
+    edit(attributes, accessor, values);
+    return bin;
+  });
+}
+
+test("tangent accessor preserves handedness and distinguishes otherwise identical layouts", () => {
+  const { scene } = importGLB(tangentFixture());
+  const a = scene.get("node_0_primitive_0").mesh;
+  const b = scene.get("node_0_primitive_1").mesh;
+  assert.equal(a.positions, b.positions);
+  assert.equal(a.tangents, undefined);
+  assert.deepEqual([...b.tangents], [1, 0, 0, -1, 0, 1, 0, 1, -1, 0, 0, -1]);
+  for (const edit of [
+    (attrs) => delete attrs.NORMAL,
+    (attrs) => (attrs.TANGENT = 1),
+    (_, a) => (a.count = 2),
+    (_, a) => Object.assign(a, { componentType: 5121, normalized: true }),
+    (_, a) => (a.componentType = 5123),
+    (_, a, v) => (v[0] = 0.99),
+    (_, a, v) => (v[11] = 0),
+  ])
+    assert.throws(() => importGLB(tangentFixture(edit)), /TANGENT/);
+});
+
+function litFixture(edit = () => {}) {
+  return fixture((doc) => {
+    const lights = [
+      { type: "point", intensity: 0, range: 8, color: [1, 0.25, 0] },
+      { type: "spot", spot: {} },
+      { type: "directional" },
+    ];
+    doc.extensionsUsed = doc.extensionsRequired = ["KHR_lights_punctual"];
+    doc.extensions = { KHR_lights_punctual: { lights } };
+    doc.nodes.forEach((node, i) => {
+      node.extensions = { KHR_lights_punctual: { light: [0, 1, 0, 2][i] } };
+    });
+    edit(doc, lights);
+  });
+}
+
+test("required punctual lights expand once per selected transform, independent of primitive count", async () => {
+  const file = litFixture();
+  const point = { type: "point", intensity: 0, range: 8, color: [1, 0.25, 0] };
+  for (const model of [
+    importGLB(file),
+    inspectGLB(file),
+    await loadModel(file),
+  ]) {
+    assert.deepEqual(model.lights, [
+      {
+        node: "node_1",
+        type: "spot",
+        intensity: 1,
+        color: [1, 1, 1],
+        innerConeAngle: 0,
+        outerConeAngle: Math.PI / 4,
+      },
+      { ...point, node: "node_0" },
+      { ...point, node: "node_2" },
+    ]);
+  }
+  assert.deepEqual(importGLB(file, { sceneIndex: 0 }).lights, [
+    { node: "node_3", type: "directional", color: [1, 1, 1], intensity: 1 },
+  ]);
+  assert.deepEqual(importGLB(fixture()).lights, []);
+  const optional = litFixture((d, lights) => {
+    delete d.extensionsRequired;
+    lights[1].spot = { innerConeAngle: 0.1, outerConeAngle: Math.PI / 2 };
+  });
+  assert.equal(importGLB(optional).lights[0].innerConeAngle, 0.1);
+});
+
+test("punctual lights validate declarations, nested extensions and unselected nodes", () => {
+  for (const [edit, pattern] of [
+    [(d) => delete d.extensionsUsed, /extensionsUsed/],
+    [(d) => delete d.extensions, /lights/],
+    [(d) => (d.extensionsRequired = ["unknown"]), /extensionsRequired/],
+    [(d) => d.extensionsUsed.push("KHR_lights_punctual"), /extensionsUsed/],
+    [(d) => (d.extensions.unknown = {}), /unsupported extensions/],
+    [(d) => (d.nodes[3].extensions.unknown = {}), /unsupported extensions/],
+    [(d) => (d.nodes[3].extensions.KHR_lights_punctual.light = 3), /light/],
+    [
+      (d) => (d.materials[0].extensions = d.extensions),
+      /unsupported extensions/,
+    ],
+    [(_, l) => (l[2].extensions = {}), /unsupported extensions/],
+    [(_, l) => (l[2].type = "area"), /type/],
+    [(_, l) => (l[2].range = 3), /range/],
+    [(_, l) => (l[0].range = 0), /range/],
+    [(_, l) => (l[0].color = [1, 0, 1.01]), /color/],
+    [(_, l) => (l[0].intensity = -1), /intensity/],
+    [(_, l) => (l[0].spot = {}), /spot/],
+    [(_, l) => delete l[1].spot, /spot/],
+    [(_, l) => (l[1].spot.innerConeAngle = Math.PI / 4), /innerConeAngle/],
+    [(_, l) => (l[1].spot.outerConeAngle = 1.6), /outerConeAngle/],
+  ])
+    assert.throws(() => importGLB(litFixture(edit)), pattern);
 });

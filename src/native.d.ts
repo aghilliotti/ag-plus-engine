@@ -3,6 +3,7 @@ export {
   createStage,
   type Stage,
   type StageOptions,
+  type HDROptions,
   type StageStats,
   type Camera,
 } from "./stage.js";
@@ -47,3 +48,14 @@ export {
   type SphereState,
   type SphereStep,
 } from "./sphere-world.js";
+export { type Light } from "./lights.js";
+export {
+  bakeEnvironment,
+  type Environment,
+  type EnvironmentOptions,
+} from "./environment.js";
+export {
+  CharacterMotor,
+  type CharacterOptions,
+  type CharacterMove,
+} from "./character.js";

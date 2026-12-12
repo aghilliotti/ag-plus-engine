@@ -83,7 +83,78 @@ function normal(m, src, out, i) {
   out[i + 2] = c / length;
 }
 
+function tangent(m, src, out, i) {
+  const x = src[i],
+    y = src[i + 1],
+    z = src[i + 2];
+  const a = m[0] * x + m[4] * y + m[8] * z,
+    b = m[1] * x + m[5] * y + m[9] * z,
+    c = m[2] * x + m[6] * y + m[10] * z;
+  const length = Math.hypot(a, b, c);
+  if (!Number.isFinite(length)) throw RangeError("Skin tangent overflow");
+  out[i] = length ? a / length : x;
+  out[i + 1] = length ? b / length : y;
+  out[i + 2] = length ? c / length : z;
+  out[i + 3] = determinant(m) < 0 ? -src[i + 3] : src[i + 3];
+}
+
+// Cache the source-space box of every joint's positively weighted vertices.
+// Every blended position lies in the convex hull of the transformed boxes.
+function influenceBoxes(positions, indices, weights, count) {
+  const boxes = new Float64Array(6 * count);
+  for (let i = 0; i < boxes.length; i += 6) {
+    boxes.fill(Infinity, i, i + 3);
+    boxes.fill(-Infinity, i + 3, i + 6);
+  }
+  for (let i = 0; i < weights.length; i++) {
+    if (!weights[i]) continue;
+    const p = (i >>> 2) * 3,
+      b = indices[i] * 6;
+    for (let r = 0; r < 3; r++) {
+      boxes[b + r] = Math.min(boxes[b + r], positions[p + r]);
+      boxes[b + 3 + r] = Math.max(boxes[b + 3 + r], positions[p + r]);
+    }
+  }
+  return boxes;
+}
+
+function updateBounds({ boxes, palette, gpuBounds, used }) {
+  for (let r = 0; r < 3; r++) {
+    let low = Infinity,
+      high = -Infinity;
+    for (let j = 0; j < used.length; j++) {
+      if (!used[j]) continue;
+      const row = j * 16 + r;
+      let min = palette[row + 12],
+        max = min,
+        magnitude = Math.abs(min);
+      for (let k = 0; k < 3; k++) {
+        const scale = palette[row + k * 4],
+          b = j * 6 + k;
+        const a = scale * boxes[b],
+          c = scale * boxes[b + 3];
+        min += Math.min(a, c);
+        max += Math.max(a, c);
+        magnitude += Math.max(Math.abs(a), Math.abs(c));
+      }
+      // Allow for float32 rounding in four weighted matrices and the final
+      // dot product, even when large terms cancel at the transformed point.
+      const pad = Math.max(1, magnitude) * 2 ** -18;
+      if (!Number.isFinite(Math.fround(magnitude + pad))) return false;
+      low = Math.min(low, min - pad);
+      high = Math.max(high, max + pad);
+    }
+    gpuBounds[r] = (low + high) * 0.5;
+    gpuBounds[3 + r] = Math.max(gpuBounds[r] - low, high - gpuBounds[r]);
+  }
+  return true;
+}
+
 export class SkinBinding {
+  gpuRevision = 0;
+  cpuRevision = 0;
+  gpuReady = false;
+  gpuBounds = new Float32Array(6);
   inverse = new Float64Array(16);
   temp = new Float64Array(16);
 
@@ -144,6 +215,15 @@ export class SkinBinding {
     }
     this.palette = new Float64Array(size);
     this.next = new Float64Array(size);
+    this.gpuPalette = new Float32Array(size);
+    if (joints.length <= 4096)
+      this.boxes = influenceBoxes(
+        source.positions,
+        this.indices,
+        this.weights,
+        joints.length,
+      );
+    for (let i = 15; i < size; i += 16) this.next[i] = this.palette[i] = 1;
     this.mesh = {
       positions: new Float32Array(source.positions.length),
       indices: source.indices,
@@ -152,14 +232,14 @@ export class SkinBinding {
     if (source.uvs) this.mesh.uvs = source.uvs;
     if (source.normals)
       this.mesh.normals = new Float32Array(source.normals.length);
-    this.positions = new Float32Array(source.positions.length);
-    if (source.normals) this.normals = new Float32Array(source.normals.length);
+    if (source.tangents)
+      this.mesh.tangents = new Float32Array(source.tangents.length);
   }
 
   update(world) {
-    const { inverse, temp, binds, next, palette, joints, mesh } = this;
+    const { inverse, temp, binds, next, palette, joints } = this;
     invert(world, inverse);
-    let changed = !mesh.revision;
+    let changed = !this.gpuRevision;
     for (let i = 0; i < joints.length; i++) {
       if (!this.used[i]) continue;
       const start = i * 16;
@@ -175,8 +255,25 @@ export class SkinBinding {
           }
     }
     if (!changed) return;
+    this.palette = next;
+    this.next = palette;
+    this.gpuRevision++;
+    this.gpuPalette.set(next);
+    this.gpuReady =
+      !!this.boxes &&
+      this.gpuPalette.every(Number.isFinite) &&
+      updateBounds(this);
+  }
+
+  deform() {
+    const { mesh, source, temp, palette, weights, indices } = this;
     // Stage the pose so a failed frame cannot corrupt a borrowed geometry.
-    const { positions, normals, weights, indices, source } = this;
+    this.positions ??= new Float32Array(source.positions.length);
+    if (source.normals)
+      this.normals ??= new Float32Array(source.normals.length);
+    if (source.tangents)
+      this.tangents ??= new Float32Array(source.tangents.length);
+    const { positions, normals, tangents } = this;
     const p = source.positions;
     let publish = !mesh.revision;
     for (let i = 0, v = 0; i < p.length; i += 3, v += 4) {
@@ -185,9 +282,15 @@ export class SkinBinding {
         const w = weights[k];
         if (!w) continue;
         const base = indices[k] * 16;
-        for (let j = 0; j < 16; j++) temp[j] += w * next[base + j];
+        for (let j = 0; j < 16; j++) temp[j] += w * palette[base + j];
       }
       if (normals) normal(temp, source.normals, normals, i);
+      if (tangents) {
+        tangent(temp, source.tangents, tangents, v);
+        if (!publish)
+          for (let k = v; k < v + 4; k++)
+            if (tangents[k] !== mesh.tangents[k]) publish = true;
+      }
       for (let r = 0; r < 3; r++) {
         const value = Math.fround(
           temp[r] * p[i] +
@@ -205,11 +308,11 @@ export class SkinBinding {
           publish = true;
       }
     }
-    this.palette = next;
-    this.next = palette;
+    this.cpuRevision = this.gpuRevision;
     if (publish) {
       mesh.positions.set(positions);
       if (normals) mesh.normals.set(normals);
+      if (tangents) mesh.tangents.set(tangents);
       mesh.revision++;
     }
   }

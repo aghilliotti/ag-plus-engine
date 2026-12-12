@@ -1484,6 +1484,7 @@ html {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+#skinView,
 #nativeView {
   display: block;
   width: 100%;
@@ -1496,6 +1497,7 @@ html {
     #11191e 4px 8px
   );
 }
+#skinInfo,
 #nativeInfo,
 .split .probe-caption {
   margin: 1.25rem 0 0;
@@ -1511,6 +1513,7 @@ html {
   opacity: 0.68;
   font-size: 0.8em;
 }
+#skinning,
 #native-gpu,
 #native-device,
 #transforms,
@@ -1518,3 +1521,7 @@ html {
 #native {
   scroll-margin-top: 5rem;
 }
+
+#skinning h3 {margin-top: 2.5rem;}
+#skinView {max-width: 512px;margin-top: 1rem;}
+#skinning .buttons button:disabled, #native-device button:disabled {opacity:.45;cursor:default;}

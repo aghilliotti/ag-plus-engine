@@ -1,5 +1,8 @@
 import { SkinBinding } from "./skin.js";
 
+// Internal renderer entry point. CPU consumers always use update().
+export const gpuPose = Symbol("gpuPose");
+
 const fallback = Object.freeze({ color: Object.freeze([0.8, 0.8, 0.8]) });
 const fields = [
   "parent",
@@ -54,7 +57,7 @@ function vector(v, n, label) {
 }
 function geometry(mesh) {
   object(mesh, "mesh");
-  const { positions, indices, normals, uvs } = mesh;
+  const { positions, indices, normals, tangents, uvs } = mesh;
   check(
     positions instanceof Float32Array &&
       positions.length >= 9 &&
@@ -73,6 +76,7 @@ function geometry(mesh) {
     ["positions", positions, 3],
     ["normals", normals, 3],
     ["uvs", uvs, 2],
+    ["tangents", tangents, 4],
   ]) {
     if (v === undefined) continue;
     check(
@@ -82,10 +86,24 @@ function geometry(mesh) {
       "mesh." + name + " has invalid size, type or values",
     );
   }
+  if (tangents)
+    for (let i = 0; i < tangents.length; i += 4)
+      check(
+        Math.abs(
+          Math.hypot(tangents[i], tangents[i + 1], tangents[i + 2]) - 1,
+        ) <= 0.001 && Math.abs(tangents[i + 3]) === 1,
+        "mesh.tangents requires unit XYZ and handedness +1 or -1",
+      );
 }
 function material(m) {
   object(m, "material");
-  for (const key of ["metallic", "roughness", "occlusionStrength"]) {
+  for (const key of [
+    "metallic",
+    "roughness",
+    "occlusionStrength",
+    "opacity",
+    "alphaCutoff",
+  ]) {
     const v = m[key];
     check(
       v === undefined || (Number.isFinite(v) && v >= 0 && v <= 1),
@@ -100,6 +118,11 @@ function material(m) {
       key + " outside supported range",
     );
   }
+  if (m.alphaMode !== undefined)
+    check(
+      ["OPAQUE", "MASK", "BLEND"].includes(m.alphaMode),
+      "Invalid alphaMode",
+    );
   if (m.doubleSided !== undefined)
     check(typeof m.doubleSided === "boolean", "doubleSided must be boolean");
   if (m.normalScale !== undefined)
@@ -194,6 +217,7 @@ function compose(n, parent) {
 export class Scene {
   #nodes = new Map();
   #pendingSkins = new Set();
+  #pendingCPU = new Set();
   #skinVertices = 0;
   #skinJoints = 0;
   #dirty = [];
@@ -493,6 +517,7 @@ export class Scene {
     this.#skinJoints -= n.skin.joints.length;
     for (const joint of n.skin.joints) joint.dependents.delete(n);
     this.#pendingSkins.delete(n);
+    this.#pendingCPU.delete(n);
     n.skin = null;
     n.flags |= appearance;
     this.#queue(n);
@@ -557,11 +582,20 @@ export class Scene {
 
   worldMatrix(id) {
     const n = this.#lookup(id);
-    if (n.flags & world) this.update();
+    if (n.flags & world) this[gpuPose]();
     return n.matrix.slice();
   }
 
   update() {
+    const items = this[gpuPose]();
+    for (const owner of this.#pendingCPU) {
+      if (owner.shown) owner.skin.deform();
+      this.#pendingCPU.delete(owner);
+    }
+    return items;
+  }
+
+  [gpuPose]() {
     this.#visited = this.#recomputed = 0;
     if (!this.#dirty.length && !this.#pendingSkins.size) return this.#items;
     const stack = [];
@@ -589,7 +623,7 @@ export class Scene {
               n.exposed = true;
               if (
                 n.skin &&
-                (n.flags & (world | visibility) || n.skin.mesh.revision === 0)
+                (n.flags & (world | visibility) || n.skin.gpuRevision === 0)
               )
                 this.#pendingSkins.add(n);
               if (n.index === -1) n.index = this.#items.length;
@@ -599,6 +633,11 @@ export class Scene {
                 mesh: n.skin?.mesh ?? n.mesh,
                 material: n.material,
               };
+              // Keep the binding's graph of joint references out of public snapshots.
+              if (n.skin)
+                Object.defineProperty(this.#items[n.index], "skin", {
+                  value: n.skin,
+                });
             } else this.#hide(n);
             n.flags = 0;
             if (!stack.length) break;
@@ -610,7 +649,17 @@ export class Scene {
       dirty.length = 0;
       // Joints can be anywhere in the graph. Resolve every world transform first.
       for (const owner of this.#pendingSkins) {
-        if (owner.shown) owner.skin.update(owner.matrix);
+        if (owner.shown) {
+          const skin = owner.skin;
+          skin.update(owner.matrix);
+          if (skin.cpuRevision !== skin.gpuRevision) {
+            if (skin.gpuReady) this.#pendingCPU.add(owner);
+            else {
+              skin.deform();
+              this.#pendingCPU.delete(owner);
+            }
+          }
+        }
         this.#pendingSkins.delete(owner);
       }
     } catch (error) {

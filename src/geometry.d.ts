@@ -17,6 +17,7 @@ export interface GeometryInput {
   indices: NumericArray;
   normals?: NumericArray;
   uvs?: NumericArray;
+  tangents?: NumericArray;
 }
 
 export function prepareGeometry(

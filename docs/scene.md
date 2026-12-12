@@ -38,9 +38,19 @@ console.log(scene.update()[0].id); // top
 
 Reuse the same geometry and material objects to allow batching. The graph validates these on first attachment and retains them by identity. To change a resource, attach a replacement object. The graph does not own textures or GPU resources.
 
-Supply `Float32Array` positions in XYZ order and triangle indices in a `Uint16Array` or `Uint32Array`. Optional normals and UVs use three and two floats per vertex respectively. The box and UV sphere include normals, UVs and outward winding. Box dimensions are full extents. Sphere segments count longitude subdivisions from 3 through 1024, with half as many latitude bands rounded up.
+Supply `Float32Array` positions in XYZ order and triangle indices in a `Uint16Array` or `Uint32Array`. Optional normals and UVs use three and two floats per vertex respectively. Optional `tangents` use four floats per vertex. Supply an object-space unit direction in XYZ (length tolerance 0.001) and a handedness of +1 or −1 in W. For normal mapping, choose a tangent perpendicular to the normal and matching the UV layout. The bitangent is `W * cross(normal, tangent)`. The box and UV sphere include normals, UVs and outward winding. Box dimensions are full extents. Sphere segments count longitude subdivisions from 3 through 1024, with half as many latitude bands rounded up.
 
 Material factors use linear RGB. Color defaults to `[0.8, 0.8, 0.8]`. Color channels, metallic and roughness are in [0, 1]. Emissive channels are nonnegative. The renderer handles decoded image sources and double-sided drawing.
+
+Use `opacity` (default 1) to multiply the alpha of the base color texture. Without a texture the effective alpha equals `opacity`. Both `opacity` and `alphaCutoff` must be finite values in [0, 1]. Select `alphaMode` explicitly for cutouts or transparency.
+
+| Alpha mode | Behavior |
+| --- | --- |
+| `"OPAQUE"` (default) | Ignores alpha. |
+| `"MASK"` | Discards fragments with alpha below `alphaCutoff` (default 0.5). |
+| `"BLEND"` | Blends using effective alpha. |
+
+For example, `scene.set("top", { material: { ...material, alphaMode: "BLEND", opacity: 0.4 } })` replaces the sphere's material in the example above. Mesh queries such as picking still operate on triangles.
 
 Run `node --test test/scene.test.js` for geometry and hierarchy checks, a seeded traversal comparison and a 25,000-node scale exercise. The printed timings are local CPU observations and include no rendering.
 

@@ -5,7 +5,21 @@ export interface ModelOptions {
   /** Override the default glTF scene. */
   sceneIndex?: number;
 }
+/** One instance of a KHR_lights_punctual definition in the selected scene. */
+export interface ModelLight {
+  node: string;
+  type: "point" | "spot" | "directional";
+  color: readonly [number, number, number];
+  intensity: number;
+  /** Point and spot lights have unlimited range when omitted. */
+  range?: number;
+  /** Spot angles are in radians about local -Z. */
+  innerConeAngle?: number;
+  outerConeAngle?: number;
+}
 export interface ImportedModel {
+  /** Scene traversal order, including repeated instances. */
+  lights: ModelLight[];
   /** Selected scene with any skins already bound to their primitive nodes. */
   scene: Scene;
   /** Node and joint tracks targeting this scene, in file order. */

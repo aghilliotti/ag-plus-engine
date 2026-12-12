@@ -15,6 +15,8 @@ export function createEngine(options = {}) {
 export async function createGPUEngine(options = {}) {
   const { canvas, graphics } = options;
   if (!canvas) throw TypeError("WebGPU requires a canvas");
+  if (options.lights?.length)
+    throw TypeError("WebGPU does not support authored lights");
   const gpu = await createGPUStage(canvas, graphics);
   try {
     return application(options, gpu);
@@ -31,6 +33,7 @@ function application(
     physics = new PhysicsWorld(),
     camera = {},
     graphics,
+    lights,
     pixelRatio = 1,
     step,
     render,
@@ -167,7 +170,14 @@ function application(
   if (canvas) {
     try {
       resize();
-      stage = gpu ?? createStage(canvas, graphics);
+      stage =
+        gpu ??
+        createStage(
+          canvas,
+          lights?.length && graphics?.lights === undefined
+            ? { ...graphics, lights }
+            : graphics,
+        );
       const events = { signal: life.signal };
       if (gpu) {
         gpu.whenLost.then(() => {

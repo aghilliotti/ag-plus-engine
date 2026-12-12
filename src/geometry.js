@@ -1,6 +1,6 @@
 // Keep this function closed over built-ins only. The worker embeds its source,
 // so minified classic scripts and ES modules use the same validation and math.
-function buildGeometry({ positions, indices, normals, uvs }) {
+function buildGeometry({ positions, indices, normals, uvs, tangents }) {
   function size(values, name, stride) {
     if (
       !Array.isArray(values) &&
@@ -78,6 +78,18 @@ function buildGeometry({ positions, indices, normals, uvs }) {
       n[i + 2] = sums[i + 2] / length;
     }
   }
+  if (tangents !== undefined) {
+    const frame = attribute(tangents, "tangents", 4);
+    for (let i = 0; i < frame.length; i += 4) {
+      if (
+        Math.abs(Math.hypot(frame[i], frame[i + 1], frame[i + 2]) - 1) >
+          0.001 ||
+        Math.abs(frame[i + 3]) !== 1
+      )
+        throw RangeError("Invalid tangent at vertex " + i / 4);
+    }
+    mesh.tangents = frame;
+  }
   return mesh;
 }
 
@@ -102,8 +114,8 @@ export async function prepareGeometry(input, { signal, worker = true } = {}) {
   )
     throw TypeError("signal must be an AbortSignal");
   if (signal?.aborted) throw signal.reason;
-  const { positions, indices, normals, uvs } = input;
-  const data = { positions, indices, normals, uvs };
+  const { positions, indices, normals, uvs, tangents } = input;
+  const data = { positions, indices, normals, uvs, tangents };
   if (worker && typeof Worker === "function") {
     let url, task, cancel, result;
     try {

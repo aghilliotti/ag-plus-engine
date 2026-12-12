@@ -6,12 +6,16 @@ const MiB = 1024 * 1024;
 function check(ok, path, message = "invalid value") {
   if (!ok) throw new Error(`GLB ${path}: ${message}`);
 }
-function record(x, path) {
+function object(x, path) {
   check(
     x !== null && typeof x === "object" && !Array.isArray(x),
     path,
     "expected object",
   );
+  return x;
+}
+function record(x, path) {
+  object(x, path);
   check(x.extensions === undefined, path, "unsupported extensions");
   return x;
 }
@@ -95,14 +99,15 @@ function container(buffer) {
   } catch {
     check(false, "JSON chunk", "invalid UTF-8 or JSON");
   }
-  record(doc, "document");
+  object(doc, "document");
   const asset = record(doc.asset, "asset");
   check(
     asset.version === "2.0" && optional(asset.minVersion, "2.0") === "2.0",
     "asset.version",
     "expected 2.0",
   );
-  reject(doc, ["extensionsRequired", "extensionsUsed", "cameras"], "document");
+  reject(doc, ["cameras"], "document");
+  const definitions = lightDefinitions(doc);
   check(
     array(doc.buffers, "buffers").length === 1,
     "buffers",
@@ -149,7 +154,7 @@ function container(buffer) {
       target,
     };
   });
-  return { doc, views };
+  return { doc, views, definitions };
 }
 
 // Copy and deinterleave once per accessor. Float32 and unsigned normalized UVs
@@ -274,12 +279,20 @@ function geometry(doc, views, materials, bindings) {
     };
   });
   const validatedNormals = new Set(),
+    validatedTangents = new Set(),
     validatedWeights = new Set(),
     validatedPairs = new Set();
   let influenceVertices = 16_000_000;
   let resident = 384 * MiB;
   const meshes = new Map(),
-    defaultMaterial = { color: [1, 1, 1], metallic: 1, roughness: 1 };
+    defaultMaterial = {
+      color: [1, 1, 1],
+      opacity: 1,
+      alphaMode: "OPAQUE",
+      alphaCutoff: 0.5,
+      metallic: 1,
+      roughness: 1,
+    };
   function primitive(p, path) {
     record(p, path);
     reject(p, ["targets"], path);
@@ -291,9 +304,14 @@ function geometry(doc, views, materials, bindings) {
     const attrs = record(p.attributes, path + ".attributes");
     for (const key of Object.keys(attrs))
       check(
-        ["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"].includes(
-          key,
-        ),
+        [
+          "POSITION",
+          "NORMAL",
+          "TANGENT",
+          "TEXCOORD_0",
+          "JOINTS_0",
+          "WEIGHTS_0",
+        ].includes(key),
         path + "." + key,
         "unsupported vertex attribute",
       );
@@ -316,6 +334,10 @@ function geometry(doc, views, materials, bindings) {
       attrs.NORMAL === undefined
         ? null
         : at(accessors, attrs.NORMAL, path + ".NORMAL");
+    const tangent =
+      attrs.TANGENT === undefined
+        ? null
+        : at(accessors, attrs.TANGENT, path + ".TANGENT");
     const uv =
       attrs.TEXCOORD_0 === undefined
         ? null
@@ -340,6 +362,28 @@ function geometry(doc, views, materials, bindings) {
             "expected unit normals",
           );
         validatedNormals.add(normal);
+      }
+    }
+    if (tangent) {
+      check(
+        normal &&
+          tangent.type === "VEC4" &&
+          !tangent.normalized &&
+          !tangent.joint &&
+          tangent.count === pos.count,
+        path + ".TANGENT",
+        "expected NORMAL and a float VEC4 tangent per vertex",
+      );
+      if (!validatedTangents.has(tangent)) {
+        const t = tangent.out;
+        for (let j = 0; j < t.length; j += 4)
+          check(
+            Math.abs(Math.hypot(t[j], t[j + 1], t[j + 2]) - 1) <= 0.001 &&
+              Math.abs(t[j + 3]) === 1,
+            path + ".TANGENT",
+            "expected unit tangents with handedness +1 or -1",
+          );
+        validatedTangents.add(tangent);
       }
     }
     if (uv)
@@ -424,6 +468,7 @@ function geometry(doc, views, materials, bindings) {
     const key = [
       attrs.POSITION,
       attrs.NORMAL,
+      attrs.TANGENT,
       attrs.TEXCOORD_0,
       p.indices,
     ].join("/");
@@ -435,6 +480,7 @@ function geometry(doc, views, materials, bindings) {
       if (!index) for (let i = 0; i < indices.length; i++) indices[i] = i;
       mesh = { positions: pos.out, indices };
       if (normal) mesh.normals = normal.out;
+      if (tangent) mesh.tangents = tangent.out;
       if (uv) mesh.uvs = uv.out;
       // Different primitive layouts can alias the same large position array.
       // Bound the total validation and upload work as well as unique storage.
@@ -442,6 +488,7 @@ function geometry(doc, views, materials, bindings) {
         mesh.positions.byteLength +
         mesh.indices.byteLength +
         (mesh.normals?.byteLength ?? 0) +
+        (mesh.tangents?.byteLength ?? 0) +
         (mesh.uvs?.byteLength ?? 0);
       check(resident >= 0, path, "distinct mesh layouts exceed 384 MiB");
       meshes.set(key, mesh);
@@ -561,10 +608,16 @@ function appearance(doc, views, asyncImages) {
     (m, i) => {
       const path = "materials[" + i + "]";
       record(m, path);
+      const { alphaMode = "OPAQUE", alphaCutoff = 0.5 } = m;
       check(
-        optional(m.alphaMode, "OPAQUE") === "OPAQUE",
+        ["OPAQUE", "MASK", "BLEND"].includes(alphaMode),
         path + ".alphaMode",
-        "only OPAQUE is supported",
+        "expected OPAQUE, MASK or BLEND",
+      );
+      check(
+        Number.isFinite(alphaCutoff) && alphaCutoff >= 0 && alphaCutoff <= 1,
+        path + ".alphaCutoff",
+        "expected a number in [0, 1]",
       );
       const p = record(
         optional(m.pbrMetallicRoughness, {}),
@@ -593,6 +646,9 @@ function appearance(doc, views, asyncImages) {
       check(typeof doubleSided === "boolean", path + ".doubleSided");
       const material = {
         color: color.slice(0, 3),
+        opacity: color[3],
+        alphaMode,
+        alphaCutoff,
         metallic,
         roughness,
         emissive,
@@ -773,12 +829,101 @@ function skinsFor(doc, nodes, accessors) {
   });
 }
 
-function hierarchy(doc, meshes, accessors, sceneIndex) {
+const punctual = "KHR_lights_punctual";
+// Only the document and nodes can carry this extension. All other records
+// continue to reject extensions, including nested light and spot records.
+function lightExtension(owner, path) {
+  const ext = owner.extensions;
+  if (ext === undefined) return;
+  const keys = Object.keys(object(ext, path + ".extensions"));
+  check(
+    keys.length === 1 && keys[0] === punctual,
+    path + ".extensions",
+    "unsupported extensions",
+  );
+  return record(ext[punctual], path + ".extensions." + punctual);
+}
+
+function lightDefinitions(doc) {
+  for (const key of ["extensionsUsed", "extensionsRequired"]) {
+    if (doc[key] === undefined) continue;
+    const list = array(doc[key], key);
+    check(
+      list.length === 1 && list[0] === punctual,
+      key,
+      "unsupported or duplicate extension",
+    );
+  }
+  const ext = lightExtension(doc, "document");
+  if (!ext && !doc.extensionsUsed && !doc.extensionsRequired) return [];
+  check(
+    doc.extensionsUsed !== undefined,
+    "extensionsUsed",
+    "missing " + punctual,
+  );
+  const label = "extensions." + punctual + ".lights";
+  const lights = array(ext?.lights, label);
+  check(lights.length, label, "empty light list");
+  return lights.map((entry, i) => {
+    const path = label + "[" + i + "]";
+    const {
+      type,
+      color = [1, 1, 1],
+      intensity = 1,
+      range,
+      spot,
+    } = record(entry, path);
+    check(["directional", "point", "spot"].includes(type), path + ".type");
+    vector(color, 3, path + ".color", true);
+    check(
+      Number.isFinite(intensity) &&
+        Number.isFinite(Math.fround(intensity)) &&
+        intensity >= 0,
+      path + ".intensity",
+    );
+    const light = { type, color, intensity };
+    if (range !== undefined) {
+      check(
+        type !== "directional" &&
+          Number.isFinite(range) &&
+          Number.isFinite(Math.fround(range)) &&
+          Math.fround(range) > 0,
+        path + ".range",
+      );
+      light.range = range;
+    }
+    if (type === "spot") {
+      const { innerConeAngle = 0, outerConeAngle = Math.PI / 4 } = record(
+        spot,
+        path + ".spot",
+      );
+      check(
+        Number.isFinite(innerConeAngle) &&
+          Number.isFinite(outerConeAngle) &&
+          innerConeAngle >= 0 &&
+          innerConeAngle < outerConeAngle &&
+          outerConeAngle <= Math.PI / 2,
+        path + ".spot",
+        "expected 0 <= innerConeAngle < outerConeAngle <= pi/2",
+      );
+      light.innerConeAngle = innerConeAngle;
+      light.outerConeAngle = outerConeAngle;
+    } else reject(entry, ["spot"], path);
+    return light;
+  });
+}
+
+function hierarchy(doc, meshes, accessors, sceneIndex, definitions) {
+  const lights = [];
   const list = array(doc.nodes, "nodes");
   const parents = new Int32Array(list.length).fill(-1);
   const nodes = list.map((node, i) => {
     const path = "nodes[" + i + "]";
-    reject(record(node, path), ["weights", "camera"], path);
+    reject(object(node, path), ["weights", "camera"], path);
+    const ext = lightExtension(node, path);
+    const light =
+      ext &&
+      at(definitions, ext.light, path + ".extensions." + punctual + ".light");
     const layout =
       node.mesh === undefined ? null : at(meshes, node.mesh, path + ".mesh");
     const children = array(optional(node.children, []), path + ".children");
@@ -791,7 +936,7 @@ function hierarchy(doc, meshes, accessors, sceneIndex) {
       );
       parents[child] = i;
     }
-    return { layout, children, trs: transform(node, path) };
+    return { layout, children, light, trs: transform(node, path) };
   });
   // Validate even disconnected subgraphs without recursing down user data.
   const roots = [];
@@ -889,6 +1034,7 @@ function hierarchy(doc, meshes, accessors, sceneIndex) {
     resident -=
       mesh.positions.byteLength +
       (mesh.normals?.byteLength ?? 0) +
+      (mesh.tangents?.byteLength ?? 0) +
       (mesh.uvs?.byteLength ?? 0) +
       mesh.indices.byteLength;
     check(
@@ -901,9 +1047,10 @@ function hierarchy(doc, meshes, accessors, sceneIndex) {
   }
   while (stack.length) {
     const i = stack.pop(),
-      { layout, children, trs, skin } = nodes[i];
+      { layout, children, trs, skin, light } = nodes[i];
     const parts = layout?.parts ?? [];
     const id = (nodeIds[i] = "node_" + i);
+    if (light) lights.push({ ...light, node: id });
     const parent = parents[i] < 0 ? null : nodeIds[parents[i]];
     check(
       specs.length + 1 + (parts.length > 1 ? parts.length : 0) <= 100000,
@@ -919,21 +1066,24 @@ function hierarchy(doc, meshes, accessors, sceneIndex) {
     }
     for (let j = children.length - 1; j >= 0; j--) stack.push(children[j]);
   }
-  return { specs, nodeIds, skinBindings: bindings };
+  return { specs, nodeIds, lights, skinBindings: bindings };
 }
 function parse(buffer, options, asyncImages) {
   const { sceneIndex } = record(options, "options");
-  const { doc, views } = container(buffer);
+  const { doc, views, definitions } = container(buffer);
   const { materials, bindings } = appearance(doc, views, asyncImages);
   const { layouts, accessors } = geometry(doc, views, materials, bindings);
-  const graph = hierarchy(doc, layouts, accessors, sceneIndex);
+  const graph = hierarchy(doc, layouts, accessors, sceneIndex, definitions);
   return {
     ...graph,
     animations: clips(doc, accessors, graph.nodeIds),
     bindings,
   };
 }
-function instantiate({ specs, nodeIds, animations, skinBindings }, dispose) {
+function instantiate(
+  { specs, nodeIds, lights, animations, skinBindings },
+  dispose,
+) {
   const scene = new Scene();
   for (const spec of specs) scene.add(spec);
   for (const { id, skin, jointIndices, weights } of skinBindings) {
@@ -945,7 +1095,7 @@ function instantiate({ specs, nodeIds, animations, skinBindings }, dispose) {
     });
   }
   scene.update();
-  return { scene, nodeIds, animations, dispose };
+  return { scene, nodeIds, lights, animations, dispose };
 }
 export function importGLB(buffer, options = {}) {
   return instantiate(parse(buffer, options, false), () => {});

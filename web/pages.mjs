@@ -12,6 +12,11 @@ const gpuRows = [
   if (visible !== glVisible) throw Error("WebGPU visibility mismatch");
   return `<tr><th scope="row">${label}</th><td>${gpu.uploadedBytes.toLocaleString("en-US")} B</td><td>${visible.toLocaleString("en-US")}</td></tr>`;
 }).join("");
+const {skinning} = JSON.parse(readFileSync("benchmarks/native-renderer.json"));
+const [cold,animated,one,idlePose]=skinning.runs;
+const skinRows=[["First draw",cold],["All joints",animated],["One joint",one],["Unchanged",idlePose]]
+  .map(([name,row]) => `<tr><th scope="row">${name}</th><td>${row.cpu.uploadedBytes.toLocaleString("en-US")} B</td><td>${row.gpu.uploadedBytes.toLocaleString("en-US")} B</td></tr>`)
+  .join("");
 const graph = JSON.parse(readFileSync("benchmarks/graph.json"));
 const meridian = JSON.parse(readFileSync("benchmarks/meridian-current.json"));
 const graphRows = Object.values(graph.scenarios)
@@ -90,7 +95,7 @@ function page(file, title, body) {
 <body class="${file}"><a class="skip" href="#content">Skip to content</a><header><div class="wrap head">${brand}<nav id="navigation" aria-label="Main"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="Studio.html">Studio</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
 <div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
 <main id="content" tabindex="-1">${body}</main>
-<footer class="wrap">${brand}<small>AG+ Engine 10.1 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
+<footer class="wrap">${brand}<small>AG+ Engine 10.2 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
   );
 }
 const views = [
@@ -147,7 +152,7 @@ page(
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.1</small></div>
+<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.2</small></div>
 <h1 id="sceneTitle">${views[0].title}</h1>
 <p id="sceneIntro">${views[0].copy}</p>
 <div class="buttons"><a class="button hot" id="scenePlay" href="${views[0].href}">${play}<span>${views[0].action}</span></a><button class="button glass" id="trailer" aria-haspopup="dialog" aria-label="Watch EDEN film, grove and flight">EDEN film <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
@@ -182,7 +187,7 @@ ${views
 </div><a href="Lumen.html"><img loading="lazy" decoding="async" width="1440" height="900" src="lumen.jpg" alt="Play Lumen, an overhead view of the moth among stone ruins and lily pads"></a>
 </div></section>
 <section class="wide beacon" id="beacon"><div class="wrap split"><div><div class="eyebrow">Built with the public SDK</div><h2>Beacon</h2><p>Jump between mechanical islands in this 3D platformer. Play a round, then open the source to see how a single HTML file uses the same SDK you can download here.</p><div class="buttons"><a href="Beacon.html" class="button hot">${play}Play Beacon</a><a href="${github}/blob/main/examples/Beacon.html" class="button glass">View source</a><a class="button glass" download href="Beacon-offline.html">Save game</a></div></div><a href="Beacon.html"><img loading="lazy" src="beacon.jpg" alt="Play Beacon, a platform game on mechanical islands"></a></div></section>
-<section><div class="wrap split"><div><div class="eyebrow">Create with 10.1</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
+<section><div class="wrap split"><div><div class="eyebrow">Create with 10.2</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos" tabindex="-1"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
 <div class="features">
 <a href="Orbit.html" class="feature"><img loading="lazy" src="orbit.jpg" alt="A belt of asteroids in Orbit"><small>WebGPU · Indirect rendering</small><h3>Orbit</h3><p>Dive through 65,536 asteroids. The GPU decides which rocks to draw and how much detail each needs.</p></a>
@@ -209,9 +214,9 @@ page(
   "benchmarks",
   "Benchmarks • AG+ Engine",
   `
-<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.1 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
+<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.2 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
 <p>Measure the cost of moving 10,000 objects in your browser. Compare the scene graph against Three.js or inspect every sample from our rendering tests.</p>
-<div class="buttons"><a class="button hot" href="#native-device">Test this device</a><a class="button glass" href="#transforms">Compare engines</a><a class="button glass" href="#device">Game tests</a></div></section>
+<div class="buttons"><a class="button hot" href="#native-device">Test this device</a><a class="button glass" href="#transforms">Compare engines</a><a class="button glass" href="#skinning">Test skinning</a><a class="button glass" href="#device">Game tests</a></div></section>
 <section class="wide" id="native-device"><div class="wrap split"><div><div class="eyebrow">Your device / 12 seconds</div><h2>One draw call.</h2>
 <p>We draw 10,000 boxes at 960 × 540. Each pass animates a different number of boxes, from zero to 100 to all 10,000. Keep the tab visible. WebGL 2 falls back to a CPU-only test when unavailable. WebGPU requires a compatible browser. Results stay on your device.</p>
 <div class="buttons"><select id="nativeBackend" aria-label="Renderer"><option value="webgl2">WebGL 2</option><option value="webgpu">WebGPU · experimental</option></select><button class="button hot" id="nativeStart">Run native test</button><a class="button glass" id="nativeSave" download="AG-native-device.json" hidden>Save JSON</a></div>
@@ -219,10 +224,20 @@ page(
 <div><canvas width="960" height="540" id="nativeView" aria-label="Instanced box test"></canvas>
 <p class="probe-caption" id="nativeCaption">The engine submits 120,000 triangles per frame. All boxes share geometry and material. Shadows are off.</p></div></div></section>
 <script defer src="ag-native.js"></script><script defer src="native-device.js"></script>
+<section class="wrap block intro" id="skinning"><div class="eyebrow">WebGL 2 / Skeletal animation</div><h2>Move 64 joints.</h2>
+<p>The CPU path sends positions and normals for ${skinning.vertices.toLocaleString("en-US")} vertices each time the pose changes. The GPU path uploads joint transforms and deforms the surface in the vertex shader.</p>
+<table class="times" aria-label="WebGL 2 skinning uploads per frame"><thead><tr><th>Frame</th><th>CPU</th><th>GPU</th></tr></thead><tbody>${skinRows}</tbody></table>
+<div class="explain"><p>The GPU path costs more on the first draw. When all joints moved, GPU skinning reduced uploads by ${(100*(1-animated.gpu.uploadedBytes/animated.cpu.uploadedBytes)).toFixed(2)}%. All four pairs of RGB images matched in Chromium SwiftShader at 256 × 192. Transfer size alone cannot predict frame rate.</p>
+<div class="buttons"><a class="button glass" href="native-renderer.json">Frame data</a><a class="button glass" href="${github}/blob/main/benchmarks/native-renderer.py">Verification code</a></div></div>
+<h3>Compare on this device</h3>
+<p>Run the same mesh at 512 × 288 with WebGL 2. Four passes run in CPU, GPU, GPU, CPU order. Each pass has one second of warmup and two seconds of frame intervals. Display refresh and other activity affect the results. The data stays on your device.</p>
+<div class="buttons"><button class="button hot" id="skinStart">Compare skinning</button><a class="button glass" href="#" id="skinSave" download="AG-skinning.json" hidden>Save comparison</a></div>
+<p role="status" id="skinInfo"></p><canvas hidden id="skinView" width="512" height="288" aria-label="Animated skinning benchmark"></canvas></section>
+<script defer src="native-skin-device.js"></script>
 <section class="wrap block intro" id="transforms"><div class="eyebrow">CPU / Scene graph</div><h2>Moving a hierarchy.</h2>
 <p>We applied the same edits to ${graph.hierarchy.nodes.toLocaleString("en-US")} nodes in AG+ and Three.js ${graph.versions.three}. The top number is median time in milliseconds. The smaller number is the 95th percentile. Lower is faster.</p>
 <table class="times native-times" aria-label="CPU update time in milliseconds, median and p95"><thead><tr><th>Edits</th><th>AG+<br>bound</th><th>AG+<br>by ID</th><th>Three<br>default</th><th>Three<br>selective</th></tr></thead><tbody>${graphRows}</tbody></table>
-<div class="explain"><p>AG+ can bind the update function once or look up the node by ID. Both Three.js runs use object references. The selective version updates only changed branches. It won the 16-edit test. AG+ bound had the lowest median for 10,240 edits. Default Three.js had a slightly lower p95.</p>
+<div class="explain"><p>AG+ can bind the update function once or look up the node by ID. Both Three.js runs use object references. The selective version updates only changed branches. It won the 16-edit test. AG+ bound and selective Three.js tied to three decimal places at 105 edits. Default Three.js had the lowest median and p95 at 10,240 edits.</p>
 <p>Node ${graph.versions.node}, ${graph.method.measured} measured frames per workload after ${graph.method.warmup} warmups, rotating test order. We checked every world matrix after each update. AG+ stores float32 transforms. Three.js uses doubles. Rendering and validation of the results are outside the timer.</p>
 <div class="buttons"><a class="button glass" href="graph.json">CPU samples</a><a class="button glass" href="${github}/blob/main/benchmarks/graph.mjs">Run the comparison</a></div></div></section>
 <section class="wrap block intro"><div class="eyebrow">Native SDK / WebGL 2 uploads</div><h2>What changes in a frame?</h2>
@@ -243,12 +258,12 @@ page(
 <p>We moved 100 scattered boxes outside the camera view. AG+ sent their new transforms to the GPU in a single list. The renderer then checked all ${webgpu.first.gpu.instances.toLocaleString("en-US")} boxes and drew the visible ones in one batch.</p>
 <table class="times" aria-label="WebGPU uploads and visible objects"><thead><tr><th>Change</th><th>Uploaded</th><th>Visible</th></tr></thead><tbody>${gpuRows}</tbody></table>
 <div class="explain"><p>These are individual frames in a sequence. One box had already moved out of view before the 100 edits. Each visible count matched WebGL 2. WebGPU includes camera and command data in the upload total. The WebGL 2 table excludes uniforms. Both tests use software rendering.</p>
-<p>A separate WebGL 2 check animated a two-joint GLB with five texture slots. Picking followed the mesh at three poses. Each pose change uploaded ${animation.middle.stats.uploadedBytes} bytes and redrew the shadow. The unchanged pose reused the shadow, and context restoration reproduced the final pixel hash.</p>
+<p>A separate WebGL 2 check used CPU skinning to animate a two-joint GLB with five texture slots. Picking followed the mesh at three poses. Each pose change uploaded ${animation.middle.stats.uploadedBytes} bytes and redrew the shadow. The unchanged pose reused the shadow, and context restoration reproduced the final pixel hash.</p>
 <div class="buttons"><a class="button glass" href="native-pipeline.json">WebGPU and animation data</a><a class="button glass" href="${github}/blob/main/benchmarks/native-pipeline.py">Reproduce the checks</a></div></div></section>
 <section class="wrap block intro" id="meridian-current"><div class="eyebrow">Meridian / Three.js ${meridian.threeVersion}</div><h2>Matching every pixel.</h2>
 <p>Meridian uses AG+’s landscape renderer, separate from the native material pipeline. We compared it with two Three.js configurations using the same geometry, shaders and camera paths. All ${meridian.rows.length * 2 * meridian.methodology.framesPerScenario} measured frames passed image and geometry checks.</p>
 <table class="times native-times" aria-label="Meridian sample time in milliseconds, typical mean and p95"><thead><tr><th>Renderer</th><th>Moving</th><th>Fixed</th></tr></thead><tbody>${renderRows}</tbody></table>
-<div class="explain"><p>Milliseconds including a blocking pixel readback at 512 × 288 on Chromium SwiftShader. Each cell shows the median of six trial means above the median of six p95s. Lower is faster. The fixed camera reuses cached work. AG+ had the lowest moving mean. Three.js with separate meshes had the lowest fixed mean. The small differences do not establish a general winner.</p>
+<div class="explain"><p>Milliseconds including a blocking pixel readback at 512 × 288 on Chromium SwiftShader. Each cell shows the median of six trial means above the median of six p95s. Lower is faster. The fixed camera reuses cached work. AG+ had the lowest moving and fixed means. Batched Three.js had a slightly lower fixed p95. The small differences do not establish a general winner.</p>
 <div class="buttons"><a class="button glass" href="meridian-current.json">Rendering samples</a><a class="button glass" href="${github}/blob/main/benchmarks/compare3d.py">Test code</a><a class="button glass" href="#compare">Archived 2D comparisons</a></div></div></section>
 <section class="wide" id="device" tabindex="-1"><div class="wrap split"><div><div class="eyebrow">Current build / EDEN</div><h2>Test your browser.</h2>
 <p>Keep this tab visible for three six-second runs at 960 × 540. Each scene warms up for two seconds. We measure browser frame intervals after warmup. Your screen refresh rate can limit FPS. Results stay on your device.</p>
@@ -319,13 +334,23 @@ node tools/native.mjs check scene.json
 node tools/native.mjs pack scene.json scene.html</code></pre>
 <p>Import <code>ag-plus-engine/native</code> from the full package. The smaller local archive exposes <code>ag-plus-native</code>. Both include typed scene editing, fixed-step replay, triangle picking, world streaming and collision.</p>
 <h2>Animate a model.</h2>
-<p>Import a self-contained GLB with up to four joint influences per vertex. Blend between clips and pick the deformed surface. The WebGL 2 renderer supports base color, metallic-roughness, normal, occlusion and emissive maps on opaque meshes. Morph targets and transparency remain unsupported.</p>
+<p>Import a self-contained GLB with up to four joint influences per vertex. Blend between clips and pick the deformed surface. WebGL 2 uses GPU skinning by default and supports cutouts and sorted alpha blending. Geometry queries can still read the current pose on the CPU. Morph targets remain unsupported.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/model.md" class="button glass">GLB support</a><a href="${github}/blob/main/docs/animation.md" class="button glass">Play and blend clips</a><a href="${github}/blob/main/docs/skin.md" class="button glass">Skeletal animation</a></div>
+<h2>Light the scene.</h2>
+<p>Use up to 16 point, spot or directional lights. Bake a panorama into diffuse lighting and rough reflections. Enable HDR for linear blending, exposure and bloom on devices that support floating-point color targets.</p>
+<pre class="play-command"><code>const model = await AGPlus.loadModel(buffer)
+const app = AGPlus.createEngine({
+  canvas, scene: model.scene, lights: model.lights,
+  camera: AGPlus.fitCamera(model.scene),
+  graphics: { shadows: true, hdr: { bloom: 0.12 } }
+})
+app.draw()</code></pre>
+<div class="buttons"><a href="${github}/blob/main/docs/lights.md" class="button glass">Dynamic lights</a><a href="${github}/blob/main/docs/environment.md" class="button glass">Environment maps</a><a href="${github}/blob/main/docs/stage.md" class="button glass">HDR and bloom</a></div>
 <h2>Stream terrain.</h2>
-<p>Load nearby static models under a memory budget. Sweep a sphere over triangle surfaces or simulate small groups of spheres with gravity, friction and bounce. Refresh the collision mesh when the set of loaded chunks changes.</p>
+<p>Load nearby static models under a memory budget. Move a character capsule up steps and across slopes, or simulate small groups of spheres with gravity, friction and bounce. Refresh the collision mesh when the set of loaded chunks changes.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/world-stream.md" class="button glass">World streaming</a><a href="${github}/blob/main/docs/terrain-collision.md" class="button glass">Terrain collision</a><a href="${github}/blob/main/docs/sphere-world.md" class="button glass">Dynamic spheres</a></div>
 <h2>Try WebGPU.</h2>
-<p>Use <code>await AGPlus.createGPUEngine({canvas, scene})</code> on a fresh canvas for compute culling and indirect drawing. This experimental path supports opaque, untextured meshes. Use WebGL 2 for maps and shadows.</p>
+<p>Use <code>await AGPlus.createGPUEngine({canvas, scene})</code> on a fresh canvas for compute culling and indirect drawing. This experimental path supports five texture maps and alpha testing. Choose WebGL 2 for shadows, GPU skinning, blended transparency and HDR.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/gpu-stage.md" class="button glass">WebGPU guide</a><a href="benchmarks.html#native-gpu" class="button glass">Upload measurements</a></div>
 <h2>API reference.</h2>
 <div class="buttons"><a href="${github}/tree/main/docs" class="button glass">Module guides</a><a href="ag-plus.js" download class="button glass">Full SDK</a><a href="${github}/blob/main/SDK.md" class="button glass">Classic API</a></div>

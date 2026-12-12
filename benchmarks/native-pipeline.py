@@ -70,7 +70,7 @@ def rig():
 
 
 animation = """
-const app=create({pixelRatio:1,camera:{eye:[0,0,5]},graphics:{shadows:true,background:[0,0,0]}})
+const app=create({pixelRatio:1,camera:{eye:[0,0,5]},graphics:{skinning:"cpu",shadows:true,background:[0,0,0]}})
 const anim=new AGPlus.SceneAnimator(app.scene).play(project.animations[0],{loop:false})
 const gl=canvas.getContext('webgl2')
 const cast=x=>AGPlus.pick(app.scene,[x,0,2],[0,0,-1])?.id??null

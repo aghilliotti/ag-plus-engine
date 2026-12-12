@@ -51,12 +51,16 @@ try {
     "terrain-collision",
     "world-stream",
     "sphere-world",
+    "character",
+    "lights",
+    "environment",
   ]) {
     copy("src/" + file + ".js");
     copy("src/" + file + ".d.ts");
   }
   for (const file of [
     "src/radiance.js",
+    "src/post.js",
     "LICENSE",
     "tools/native.mjs",
     "ag-native.js",

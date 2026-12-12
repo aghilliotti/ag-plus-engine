@@ -37,9 +37,9 @@ console.log(stage.draw(scene, camera)); // One changed 64-byte transform.
 
 The camera looks at the origin from `[0, 2, 6]`. Up defaults to `[0, 1, 0]`, vertical `fov` to π/3 radians and the `near` and `far` planes to 0.05 and 1000. The drawing buffer supplies the aspect ratio. Supply a nonparallel up vector for overhead views.
 
-Stage options include linear RGB `background` (default `[0.02, 0.025, 0.035]`), direction toward the `sun` (default `[0.45, 0.85, 0.4]`), nonnegative `ambient` (0.3) and `shadows` (false). Direct light uses GGX metallic-roughness shading. Indirect light approximates a sky and ground. Output uses a fitted ACES curve followed by sRGB encoding.
+Stage options include linear RGB `background` (default `[0.02, 0.025, 0.035]`), direction toward the `sun` (default `[0.45, 0.85, 0.4]`), nonnegative `ambient` (0.3) and `shadows` (false). Direct light uses GGX metallic-roughness shading. Set `sunIntensity` to a nonnegative scale (default 1). A value of 0 disables the built-in sun. Supply up to 16 animated [lights](lights.md) and an optional [environment](environment.md) baked from linear RGB. The ambient scale applies to the environment or the default sky and ground approximation. Output uses a fitted ACES curve followed by sRGB encoding.
 
-## Opaque materials
+## Materials
 
 Linear factors default to `color: [0.8, 0.8, 0.8]`, `metallic: 0`, `roughness: 0.5` and `emissive: [0, 0, 0]`. Set `doubleSided: true` for surfaces visible from both sides. Each texture accepts a decoded `TexImageSource`.
 
@@ -68,18 +68,41 @@ scene.set("0", {
 });
 ```
 
-All maps use UV0, a top-left image origin, repeat wrapping, linear magnification and trilinear minification. Missing UVs sample the origin. The shader derives tangent directions from world position and UV derivatives on the current pose. Missing or degenerate UVs disable the normal perturbation. Missing vertex normals use the triangle face. Authored tangent frames, additional UV sets, texture transforms, custom samplers, alpha and environment maps are unsupported.
+All maps use UV0, a top-left image origin, repeat wrapping, linear magnification and trilinear minification. Missing UVs sample the origin. Supply a four-component tangent per vertex for authored normal maps. The fourth component is the handedness sign. Without tangents, the shader derives the basis from position and UV derivatives and ignores the normal map where that basis collapses. Missing normals use the triangle face. Additional UV sets, texture transforms and custom samplers remain unsupported.
+
+| alphaMode | Color and shadow behavior |
+|---|---|
+| OPAQUE (default) | Ignores alpha in both passes. |
+| MASK | Multiplies texture alpha by `opacity` and discards values below `alphaCutoff` in both passes. Defaults are 1 and 0.5 respectively. |
+| BLEND | Draws after solid surfaces and cutouts, back to front by the center of each world bounding box. Uses straight alpha. Tests depth without writing depth and casts no shadow. |
+
+Blending uses display colors in the direct path and linear radiance with HDR. Intersecting translucent surfaces and self-overlap can have incorrect draw order. CPU ray picking reports geometry regardless of opacity or holes in an alpha texture.
+
+## HDR and bloom
+
+```js
+const stage = createStage(canvas, {
+  shadows: true,
+  hdr: { exposure: 1.15, bloom: 0.12, threshold: 1, levels: 5 }
+});
+```
+
+HDR is opt-in. The stage needs renderable half-float textures and throws on the first draw if the device lacks support. It draws into a single-sample RGBA16F buffer, blends in linear light, then applies exposure, the ACES fit and sRGB encoding once. This path does not inherit default framebuffer multisampling. With bloom enabled a soft threshold selects bright pixels, filtered half-resolution layers spread the highlights and a tent filter combines them before the display transform.
+
+`hdr: true` selects exposure 1, bloom 0, threshold 1 and 5 levels. Exposure ranges from above 0 to 128, strength from 0 to 4, threshold from 0 to 8192 and levels from 1 to 6. The chain stops at 1 × 1. A nonzero bloom adds two fullscreen draws per active level including the final resolve. Without bloom there is one resolve draw. The stage recreates these targets on resize or context restore. `hdr.maxBytes` defaults to 192 MiB, counting eight bytes per color pixel at each resolution and four per full-resolution depth pixel. This budget excludes the browser framebuffer, driver overhead and all other resources.
 
 ## Deforming geometry
 
-`scene.attachSkin()` supplies a stable render mesh. When its `revision` changes, the stage recalculates local and world bounds even if the instance transform is unchanged. It updates the existing position and normal buffers once per mesh before the first pass that needs the new pose. An offscreen mesh can defer its upload until visible unless it casts shadows. UVs, indices and vertex array objects stay resident across pose changes.
+The WebGL 2 stage defaults to [GPU skinning](skin.md). The original vertex streams, joint indices and weights stay resident. A 4 × joint count RGBA32F texture stores one matrix per row. Changed poses upload the span from the first changed row through the last. Shadow and color passes share it. GPU culling uses conservative bounds computed from per-joint source boxes. A visible pose exceeding the device texture height or the 4,096-joint limit uses CPU deformation.
+
+Use `skinning: "cpu"` for a reference or for a tiny mesh with many joints. The stage updates the existing position, normal and optional tangent buffers once per changed revision before the first draw that needs them. An offscreen mesh can defer its upload until visible unless it casts shadows. UVs, indices and vertex array objects stay resident across pose changes. Calling `scene.update()`, picking a mesh or creating a collision snapshot may still require CPU deformation.
 
 ## Draw statistics and lifetime
 
 - `instances` counts the mesh records from `scene.update()`. Conservative world bounding boxes divide them into `visible` and `culled` for the camera. Hidden scene branches contribute neither.
 - `batches` counts main-pass draws. Each batch shares mesh identity, material identity and the sign of the world transform determinant. Mirrored instances use reversed front-face winding.
-- `drawCalls` and `triangles` count submitted work, including `shadowDrawCalls` and `shadowTriangles`. Directional shadows use a single 1024² filtered depth map fitted to all active geometry, including offscreen casters. Widely separated objects reduce shadow resolution. Camera movement reuses the map. Changing scenes, editing a scene or revising geometry invalidates it.
-- `meshes` counts distinct render meshes. `textures` counts active image and color space pairs. Using an image for both sRGB and linear data creates two entries. `uploadedBytes` counts vertex, index, instance and base-level RGBA image payloads submitted on this draw. It excludes allocation capacity, uniforms and generated mipmaps. Visibility changes can reorder instance slots. Unchanged draws upload zero bytes.
+- `drawCalls` and `triangles` count submitted work, including shadow and post-processing passes. `transparentDrawCalls`, `postDrawCalls`, `shadowDrawCalls` and `shadowTriangles` provide breakdowns. `hdrBytes` estimates HDR target storage. Directional shadows use a single 1024² filtered depth map fitted to all active geometry, including offscreen casters. Widely separated objects reduce shadow resolution. Camera movement reuses the map. Changing scenes, editing a scene or revising geometry invalidates it.
+- `meshes` counts distinct render meshes. `textures` counts active image and color space pairs. Using an image for both sRGB and linear data creates two entries. `uploadedBytes` counts vertex, index, instance, joint palette and base-level RGBA image payloads, plus the RGB16F environment storage on initialization. `paletteBytes` isolates joint uploads. `gpuSkins` counts GPU-skinned render items before frustum culling. It excludes allocation capacity, uniforms and generated mipmaps. Visibility changes can reorder instance slots. Unchanged draws upload zero bytes.
 - Treat source meshes, materials and textures as immutable. Replace objects to change them. Dropping the last active reference releases the associated GPU resources on the next draw. Keep source images open until no longer needed for recovery.
 - During context loss, draws return `contextLost: true` with zero counters. The next draw after restoration rebuilds resources. The stage owns WebGL state and installs no frame loop. `dispose()` releases stage resources and listeners, is safe to repeat and rejects later draws. Callers own the canvas and source images.
 

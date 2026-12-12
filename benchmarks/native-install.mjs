@@ -41,7 +41,7 @@ try {
   assert.equal(cli("check", "scene.json").triangles, 12);
   assert.ok(cli("pack", "scene.json", "portable.html").ok);
   const source = `
- import {createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
+ import {createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
  const project=compileScene({format:"ag-scene-1",meshes:[],nodes:[]})
  const app=createEngine({...project,step:({scene},dt,actions,tick)=>{scene.set("part",{position:[dt*tick,0,0]})}})
  app.scene.add({id:"part",mesh:boxGeometry()})
@@ -55,8 +55,13 @@ try {
  const anim = new SceneAnimator(app.scene).play(clip,{loop:true})
  anim.advance(0.25)
  if (app.scene.get("part").position[1]!==0.25) throw Error("Animation failed")
+ const env=bakeEnvironment({width:16,height:8,data:new Float32Array(16*8*3)},{size:8,samples:16,levels:2})
+ if(env.data.length!==16*8*3*3)throw Error("Environment bake failed")
  const camera=fitCamera(app.scene,{aspect:1})
  const terrain=TerrainCollision.fromScene(app.scene)
+ const motor=new CharacterMotor(terrain,{position:[0,2,0],radius:.2,height:1})
+ motor.setTerrain(terrain)
+ if (motor.step(1/60).velocity[1]>=0)throw Error("Capsule gravity failed")
  const bodies=new SphereWorld({terrain}).add({id:"ball",radius:.2,position:[0,2,0]})
  bodies.step(1/30)
  if (bodies.get("ball").position[1]>=2) throw Error("Dynamics failed")

@@ -1,6 +1,6 @@
 # Streaming a native Scene
 
-`WorldStream` owns a set of removable subtrees in a [Scene](scene.md). Give it a fixed manifest and a loader. Move the selection point with `update(eye)` before drawing each frame. The call returns immediately and loaded nodes appear in the same Scene as existing objects. The read-only `stream.revision` advances once per mount or eviction. Use it to refresh [collision snapshots](native.md#stream-a-world-and-update-collision) at a simulation boundary. Ordinary transform edits do not affect this counter.
+`WorldStream` owns a set of removable subtrees in a [Scene](scene.md). Give it a fixed manifest and a loader. Move the selection point with `update(eye)` before drawing each frame. The call returns immediately and loaded nodes appear in the same Scene as existing objects. GLB chunks containing imported lights are rejected. Keep shared scene lights outside the streamed assets. The read-only `stream.revision` advances once per mount or eviction. Use it to refresh [collision snapshots](native.md#stream-a-world-and-update-collision) at a simulation boundary. Ordinary transform edits do not affect this counter.
 
 ```js
 import { Scene, WorldStream, boxGeometry } from "ag-plus-engine/native";
