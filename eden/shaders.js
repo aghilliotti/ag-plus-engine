@@ -1,3 +1,4 @@
+import { weather, stormSky, rain } from "./weather.js";
 import { biomeGLSL } from "../src/biome.js";
 import { ocean } from "./ocean.js";
 import { radianceGLSL } from "../src/radiance.js";
@@ -43,8 +44,10 @@ vec3 ray(){return normalize(view*vec3((uv*2.-1.)*fov,1.))*vec3(1,flip,1);}`;
 export const background =
   screen +
   sky +
+  weather +
+  stormSky +
   `
-void main(){color=encode(skyColor(ray()));}`;
+void main(){color=encode(uStorm>0.?stormSky(ray()):skyColor(ray()));}`;
 const attr = `
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 norm;
@@ -82,7 +85,9 @@ void main(){
  }
  gl_Position=project(p);
 }`;
-const shade = `
+const shade =
+  weather +
+  `
 float sun(vec3 p){
  vec3 q=shadowCoord(p)*.5+.5;
  if(max(abs(q.x-.5),abs(q.y-.5))>.499)return .55;
@@ -90,6 +95,10 @@ float sun(vec3 p){
  return .25*(texture(shadowMap,q+vec3(.0004,.0001,0))+texture(shadowMap,q-vec3(.0004,.0001,0))+texture(shadowMap,q+vec3(.0001,-.0004,0))+texture(shadowMap,q-vec3(.0001,-.0004,0)));
 }
 vec3 haze(vec3 c,float dist,vec3 rd){
+ if(uStorm>0.){
+   float depth=exp(-mix(.033,.009,uFlight)*max(0.,dist-5.));
+   return mix(squall(rd),c,depth*(1.-smoothstep(155.,255.,dist)));
+ }
  float s=pow(max(0.,dot(rd,light)),6.);
  if(uFlight>.5){
  vec3 air=vec3(.22,.41,.56)+vec3(.20,.13,.05)*s;
@@ -139,10 +148,28 @@ void main(){
  float metal=m==5?1.:0.;
  vec3 albedo=b*(.58+.8*pat);
  float rough=.51;
+ #ifdef AG_FAST
+ vec2 pair=texture(biome,st*.24).ra;
+ albedo*=.65+.65*pair.x;
+ rough=.34+.26*pair.y;
+ #else
  detail(m,local,N,albedo,rough);
+ #endif
  if(m==19)albedo*=1.1+.85*noiseAt(vec2(p.x+p.z,p.y*.055+uTime*.52)*.085);
+ #ifdef AG_FAST
+ vec3 lookup=shadowCoord(p+N*.018)*.5+.5;
+ lookup.z-=.00062;
+ float shadow=texture(shadowMap,lookup);
+ #else
  float shadow=sun(p+N*.018);
+ #endif
  vec3 lit=mix(vec3(6.8,4.95,2.75),vec3(1.35,1.45,3.7),uCharge);
+ if(uStorm>0.){
+   float wet=.52+.32*max(0.,N.y);
+   rough=mix(rough,.13,wet);
+   lit=vec3(2.6,1.26,.57)+ion()*2.;
+   albedo*=vec3(.57,.73,.83);
+ }
  vec3 diffuse=albedo*mix(vec3(.12,.19,.23),vec3(.51,.71,.87),.5+.5*N.y);
  vec3 c=diffuse*(.55+.45*smoothstep(-.05,1.2,p.y));
  c+=agDirect(albedo,metal,rough,N,v,light)*shadow*lit;
@@ -153,6 +180,7 @@ void main(){
  if(m>=10&&m<=14)c=b*.78+diffuse*.32;
  if(m==16||m==17)c=b*(1.+.27*sin(p.z+uTime*4.));
  if(m==19)c+=albedo*.68;
+ #ifndef AG_FAST
  if(indirect>.5&&flip>0.&&dist<48.&&m!=16&&m!=17)c+=albedo*bounce(p,N)*lit*(1.-smoothstep(29.,48.,dist));
  if(uFlight<.5&&indirect>.5){
  for(int i=0;i<3;i++){
@@ -161,8 +189,15 @@ void main(){
  c+=albedo*vec3(3.,1.35,.32)*max(0.,dot(normalize(ls),N))/(.3+dot(ls,ls));
  }
  }
+ #endif
  float rim=length(vec2(p.x,p.y-5.))-5.;
  c+=vec3(.046,.24,.41)*uCharge*exp(-.37*abs(p.z+12.)-.33*abs(rim));
+ if(uStorm>0. && m!=16 && m!=17 && (m<6||m>14)){
+   float fresnel=pow(1.-clamp(dot(v,N),0.,1.),4.);
+   c*=vec3(.58,.72,.87);
+   c+=albedo*ion()*(.48+.44*N.y);
+   c+=squall(reflect(-v,N))*(.04+.46*fresnel)*max(0.,N.y+.18);
+ }
  color=encode(haze(c,dist,-v));if(flip<0.&&uFlight>.5)color.a=clamp(p.y*.2,0.,1.);
 }`;
 // Remove discard from the opaque grove pass so hardware can reject hidden fragments early.
@@ -180,7 +215,16 @@ void main(){
  float t=-eye.y/d.y;vec3 p=eye+t*d;
  if(t>mix(40.,410.,uFlight))discard;
  vec4 clip=project(p);gl_FragDepth=.5+.5*clip.z/clip.w;
- if(uFlight>.5){color=encode(oceanColor(p,d,uv,t));return;}
+ if(uFlight>.5){
+   vec3 sea=oceanColor(p,d,uv,t);
+   if(uStorm>0.){
+     float glint=pow(max(0.,dot(reflect(d,vec3(0,1,0)),normalize(vec3(boltX(),.22,-1.)))),72.);
+     sea*=vec3(.28,.44,.58);
+     sea+=ion()*(.018+glint*(.12+.9*noiseAt(p.xz*.02)));
+     sea=mix(sea,squall(d),smoothstep(55.,295.,t));
+   }
+   color=encode(sea);return;
+ }
  vec2 a=p.xz*vec2(.012,.028);
  vec2 w=(texture(noiseMap,a+uTime*.004).xy+texture(noiseMap,a*2.61-uTime*.007).xy-1.);
  for(int i=0;i<4;i++){
@@ -196,10 +240,12 @@ void main(){
  float s=sun(p);
  vec3 bed=mix(vec3(.009,.055,.062),vec3(.024,.29,.235),s)*(.7+noiseAt(p.xz*.02)*.6);
  vec3 c=mix(bed,refl,min(.96,.23+f)) + vec3(5,3,1)*s*pow(max(0.,dot(reflect(d,n),light)),310.);
- color=encode(c);
+ color=encode(uStorm>0.?c*vec3(.45,.7,.88)+ion()*.035:c);
 }`;
 export const post =
   screen +
+  weather +
+  rain +
   radianceGLSL +
   `
 void main(){
@@ -207,17 +253,24 @@ void main(){
  vec3 q=light*view;
  vec2 dest=.5+.5*q.xy/max(.01,q.z)/fov;
  vec3 halo=vec3(0);float shafts=0.;
- for(int i=0;i<12;i++){
- float j=float(i)+.5;vec2 o=vec2(cos(j*2.4),sin(j*2.4))*j*.0035;
+ #ifdef AG_FAST
+ const int taps=4;
+ #else
+ const int taps=12;
+ #endif
+ for(int i=0;i<taps;i++){
+ float j=(float(i)+.5)*(12./float(taps));vec2 o=vec2(cos(j*2.4),sin(j*2.4))*j*.0035;
  vec3 t=decode(uv+o*vec2(fov.y/fov.x,1.));
  halo+=max(t-.72,0.);
  shafts+=smoothstep(.82,2.5,decode(mix(uv,dest,j*.039)).r);
  }
+ halo*=12./float(taps);shafts*=12./float(taps);
  c+=halo*.014+vec3(.015,.009,.003)*shafts*(1.-.8*uFlight)*smoothstep(.4,.8,q.z)*(1.-uCharge);
  if(uBoost>.05){
  vec2 r=uv-.5;float intensity=uBoost*smoothstep(.2,.64,length(r));
  c=mix(c,(decode(uv-.028*r)+decode(uv-.056*r)+decode(uv-.084*r))/3.,intensity*.68);
  }
+ if(uStorm>0.)c=gradeStorm(c);
  c*=1.-1.24*dot(uv-.5,uv-.5);
  color=vec4(agDisplay(c*1.04)+(noiseAt(gl_FragCoord.xy/256.)-.5)*.016,1.);
 }`;

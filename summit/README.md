@@ -43,3 +43,27 @@ Run `node --test test/streaming.test.js`. With Python Playwright and Chromium in
 Open `Summit.html#test` and call `await summit.sample(13, 0)` to settle streaming and submit one frame at a specified time and yaw offset in radians. Await each call before the next. Read back pixels in the same task for a synchronized measurement. `summit.inspect()` gives the latest frame counters. Pages count selected tiles before frustum culling. Calls and triangles include reflected and main terrain passes and skirts, excluding the fullscreen sky and water passes. Buffer bytes include resident terrain vertices only, excluding shared indices, textures, driver overhead and temporary allocations.
 
 The scene uses 32×32 cells per page with conservative edge skirts. Level changes can pop. Shadows approximate the sun using sparse height samples. Lake reflections use a half-resolution planar pass. This is a specialized terrain renderer for a square height field.
+
+## Virtual surfaces in 10.0
+
+Select **Aurora** to switch between sunset and moonlight, including the reflected sky. The **Tiles** panel reports the texture array allocation and estimated largest projected cell. Summit streams 32×32-cell meshes paired with 65×65 RGBA8 pages of slope, local shelter and mineral detail. The texture array reserves 160 resident layers plus three staging layers. The GPU only receives material data for generated pages. The CPU resolves per-patch addresses. There is no per-fragment page table or GPU feedback. Bilinear filtering shares exact edge samples between neighbors at equal resolution. Adjacent levels can show transitions.
+
+Use `selectScreenTiles` in place of `selectTiles` with the render target height in pixels, vertical field of view `fovY` in radians, and `segments` cells per edge. The desired cell width `pixels` is an estimate based on nearest patch distance. Level and page budgets can override it.
+
+```js
+import { VirtualSurface, selectScreenTiles } from "../src/virtual.js";
+import { surface, side } from "./terrain.js";
+
+function createTerrain(gl, upload, release, height) {
+  const stream = new VirtualSurface({
+    gl, side, capacity: 160, concurrency: 3, load: surface, upload, release
+  });
+  stream.update(selectScreenTiles({
+    height, fovY: 0.85, pixels: 4.5, segments: 32,
+    eye: [0, -3000], altitude: 140, size: 8192, budget: 137
+  }));
+  return stream;
+}
+```
+
+Use the WebGL 2 default unpack state. The loader returns a record with `pixels` as Uint8Array and any CPU geometry data. The synchronous upload callback receives the address and record and returns a mesh. Bind `stream.texture` to TEXTURE_2D_ARRAY. Each visible entry exposes `data.mesh`, `data.layer` and `data.uv` (minimum X, minimum Z, inverse span and layer). See render.js for texel-center addressing. Call `stream.dispose()` to release all mesh and texture resources. The browser test writes [check.json](check.json), including array allocation separately from vertex bytes.

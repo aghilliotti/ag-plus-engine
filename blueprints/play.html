@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AG+ Puzzles</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 42%,#1d344a,#090e22 63%,#050713);color:#f2f3ff;font:16px system-ui;min-height:100dvh;display:grid;place-items:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;text-align:center;width:min(91vw,650px);padding:18px 0}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{text-transform:uppercase;letter-spacing:.16em;color:var(--c);font-size:11px}
+h1{font:normal clamp(24px,4.5vh,43px) Georgia;margin:15px 0 6px;text-wrap:balance}
+p{color:#bdcbe1;font-size:14px;margin:5px auto 15px}
+#map{display:grid;margin:4vh auto 5vh;touch-action:none;gap:3px;cursor:pointer;user-select:none;transform:perspective(960px) rotateX(17deg)}
+.tile{position:relative;display:grid;place-items:center;border-radius:12%;font-weight:bold;background:linear-gradient(145deg,#294157,#1e3049);box-shadow:0 4px #12192e, inset 0 1px #ffffff21;color:var(--c)}
+.wall{background:linear-gradient(140deg,#526376,#27354e);transform:translateY(-19%);box-shadow:0 .4em #10182c,inset 0 1px #acbbdb70}
+.ice{background:repeating-linear-gradient(-55deg,#42749e 0%,#376491 18%,#5b89b2 20%)}
+.star{font-size:1.1em;color:#ffd681;text-shadow:0 0 18px #ffad27}
+.exit{color:#7991a4;box-shadow:inset 0 0 0 2px currentColor}
+.open{color:var(--c);box-shadow:0 0 24px var(--c),inset 0 0 0 2px currentColor}
+.cube:after,.hero:after{content:"";position:absolute;width:68%;height:68%;border-radius:16%;background:linear-gradient(145deg,#ffe9c3,#d67945);box-shadow:0 .18em #803e2a;transform:translateY(-18%)}
+.hero:after{border-radius:50%;width:64%;height:64%;background:radial-gradient(circle at 35% 25%,white 8%,var(--c) 42%,#1e5475);box-shadow:0 .21em .25em #0b112e,0 0 .6em var(--c);animation:rise .18s ease-out}
+@keyframes rise{from{transform:translateY(-38%)}}
+button{cursor:pointer;border:1px solid #ffffff36;color:white;background:#091529b8;border-radius:32px;min-height:44px;padding:8px 15px;font:inherit;font-size:14px}
+button:hover,button:focus-visible{border-color:var(--c)}
+#hint{color:#091529;background:var(--c);font-weight:bold}
+#status{color:var(--c);min-height:22px}
+footer{max-width:410px;margin:auto}
+@media(max-height:520px){main{padding:5px 0}#map{margin:5px auto 15px}h1,p{margin:3px auto}}
+</style>
+<canvas></canvas>
+<main><header><b></b><span></span></header><h1></h1><p id="rule"></p>
+<div id="map" aria-label="Puzzle grid"></div>
+<p role="status" id="status"></p>
+<footer><button id="undo">Undo</button><button id="reset">Restart</button><button id="hint">Hint</button></footer>
+<p>Swipe, tap a direction or use arrow keys</p></main>
+<script type="application/json" id="data">GAME_DATA</script><script>GAME_CODE</script></html>

@@ -1,0 +1,173 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Orbit • AG+ Engine</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#040910;color:#f9f5e7;font:14px system-ui;overflow:hidden}canvas{display:block;width:100%;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:absolute;left:0;right:0;padding:clamp(18px,4vw,55px);display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}header{top:0;background:linear-gradient(#01040aab,transparent)}footer{bottom:0;background:linear-gradient(transparent,#01040add);align-items:flex-end}b{font:500 clamp(24px,3.3vw,60px) Georgia;letter-spacing:.25em}small{display:block;letter-spacing:.22em;text-transform:uppercase;font-size:10px;color:#ffdc9a;margin-bottom:9px}button,a{background:#02071099;color:inherit;pointer-events:auto;padding:12px 18px;border-radius:24px;border:1px solid #fff6;font:inherit;cursor:pointer;text-decoration:none}button:hover,a:hover{background:#253344}#stats{font:13px/1.65 monospace;white-space:pre-line}#stats strong{color:#ffdc9a}nav{display:flex;gap:8px}#fail{position:absolute;inset:0;margin:auto;text-align:center;max-width:460px;height:fit-content;padding:26px;line-height:1.65}#fail p{margin:24px 0 36px}@media(max-width:650px){footer{align-items:flex-start;flex-direction:column}#stats{font-size:12px}button,a{padding:10px 13px}small{font-size:9px}}body.clean :is(header,footer){display:none}
+</style>
+<canvas aria-label="Asteroid ring in orbit"></canvas>
+<header><div><small>AG+ &nbsp; / &nbsp; WebGPU</small><b>ORBIT</b></div><button id=pause>Pause</button></header>
+<footer><div><small id=label>Preparing the asteroid belt</small><div id=stats>65,536 rocks · Drag to look</div></div><nav><button id=mode>Through the belt</button><button id=detail>Auto detail</button></nav></footer>
+<section id=fail hidden><small></small><b>ORBIT</b><p></p><a href="https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html">Play EDEN instead</a></section>
+<script>(()=>{var B=class{constructor(){this.v=[],this.i=[],this.lo=[1/0,1/0,1/0],this.hi=[-1/0,-1/0,-1/0]}point(r,t,e,o=0){let i=[r,t,e];for(let c=0;c<3;c++)this.lo[c]=Math.min(this.lo[c],i[c]),this.hi[c]=Math.max(this.hi[c],i[c]);return this.v.push(r,t,e,o),this.v.length/4-1}quad(r,t,e,o){this.i.push(r,t,e,r,e,o)}finish(){let r=this.lo.map((t,e)=>(this.hi[e]+t)/2);return{center:r,extent:r.map((t,e)=>this.hi[e]-t),radius:Math.hypot(...r.map((t,e)=>this.hi[e]-t)),vertices:new Float32Array(this.v),indices:new Uint32Array(this.i)}}};function Y(n,r){let t=Math.sin(n),e=Math.cos(n),o=Math.sin(r),i=Math.cos(r);return[e,0,-t,-t*o,i,-e*o,t*i,o,e*i]}function D(n){return()=>(n=Math.imul(n,1664525)+1013904223>>>0,n/4294967296)}function W({eye:n,yaw:r=0,pitch:t=0,fov:e=1,time:o=0,exposure:i=1,near:c=.08,far:u=450,cull:g=!0,count:f},p,a,h){let l=f??h;if(!Number.isInteger(l)||l<1||l>h||!(p>0&&a>0&&c>0&&u>c&&i>0&&e>0&&e<Math.PI)||n?.length!==3)throw RangeError("Invalid orbital camera or draw count");let d=Y(r,t),s=Math.tan(e/2),y=Float32Array.of(...n,o,...d.slice(0,3),s*p/a,...d.slice(3,6),s,...d.slice(6),a,c,u,i,l,g?1:0,0,0,0);if(!y.every(Number.isFinite))throw RangeError("Non-finite orbital camera");return y}var ee=`
+struct Frame {eye:vec4f, right:vec4f, up:vec4f, forward:vec4f, limits:vec4f, options:vec4f}
+struct Particle {center:vec4f, local:vec4f, axis:vec4f, tint:vec4f}
+struct Projected {box:vec4f, light:vec4f}
+@group(0) @binding(0) var<uniform> f:Frame;`,le=ee+`
+struct Args { vertices:u32, total:atomic<u32>, first:u32, base:u32 }
+@group(0) @binding(1) var<storage,read> field:array<Particle>;
+@group(0) @binding(2) var<storage,read_write> compact:array<Projected>;
+@group(0) @binding(3) var<storage,read_write> args:Args;
+@compute @workgroup_size(128)
+fn simulate(@builtin(global_invocation_id) id:vec3u){
+ if(id.x>=u32(f.limits.w)){return;}
+ let p=field[id.x];
+ let a=p.local.w*f.eye.w;
+ let c=cos(a);
+ let k=p.axis.xyz;
+ let v=p.local.xyz;
+ let w=p.center.xyz-f.eye.xyz+v*c+cross(k,v)*sin(a)+k*dot(k,v)*(1.-c);
+ let z=dot(w,f.forward.xyz);
+ if(z<f.limits.x||z>f.limits.y){return;}
+ let lens=vec2f(f.right.w,f.up.w);
+ let xy=vec2f(dot(w,f.right.xyz),dot(w,f.up.xyz))/(lens*z);
+ let r=clamp(p.axis.w*f.forward.w/(2.*lens.y*z),1.45,f.forward.w*.55);
+ let halfSize=r*2.*f.up.w/(f.forward.w*lens);
+ if(f.options.x>0.&&any(abs(xy)>1.+halfSize)){return;}
+ let slot=atomicAdd(&args.total,1u);
+ compact[slot]=Projected(vec4f(xy,halfSize),vec4f(p.tint.rgb*p.tint.a*f.limits.z,p.center.w));
+}`;var q=`
+struct Camera { eye:vec4f, right:vec4f, up:vec4f, forward:vec4f, limits:vec4f, opts:vec4f }
+struct Instance { tr: vec4f, q:vec4f, color:vec4f }
+@group(0) @binding(0) var<uniform> f:Camera;
+@group(0) @binding(1) var<storage,read> objects:array<Instance>;
+`,te=q+`
+struct Command { indices:u32, count:atomic<u32>, first:u32, base:i32, instance:u32 }
+@group(0) @binding(2) var<storage, read_write> nearIds:array<u32>;
+@group(0) @binding(3) var<storage, read_write> farIds:array<u32>;
+@group(0) @binding(4) var<storage, read_write> args:array<Command,2>;
+@compute @workgroup_size(128)
+fn filterScene(@builtin(global_invocation_id) gid:vec3u) {
+ let id=gid.x;
+ if(id>=u32(f.limits.w)){return;}
+ let tr=objects[id].tr;
+ let offset=tr.xyz-f.eye.xyz;
+ let local=vec3f(dot(f.right.xyz,offset),dot(f.up.xyz,offset),dot(f.forward.xyz,offset));
+ let lens=vec2f(f.right.w,f.up.w);
+ let r=f.opts.y*tr.w+.0001;
+ if(f.opts.x>0. && (local.z+r<f.limits.x || local.z-r>f.limits.y || any(abs(local.xy)>local.z*lens+r*sqrt(1.+lens*lens)))) {return;}
+ if(r*f.forward.w < f.opts.z*f.up.w*max(local.z-r,0.)){
+   farIds[atomicAdd(&args[1].count,1u)]=id;
+ }else{
+   nearIds[atomicAdd(&args[0].count,1u)]=id;
+ }
+}`,re=q+`
+@group(0) @binding(2) var<storage,read> ids:array<u32>;
+struct Surface { @builtin(position) clip:vec4f, @location(0) pos:vec3f, @location(1) color:vec4f }
+@vertex fn vertex(@location(0) point:vec4f,@builtin(instance_index) index:u32)->Surface {
+ let item=objects[ids[index]];
+ let p=point.xyz*item.tr.w;
+ let q=item.q;
+ let rel=p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p)+item.tr.xyz-f.eye.xyz;
+ let z=dot(f.forward.xyz,rel);
+ let clip=vec4f(dot(f.right.xyz,rel)/f.right.w,dot(f.up.xyz,rel)/f.up.w,(z-f.limits.x)*f.limits.y/(f.limits.y-f.limits.x),z);
+ return Surface(clip,rel,item.color);
+}
+@fragment fn fragment(s:Surface)->@location(0) vec4f {
+ let v=normalize(-s.pos);
+ let n0=normalize(cross(dpdx(s.pos),dpdy(s.pos)));
+ let n=select(n0,-n0,dot(n0,v)<0.);
+ let sun=normalize(vec3f(.46,.285,.86));
+ let key=max(dot(n,sun),0.);
+ let edge=pow(1.-saturate(dot(n,v)),3.);
+ let glow=pow(saturate(dot(reflect(-sun,n),v)),8.);
+ let fill=vec3f(.023,.047,.12)*(.8+.5*n.y);
+ let tint=s.color.rgb*s.color.a;
+ let c=(tint*(fill+key*vec3f(2.2,1.4,.73)) + vec3f(.35,.5,.79)*(.14*edge+.55*glow))*f.limits.z;
+ return vec4f(sqrt(max(vec3f(0.),c)/(1.+c)),1.);
+}`,ie=q+`
+@vertex fn fullscreen(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+ return vec4f(vec2f(f32((i<<1u)&2u),f32(i&2u))*2.-1.,1.,1.);
+}
+@fragment fn environment(@builtin(position) p:vec4f)->@location(0) vec4f {
+ let uv=vec2f(2.*p.x/f.opts.w-1.,1.-2.*p.y/f.forward.w);
+ let ray=normalize(f.forward.xyz+f.right.xyz*uv.x*f.right.w+f.up.xyz*uv.y*f.up.w);
+ return vec4f(background(ray,f.eye.w),1.);
+}
+`;function X(n){let r=n?.vertices,t=n?.indices;if(!(r instanceof Float32Array)||!r.length||r.length%4||!(t instanceof Uint32Array)||!t.length||t.length%3||!t.every(o=>o<r.length/4)||!r.every(Number.isFinite))throw RangeError("Invalid indexed mesh");let e=0;for(let o=0;o<r.length;o+=4)e=Math.max(e,Math.hypot(r[o],r[o+1],r[o+2]));return e}async function j(n,r,{coarse:t=r.mesh,background:e}={}){let{mesh:o,count:i,data:c}=r,u=Math.max(X(o),X(t));if(!Number.isInteger(i)||i<1||i>1048576||!(c instanceof Float32Array)||c.length<i*12||!c.subarray(0,i*12).every(Number.isFinite))throw RangeError("Invalid instance batch");for(let a=0;a<i*12;a+=12)if(c[a+3]<=0||Math.abs(Math.hypot(...c.subarray(a+4,a+8))-1)>1e-4)throw RangeError("Expected positive scale and unit quaternion");let g=await globalThis.navigator?.gpu?.requestAdapter();if(!g)throw Error("WebGPU unavailable");let f=await g.requestDevice(),p=f.queue;try{let d=function(m,x,v){let w=f.createBuffer({size:m,usage:x|(v?l.COPY_DST:0)});return v&&p.writeBuffer(w,0,v),w},N=function(m,x){return f.createBindGroup({layout:m.getBindGroupLayout(0),entries:x.map((v,w)=>({binding:w,resource:{buffer:v}}))})},I=function({lodPixels:m=6,...x}){if(z)throw Error("Renderer unavailable");let{width:v,height:w}=n;if(!Number.isFinite(m)||m<0||Math.max(v,w)>f.limits.maxTextureDimension2D)throw RangeError("Invalid viewport or detail cutoff");let A=W(x,v,w,i);if(A.set([u*1.001,m,v],21),!A.every(Number.isFinite)||A[7]<=0||A[11]<=0||A[17]<=A[16])throw RangeError("Invalid projection");p.writeBuffer(s,0,A),(M?.width!==v||M?.height!==w)&&(M?.destroy(),M=f.createTexture({size:[v,w],format:"depth24plus",usage:GPUTextureUsage.RENDER_ATTACHMENT}));let P=f.createCommandEncoder();P.clearBuffer(T,4,4),P.clearBuffer(T,24,4);let S=P.beginComputePass();S.setPipeline(L),S.setBindGroup(0,Z),S.dispatchWorkgroups(Math.ceil(A[19]/128)),S.end();let E=P.beginRenderPass({colorAttachments:[{view:a.getCurrentTexture().createView(),clearValue:[.015,.025,.06,1],loadOp:"clear",storeOp:"store"}],depthStencilAttachment:{view:M.createView(),depthLoadOp:"clear",depthClearValue:1,depthStoreOp:"discard"}});E.setPipeline(V);for(let[Q,C]of J.entries())E.setBindGroup(0,C.group),E.setVertexBuffer(0,C.vertices),E.setIndexBuffer(C.indices,"uint32"),E.drawIndexedIndirect(T,Q*20);_&&(E.setPipeline(_),E.setBindGroup(0,$),E.draw(3)),E.end(),p.submit([P.finish()])},a=n.getContext("webgpu"),h=navigator.gpu.getPreferredCanvasFormat(),l=GPUBufferUsage;a.configure({device:f,format:h,alphaMode:"opaque"});let s=d(96,l.UNIFORM|l.COPY_DST),y=d(i*48,l.STORAGE,c.subarray(0,i*12)),F=[0,1].map(()=>d(i*4,l.STORAGE)),T=d(40,l.STORAGE|l.INDIRECT|l.COPY_SRC,new Uint32Array([o.indices.length,0,0,0,0,t.indices.length,0,0,0,0])),O=m=>f.createShaderModule({code:m}),L=await f.createComputePipelineAsync({layout:"auto",compute:{module:O(te)}}),k=(m,x=!1)=>{let v=O(m);return f.createRenderPipelineAsync({layout:"auto",vertex:{module:v,buffers:x?[]:[{arrayStride:16,attributes:[{shaderLocation:0,offset:0,format:"float32x4"}]}]},fragment:{module:v,targets:[{format:h}]},depthStencil:{format:"depth24plus",depthWriteEnabled:!x,depthCompare:x?"less-equal":"less"}})},V=await k(re),_=e?await k(ie+e,!0):null,Z=N(L,[s,y,...F,T]),$=_&&N(_,[s]),J=[o,t].map((m,x)=>({vertices:d(m.vertices.byteLength,l.VERTEX,m.vertices),indices:d(m.indices.byteLength,l.INDEX,m.indices),group:N(V,[s,y,F[x]])})),M,z=!1;return f.lost.then(()=>z=!0),I.inspect=async()=>{if(z)throw Error("Renderer unavailable");let m=d(40,l.MAP_READ|l.COPY_DST);try{let x=f.createCommandEncoder();x.copyBufferToBuffer(T,0,m,0,40),p.submit([x.finish()]),await m.mapAsync(GPUMapMode.READ);let v=new Uint32Array(m.getMappedRange());return{fine:v[1],coarse:v[6],submitted:v[1]+v[6],triangles:(v[1]*v[0]+v[6]*v[5])/3}}finally{m.destroy()}},I.dispose=()=>{z||(z=!0,a.unconfigure(),f.destroy())},I.lost=f.lost,I}catch(a){throw f.destroy(),a}}function H(n,r){if(n.length!==r)return!1;for(let t=0;t<r;t++)if(!Number.isFinite(n[t])||!Number.isFinite(Math.fround(n[t])))return!1;return!0}var U=class{count=0;pages=null;unseal(){return this.pages=null,this}seal(r=64){if(!Number.isSafeInteger(r)||r<1)throw RangeError("Invalid page size");let{center:t,extent:e}=this.mesh,o=this.data,i=(u,g,f,p,a,h,l)=>{let d=o[a+p]+o[a+3]*(u*t[0]+g*t[1]+f*t[2]),s=o[a+3]*(Math.abs(u)*e[0]+Math.abs(g)*e[1]+Math.abs(f)*e[2])+.001;h[p]=Math.min(h[p],d-s),l[p]=Math.max(l[p],d+s)},c=[];for(let u=0;u<this.count;u+=r){let g=Math.min(this.count,u+r),f=[1/0,1/0,1/0],p=[-1/0,-1/0,-1/0];for(let a=12*u;a<12*g;a+=12){let h=o[a+4],l=o[a+5],d=o[a+6],s=o[a+7];i(1-2*(l*l+d*d),2*(h*l-s*d),2*(h*d+s*l),0,a,f,p),i(2*(h*l+s*d),1-2*(h*h+d*d),2*(l*d-s*h),1,a,f,p),i(2*(h*d-s*l),2*(l*d+s*h),1-2*(h*h+l*l),2,a,f,p)}c.push({start:u,count:g-u,center:f.map((a,h)=>(a+p[h])*.5),extent:f.map((a,h)=>(p[h]-a)*.5)})}return this.pages=c,this}constructor(r,t){if(!Number.isSafeInteger(t)||t<1)throw RangeError("Expected positive instance capacity");this.mesh=r,this.data=new Float32Array(t*12)}clear(){return this.pages=null,this.count=0,this}add(r,t=1,e=[0,0,0,1],o=[1,1,1,1]){let i=this.count*12;if(i>=this.data.length)throw RangeError("Instance batch full");let c=Math.hypot(...e);if(!H(r,3)||!H(o,4)||e.length!==4||!(c>0)||!Number.isFinite(c)||!Number.isFinite(t)||!(Math.fround(t)>0)||!Number.isFinite(Math.fround(t)))throw RangeError("Invalid transform");this.pages=null,this.data.set(r,i),this.data[i+3]=t;for(let u=0;u<4;u++)this.data[i+4+u]=e[u]/c;return this.data.set(o,i+8),this.count++,this}};var ne=`
+fn hash(x:vec2f)->f32{
+ var p=fract(x.xyx*vec3f(.1031,.1030,.0973));
+ p+=dot(p,p.yzx+33.33);
+ return fract((p.x+p.y)*p.z);
+}
+fn noise(p:vec2f)->f32 {
+ let w=floor(p);let a=fract(p);let k=a*a*(3.-2.*a);
+ return mix(mix(hash(w),hash(w+vec2f(1,0)),k.x),mix(hash(w+vec2f(0,1)),hash(w+1.),k.x),k.y);
+}
+fn mist(pos:vec2f)->f32{
+ var p=pos;
+ var s=0.;var w=.5;
+ for(var i=0;i<6;i++){
+ s+=w*noise(p);
+ w*=.51;p=mat2x2f(vec2f(1.38,-1.51),vec2f(1.51,1.38))*p+6.;
+ }
+ return s;
+}
+fn background(d:vec3f,time:f32)->vec3f{
+ let axis=normalize(vec3f(-.31,.14,1.));
+ let right=normalize(cross(vec3f(0,1,0),axis));
+ let plane=vec2f(dot(d,right),dot(d,cross(axis,right)));
+ let p=plane/.365;
+ let dist=length(p);
+ let light=normalize(vec3f(.46,.285,.86));
+ let l=length(d-light);
+ let sun=vec3f(1.,.55,.24);
+ let q=d.xy*4.+d.z*2.;
+ let n=mist(q);
+ var c=vec3f(.001,.002,.007)+vec3f(.014,.056,.12)*n*n;
+ let ribbon=abs(d.y-.28*d.x-.11+(n-.5)*.25);
+ c+=vec3f(.13,.087,.098)*exp(-ribbon*8.)*mist(q*4.)*n;
+ let stars=(d.xy+d.z*.3)*360.;
+ c+=vec3f(.65,.83,1.)*pow(hash(floor(stars)),82.)*exp(-26.*dot(fract(stars)-.5,fract(stars)-.5));
+ if(dot(d,axis)>0.){
+ let lit=vec3f(.12,.53,1.1)*(.15+.85*saturate(1.-l));
+ c+=lit*(.31*exp(-abs(dist-1.)*20.)+.083*exp(-abs(dist-1.)*5.));
+ if(dist<1.){
+ let normal=normalize(right*p.x+cross(axis,right)*p.y-axis*sqrt(max(0.,1.-dist*dist)));
+ let lat=dot(normal,normalize(vec3f(.26,1.,.13)));
+ let longitude=atan2(normal.x,-normal.z);
+ let uv=vec2f(longitude*.86+time*.001,lat*6.);
+ let storm=mist(uv*3.);
+ let stripe=lat+.06*mist(uv*2.)+.019*storm;
+ let bands=noise(vec2f(stripe*78.,.4))*.5+.5*noise(vec2f(stripe*24.,.7));
+ let albedo=mix(vec3f(.031,.16,.28),vec3f(1.,.57,.3),smoothstep(.2,.91,bands+.18*storm));
+ let diffuse=saturate(dot(normal,light));
+ c=albedo*(.009+diffuse*vec3f(2.9,2.1,1.5))*(.5+.65*storm);
+ c+=lit*(.045+.23*pow(dist,8.));
+ }
+ c+=lit*1.6*exp(-abs(dist-1.)*185.);
+ }
+ c+=sun*(.0035/(.00015+l*l)+.095*exp(-l*5.)+exp(-abs(d.y-light.y)*300.-l*8.));
+ return sqrt(c/(1.+c));
+}`;function K(n){let r=new B,t=D(370),e=n?10:4,o=n?7:2;for(let i=0;i<=o;i++){let c=Math.PI*i/o;for(let u=0;u<e;u++){let g=2*Math.PI*u/e,f=i===0||i===o?.82:.72+.42*t();if(r.point(1.32*f*Math.sin(c)*Math.cos(g),.8*f*Math.cos(c),f*Math.sin(c)*Math.sin(g)),i){let p=(i-1)*e+u,a=(i-1)*e+(u+1)%e;i>1&&r.i.push(p,a,p+e),i<o&&r.i.push(a,a+e,p+e)}}}return r.finish()}function oe(){let n=D(910),r=new U(K(!0),65536);for(let t=0;t<65536;t++){let e=n()*6.283185,o=88+Math.floor(n()*4)*24+Math.pow(n(),1.6)*19,i=(n()+n()-1)*6+Math.sin(e*3)*2,c=n();r.add([o*Math.cos(e)-96,i,o*Math.sin(e)+38],.046+Math.pow(n(),6)*1.06,[n()-.5,n()-.5,n()-.5,n()-.5],[.42+.37*c,.42+.27*c,.52+.18*c,.37+n()*.9])}return r}var b=n=>document.querySelector(n),R=b("canvas");async function ae(){let n=await j(R,oe(),{coarse:K(!1),background:ne}),r=location.hash==="#test",t=0,e=!1,o=matchMedia("(prefers-reduced-motion:reduce)").matches,i=!0,c=0,u=0,g=0,f=-1,p=!1;function a(){let s=Math.min(devicePixelRatio,Math.sqrt(16e5/(innerWidth*innerHeight)));R.width=Math.round(innerWidth*s),R.height=Math.round(innerHeight*s)}a(),window.addEventListener("resize",a);function h(s,y={}){let F=e?[4+3*Math.cos(s*.2),1.5,15+47*Math.sin(s*.06-1.57)]:[8*Math.sin(s*.19),12+Math.cos(s*.12)*3,-64+Math.sin(s*.12)*10];n({eye:F,pitch:u+(e?0:-.095),yaw:c+.08*Math.cos(s*.14),fov:1.07,time:s,lodPixels:i?12:0,...y})}if(r){document.body.className="clean",window.orbit={paint:h,inspect:n.inspect,dispose:n.dispose};return}let l=()=>{b("#pause").textContent=o?"Resume":"Pause"};l(),b("#pause").onclick=()=>{o=!o,l()},b("#mode").onclick=()=>{e=!e,t=0,b("#mode").textContent=e?"Overview":"Through the belt"},b("#detail").onclick=()=>{i=!i,b("#detail").textContent=i?"Auto detail":"Full detail"},R.onpointerdown=s=>R.setPointerCapture(s.pointerId),R.onpointermove=s=>{R.hasPointerCapture(s.pointerId)&&(c-=s.movementX*.004,u=Math.min(1.2,Math.max(-1.2,u+s.movementY*.004)))},b("#label").textContent="2 indexed indirect draws \xB7 Drag to look";function d(s){o||(t+=Math.min(.05,(s-g)/1e3)),g=s,h(t),!p&&s-f>=480&&(p=!0,f=s,n.inspect().then(y=>{b("#stats").innerHTML="<strong>"+y.submitted.toLocaleString("en-US")+"</strong> / 65,536 visible \xB7 "+y.triangles.toLocaleString("en-US")+` tris
+`+y.fine+" detailed \xB7 "+y.coarse+" coarse"}).catch(G).finally(()=>p=!1)),b("#fail").hidden&&requestAnimationFrame(d)}n.lost.then(()=>G(Error("Graphics device lost. Reload to retry."))),requestAnimationFrame(d)}function G(n){location.protocol.startsWith("http")&&(R.style.background="linear-gradient(#0006,#0008),center / cover url(orbit.jpg)",b("#fail small").textContent="WebGPU still frame"),document.body.className="clean",b("#fail").hidden=!1,b("#fail p").textContent=n.message+". This scene needs WebGPU. Try a compatible browser with hardware acceleration."}ae().catch(G);})();
+</script></html>
+<!--MIT License
+
+Copyright (c) 2026 AG+ Engine contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->

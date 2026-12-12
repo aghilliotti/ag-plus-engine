@@ -1,5 +1,5 @@
-import { terrain } from "./terrain.js";
+import { surface } from "./terrain.js";
 onmessage = (e) => {
-  const tile = terrain(e.data);
-  postMessage(tile, [tile.vertices.buffer]);
+  const tile = surface(e.data);
+  postMessage(tile, [tile.vertices.buffer, tile.pixels.buffer]);
 };

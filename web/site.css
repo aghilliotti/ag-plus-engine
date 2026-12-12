@@ -1203,3 +1203,65 @@ html {
   border-radius: 10px;
   pointer-events: none;
 }
+.squall {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(540px, 55vw, 850px);
+  background: #06111a;
+}
+.squall video,
+.squall:before {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+  z-index: -2;
+}
+.squall:before {
+  content: "";
+  background:
+    linear-gradient(90deg, #04101bf5, #04101b9f 36%, transparent 75%),
+    linear-gradient(0deg, #051113a3, transparent 32%);
+  z-index: -1;
+}
+.squall h2 {
+  font-size: clamp(52px, 6.6vw, 116px);
+  line-height: 0.98;
+  max-width: 8ch;
+  margin: 25px 0;
+}
+.squall p {
+  max-width: 34ch;
+  line-height: 1.55;
+  font-size: 1.15rem;
+  color: #ebf4f7;
+}
+.squall small {
+  display: block;
+  margin-top: 24px;
+  color: #c5dbdb;
+}
+@media (max-width: 680px) {
+  .squall {
+    align-items: end;
+    padding-bottom: 38px;
+    min-height: 630px;
+  }
+  .squall:before {
+    background: linear-gradient(
+      0deg,
+      #031019 4%,
+      #031019c7 52%,
+      transparent 86%
+    );
+  }
+  .squall video {
+    height: 70%;
+  }
+  .times {
+    font-size: clamp(0.7rem, 3.15vw, 1rem);
+  }
+}

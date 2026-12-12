@@ -26,3 +26,10 @@ export { biomeTexture, biomeGLSL } from "./biome.js";
 export { FrameBudget } from "./frame-budget.js";
 export { indexMesh } from "./index-mesh.js";
 export { clusterScene, visibleRanges } from "./visibility.js";
+export { createIndirectRenderer } from "./indirect.js";
+export { selectScreenTiles, VirtualSurface } from "./virtual.js";
+export {
+  validateBlueprint,
+  createBlueprint,
+  solveBlueprint,
+} from "./blueprint.js";

@@ -1,4 +1,4 @@
-# EDEN • AG+ 4.5
+# EDEN • AG+ 10.0
 
 [Play from the grove](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html) · [Skip to flight](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#flight)
 
@@ -9,6 +9,12 @@ Cross the center of each of 18 rings for extra points and more energy. A miss dr
 On retry, race a recording of your best flight ranked by gates hit and then time. The time gap compares both runs at the same distance. The ghost appears when it is ahead of the camera. Recordings stay on this device.
 
 In 3D, open the sliders button to show frame statistics or change graphics. Balanced adapts up to a 120 Hz target. Performance targets up to 240 Hz with smaller reflections and indirect lighting disabled. Quality targets 60 Hz with a higher minimum pixel budget. Actual cadence depends on hardware, software and display.
+
+## Storm Run
+
+Start with T, the Storm Run button or [direct launch](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#storm). Steer through each ring, then choose a path around a moving red hazard or toward a blue crystal. Missed gates and collisions each cost a shield. Crystals restore a shield up to three and chain bonuses up to 5×. Storm records and classic ghosts are separate. Reduced motion removes lightning pulses and rain streaks.
+
+The first collected seed starts a worker that prepares the flight mesh when device memory and data preferences permit. Direct launch, blocked workers or entering the race too quickly can still trigger synchronous generation. The Performance setting reduces material samples, cloud layers, reflection resolution and bloom taps.
 
 ## Rendering
 
@@ -23,5 +29,5 @@ Run npm ci, npm run build and npm test from the repository root. Install Python 
 - python eden/verify.py checks the grove with keyboard input and follows the race with scripted steering. It verifies a higher score than idle assist, pause, retry, a repeatable opening frame, simultaneous touch input in both chapters and live movement. Compare dist/eden-check.json with [check.json](check.json). Pixel hashes vary by graphics backend.
 - python tools/film/eden.py captures 192 frames with an authored grove camera and simulated flight. Run python tools/film/score.py for the stereo mix. FFmpeg and NumPy are required. The trailer is an offline render, independent of live device frame rate.
 - Run `node benchmarks/scenarios.mjs` for 20,000 seeded pairs. Each pair uses the same timing, assistance and boost schedule. This compares a gate follower with neutral steering. It does not evaluate human players or code generation.
-- Run `python benchmarks/eden-speed.py` with NumPy and the 4.0 commit in local Git history. The runner alternates build order and captures every pixel at 320 × 180. The [report](../benchmarks/eden-speed.json) gives 32 paired views per scene after warmup. The timing includes blocking readback and excludes world creation. Mesh reordering can change depth ties. Check pixel deltas as well as timings. Treat this as a small software-renderer sample.
+- Run `python benchmarks/eden-speed.py` with NumPy and the 4.5 commit in local Git history. Use TIER=balanced for default quality and TIER=performance for the speed preset. The runner alternates build order and captures every pixel at 320 × 180. The [performance report](../benchmarks/eden-speed10.json) gives 32 paired views per scene after warmup. The timing includes blocking readback and excludes world creation. Mesh reordering can change depth ties. Check pixel deltas as well as timings. Treat this as a small software-renderer sample.
 - The [device test](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#device) measures browser animation intervals at 960 × 540 in an embedded EDEN test canvas. It excludes adaptive scaling, uses a preserved drawing buffer and has no synchronous pixel readback. Browser scheduling, presentation and throttling can affect the results. The JSON export stays local.

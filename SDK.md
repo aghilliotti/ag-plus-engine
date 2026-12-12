@@ -1,4 +1,4 @@
-# AG+ Engine 4.5
+# AG+ Engine 10.0
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
@@ -107,3 +107,9 @@ depthPages(vertices, span = 40) accepts the eleven-float triangle stream from su
 For a triangle list from `surfaceBuffer().finish()`, call `clusterScene(stream)` before `indexMesh(clustered.data, true)`. The optional true flag overwrites the clustered array during packing. Upload the returned Float32Array data and Uint32Array indices. Keep the original cluster records for visibility. Use `visibleRanges(clusters, eye, mat, [tanHalfX,tanHalfY], flip, flight, mask)` with EDEN's right, up and forward axes, flip of 1 or -1 and collected seed mask. Each range gives a first index and count. Multiply first by four for drawElements byte offsets. The bounds assume EDEN material IDs, deformation rules and projection distances. See eden/main.js for the complete example.
 
 For adaptive resolution, create `new FrameBudget("balanced")`. Supply elapsed seconds and native pixel count to `sample(dt, nativePixels)` every frame. Read `pixels` for the main target budget and `fps` for measured cadence. Switch presets with `select("quality")` or `select("performance")`. The controller adjusts resolution and does not schedule frames.
+
+### 10.0 modules
+
+- [WebGPU indirect meshes](indirect/README.md) use `createIndirectRenderer` with an Instances batch. A compute pass produces two indexed draws for near and distant opaque meshes. Supply a coarse mesh to reduce triangle counts. WebGPU is required.
+- [Terrain streaming](summit/README.md) uses `selectScreenTiles` and `VirtualSurface` on WebGL 2. Each resident terrain page pairs geometry with an RGBA texture layer. A parent covers pending children.
+- [Blueprint puzzles](blueprints/README.md) use `validateBlueprint`, `solveBlueprint` and `createBlueprint`. The same transitions drive the game and solver. The search can report a budget limit separately from proving a board impossible. See [Forge](Forge.html) for an offline authoring example.

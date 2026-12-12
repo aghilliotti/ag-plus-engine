@@ -71,3 +71,16 @@ await import("./assets/build.js");
 for (const name of ["summit", "solstice", "manta", "studio"])
   await import(`./${name}/build.js`);
 await import("./eden/build.js");
+await import("./indirect/build.js");
+const { execFileSync } = await import("node:child_process");
+execFileSync(process.execPath, [
+  "tools/blueprint.mjs",
+  "blueprints/atlas.json",
+  "dist/Atlas.html",
+]);
+await import("./blueprints/editor.mjs");
+execFileSync(process.execPath, [
+  "tools/blueprint.mjs",
+  "blueprints/vaults.json",
+  "dist/Vaults.html",
+]);

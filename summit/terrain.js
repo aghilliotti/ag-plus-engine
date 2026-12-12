@@ -116,3 +116,39 @@ export function terrain({ left, top, span }) {
     }
   return { vertices: d, min: Math.fround(min - skirt), max };
 }
+
+// Sample at twice the vertex frequency. One shared texel row per edge
+// anchors bilinear filtering. RG is the signed XZ normal, B local shelter,
+// A stained mineral seams. Neighbor taps extend one sample beyond the tile.
+export const side = 2 * n + 1;
+export function surface(page) {
+  const { left, top, span } = page;
+  const mesh = terrain(page),
+    step = span / (side - 1),
+    w = side + 2;
+  const h = new Float32Array(w * w),
+    pixels = new Uint8Array(side * side * 4);
+  for (let j = -1; j <= side; j++)
+    for (let i = -1; i <= side; i++)
+      h[(j + 1) * w + i + 1] = height(left + i * step, top + j * step);
+  for (let j = 0; j < side; j++)
+    for (let i = 0; i < side; i++) {
+      const k = (j + 1) * w + i + 1,
+        t = 4 * (j * side + i);
+      const x = h[k - 1] - h[k + 1],
+        z = h[k - w] - h[k + w];
+      const r = 127 / Math.sqrt(x * x + z * z + 4 * step * step);
+      pixels[t] = Math.round(128 + x * r);
+      pixels[t + 1] = Math.round(128 + z * r);
+      const curve =
+        (h[k - 1] + h[k + 1] + h[k - w] + h[k + w] - 4 * h[k]) / step;
+      pixels[t + 2] = Math.min(255, Math.max(0, 128 + curve * 104));
+      pixels[t + 3] =
+        255 *
+        noise(
+          (left + i * step) * 0.012 + (top + j * step) * 0.021,
+          h[k] * 0.043,
+        );
+    }
+  return { ...mesh, pixels };
+}

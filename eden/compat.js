@@ -236,7 +236,7 @@ export function compat(canvas, pilotInput, audio) {
       poly(b, ["#ae7584ad", "#8f6481a9", "#514465aa"][j], ...curve, 2048, 880);
     }
   });
-  pilotInput.launch();
+  if (!pilotInput.state().flight) pilotInput.launch();
   let last = performance.now(),
     time = 0;
   function frame(now) {
@@ -270,6 +270,7 @@ export function compat(canvas, pilotInput, audio) {
         innerHeight / 2 + (u * sin(angle) + v * cos(angle)) / scale,
         -dz,
         angle - bank,
+        f / scale,
       ];
     });
     c.setTransform(1, 0, 0, 1, w * 0.5, h * 0.5);

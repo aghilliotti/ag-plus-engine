@@ -20,6 +20,10 @@ for (const name of [
   "Meridian.html",
   "Nova.html",
   "Eden.html",
+  "Orbit.html",
+  "Forge.html",
+  "Atlas.html",
+  "Vaults.html",
   "Manta.html",
   "Summit.html",
   "Solstice.html",
@@ -40,6 +44,10 @@ out("demo/slipstream.jpg", "slipstream.jpg");
 for (const name of [
   "meridian-v1.json",
   "eden-speed.json",
+  "eden-balanced10.json",
+  "eden-speed10.json",
+  "eden-visual.json",
+  "puzzles.json",
   "scenarios.json",
   "city-4096.json",
   "city-16384.json",
@@ -68,7 +76,17 @@ out("benchmarks/summit.json", "summit.json");
 out("llms.txt", "llms.txt");
 out("api.json", "api.json");
 out("eden/check.json", "eden-check.json");
+out("blueprints/vaults.json", "vaults.json");
+out("summit/check.json", "summit10.json");
+out("indirect/check.json", "orbit-check.json");
 const media = [
+  "storm.mp4",
+  "storm.jpg",
+  "orbit.jpg",
+  "atlas.jpg",
+  "forge.jpg",
+  "aurora.jpg",
+  "eden-visual.jpg",
   "eden-key.webp",
   "isles.jpg",
   "flight.jpg",

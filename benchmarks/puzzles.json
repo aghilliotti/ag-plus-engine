@@ -1,0 +1,21 @@
+{
+  "reproduce": "node benchmarks/puzzles.mjs",
+  "scope": "Seeded 5x5 puzzle solver and replay. No model or human evaluations.",
+  "count": 20000,
+  "solved": 4301,
+  "impossible": 15699,
+  "budget": 0,
+  "actions": 57968,
+  "undoChecks": 4301,
+  "sha256": "284f4e0b55639d75f55929a3313b939dd470b0ede270e3db55218298cf1c275d",
+  "selectedMoves": [
+    36,
+    33,
+    33,
+    33,
+    33,
+    32,
+    32,
+    32
+  ]
+}

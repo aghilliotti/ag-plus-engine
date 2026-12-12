@@ -72,15 +72,20 @@ vec3 skyClouds(vec3 c,vec3 d,float glare){
     vec2 origin=eye.xz*.0011+vec2(24.82,15.66)+vec2(.006,-.002)*uTime;
     vec3 sum=vec3(0.);
     float visibility=1.;
-    for(int i=0;i<6;i++){
-        float h=(float(i)+.5)/6.;
+    #ifdef AG_FAST
+    const int slices=2;
+    #else
+    const int slices=6;
+    #endif
+    for(int i=0;i<slices;i++){
+        float h=(float(i)+.5)/float(slices);
         vec2 u=origin+d.xz*scale*(1.86+.18*h);
         float n=skyDensity(u+vec2(.07,-.13)*h);
         float shape=n-.564+.025*(textureLod(noiseMap,u*.13,0.).x-.5)-.32*(h-.37)*(h-.37);
         if(shape>.0){
             float side=textureLod(noiseMap,(u+light.xz*.49)/256.,0.).x;
             float transmit=exp(-max(0.,shape+.096*(side-.5))*10.4*(1.-h));
-            float alpha=1.-exp(-shape*scale*1.35);
+            float alpha=1.-exp(-shape*scale*(8.1/float(slices)));
             vec3 ambient=mix(vec3(.078,.127,.199),vec3(.31,.43,.58),h);
             vec3 lit=ambient+vec3(1.15,.98,.82)*transmit*(.72+glare*1.4);
             sum+=lit*alpha*visibility;
@@ -93,6 +98,7 @@ vec3 skyFlight(vec3 d){
     float y=max(0.,d.y);
     float ds=max(0.,1.-dot(d,light));
     float glare=exp(-ds*13.);
+    if(d.y<=-.008)return vec3(.23,.37,.44)+vec3(.46,.29,.12)*glare;
     vec3 horizon=vec3(.42,.68,.9)+vec3(.68,.44,.22)*glare;
     vec3 c=mix(vec3(.004,.065,.226),horizon,exp(-y*9.6));
     c+=vec3(.10,.08,.05)*glare;
@@ -102,6 +108,9 @@ vec3 skyFlight(vec3 d){
     // the flight lane so that distant hoops stay readable.
     if(y<.54){
         for(int i=0;i<3;i++){
+            #ifdef AG_FAST
+            if(i!=1)continue;
+            #endif
             float k=float(i);
             vec2 az=normalize(d.xz+vec2(.0001)+eye.xz*(.00013+.00009*k));
             vec2 u=az*(5.1+k*1.3)+vec2(14.,43.)*k;
@@ -113,6 +122,7 @@ vec3 skyFlight(vec3 d){
             float runout=.54+.76*smoothstep(.02,.56,abs(az.x));
             float top=.008+peak*(1.-.344*k)*runout;
             float cover=1.-smoothstep(top-.002,top+.001,d.y);
+            if(cover<=0.)continue;
             float h=clamp(y/top,0.,1.);
             vec2 face=vec2(az.x+y*(.26-.74*bulk),y)*34.;
             float crevices=skyMist(face+small*.36+vec2(ridges*.56,k*19.));

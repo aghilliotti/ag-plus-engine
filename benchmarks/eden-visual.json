@@ -1,0 +1,266 @@
+{
+  "baselineCommit": "33e5cf66f0476c0619b6d1bf9212da236be1e797",
+  "candidateVersion": "10.0.0",
+  "browser": "158.0.8127.0",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "sha256": {
+    "baseline": "f36c6fff59bdce4a7427fc72d98b44ea1014aeb671bcbef04535f7bf99df4263",
+    "candidate": "18f813c731fc1d1d13bac34f56c84c7297924a7f48f7245870a247da53e13489"
+  },
+  "minSSIM": 1.0,
+  "reviewCount": 0,
+  "samples": [
+    {
+      "scene": "Grove",
+      "viewport": [
+        640,
+        360
+      ],
+      "time": 1.0,
+      "pose": {
+        "flight": false,
+        "mask": 0,
+        "charge": 0,
+        "boost": 0,
+        "elapsed": 1.0,
+        "bank": 0,
+        "eye": [
+          -0.8,
+          1.19,
+          9
+        ],
+        "yaw": 0.042,
+        "pitch": 0.127
+      },
+      "baseline": {
+        "meanLuma": 98.62175074652778,
+        "contrast": 54.4224226402491,
+        "sharpness": 60.76721801186398,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.0001171875,
+        "sha256RGB": "0a012b2b4a107cd7b0640ad5d42b9dad4575391f775ddec362c0b229f3e7f70e"
+      },
+      "candidate": {
+        "meanLuma": 98.62175074652778,
+        "contrast": 54.4224226402491,
+        "sharpness": 60.76721801186398,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.0001171875,
+        "sha256RGB": "0a012b2b4a107cd7b0640ad5d42b9dad4575391f775ddec362c0b229f3e7f70e"
+      },
+      "ssim": 1.0,
+      "meanAbsoluteRGB": 0.0,
+      "review": []
+    },
+    {
+      "scene": "Charged gate",
+      "viewport": [
+        640,
+        360
+      ],
+      "time": 3.6,
+      "pose": {
+        "flight": false,
+        "mask": 7,
+        "charge": 1,
+        "boost": 0,
+        "elapsed": 1.7,
+        "bank": 0,
+        "eye": [
+          0.43,
+          1.7,
+          -2.21
+        ],
+        "yaw": -0.036,
+        "pitch": 0.304
+      },
+      "baseline": {
+        "meanLuma": 93.94818408246527,
+        "contrast": 47.98491857828267,
+        "sharpness": 54.90428159873301,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.0009635416666666667,
+        "sha256RGB": "4c1c3dc51b63326b1ad517a33edf18c8fabd7efbefba7e02ecdff8c7474a8769"
+      },
+      "candidate": {
+        "meanLuma": 93.94818408246527,
+        "contrast": 47.98491857828267,
+        "sharpness": 54.90428159873301,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.0009635416666666667,
+        "sha256RGB": "4c1c3dc51b63326b1ad517a33edf18c8fabd7efbefba7e02ecdff8c7474a8769"
+      },
+      "ssim": 1.0,
+      "meanAbsoluteRGB": 0.0,
+      "review": []
+    },
+    {
+      "scene": "Flight",
+      "viewport": [
+        640,
+        360
+      ],
+      "time": 3.3,
+      "pose": {
+        "flight": true,
+        "mask": 7,
+        "charge": 0,
+        "boost": 1,
+        "elapsed": 3.3,
+        "bank": 0,
+        "eye": [
+          17.77,
+          7.61,
+          -118
+        ],
+        "yaw": 0.095,
+        "pitch": 0.081
+      },
+      "baseline": {
+        "meanLuma": 134.9827150529514,
+        "contrast": 45.51468233192167,
+        "sharpness": 29.426619250194264,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.001267361111111111,
+        "sha256RGB": "47a047384d57b720ad808d7a348aa1e4e0a0a7358fc216f67ca7c2f637e0cd5e"
+      },
+      "candidate": {
+        "meanLuma": 134.9827150529514,
+        "contrast": 45.51468233192167,
+        "sharpness": 29.426619250194264,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.001267361111111111,
+        "sha256RGB": "47a047384d57b720ad808d7a348aa1e4e0a0a7358fc216f67ca7c2f637e0cd5e"
+      },
+      "ssim": 1.0,
+      "meanAbsoluteRGB": 0.0,
+      "review": []
+    },
+    {
+      "scene": "Banked flight",
+      "viewport": [
+        640,
+        360
+      ],
+      "time": 6.9,
+      "pose": {
+        "flight": true,
+        "mask": 7,
+        "charge": 0,
+        "boost": 1,
+        "elapsed": 6.9,
+        "bank": 0.222,
+        "eye": [
+          -2.53,
+          20.72,
+          -237.22
+        ],
+        "yaw": -0.234,
+        "pitch": -0.01
+      },
+      "baseline": {
+        "meanLuma": 129.95231540625,
+        "contrast": 41.956703624682426,
+        "sharpness": 30.4771768983491,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.00038194444444444446,
+        "sha256RGB": "fe96afacc0956509d1e19bc07629f867e56a736724c308403d55e70988d3b700"
+      },
+      "candidate": {
+        "meanLuma": 129.95231540625,
+        "contrast": 41.956703624682426,
+        "sharpness": 30.4771768983491,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.00038194444444444446,
+        "sha256RGB": "fe96afacc0956509d1e19bc07629f867e56a736724c308403d55e70988d3b700"
+      },
+      "ssim": 1.0,
+      "meanAbsoluteRGB": 0.0,
+      "review": []
+    },
+    {
+      "scene": "Mobile grove",
+      "viewport": [
+        288,
+        512
+      ],
+      "time": 1.5,
+      "pose": {
+        "flight": false,
+        "mask": 0,
+        "charge": 0,
+        "boost": 0,
+        "elapsed": 1.5,
+        "bank": 0,
+        "eye": [
+          0.42,
+          1.5,
+          5
+        ],
+        "yaw": -0.03,
+        "pitch": 0.14
+      },
+      "baseline": {
+        "meanLuma": 114.5820377549913,
+        "contrast": 56.70432916407563,
+        "sharpness": 65.23236082544626,
+        "blackFraction": 0.0,
+        "whiteFraction": 8.138020833333333e-05,
+        "sha256RGB": "e3f95972d91c02a3038be758f2e075fb070e22e0ced7114397273d88b72225c1"
+      },
+      "candidate": {
+        "meanLuma": 114.5820377549913,
+        "contrast": 56.70432916407563,
+        "sharpness": 65.23236082544626,
+        "blackFraction": 0.0,
+        "whiteFraction": 8.138020833333333e-05,
+        "sha256RGB": "e3f95972d91c02a3038be758f2e075fb070e22e0ced7114397273d88b72225c1"
+      },
+      "ssim": 1.0,
+      "meanAbsoluteRGB": 0.0,
+      "review": []
+    },
+    {
+      "scene": "Mobile flight",
+      "viewport": [
+        288,
+        512
+      ],
+      "time": 8.7,
+      "pose": {
+        "flight": true,
+        "mask": 7,
+        "charge": 0,
+        "boost": 1,
+        "elapsed": 8.7,
+        "bank": -0.052,
+        "eye": [
+          -18.85,
+          12.94,
+          -298.4
+        ],
+        "yaw": 0.014,
+        "pitch": -0.103
+      },
+      "baseline": {
+        "meanLuma": 136.8804970336914,
+        "contrast": 46.039999131952825,
+        "sharpness": 33.058039899425744,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.004299587673611111,
+        "sha256RGB": "f8f6e0f6526dda89c81ff35aef1fe29d5828f34453c1ce7c0c20231a2e0d99a2"
+      },
+      "candidate": {
+        "meanLuma": 136.8804970336914,
+        "contrast": 46.039999131952825,
+        "sharpness": 33.058039899425744,
+        "blackFraction": 0.0,
+        "whiteFraction": 0.004299587673611111,
+        "sha256RGB": "f8f6e0f6526dda89c81ff35aef1fe29d5828f34453c1ce7c0c20231a2e0d99a2"
+      },
+      "ssim": 1.0,
+      "meanAbsoluteRGB": 0.0,
+      "review": []
+    }
+  ]
+}

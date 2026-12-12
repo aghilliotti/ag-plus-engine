@@ -10,3 +10,7 @@ The first view is AI-generated promotional key art. The other views use offline 
 2. Review the captured renderer string and sample variation. For a matching SwiftShader run copy the validated file to benchmarks/duel/results.json. Adapt the methodology and labels in web/site.js if the backend, workload or measurement changes.
 3. Run `npm run build`, then `node web/assemble.mjs /absolute/path/to/site/dist` in the engine checkout. The generator checks the run counts and replaces the public measurements and downloads together. Keep historical data versioned separately.
 4. Verify the selectors and raw downloads, then publish the updated static site and matching source. The live site never runs benchmarks in the background or collects visitor measurements.
+
+## 10.0 captures
+
+Add orbit.jpg, storm.jpg, storm.mp4, aurora.jpg, atlas.jpg, forge.jpg and eden-visual.jpg to the local media folder. Run python tools/film/storm.py to render the five-second storm loop from simulated gameplay without the HUD. Use python indirect/check.py for the WebGPU capture and python benchmarks/visual.py for the paired screenshot sheet. The device benchmark runs only after a click. Refresh both quality tiers with TIER=balanced and TIER=performance using python benchmarks/eden-speed.py. Copy the two dist/eden-*10.json files and dist/eden-visual.json into benchmarks/ before site assembly.

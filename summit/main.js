@@ -1,11 +1,12 @@
-import { selectTiles, TileStream } from "../src/streaming.js";
+import { selectScreenTiles, VirtualSurface } from "../src/virtual.js";
 import { createView } from "./render.js";
-import { terrain, river } from "./terrain.js";
+import { surface, river, side } from "./terrain.js";
 const $ = (s) => document.getElementById(s),
   canvas = $("mountains"),
   test = location.hash === "#test";
 let draw,
   stream,
+  night = false,
   paused = false,
   dirty = true,
   elapsed = 0,
@@ -36,7 +37,7 @@ async function build(tile) {
   const worker = workers.pop();
   if (!threaded || !worker)
     return new Promise((resolve) =>
-      setTimeout(() => resolve(terrain(tile)), 0),
+      setTimeout(() => resolve(surface(tile)), 0),
     );
   try {
     const { left, top, span } = tile;
@@ -50,7 +51,7 @@ async function build(tile) {
     });
   } catch {
     threaded = false;
-    return terrain(tile);
+    return surface(tile);
   } finally {
     workers.push(worker);
   }
@@ -67,21 +68,25 @@ function camera(time) {
     yaw: yaw + 0.07 * Math.sin(f),
     pitch: pitch - 0.04 - 0.095 * (1 - Math.cos(f)),
     time,
+    night: Number(night),
   };
 }
 function selection({ eye }) {
   const q = eye.map((x) => Math.round(x / 48) * 48),
-    key = q.join(",");
+    key = [...q, canvas.width, canvas.height].join(",");
   if (key === focus) return;
   focus = key;
   stream.update(
-    selectTiles({
+    selectScreenTiles({
       eye: [q[0], q[2] + 440],
       altitude: q[1] * 0.43,
       size: 8192,
       budget: 137,
       maxLevel: 8,
-      detail: 2.3,
+      height: canvas.height,
+      fovY:
+        2 * Math.atan(Math.max(0.45, (0.415 * canvas.height) / canvas.width)),
+      pixels: 4.5,
     }),
   );
   dirty = true;
@@ -91,18 +96,24 @@ function paint(cam) {
   if (!tiles.length) return;
   info = {
     ...stream.stats,
-    ...draw.draw(tiles, cam),
+    ...draw.draw(tiles, cam, stream.texture),
     time: cam.time,
     pages: tiles.length,
     capacity,
     workers: threaded,
     level: Math.max(...tiles.map((t) => t.page.level)),
+    textureBytes: stream.textureBytes,
+    maxPixelError: Math.max(...tiles.map((t) => t.page.pixelError)),
     bufferBytes: [...stream.cache.values()].reduce(
-      (sum, b) => sum + b.bytes,
+      (sum, b) => sum + b.mesh.bytes,
       0,
     ),
   };
   $("readout").textContent = [
+    (info.textureBytes / 1048576).toFixed(2) +
+      " MiB atlas · " +
+      info.maxPixelError.toFixed(1) +
+      " px",
     info.pages + " terrain tiles · LOD " + info.level,
     info.resident + " / " + capacity + " cached",
     info.triangles.toLocaleString() + " triangles",
@@ -149,6 +160,11 @@ canvas.onpointermove = (e) => {
   dirty = true;
   drag = e;
 };
+$("night").onclick = () => {
+  night = !night;
+  dirty = true;
+  $("night").setAttribute("aria-pressed", night);
+};
 $("pause").onclick = () => {
   paused = !paused;
   $("pause").textContent = paused ? "Resume" : "Pause";
@@ -177,13 +193,16 @@ try {
   resize();
   draw = createView(canvas);
   createPool();
-  stream = new TileStream({
+  stream = new VirtualSurface({
+    gl: canvas.getContext("webgl2"),
+    side,
+    upload: draw.upload,
     capacity,
     concurrency: 3,
     load: async (page) => {
       const data = await build(page);
       dirty = true;
-      return draw.upload(page, data);
+      return data;
     },
     release: draw.release,
     onError: fail,

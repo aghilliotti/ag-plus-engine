@@ -347,7 +347,7 @@ if (startDevice)
         );
       frame.contentDocument.getElementById("edenHud").style.display = "none";
       const report = {
-        engine: "4.5",
+        engine: "10.0",
         resolution: [960, 540],
         method:
           "requestAnimationFrame intervals in ms, fixed resolution, 2 s warmup per scene",
@@ -428,3 +428,25 @@ if (startDevice)
       startDevice.textContent = "Run again";
     }
   };
+if ($("stormMotion")) {
+  const clip = $("storm").querySelector("video"),
+    control = $("stormMotion");
+  let automatic =
+    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+    !navigator.connection?.saveData;
+  control.onclick = () => {
+    automatic = false;
+    if (clip.paused)
+      clip.play().catch(() => (control.textContent = "Retry clip"));
+    else clip.pause();
+  };
+  clip.onplay = () => (control.textContent = "Pause clip");
+  clip.onpause = () => (control.textContent = "Play clip");
+  new IntersectionObserver(
+    ([entry]) => {
+      if (entry.intersectionRatio < 0.25) clip.pause();
+      else if (automatic) clip.play().catch(() => {});
+    },
+    { threshold: 0.25 },
+  ).observe($("storm"));
+}

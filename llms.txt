@@ -1,4 +1,4 @@
-# AG+ Engine 4.5.0
+# AG+ Engine 10.0.0
 MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-engine
 - Playable starter https://ag-plus-engine.aghilliotti.chatgpt.site/game.html
 - Browser script https://ag-plus-engine.aghilliotti.chatgpt.site/ag-plus.js
@@ -12,3 +12,9 @@ Use ?test on Gold Rush for deterministic ticks. Observe window.game.state() and 
 Do not assume a common scene description across renderers. Helix reads mesh-local GLB triangle positions and indices only. Solstice uses analytic shader geometry. Studio edits built-in shapes.
 
 For a two-chapter game see eden/main.js and eden/pilot.js. Use eden/course.js for the deterministic racing simulation and python eden/verify.py for the end-to-end route.
+
+## 10.0
+- Use blueprints/atlas.json as the starting document for a grid puzzle. Run node tools/blueprint.mjs blueprints/atlas.json my-game.html to prove a solution and write a self-contained game. See blueprints/README.md for rules. A budget result leaves solvability unresolved.
+- Use indirect/main.js for opaque instance batches with GPU culling and indirect drawing. WebGPU and a secure context are required. See indirect/README.md.
+- Use summit/main.js for terrain and texture pages in WebGL 2. Keep parent resources until all children have uploaded.
+- Compare EDEN to 4.5 with python benchmarks/visual.py and python benchmarks/eden-speed.py. Report quality tier, resolution and graphics backend with results.

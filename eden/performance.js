@@ -47,7 +47,7 @@ export function performanceHud() {
       {
         balanced: "Adaptive resolution up to 120 FPS.",
         performance:
-          "Target up to 240 FPS with smaller reflections and indirect lighting off.",
+          "Target up to 240 FPS with simplified materials, clouds and reflections. Indirect lighting is off.",
         quality: "Prioritize detail with a 60 FPS target.",
       }[budget.mode] + " Actual speed depends on your screen and GPU.";
   }

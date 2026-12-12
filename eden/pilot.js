@@ -1,3 +1,4 @@
+import { stormCells, encounter, stormRun } from "./challenge.js";
 import { ghostRace, pose, split } from "./ghost.js";
 import { glider, rings } from "./course.js";
 const seeds = [
@@ -71,6 +72,18 @@ const ui = `
 @media(max-width:480px){#edenHud .top{gap:5px}#edenHud .fly{padding:0 10px;font-size:11px}#edenHud .energy{bottom:calc(var(--bottom) + 32px);width:29%}#edenHud .timing{font-size:10px}}
 @media(max-width:370px){#edenHud .progress{display:none}#edenHud.flying h1{font-size:12px;letter-spacing:.22em}#edenHud .finish p{font-size:12px}}
 @media(max-height:440px){#edenHud .timing{top:61px}#edenHud .launchcue{font-size:12px}#edenHud .notice{top:18%}}
+
+#edenHud .stormLaunch{position:absolute;top:calc(var(--pad) + 52px);left:var(--pad);color:#b2ffff;border-color:#93fbff72;background:#061d30b3}
+#edenHud.flying .stormLaunch,#edenHud:not(.storm) .cells{display:none}
+#edenHud.storm .pace{font-weight:600}
+#edenHud .cells{position:absolute;inset:0}
+#edenHud .cells svg{position:absolute;top:0;left:0;transform-origin:0 0;width:80px;height:80px;overflow:visible}
+#edenHud .cells .bolt{color:#ffbdae}
+#edenHud .cells .shard{color:#ceffff}
+#edenHud .switchRace{margin:12px auto 0;background:#1024369c;border-color:#d2faff88;color:#c5ffff}
+#edenHud.storm .launchcue{background:linear-gradient(90deg,transparent,#031622d9 25%,#031622d9 75%,transparent);font-size:clamp(12px,2vw,16px)}
+#edenHud.storm.impact{box-shadow:inset 0 0 12vmin #ff5e4bb8}
+@media(max-height:440px){#edenHud.storm .launchcue{top:44%}#edenHud .switchRace{margin-top:4px}#edenHud .finish p{margin-bottom:7px}}
 </style>
 <div class="top">
 <h1>EDEN</h1>
@@ -81,20 +94,29 @@ const ui = `
 <button id="edenAudio" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="M16 10l5 5m0-5l-5 5"/></svg></button>
 <button id="edenReset" aria-label="Restart" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 1 7"/></svg></button>
 </div>
-<div class="objective">
+<button class="fly stormLaunch" title="Storm Run (T)">ϟ &nbsp; Storm Run</button><div class="objective">
 <div class="bearing"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2L17 17L10 13L3 17Z"/></svg><span></span></div>
 <strong role="status"></strong>
 </div>
 <div class="hint">WASD &nbsp; Move<br>Drag &nbsp; Look</div>
 <div class="stick move"><b></b><span>MOVE</span></div><div class="stick look"><b></b><span>LOOK</span></div>
 <div class="board" hidden>
+<div class="cells" aria-hidden="true">
+<svg class="bolt" viewBox="-40 -40 80 80"><defs><radialGradient id="strike"><stop stop-color="#ffddb9"/><stop offset=".3" stop-color="#fc4528" stop-opacity=".65"/><stop offset=".82" stop-color="#ff3a20" stop-opacity=".3"/><stop offset="1" stop-color="#ff4739" stop-opacity=".9"/></radialGradient></defs>
+<circle r="40" fill="url(#strike)"/><path stroke="#ff8269" stroke-width="3" d="M-39 5l11-9 3 6 12-13 11 8 7-12 18 20 5-7 10 7M-25 31l17-23 7 4 12-15 3-14 10-14"/>
+<path d="M6-24L-14 4H-3L-8 24L14-4H2Z" stroke="#fff5de" fill="#fff5de"/>
+</svg>
+<svg class="shard" viewBox="-40 -40 80 80">
+<defs><radialGradient id="charge"><stop stop-color="#efffff"/><stop offset=".6" stop-color="#16eada" stop-opacity=".43"/><stop offset="1" stop-color="#23d1ff" stop-opacity="0"/></radialGradient></defs>
+<circle r="40" stroke-dasharray="4 7" fill="url(#charge)"/><path d="M0-34L22 0 0 34-22 0Z" fill="#10b6c5" stroke="#cfffff"/><path d="M0-34L-22 0 0 8 22 0Z" fill="#95fff1"/><path d="M0-34L0 8 22 0Z" fill="#efffff"/><path d="M0 8V34L22 0Z" fill="#3bf0de"/>
+</svg></div>
 <svg class="ghost" aria-hidden="true" hidden><polyline/><polyline/><path d="M0 -4L-20 1L-5 2L0 6L5 2L20 1Z M-5 2L0 -4L5 2"/></svg>
 <div class="timing"><span></span><strong></strong><span class="chain"></span><span class="pace"></span></div>
 <div class="aim"><svg viewBox="0 0 20 20"><path d="m4 13 6-6 6 6"/></svg></div>
 <div class="launchcue"></div><div class="notice"></div>
 <div class="energy"><span></span><div><em></em></div></div>
 </div>
-<div class="finish" hidden><small></small><h2 role="status"></h2><p></p><p class="pace"></p><footer><button class="retry">Retry flight</button><button class="replay">Play again</button></footer></div>
+<div class="finish" hidden><small></small><h2 role="status"></h2><p></p><p class="pace"></p><footer><button class="retry">Retry flight</button><button class="replay">Play again</button></footer><button class="switchRace">Storm Run</button></div>
 `;
 export function pilot(canvas, height) {
   const hud = document.createElement("div");
@@ -170,7 +192,46 @@ export function pilot(canvas, height) {
     wing = find(".ghost path"),
     trails = ghost.querySelectorAll("polyline");
   let rival, record;
+  const icons = Array.from(hud.querySelectorAll(".cells svg"));
+  function projectStorm(s, mat, sy, fallback) {
+    const cell = stormCells[s.cursor];
+    const f = innerHeight / (2 * sy);
+    const pair = cell && encounter(cell, s.time);
+    icons.forEach((icon, index) => {
+      const hide = () => (icon.style.display = "none");
+      if (!pair || s.won || s.failed) return hide();
+      const [x, y, z, r] = pair[index];
+      const dx = x - s.eye[0],
+        dy = y - s.eye[1],
+        dz = z - s.eye[2];
+      if (dz > -2 || dz < -62) return hide();
+      const axis = (i) => dx * mat[i] + dy * mat[i + 1] + dz * mat[i + 2];
+      const d = fallback ? -dz : axis(6);
+      if (d < 2) return hide();
+      const [px, py, , , focal] = fallback
+        ? fallback(dx, dy, dz, 0)
+        : [
+            innerWidth / 2 + (f * axis(0)) / d,
+            innerHeight / 2 - (f * axis(3)) / d,
+            0,
+            0,
+            f,
+          ];
+      const scale = (focal * r) / (40 * d);
+      icon.style.display = "";
+      icon.style.opacity = Math.min(1, (-dz - 2) / 8, (62 + dz) / 10);
+      icon.style.transform =
+        "translate(" +
+        px +
+        "px," +
+        py +
+        "px) scale(" +
+        scale +
+        ") translate(-40px,-40px)";
+    });
+  }
   function projectGhost(s, mat, sy, fallback) {
+    if (s.storm) projectStorm(s, mat, sy, fallback);
     if (!rival || s.won || s.time <= 0 || s.time > rival.time) {
       ghost.setAttribute("hidden", "");
       return;
@@ -228,17 +289,17 @@ export function pilot(canvas, height) {
     }
     trails.forEach((line, i) => line.setAttribute("points", lines[i]));
   }
-  function launch() {
+  function launch(storm = false) {
     clear();
     won = paused = false;
     mask = 7;
     charge = impact = 0;
-    hud.className = "flying";
+    hud.className = storm ? "flying storm" : "flying";
     hud.hidden = false;
     board.hidden = false;
     finish.hidden = true;
-    run = glider();
-    rival = race.start();
+    run = storm ? stormRun() : glider();
+    rival = storm ? null : race.start();
     record = false;
     ghost.setAttribute("hidden", "");
     find(".hint").innerHTML = "WASD &nbsp; Steer<br>Space &nbsp; Boost";
@@ -278,30 +339,40 @@ export function pilot(canvas, height) {
       event,
       eventAge,
     } = s;
-    if (s.won) {
+    if (s.won || s.failed) {
       if (won) return;
       won = true;
       board.hidden = true;
       finish.hidden = false;
       hud.hidden = false;
       hud.classList.add("complete");
+      find(".switchRace").textContent = s.storm
+        ? "Classic flight"
+        : "Storm Run";
+      const scoreKey = s.storm ? "eden.storm.v1" : "eden.flight.v4";
       let best = points;
       try {
-        const previous = Number(localStorage.getItem("eden.flight.v4"));
+        const previous = Number(localStorage.getItem(scoreKey));
         if (Number.isSafeInteger(previous)) best = Math.max(best, previous);
-        localStorage.setItem("eden.flight.v4", String(best));
+        localStorage.setItem(scoreKey, String(best));
       } catch {}
-      find(".finish .pace").textContent = record
-        ? "New ghost saved · Race it on retry"
-        : rival
-          ? "Ghost · " + rival.hits + "/18 in " + rival.time.toFixed(2) + " s"
-          : "";
+      find(".finish .pace").textContent = s.storm
+        ? s.collected + " crystals · " + s.bonus + " bonus pts"
+        : record
+          ? "New ghost saved · Race it on retry"
+          : rival
+            ? "Ghost · " + rival.hits + "/18 in " + rival.time.toFixed(2) + " s"
+            : "";
       find(".finish small").textContent =
-        (hits === 18
-          ? "PERFECT FLIGHT"
-          : hits >= 12
-            ? "SKY RUNNER"
-            : "FLIGHT COMPLETE") +
+        (s.storm
+          ? s.failed
+            ? "SHIELDS DOWN"
+            : "STORM CLEARED"
+          : hits === 18
+            ? "PERFECT FLIGHT"
+            : hits >= 12
+              ? "SKY RUNNER"
+              : "FLIGHT COMPLETE") +
         " · " +
         time.toFixed(2) +
         " S";
@@ -319,7 +390,15 @@ export function pilot(canvas, height) {
     find(".timing span").textContent =
       hits + "/18 GATES  ·  " + Math.max(0, time).toFixed(1) + " s";
     find(".timing strong").textContent = points.toLocaleString("en-US");
-    if (rival) {
+    if (s.storm)
+      pace.textContent =
+        "SHIELD  " +
+        "◆".repeat(s.health) +
+        "◇".repeat(3 - s.health) +
+        "  ·  " +
+        s.collected +
+        " crystals";
+    else if (rival) {
       const delta = time - split(rival, s.eye[2]);
       const label =
         time < 0
@@ -337,18 +416,26 @@ export function pilot(canvas, height) {
     cue.hidden = !paused && time >= 0;
     cue.textContent = paused
       ? "Paused · Tap to resume"
-      : "Fly through the rings  ·  " +
-        Math.ceil(-time) +
-        "\n" +
+      : (s.storm
+          ? "STORM RUN · " +
+            Math.ceil(-time) +
+            "\nDodge red · Catch blue to repair\nMissed rings cost a shield\n"
+          : "Fly through the rings  ·  " + Math.ceil(-time) + "\n") +
         (touch.matches
           ? "Left thumb steers · Hold right to boost"
           : "WASD or arrows steer · Hold Space to boost");
     notice.textContent = eventAge < 0.86 && !paused ? event : "";
-    notice.classList.toggle("warn", event === "Missed gate");
-    hud.classList.toggle("impact", event === "Missed gate" && eventAge < 0.32);
+    notice.classList.toggle("warn", s.warning || event === "Missed gate");
+    hud.classList.toggle(
+      "impact",
+      (s.warning || event === "Missed gate") && eventAge < 0.32,
+    );
   }
   find("#edenReset").onclick = find(".replay").onclick = reset;
-  find("#edenLaunch").onclick = find(".retry").onclick = launch;
+  find("#edenLaunch").onclick = () => launch();
+  find(".retry").onclick = () => launch(!!run?.state().storm);
+  find(".stormLaunch").onclick = () => launch(true);
+  find(".switchRace").onclick = () => launch(!run.state().storm);
   find(".assist").onclick = () => {
     assist = !assist;
     find(".assist").textContent = assist ? "Assist on" : "Assist off";
@@ -367,6 +454,7 @@ export function pilot(canvas, height) {
     keys.add(e.code);
     if (e.code === "KeyP" || e.code === "Escape") pause();
     if (e.code === "KeyF") launch();
+    if (e.code === "KeyT") launch(true);
     if (e.code === "KeyR") reset();
     if (e.code === "KeyH") hud.hidden = !hud.hidden;
   });
@@ -488,7 +576,7 @@ export function pilot(canvas, height) {
       const power =
         input?.power ?? (keys.has("Space") || keys.has("ShiftLeft") || !!look);
       const result = run.advance(dt, h, v, power, assist);
-      record = race.record(result);
+      record = !result.storm && race.record(result);
       display(result);
       return state();
     }
@@ -559,5 +647,6 @@ export function pilot(canvas, height) {
     };
   }
   reset();
+  if (location.hash === "#storm") launch(true);
   return { tick, reset, state, launch, rings, projectGhost };
 }

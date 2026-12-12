@@ -11,7 +11,8 @@ import tempfile
 import numpy as np
 from playwright.sync_api import sync_playwright
 
-BASE = "9ab469cb7bc9fc3c3ea2d002d04cacbe803944c7"
+BASE = "33e5cf66f0476c0619b6d1bf9212da236be1e797"
+FAST = os.getenv("TIER", "performance") == "performance"
 WIDTH, HEIGHT = 320, 180
 N = int(os.getenv("PAIRS", 32))
 WARMUP = 3
@@ -114,7 +115,7 @@ def summarize(rows):
 
 
 with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
-    files = {"baseline": Path(temp) / "Eden4.html", "candidate": Path("dist/Eden.html")}
+    files = {"baseline": Path(temp) / "Eden45.html", "candidate": Path("dist/Eden.html")}
     files["baseline"].write_bytes(subprocess.check_output(["git", "show", BASE + ":Eden.html"]))
     browser = playwright.chromium.launch(
         executable_path=os.getenv("CHROME"),
@@ -132,6 +133,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
         raise RuntimeError("Unmatched renderers")
     report = {
         "baselineCommit": BASE,
+        "tier": "performance" if FAST else "balanced",
         "sha256": {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in files.items()},
         "browser": browser.version,
         "renderer": renderers.pop(),
@@ -149,6 +151,7 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
         rows = report["samples"][scene] = []
         for i, pose in enumerate(poses, -WARMUP):
             time = (i + WARMUP) * (0.3 if scene == "flight" else 422 / (60 * N))
+            pose["fast"] = FAST
             order = list(pages) if i % 2 == 0 else list(reversed(pages))
             frames = {k: pages[k].evaluate("args=>sample(args)", [pose, time]) for k in order}
             diffs = compare(frames)
@@ -159,4 +162,4 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
     if errors:
         raise RuntimeError(errors)
     browser.close()
-    Path("dist/eden-speed.json").write_text(json.dumps(report, indent=2) + "\n")
+    Path("dist/eden-speed10.json" if FAST else "dist/eden-balanced10.json").write_text(json.dumps(report, indent=2) + "\n")

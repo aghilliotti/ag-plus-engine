@@ -1,4 +1,4 @@
-import { indices } from "./terrain.js";
+import { indices, side } from "./terrain.js";
 import { basis, random, planes, visibleBox } from "../src/landscape.js";
 const common = `#version 300 es
 precision highp float;
@@ -6,7 +6,7 @@ uniform mat3 view;
 uniform vec3 eye;
 uniform vec2 lens;
 uniform sampler2D noiseMap;
-uniform float flip,time;
+uniform float flip,time,night;
 float noise2(vec2 p){return texture(noiseMap,(p+.5)/256.).r;}
 float fbm(vec2 q){
  float v=noise2(q)*.51;
@@ -17,10 +17,26 @@ float fbm(vec2 q){
 const vec3 sun=vec3(.54,.295,.788);
 vec3 mist(vec3 ray){
  float glow=pow(max(0.,dot(ray,sun)),6.);
- return mix(vec3(.51,.67,.77),vec3(1.,.76,.56),glow);
+ return mix(mix(vec3(.51,.67,.77),vec3(1.,.76,.56),glow),vec3(.052,.136,.208)+glow*.07,night);
 }
 vec3 sky(vec3 ray){
  float h=max(.0,ray.y);
+ if(night>.5){
+   vec3 c=mix(mist(ray),vec3(.006,.012,.052),smoothstep(0.,.65,h));
+   vec2 p=ray.xy/(.07+abs(ray.z));
+   vec2 stars=p*340.;
+   float sparkle=noise2(floor(stars));
+   c+=smoothstep(.986,1.,sparkle)*exp(-38.*dot(fract(stars)-.5,fract(stars)-.5))*smoothstep(.04,.3,h);
+   float a=length(ray-normalize(vec3(.29,.278,.85)));
+   c+=vec3(.72,.84,1.)*(.007/(.014+a*a)+.92*(1.-smoothstep(.032,.034,a)));
+   // Model tilted luminous curtains in angular space.
+   float wave=p.x+.11*sin(p.x*9.+time*.17)+.025*sin(21.*p.x+time*.4);
+   float crest=.26+.14*sin(wave*5.+time*.27)+.04*noise2(vec2(p.x*42.,time*.19));
+   float y=p.y-crest;
+   float ribbon=(.4+.6*noise2(vec2(wave*220.+time*.85,time*.22)))*exp(-abs(y)*mix(43.,6.,smoothstep(-.03,.0,y)));
+   c+=mix(vec3(.01,.79,.54),vec3(.56,.11,.78),smoothstep(0.,.23,y))*ribbon*smoothstep(.02,.2,h);
+   return c;
+ }
  float a=distance(ray,sun);
  vec3 c=mix(mist(ray),vec3(.037,.23,.39),1.-exp(-2.48*h));
  vec2 uv=ray.xz/(h+.031);
@@ -48,6 +64,8 @@ void main(){
  gl_Position=vec4(q.xy/lens,1.00016668*q.z-2.00016668,q.z);
 }`;
 const terrainF = `
+uniform highp sampler2DArray atlas;
+uniform vec4 page;
 in vec3 P;
 in vec4 S;
 out vec4 outColor;
@@ -56,7 +74,11 @@ void main(){
  vec3 V=P-eye*vec3(1.,flip,1.);
  float dist=length(V);
  V/=dist;
- vec3 N=normalize(S.xyz);
+ vec2 uv=((P.xz-page.xy)*page.z*${(side - 1).toFixed(1)}+.5)/${side.toFixed(1)};
+ vec4 map=texture(atlas,vec3(uv,page.w));
+ vec2 slope=(map.rg*255.-128.)/127.;
+ vec3 relief=vec3(slope.x,sqrt(max(0.,1.-dot(slope,slope))),slope.y);
+ vec3 N=normalize(mix(normalize(S.xyz),relief,.7));
  vec2 st=vec2(P.x+.52*P.z,P.z*.25+P.y*1.35);
  float macro=fbm(st*.032);
  float grit=fbm(st*.33);
@@ -74,10 +96,13 @@ void main(){
  vec3 c=base*(indirect+vec3(1.33,.91,.59)*sunlit);
  c+=.036*vec3(1.,.71,.45)*pow(1.-max(.0,dot(normal,-V)),3.);
  c*=.92+.17*m;
+ c*=mix(1.17,.64,map.b)*mix(.78,1.21,map.a);
+ c+=vec3(.15,.19,.23)*snow*pow(max(.0,dot(reflect(V,normal),sun)),26.);
+ if(night>.5)c=base*(vec3(.15,.24,.42)+vec3(.25,.42,.55)*sunlit)+vec3(.01,.015,.035);
  float fog=1.-exp(-dist*.000216*exp(-P.y*.00065));
  float valley=exp(-abs(P.y-174.)*.005)*smoothstep(525.,3000.,dist);
  c=mix(c,mist(V),min(.96,fog+.27*valley));
- c+=vec3(1.,.54,.23)*.034/(distance(V,sun)+.06);
+ c+=(1.-night)*vec3(1.,.54,.23)*.034/(distance(V,sun)+.06);
  outColor=grade(c);
 }`;
 const screen = `
@@ -100,7 +125,8 @@ void main(){
  vec2 rip=vec2(fbm(q+time*.51),fbm(q*.59-time*.21))-.5;
  vec3 r=texture(mirror,uv+rip*vec2(.012,.046)).rgb;
  vec3 c=mix(vec3(.014,.285,.327)+rip.y*.11,r,.20+.64*pow(1.+ray.y,2.));
- c+=vec3(1.,.81,.56)*1.8*pow(max(0.,dot(normalize(ray*vec3(1.,-1.,1.)+vec3(rip.x*.07,rip.y*.32,0.)),sun)),1400.);
+ if(night>.5)c=mix(vec3(.006,.043,.083),r,.77);
+ c+=(1.-night)*vec3(1.,.81,.56)*1.8*pow(max(0.,dot(normalize(ray*vec3(1.,-1.,1.)+vec3(rip.x*.07,rip.y*.32,0.)),sun)),1400.);
  outColor=grade(c);
 }`;
 export function createView(canvas) {
@@ -136,6 +162,9 @@ export function createView(canvas) {
       "flip",
       "noiseMap",
       "mirror",
+      "page",
+      "atlas",
+      "night",
     ])
       u[name] = gl.getUniformLocation(p, name);
     return u;
@@ -230,7 +259,10 @@ export function createView(canvas) {
       gl.deleteVertexArray(vao);
       gl.deleteBuffer(b);
     },
-    draw(tiles, { eye, yaw, pitch, time }) {
+    draw(tiles, { eye, yaw, pitch, time, night }, texture) {
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+      gl.activeTexture(gl.TEXTURE0);
       const w = canvas.width,
         h = canvas.height;
       if (width !== w >> 1 || height !== h >> 1) resize(w >> 1, h >> 1);
@@ -246,6 +278,8 @@ export function createView(canvas) {
         const use = (u) => {
           gl.useProgram(u.p);
           gl.uniform1i(u.noiseMap, 1);
+          gl.uniform1i(u.atlas, 2);
+          gl.uniform1f(u.night, night);
           gl.uniform1i(u.mirror, 0);
           gl.uniformMatrix3fv(u.view, false, m);
           gl.uniform2f(u.lens, tx, ty);
@@ -260,8 +294,9 @@ export function createView(canvas) {
         gl.depthFunc(gl.LESS);
         use(land);
         for (const { data } of tiles)
-          if (visibleBox(data, eye, cut, flip)) {
-            gl.bindVertexArray(data.vao);
+          if (visibleBox(data.mesh, eye, cut, flip)) {
+            gl.uniform4fv(land.page, data.uv);
+            gl.bindVertexArray(data.mesh.vao);
             gl.drawElements(gl.TRIANGLES, ids.length, gl.UNSIGNED_SHORT, 0);
             calls++;
           }

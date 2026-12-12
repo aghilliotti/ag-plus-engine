@@ -1,10 +1,24 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v4.5.0
+Browser game runtime and rendering lab · MIT · v10.0.0
 
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
 
-## EDEN · 4.5
+## Highlights in 10.0
+
+This release follows 4.5 directly. Each experience demonstrates a different part of the engine.
+
+| Experience | What to try |
+| --- | --- |
+| [Storm Run](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#storm) | Dodge moving lightning cells and collect repair crystals in EDEN |
+| [Orbit](https://ag-plus-engine.aghilliotti.chatgpt.site/Orbit.html) | Switch between two cameras in a WebGPU asteroid belt and compare detail settings |
+| [Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html) | Toggle the aurora over streamed terrain and inspect texture memory |
+| [Forge](https://ag-plus-engine.aghilliotti.chatgpt.site/Forge.html) | Author a JSON puzzle and export a standalone game with verified solutions |
+| [Atlas](https://ag-plus-engine.aghilliotti.chatgpt.site/Atlas.html) and [Vaults](https://ag-plus-engine.aghilliotti.chatgpt.site/Vaults.html) | Three authored puzzles and eight selected from 20,000 seeded boards |
+
+Compare the [Balanced](benchmarks/eden-balanced10.json) and [Performance](benchmarks/eden-speed10.json) runs against 4.5. The latter uses less expensive shading. [Visual tests](benchmarks/VISUAL.md) cover default rendering. Results on software adapters cannot establish hardware FPS.
+
+## EDEN · 10.0
 
 [Play EDEN](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html) · [Download the offline game](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Eden.html) · [Rendering notes and tests](eden/README.md)
 

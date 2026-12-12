@@ -171,6 +171,7 @@ function lagoon(c) {
   filter.type = "lowpass";
   wind.connect(filter).connect(gainWind);
   wind.start();
+  let thunder = -1;
   let previous = 0,
     stepTime = 0;
   let nextCall = 1.3,
@@ -181,9 +182,18 @@ function lagoon(c) {
     volume: master.gain,
     tick(bits, charge, finish, s) {
       const t = c.currentTime + 0.01;
+      if (s.storm && !s.paused) {
+        const cell = Math.floor((s.weatherTime - 1.04) / 6.7);
+        if (cell > thunder) {
+          pulse(96, 29, t, 1.34, 0.15, 0.35);
+          pulse(62, 32, t + 0.17, 2.4, 0.13, -0.25);
+          pulse(109, 47, t + 0.42, 0.65, 0.06, 0.18);
+          thunder = cell;
+        }
+      } else if (!s.storm) thunder = -1;
       const rushing = s.flight && !s.paused ? s.speed / 34 : 0;
       filter.frequency.setTargetAtTime(360 + 1900 * rushing, t, 0.08);
-      gainWind.gain.setTargetAtTime(0.24 * rushing, t, 0.12);
+      gainWind.gain.setTargetAtTime((s.storm ? 0.39 : 0.24) * rushing, t, 0.12);
       if (s.flight && s.next > previous) {
         if (s.combo) {
           const note = [293.66, 369.99, 440, 587.33, 739.99, 880][

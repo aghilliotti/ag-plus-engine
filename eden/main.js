@@ -3,13 +3,15 @@ import { clusterScene, visibleRanges } from "../src/visibility.js";
 import { indexMesh } from "../src/index-mesh.js";
 import { compat } from "./compat.js";
 import { biomeTexture } from "../src/biome.js";
-import { islands } from "./islands.js";
+import { prepareFlight } from "./prepare.js";
+import { scenePrograms } from "./speed.js";
 import { world, height } from "./world.js";
 import { pilot } from "./pilot.js";
 import { soundscape } from "./audio.js";
 import * as shader from "./shaders.js";
 const canvas = document.querySelector("canvas"),
   loading = document.querySelector("#loading");
+const reducedMotion = matchMedia("(prefers-reduced-motion:reduce)");
 const test = location.hash === "#test";
 function start() {
   const gl = canvas.getContext("webgl2", {
@@ -78,6 +80,7 @@ function start() {
       "shadowMap",
       "biome",
       "uFlight",
+      "uStorm",
       "uBoost",
       "flux",
       "origin",
@@ -85,20 +88,67 @@ function start() {
       "indirect",
     ])
       u[name] = gl.getUniformLocation(p, name);
+    gl.useProgram(p);
+    for (const [unit, name] of [
+      "tex",
+      "noiseMap",
+      "shadowMap",
+      "biome",
+      "flux",
+    ].entries())
+      if (u[name]) gl.uniform1i(u[name], unit);
     return { p, u };
   }
   const pollen = program(shader.pollenVertex, shader.pollenFragment),
-    scene = program(shader.vertex, shader.material),
-    grove = program(shader.vertex, shader.opaque),
-    sun = program(shader.depth, shader.blank),
-    sky = program(shader.full, shader.background),
-    water = program(shader.full, shader.water),
-    post = program(shader.full, shader.post);
+    variantFor = scenePrograms(program, shader),
+    sun = program(shader.depth, shader.blank);
+  let grove,
+    prepared,
+    worker,
+    attempted = false;
+  function prefetch() {
+    if (
+      attempted ||
+      worlds[1] ||
+      navigator.connection?.saveData ||
+      (navigator.deviceMemory || 8) < 4 ||
+      typeof AG_PRELOAD === "undefined"
+    )
+      return;
+    attempted = true;
+    let url;
+    try {
+      url = URL.createObjectURL(
+        new Blob([AG_PRELOAD], { type: "text/javascript" }),
+      );
+      worker = new Worker(url);
+      worker.onmessage = (e) => {
+        if (!worlds[1]) prepared = e.data;
+        worker?.terminate();
+        worker = null;
+      };
+      worker.onerror = () => {
+        worker?.terminate();
+        worker = null;
+      };
+    } catch {
+      worker = null;
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+    }
+  }
   function geometry(index) {
-    const { data: stream, clusters } = clusterScene(
-      index ? islands(false).data : world(),
-    );
-    const { data, indices } = indexMesh(stream, true);
+    let mesh;
+    if (index) {
+      worker?.terminate();
+      worker = null;
+      mesh = prepared ?? prepareFlight();
+      prepared = null;
+    } else {
+      const { data, clusters } = clusterScene(world());
+      mesh = { clusters, ...indexMesh(data, true) };
+    }
+    const { data, indices, clusters } = mesh;
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -252,6 +302,9 @@ function start() {
   }
   let main, mirror, reflectionScale;
   function draw(state, time, w, h) {
+    const { scene, sky, water, post } = variantFor(state.fast, state.storm);
+    if (!state.flight && !state.fast && !state.storm)
+      grove ??= program(shader.vertex, shader.opaque);
     const scale = state.fast ? 0.32 : 0.53;
     if (!main || w !== main.w || h !== main.h || scale !== reflectionScale) {
       reflectionScale = scale;
@@ -332,17 +385,16 @@ function start() {
       gl.uniform1f(u.elapsed, state.elapsed ?? time);
       gl.uniform1f(u.uCharge, charge);
       gl.uniform1i(u.mask, mask);
-      gl.uniform1i(u.tex, 0);
-      gl.uniform1i(u.noiseMap, 1);
-      gl.uniform1i(u.shadowMap, 2);
-      gl.uniform1i(u.biome, 3);
-      gl.uniform1i(u.flux, 4);
       gl.uniform1f(u.uFlight, flight);
+      gl.uniform1f(
+        u.uStorm,
+        state.storm ? (reducedMotion.matches ? 0.5 : 1) : 0,
+      );
       gl.uniform1f(u.uBoost, state.boost || 0);
       gl.uniform1f(u.indirect, state.fast || state.indirect === false ? 0 : 1);
       gl.uniform3fv(u.origin, origin);
       gl.uniform3fv(u["steps[0]"], steps);
-      if (p === scene.p || p === grove.p) {
+      if (p === scene.p || p === grove?.p) {
         submitted =
           submit(
             visibleRanges(layer.clusters, eye, mat, fov, flip, flight, mask),
@@ -365,7 +417,10 @@ function start() {
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(0, 0, mirror.w, rows);
       }
-      run(!flight && flip > 0 ? grove : scene, flip);
+      run(
+        !flight && !state.fast && !state.storm && flip > 0 ? grove : scene,
+        flip,
+      );
       run(sky, flip);
       if (flip < 0) gl.disable(gl.SCISSOR_TEST);
     }
@@ -407,7 +462,9 @@ function start() {
     dt = Math.max(0, Math.min(0.08, dt));
     const state = pilotInput.tick(dt);
     state.fast = hud.fast;
+    if (!state.flight && state.mask && !attempted) prefetch();
     if (!state.paused) time += dt;
+    state.weatherTime = time;
     audio(state.mask, state.charge, state.won, state);
     draw(
       state,
