@@ -1,10 +1,12 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v0.5.0
+Browser game runtime and rendering lab · MIT · v0.6.0
 
-![Meridian at sunrise, rendered with AG+](demo/meridian.jpg)
+![Three simultaneous impacts in Meridian, rendered with AG+](demo/impact.jpg)
 
 **[Download Meridian](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Meridian.html)** and open the saved HTML file in a WebGL2 browser. The single file generates the world at startup. It needs no network connection, external assets or installation. If the link displays source, save the page as HTML.
+
+Tap the water for a ripple, the rocks for sparks or the portal for a pulse. **Stats → Effects** toggles the particle and impact passes.
 
 Select **Fly through** for a 36-second camera route through the ring and back. Drag to look, pinch or scroll to move, and use WASD or the arrow keys to fly within the channel. Use the flight timeline to scrub through the crossing. Sound enables an optional synthesized score that changes as you approach the ring. Night swaps which sky you see through the opening. Stats shows frame intervals, submissions and geometry counts. The Hide control or H clears the interface. The free camera has no collision physics.
 
@@ -19,7 +21,9 @@ Meridian tests each camera ray against a tilted circular opening to select the s
 
 The engine simplifies distant mountain tiles while matching their edges to neighboring tiles. It clips triangles at the waterline before upload. With a stationary camera it reuses the reflected view and static landscape. Only the changing water and the part of the final composite it can affect need to be shaded again.
 
-[3D benchmark methodology and results](benchmarks/MERIDIAN.md) · [2D benchmarks](benchmarks/arena/README.md)
+A normalized screen ray passes through chunk bounds and triangles to locate a tap. The particle shader generates 3,072 ambient points plus 1,024 per burst in one draw. It evaluates motion from age, rejects fragments behind the landscape using the depth texture and adds light after compositing. Only water impacts enter the ripple calculation. Six simultaneous bursts fit in the uniform arrays. The oldest expires first. Particles follow analytic paths with gravity and disappear below the waterline. They don't bounce off geometry or appear in reflections.
+
+[Interactive effects tests](benchmarks/EFFECTS.md) · [Historical 3D benchmark methodology and results](benchmarks/MERIDIAN.md) · [2D benchmarks](benchmarks/arena/README.md)
 
 ## Visibility check
 

@@ -6,14 +6,17 @@ import { stats } from "../src/timing.js";
 const $ = (id) => document.getElementById(id),
   canvas = document.querySelector("canvas");
 const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
-let draw;
+import { Impacts, pick } from "./impacts.js";
+const chunks = world(),
+  impacts = new Impacts();
+let draw, tap;
 try {
-  draw = renderer(canvas, world(), shaders);
+  draw = renderer(canvas, chunks, shaders);
 } catch (e) {
   $("error").textContent = e.message;
   throw e;
 }
-const state = { ...flight(0), fov: 0.94, time: 0, cull: true };
+const state = { ...flight(0), fov: 0.94, time: 0, cull: true, effects: true };
 let route = null,
   paused = false,
   night = 0,
@@ -52,13 +55,19 @@ $("culling").onclick = () => {
   state.cull = !state.cull;
   $("culling").textContent = "Culling " + (state.cull ? "on" : "off");
 };
+$("effects").onclick = () => {
+  state.effects = !state.effects;
+  impacts.events = [];
+  $("effects").textContent = state.effects ? "Effects on" : "Effects off";
+  $("effects").setAttribute("aria-pressed", state.effects);
+};
 function hide() {
   $("hud").hidden = !$("hud").hidden;
   $("show").hidden = !$("hud").hidden;
 }
 $("hide").onclick = $("show").onclick = hide;
 if (matchMedia("(pointer: coarse)").matches)
-  $("hint").textContent = "Drag to look · Pinch to move";
+  $("hint").textContent = "Drag to look · Pinch to move · Tap to interact";
 function stop() {
   if (route !== null) night = Math.round(state.night);
   route = null;
@@ -73,6 +82,7 @@ function reset() {
   stop();
   Object.assign(state, flight(0), { time: 0, night });
   keys.clear();
+  impacts.events = [];
 }
 $("home").onclick = reset;
 $("mode").onclick = () => {
@@ -124,11 +134,34 @@ canvas.onwheel = (e) => {
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
   touches.set(e.pointerId, e);
+  tap = touches.size === 1 && e.button === 0 ? e : null;
 };
-canvas.onlostpointercapture = (e) => touches.delete(e.pointerId);
+const isTap = (e) =>
+  tap?.pointerId === e.pointerId &&
+  Math.hypot(tap.clientX - e.clientX, tap.clientY - e.clientY) < 6;
+canvas.onpointerup = (e) => {
+  if (isTap(e) && state.effects) {
+    const r = canvas.getBoundingClientRect();
+    const hit = pick(
+      chunks,
+      state,
+      canvas.width / canvas.height,
+      (e.clientX - r.left) / r.width,
+      (e.clientY - r.top) / r.height,
+    );
+    impacts.push(hit, state.time);
+  }
+  touches.delete(e.pointerId);
+  tap = null;
+};
+canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+  touches.delete(e.pointerId);
+  if (tap?.pointerId === e.pointerId) tap = null;
+};
 canvas.onpointermove = (e) => {
   const last = touches.get(e.pointerId);
-  if (!last) return;
+  if (!last || isTap(e)) return;
+  tap = null;
   stop();
   if (touches.size === 1) {
     state.yaw -= (e.clientX - last.clientX) * 0.004;
@@ -204,6 +237,7 @@ function render(now) {
   previous = now;
   update(Math.min(0.15, ms / 1000));
   if (Math.abs(state.night - night) < 0.002) state.night = night;
+  state.impacts = impacts.sample(state.time);
   metrics = draw(state);
   if (audible) score(state, paused);
   if (ms > 0) frames.push(ms);
@@ -232,6 +266,7 @@ function render(now) {
         "% skipped · " +
         batches +
         " calls",
+      metrics.points.toLocaleString() + " particles",
     ].join("\n");
     frames = [];
     if (!+$("quality").value) {
@@ -269,8 +304,23 @@ window.meridian = { inspect: () => ({ ...state, ...metrics, route, paused }) };
 if (manual) {
   hide();
   $("show").hidden = true;
-  window.meridian.sample = (t, cull = true, cache = false, clock = t) =>
-    draw({ ...state, ...flight(t), time: clock, cull, cache });
+  window.meridian.sample = (
+    t,
+    cull = true,
+    cache = false,
+    clock = t,
+    effects = false,
+    impacts = [],
+  ) =>
+    draw({
+      ...state,
+      ...flight(t),
+      time: clock,
+      cull,
+      cache,
+      effects,
+      impacts,
+    });
   window.meridian.sample(0);
 } else requestAnimationFrame(render);
 
@@ -301,6 +351,7 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 $("seek").oninput = (e) => {
+  impacts.events = [];
   route = Number(e.target.value);
   Object.assign(state, flight(route), { time: route });
   night = state.night;

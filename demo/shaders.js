@@ -157,9 +157,15 @@ void main(){
  float slope=xy.y*lens.y*basis[1].y+basis[2].y;
  gl_Position=vec4(xy,(far+near+2.*far*near*slope/eye.y)/(far-near),1.);
 }`;
+export {
+  vertex as particleVertex,
+  fragment as particleFragment,
+} from "./particles.js";
 export const sea =
   ray +
   `
+uniform vec4 sources[6];
+uniform int impactCount;
 void main(){
  night=phase;vec3 rd=direction();
 
@@ -170,12 +176,23 @@ void main(){
  vec2 flow=vec2(time*.34,-time*1.3);
  vec2 rip=vec2(fbm(q+flow),fbm(q*1.78-flow+20.))-.5;
  rip+=.32*(texture(noiseMap,(q*5.+flow)*.00390625).rg-.5);
+ float foam=0.;
+ for(int j=0;j<impactCount;j++){
+  vec2 delta=p.xz-sources[j].xz;
+  float age=sources[j].w, r0=length(delta), wave=r0-age*3.5;
+  if(abs(wave)>4.)continue;
+  float env=exp(-abs(wave)*2.-age*1.35);
+  rip+=delta/max(.01,r0)*sin(wave*14.)*env*.64;
+  foam+=env*(.5+.5*cos(wave*14.));
+ }
+ if(impactCount>0)rip=clamp(rip,-.66,.66);
  vec2 offset=rip*vec2(.038,.16)*(.25+smoothstep(.01,.44,-rd.y));
  vec3 r=texture(tex,uv+offset).rgb;
  float fresnel=pow(1.+rd.y,3.);
  vec3 c=mix(vec3(.016,.126,.168)*(1.-night*.53),r,.32+.64*fresnel);
  vec3 R=normalize(vec3(rd.x+rip.x*.12,-rd.y+rip.y*.79,rd.z));
  c+=lightColor()*pow(max(0.,dot(R,sunDir())),1250.)*1.8;
+ c+=foam*vec3(.33,.86,1.);
  c+=lightColor()*.2*exp(-abs(p.x)*.35-abs(p.z-44.)*.14);
  result=vec4(c,1.);
 }`;

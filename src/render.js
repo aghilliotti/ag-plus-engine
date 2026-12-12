@@ -34,10 +34,20 @@ export function renderer(canvas, chunks, s) {
       "tex",
       "noiseMap",
       "px",
+      "sources",
+      "normals",
+      "impactCount",
+      "viewportHeight",
+      "surfaceDepth",
     ])
       uniforms[key] = gl.getUniformLocation(p, key);
     return { p, ...uniforms };
   }
+  const particles =
+    s.particleVertex && program(s.particleVertex, s.particleFragment);
+  const sources = new Float32Array(24),
+    waterSources = new Float32Array(24),
+    normals = new Float32Array(24);
   const sky = program(s.screen, s.sky),
     rock = program(s.mesh, s.rock),
     sea = program(s.waterVertex, s.sea),
@@ -59,10 +69,14 @@ export function renderer(canvas, chunks, s) {
   );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.activeTexture(gl.TEXTURE0);
-  function target(withDepth = true) {
+  function target(withDepth = true, readable = false) {
     const t = gl.createTexture(),
       fb = gl.createFramebuffer(),
-      depth = withDepth ? gl.createRenderbuffer() : null;
+      depth = readable
+        ? gl.createTexture()
+        : withDepth
+          ? gl.createRenderbuffer()
+          : null;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
@@ -70,6 +84,7 @@ export function renderer(canvas, chunks, s) {
     return {
       t,
       fb,
+      depth,
       size(w, h) {
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(
@@ -91,7 +106,29 @@ export function renderer(canvas, chunks, s) {
           t,
           0,
         );
-        if (withDepth) {
+        if (readable) {
+          gl.bindTexture(gl.TEXTURE_2D, depth);
+          gl.texImage2D(
+            gl.TEXTURE_2D,
+            0,
+            gl.DEPTH_COMPONENT24,
+            w,
+            h,
+            0,
+            gl.DEPTH_COMPONENT,
+            gl.UNSIGNED_INT,
+            null,
+          );
+          for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+            gl.texParameteri(gl.TEXTURE_2D, filter, gl.NEAREST);
+          gl.framebufferTexture2D(
+            gl.FRAMEBUFFER,
+            gl.DEPTH_ATTACHMENT,
+            gl.TEXTURE_2D,
+            depth,
+            0,
+          );
+        } else if (withDepth) {
           gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
           gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
           gl.framebufferRenderbuffer(
@@ -109,7 +146,7 @@ export function renderer(canvas, chunks, s) {
     };
   }
   const mirror = target(),
-    main = target();
+    main = target(true, !!particles);
   let width, height;
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -165,6 +202,8 @@ export function renderer(canvas, chunks, s) {
     night,
     cull = true,
     cache = true,
+    effects = false,
+    impacts = [],
   }) {
     const w = canvas.width,
       h = canvas.height,
@@ -180,8 +219,31 @@ export function renderer(canvas, chunks, s) {
     let triangles = 0,
       batches = 0,
       visible = 0;
+    let splashes = 0;
+    const active = effects && particles ? Math.min(6, impacts.length) : 0;
+    for (let i = 0; i < active; i++) {
+      const hit = impacts[i];
+      sources.set(hit.point, 4 * i);
+      sources[4 * i + 3] = time - hit.start;
+      normals.set(hit.normal, 4 * i);
+      normals[4 * i + 3] = hit.kind;
+      if (hit.kind === 0) {
+        waterSources.set(hit.point, 4 * splashes);
+        waterSources[4 * splashes + 3] = time - hit.start;
+        splashes++;
+      }
+    }
     function use(p, flip) {
       gl.useProgram(p.p);
+      if (p === sea) {
+        gl.uniform1i(p.impactCount, splashes);
+        if (splashes) gl.uniform4fv(p.sources, waterSources);
+      } else if (p === particles) {
+        if (active) {
+          gl.uniform4fv(p.sources, sources);
+          gl.uniform4fv(p.normals, normals);
+        }
+      }
       gl.uniform1i(p.noiseMap, 1);
       gl.uniform1i(p.tex, 0);
       gl.uniform3fv(p.eye, eye);
@@ -328,7 +390,25 @@ export function renderer(canvas, chunks, s) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
       ready = true;
     }
+    let points = 0;
+    if (effects && particles) {
+      use(particles, 1);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, main.depth);
+      gl.uniform1i(particles.surfaceDepth, 2);
+      gl.uniform1f(particles.viewportHeight, h);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      points = 3072 + active * 1024;
+      gl.drawArrays(gl.POINTS, 0, points);
+      batches++;
+      gl.disable(gl.BLEND);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     return {
+      points,
+      active,
       cached,
       triangles,
       batches,
