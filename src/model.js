@@ -1,3 +1,4 @@
+import { validateInverseBinds } from "./skin.js";
 import { SceneClip } from "./scene-clip.js";
 import { Scene } from "./scene.js";
 
@@ -101,11 +102,7 @@ function container(buffer) {
     "asset.version",
     "expected 2.0",
   );
-  reject(
-    doc,
-    ["extensionsRequired", "extensionsUsed", "cameras", "skins"],
-    "document",
-  );
+  reject(doc, ["extensionsRequired", "extensionsUsed", "cameras"], "document");
   check(
     array(doc.buffers, "buffers").length === 1,
     "buffers",
@@ -182,14 +179,25 @@ function geometry(doc, views, materials, bindings) {
     );
     const index = type === "SCALAR" && c !== 5126,
       uv = type === "VEC2";
-    const components = type === "SCALAR" ? 1 : uv ? 2 : type === "VEC4" ? 4 : 3;
+    const components =
+      type === "SCALAR"
+        ? 1
+        : uv
+          ? 2
+          : type === "VEC4"
+            ? 4
+            : type === "MAT4"
+              ? 16
+              : 3;
     const integer = c === 5121 || c === 5123;
+    const joint = type === "VEC4" && integer && normalized === false;
     check(
       index
         ? (integer || c === 5125) && normalized === false
-        : ["SCALAR", "VEC2", "VEC3", "VEC4"].includes(type) &&
+        : ["SCALAR", "VEC2", "VEC3", "VEC4", "MAT4"].includes(type) &&
             ((c === 5126 && normalized === false) ||
-              (uv && integer && normalized === true)),
+              joint ||
+              ((uv || type === "VEC4") && integer && normalized === true)),
       path,
       "unsupported accessor type or normalization",
     );
@@ -221,7 +229,15 @@ function geometry(doc, views, materials, bindings) {
     if (item.min !== undefined) vector(item.min, components, path + ".min");
     if (item.max !== undefined) vector(item.max, components, path + ".max");
     const out = allocate(
-      index ? (width === 4 ? Uint32Array : Uint16Array) : Float32Array,
+      index
+        ? width === 4
+          ? Uint32Array
+          : Uint16Array
+        : joint
+          ? width === 1
+            ? Uint8Array
+            : Uint16Array
+          : Float32Array,
       count * components,
     );
     const limit = 2 ** (8 * width) - 1;
@@ -239,16 +255,28 @@ function geometry(doc, views, materials, bindings) {
                 ? data.getUint16(offset, true)
                 : data.getUint8(offset);
         check(Number.isFinite(value), path, "non-finite component");
-        if (index) {
+        if (index)
           check(value !== limit, path, "invalid primitive restart index");
-          max = Math.max(max, value);
-        }
+        if (index || joint) max = Math.max(max, value);
         out[k++] = normalized ? value / limit : value;
       }
     }
-    return { type, count, out, max, index, target, byteStride };
+    return {
+      type,
+      count,
+      out,
+      max,
+      index,
+      joint,
+      normalized,
+      target,
+      byteStride,
+    };
   });
-  const validatedNormals = new Set();
+  const validatedNormals = new Set(),
+    validatedWeights = new Set(),
+    validatedPairs = new Set();
+  let influenceVertices = 16_000_000;
   let resident = 384 * MiB;
   const meshes = new Map(),
     defaultMaterial = { color: [1, 1, 1], metallic: 1, roughness: 1 };
@@ -263,7 +291,9 @@ function geometry(doc, views, materials, bindings) {
     const attrs = record(p.attributes, path + ".attributes");
     for (const key of Object.keys(attrs))
       check(
-        ["POSITION", "NORMAL", "TEXCOORD_0"].includes(key),
+        ["POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"].includes(
+          key,
+        ),
         path + "." + key,
         "unsupported vertex attribute",
       );
@@ -280,7 +310,7 @@ function geometry(doc, views, materials, bindings) {
     check(
       !bindings.has(material) || attrs.TEXCOORD_0 !== undefined,
       path,
-      "base color texture requires TEXCOORD_0",
+      "texture requires TEXCOORD_0",
     );
     const normal =
       attrs.NORMAL === undefined
@@ -325,6 +355,72 @@ function geometry(doc, views, materials, bindings) {
       path,
       "incomplete triangle",
     );
+    let influences;
+    if (attrs.JOINTS_0 !== undefined || attrs.WEIGHTS_0 !== undefined) {
+      const joints = at(accessors, attrs.JOINTS_0, path + ".JOINTS_0");
+      const weights = at(accessors, attrs.WEIGHTS_0, path + ".WEIGHTS_0");
+      check(
+        joints.joint && joints.count === pos.count,
+        path + ".JOINTS_0",
+        "expected unsigned byte or short VEC4 per vertex",
+      );
+      check(
+        weights.type === "VEC4" &&
+          !weights.joint &&
+          weights.count === pos.count,
+        path + ".WEIGHTS_0",
+        "expected float or normalized unsigned VEC4 per vertex",
+      );
+      if (!validatedWeights.has(weights)) {
+        const w = weights.out;
+        for (let i = 0; i < w.length; i += 4) {
+          const sum = w[i] + w[i + 1] + w[i + 2] + w[i + 3];
+          check(
+            w[i] >= 0 &&
+              w[i + 1] >= 0 &&
+              w[i + 2] >= 0 &&
+              w[i + 3] >= 0 &&
+              Math.max(w[i], w[i + 1], w[i + 2], w[i + 3]) <= 1 &&
+              Math.abs(sum - 1) < (weights.normalized ? 1e-6 : 1e-3),
+            path + ".WEIGHTS_0",
+            "expected nonnegative weights summing to one",
+          );
+        }
+        validatedWeights.add(weights);
+      }
+      // The same weights can occur with different joint indices and vice
+      // versa. Bound the cross product separately from accessor storage.
+      const pair = attrs.JOINTS_0 + "/" + attrs.WEIGHTS_0;
+      if (!validatedPairs.has(pair)) {
+        influenceVertices -= pos.count;
+        check(
+          influenceVertices >= 0,
+          path,
+          "skin accessor pairs exceed 16000000 vertices",
+        );
+        const w = weights.out,
+          ids = joints.out;
+        for (let i = 0; i < w.length; i += 4) {
+          for (let j = i + 1; j < i + 4; j++) {
+            if (!w[j]) continue;
+            for (let k = i; k < j; k++) {
+              if (w[k] && ids[k] === ids[j])
+                check(
+                  false,
+                  path + ".JOINTS_0",
+                  "duplicate nonzero joint influence at vertex " + i / 4,
+                );
+            }
+          }
+        }
+        validatedPairs.add(pair);
+      }
+      influences = {
+        jointIndices: joints.out,
+        weights: weights.out,
+        max: joints.max,
+      };
+    }
     const key = [
       attrs.POSITION,
       attrs.NORMAL,
@@ -350,14 +446,26 @@ function geometry(doc, views, materials, bindings) {
       check(resident >= 0, path, "distinct mesh layouts exceed 384 MiB");
       meshes.set(key, mesh);
     }
-    return { mesh, material };
+    return { mesh, material, influences };
   }
   const layouts = array(doc.meshes, "meshes").map((mesh, i) => {
     const path = "meshes[" + i + "]";
     reject(record(mesh, path), ["weights"], path);
     const entries = array(mesh.primitives, path + ".primitives");
     check(entries.length, path, "empty mesh");
-    return entries.map((p, j) => primitive(p, path + ".primitives[" + j + "]"));
+    const parts = entries.map((p, j) =>
+      primitive(p, path + ".primitives[" + j + "]"),
+    );
+    // Check repeated node references in constant time, including unselected scenes.
+    let maxJoint = -1;
+    for (const part of parts) {
+      if (!part.influences) {
+        maxJoint = null;
+        break;
+      }
+      maxJoint = Math.max(maxJoint, part.influences.max);
+    }
+    return { parts, maxJoint };
   });
   return { layouts, accessors };
 }
@@ -427,7 +535,7 @@ function appearance(doc, views, asyncImages) {
       path,
       "image dimensions exceed limits",
     );
-    return { data, width, height, mimeType, path };
+    return { data, width, height, mimeType, path, id: i };
   });
   const samplers = array(optional(doc.samplers, []), "samplers");
   samplers.forEach((s, i) => {
@@ -452,11 +560,7 @@ function appearance(doc, views, asyncImages) {
   const materials = array(optional(doc.materials, []), "materials").map(
     (m, i) => {
       const path = "materials[" + i + "]";
-      reject(
-        record(m, path),
-        ["normalTexture", "occlusionTexture", "emissiveTexture"],
-        path,
-      );
+      record(m, path);
       check(
         optional(m.alphaMode, "OPAQUE") === "OPAQUE",
         path + ".alphaMode",
@@ -466,7 +570,7 @@ function appearance(doc, views, asyncImages) {
         optional(m.pbrMetallicRoughness, {}),
         path + ".pbrMetallicRoughness",
       );
-      reject(p, ["metallicRoughnessTexture"], path);
+
       const color = vector(
         optional(p.baseColorFactor, [1, 1, 1, 1]),
         4,
@@ -494,18 +598,41 @@ function appearance(doc, views, asyncImages) {
         emissive,
         doubleSided,
       };
-      if (p.baseColorTexture !== undefined) {
-        const info = record(p.baseColorTexture, path + ".baseColorTexture");
+      const slots = [];
+      for (const [source, key] of [
+        [p, "baseColorTexture"],
+        [p, "metallicRoughnessTexture"],
+        [m, "normalTexture"],
+        [m, "occlusionTexture"],
+        [m, "emissiveTexture"],
+      ]) {
+        if (source[key] === undefined) continue;
+        const label = path + "." + key;
+        const info = record(source[key], label);
         check(
           optional(info.texCoord, 0) === 0,
-          path + ".baseColorTexture",
+          label,
           "only TEXCOORD_0 is supported",
         );
-        bindings.set(
-          material,
-          at(textures, info.index, path + ".baseColorTexture.index"),
-        );
+        if (key === "normalTexture") {
+          const scale = optional(info.scale, 1);
+          check(
+            Number.isFinite(scale) && Number.isFinite(Math.fround(scale)),
+            label + ".scale",
+          );
+          material.normalScale = scale;
+        }
+        if (key === "occlusionTexture") {
+          const strength = optional(info.strength, 1);
+          check(
+            Number.isFinite(strength) && strength >= 0 && strength <= 1,
+            label + ".strength",
+          );
+          material.occlusionStrength = strength;
+        }
+        slots.push({ key, image: at(textures, info.index, label + ".index") });
       }
+      if (slots.length) bindings.set(material, slots);
       return material;
     },
   );
@@ -590,14 +717,70 @@ function transform(node, path) {
   };
 }
 
-function hierarchy(doc, meshes, sceneIndex) {
+// Preorder intervals let us check a skeleton ancestor without walking up
+// the tree for every joint. A hierarchy can be as deep as the node limit.
+function skinsFor(doc, nodes, accessors) {
+  const validated = new Set();
+  return array(optional(doc.skins, []), "skins").map((entry, i) => {
+    const path = "skins[" + i + "]";
+    const { joints, skeleton, inverseBindMatrices } = record(entry, path);
+    check(
+      array(joints, path + ".joints").length > 0 &&
+        joints.length <= 65536 &&
+        new Set(joints).size === joints.length,
+      path + ".joints",
+      "expected 1 to 65536 unique joints",
+    );
+    const first = at(nodes, joints[0], path + ".joints");
+    const ancestor = at(
+      nodes,
+      optional(skeleton, first.root),
+      path + ".skeleton",
+    );
+    for (const index of joints) {
+      const joint = at(nodes, index, path + ".joints");
+      check(
+        joint.start >= ancestor.start && joint.start < ancestor.end,
+        path + ".skeleton",
+        "joints must share a common root under the skeleton",
+      );
+    }
+    let matrices;
+    if (inverseBindMatrices !== undefined) {
+      const label = path + ".inverseBindMatrices";
+      const a = at(accessors, inverseBindMatrices, label);
+      check(
+        a.type === "MAT4" &&
+          a.count >= joints.length &&
+          a.target === undefined &&
+          a.byteStride === undefined,
+        label,
+        "expected tightly packed float MAT4 per joint",
+      );
+      if (!validated.has(a)) {
+        try {
+          validateInverseBinds(a.out);
+        } catch (error) {
+          throw new Error("GLB " + label + ": " + error.message, {
+            cause: error,
+          });
+        }
+        validated.add(a);
+      }
+      matrices = a.out.subarray(0, 16 * joints.length);
+    }
+    return { root: first.root, joints, inverseBindMatrices: matrices };
+  });
+}
+
+function hierarchy(doc, meshes, accessors, sceneIndex) {
   const list = array(doc.nodes, "nodes");
   const parents = new Int32Array(list.length).fill(-1);
   const nodes = list.map((node, i) => {
     const path = "nodes[" + i + "]";
-    reject(record(node, path), ["skin", "weights", "camera"], path);
-    const parts =
-      node.mesh === undefined ? [] : at(meshes, node.mesh, path + ".mesh");
+    reject(record(node, path), ["weights", "camera"], path);
+    const layout =
+      node.mesh === undefined ? null : at(meshes, node.mesh, path + ".mesh");
     const children = array(optional(node.children, []), path + ".children");
     for (const child of children) {
       uint(child, path + ".children", list.length - 1);
@@ -608,15 +791,49 @@ function hierarchy(doc, meshes, sceneIndex) {
       );
       parents[child] = i;
     }
-    return { parts, children, trs: transform(node, path) };
+    return { layout, children, trs: transform(node, path) };
   });
   // Validate even disconnected subgraphs without recursing down user data.
   const roots = [];
   for (let i = 0; i < nodes.length; i++) if (parents[i] === -1) roots.push(i);
-  const order = roots.slice();
-  for (let i = 0; i < order.length; i++)
-    for (const child of nodes[order[i]].children) order.push(child);
+  const pending = roots.slice(),
+    order = [];
+  while (pending.length) {
+    const i = pending.pop(),
+      node = nodes[i];
+    node.root = parents[i] === -1 ? i : nodes[parents[i]].root;
+    node.start = order.length;
+    node.end = order.push(i);
+    for (const child of node.children) pending.push(child);
+  }
+  for (const i of order.reverse()) {
+    if (parents[i] !== -1) {
+      const parent = nodes[parents[i]];
+      parent.end = Math.max(parent.end, nodes[i].end);
+    }
+  }
   check(order.length === nodes.length, "nodes", "cycle in hierarchy");
+  const skins = skinsFor(doc, nodes, accessors);
+  const dependencies = new Map();
+  nodes.forEach((node, i) => {
+    if (doc.nodes[i].skin === undefined) return;
+    const path = "nodes[" + i + "].skin";
+    const skin = at(skins, doc.nodes[i].skin, path);
+    check(
+      node.layout && node.layout.maxJoint !== null,
+      path,
+      "skin requires a mesh with JOINTS_0 and WEIGHTS_0 for every primitive",
+    );
+    check(
+      node.layout.maxJoint < skin.joints.length,
+      path,
+      "JOINTS_0 index out of range",
+    );
+    node.skin = skin;
+    if (!dependencies.has(node.root)) dependencies.set(node.root, new Set());
+    dependencies.get(node.root).add(skin.root);
+  });
+  let remainingChecks = 1000000;
   const scenes = array(optional(doc.scenes, [{ nodes: roots }]), "scenes").map(
     (scene, i) => {
       const path = "scenes[" + i + "]";
@@ -634,6 +851,17 @@ function hierarchy(doc, meshes, sceneIndex) {
         );
         seen.add(id);
       }
+      for (const root of ids) {
+        const required = dependencies.get(root);
+        if (!required) continue;
+        check(
+          (remainingChecks -= required.size) >= 0,
+          path,
+          "too many skin dependencies",
+        );
+        for (const id of required)
+          check(seen.has(id), path, "skin joints outside scene");
+      }
       return ids;
     },
   );
@@ -645,10 +873,36 @@ function hierarchy(doc, meshes, sceneIndex) {
   );
   const nodeIds = Array(nodes.length).fill(null);
   const stack = selected.slice().reverse();
-  const specs = [];
+  const specs = [],
+    bindings = [];
+  let vertices = 1000000,
+    jointRefs = 65536,
+    resident = 384 * MiB;
+  function addPrimitive(id, parent, trs, part, skin) {
+    const { mesh, material, influences } = part;
+    specs.push({ id, parent, ...trs, mesh, material });
+    if (!skin) return;
+    // Each bound primitive gets a distinct deformed geometry and GPU buffers,
+    // even if all the static accessors are shared by many instances.
+    vertices -= mesh.positions.length / 3;
+    jointRefs -= skin.joints.length;
+    resident -=
+      mesh.positions.byteLength +
+      (mesh.normals?.byteLength ?? 0) +
+      (mesh.uvs?.byteLength ?? 0) +
+      mesh.indices.byteLength;
+    check(
+      vertices >= 0 && jointRefs >= 0 && resident >= 0,
+      id,
+      "expanded skin exceeds scene limits",
+    );
+    const { jointIndices, weights } = influences;
+    bindings.push({ id, skin, jointIndices, weights });
+  }
   while (stack.length) {
     const i = stack.pop(),
-      { parts, children, trs } = nodes[i];
+      { layout, children, trs, skin } = nodes[i];
+    const parts = layout?.parts ?? [];
     const id = (nodeIds[i] = "node_" + i);
     const parent = parents[i] < 0 ? null : nodeIds[parents[i]];
     check(
@@ -656,30 +910,40 @@ function hierarchy(doc, meshes, sceneIndex) {
       "nodes",
       "expanded scene exceeds 100000 nodes",
     );
-    specs.push({ id, parent, ...trs, ...(parts.length === 1 ? parts[0] : {}) });
-    if (parts.length > 1)
-      parts.forEach((p, j) =>
-        specs.push({ id: id + "_primitive_" + j, parent: id, ...p }),
+    if (parts.length === 1) addPrimitive(id, parent, trs, parts[0], skin);
+    else {
+      specs.push({ id, parent, ...trs });
+      parts.forEach((part, j) =>
+        addPrimitive(id + "_primitive_" + j, id, {}, part, skin),
       );
+    }
     for (let j = children.length - 1; j >= 0; j--) stack.push(children[j]);
   }
-  return { specs, nodeIds };
+  return { specs, nodeIds, skinBindings: bindings };
 }
 function parse(buffer, options, asyncImages) {
   const { sceneIndex } = record(options, "options");
   const { doc, views } = container(buffer);
   const { materials, bindings } = appearance(doc, views, asyncImages);
   const { layouts, accessors } = geometry(doc, views, materials, bindings);
-  const graph = hierarchy(doc, layouts, sceneIndex);
+  const graph = hierarchy(doc, layouts, accessors, sceneIndex);
   return {
     ...graph,
     animations: clips(doc, accessors, graph.nodeIds),
     bindings,
   };
 }
-function instantiate({ specs, nodeIds, animations }, dispose) {
+function instantiate({ specs, nodeIds, animations, skinBindings }, dispose) {
   const scene = new Scene();
   for (const spec of specs) scene.add(spec);
+  for (const { id, skin, jointIndices, weights } of skinBindings) {
+    scene.attachSkin(id, {
+      joints: skin.joints.map((i) => nodeIds[i]),
+      inverseBindMatrices: skin.inverseBindMatrices,
+      jointIndices,
+      weights,
+    });
+  }
   scene.update();
   return { scene, nodeIds, animations, dispose };
 }
@@ -688,6 +952,8 @@ export function importGLB(buffer, options = {}) {
 }
 export async function loadModel(buffer, options = {}) {
   const model = parse(buffer, options, true);
+  // Numeric keys avoid retaining source DataViews (and the entire GLB)
+  // through the lifetime of the disposal callback.
   const images = new Map();
   function dispose() {
     for (const image of images.values()) image.close();
@@ -698,14 +964,15 @@ export async function loadModel(buffer, options = {}) {
     // A caller may mutate, transfer or detach its ArrayBuffer while we decode.
     const blobs = new Map();
     for (const { material } of model.specs) {
-      const image = model.bindings.get(material);
-      if (!image || blobs.has(image)) continue;
-      check(
-        typeof globalThis.createImageBitmap === "function",
-        image.path,
-        "createImageBitmap unavailable",
-      );
-      blobs.set(image, new Blob([image.data], { type: image.mimeType }));
+      for (const { image } of model.bindings.get(material) ?? []) {
+        if (blobs.has(image)) continue;
+        check(
+          typeof globalThis.createImageBitmap === "function",
+          image.path,
+          "createImageBitmap unavailable",
+        );
+        blobs.set(image, new Blob([image.data], { type: image.mimeType }));
+      }
     }
     for (const [image, blob] of blobs) {
       const bitmap = await globalThis
@@ -719,15 +986,16 @@ export async function loadModel(buffer, options = {}) {
             cause,
           });
         });
-      images.set(image, bitmap);
+      images.set(image.id, bitmap);
       check(
         bitmap.width === image.width && bitmap.height === image.height,
         image.path,
         "decoded dimensions differ from header",
       );
     }
-    for (const [material, image] of model.bindings)
-      if (images.has(image)) material.baseColorTexture = images.get(image);
+    for (const [material, slots] of model.bindings)
+      for (const { key, image } of slots)
+        if (images.has(image.id)) material[key] = images.get(image.id);
     return instantiate(model, dispose);
   } catch (error) {
     dispose();
@@ -763,7 +1031,7 @@ function clips(doc, accessors, nodeIds) {
       const key = path + ".samplers[" + j + "]";
       const { input, output, interpolation = "LINEAR" } = record(sampler, key);
       check(
-        interpolation === "LINEAR" || interpolation === "STEP",
+        ["LINEAR", "STEP", "CUBICSPLINE"].includes(interpolation),
         key,
         "unsupported interpolation",
       );
@@ -779,11 +1047,13 @@ function clips(doc, accessors, nodeIds) {
       );
       check(
         (b.type === "VEC3" || b.type === "VEC4") &&
+          !b.joint &&
+          !b.normalized &&
           b.target === undefined &&
           b.byteStride === undefined &&
-          a.count === b.count,
+          a.count * (interpolation === "CUBICSPLINE" ? 3 : 1) === b.count,
         key,
-        "invalid animation output type or count",
+        "invalid animation output type or count for interpolation",
       );
       return { times: a.out, values: b.out, interpolation };
     });
@@ -805,17 +1075,14 @@ function clips(doc, accessors, nodeIds) {
         key + ".target.path",
         "unsupported animation path",
       );
+      const samples =
+        pair.times.length * (pair.interpolation === "CUBICSPLINE" ? 3 : 1);
       check(
-        pair.values.length ===
-          pair.times.length * (property === "rotation" ? 4 : 3),
+        pair.values.length === samples * (property === "rotation" ? 4 : 3),
         key,
         "wrong output width",
       );
-      check(
-        (budget -= pair.times.length) >= 0,
-        key,
-        "animation exceeds 1000000 keys",
-      );
+      check((budget -= samples) >= 0, key, "animation exceeds 1000000 keys");
       const group = nodeIds[node] === null ? skipped : selected;
       group.push({
         ...pair,

@@ -50,7 +50,7 @@ const empty = () => [
 ];
 function bounds(mesh) {
   let data = meshCache.get(mesh);
-  if (data) return data;
+  if (data && data.revision === mesh.revision) return data;
   const box = empty(),
     p = mesh.positions;
   for (let i = 0; i < p.length; i += 3)
@@ -58,7 +58,7 @@ function bounds(mesh) {
       box[k] = Math.min(box[k], p[i + k]);
       box[k + 3] = Math.max(box[k + 3], p[i + k]);
     }
-  data = { box };
+  data = { box, revision: mesh.revision };
   meshCache.set(mesh, data);
   return data;
 }
@@ -252,10 +252,17 @@ export function pick(scene, origin, direction, maxDistance = Infinity) {
   if (
     !tree ||
     scene.revision === undefined ||
-    tree.revision !== scene.revision
+    tree.revision !== scene.revision ||
+    tree.dynamic.some(([mesh, revision]) => mesh.revision !== revision)
   ) {
     tree = index(items.length, (i, out, a) => worldBounds(items[i], out, a));
     tree.revision = scene.revision;
+    // Most scenes have no mutable geometry. Check only the bounded set of
+    // deforming meshes on subsequent queries between topology edits.
+    const dynamic = new Map();
+    for (const { mesh } of items)
+      if (mesh.revision !== undefined) dynamic.set(mesh, mesh.revision);
+    tree.dynamic = Array.from(dynamic);
     sceneCache.set(scene, tree);
   }
   const ray = { limit: maxDistance, hit: null };
@@ -263,4 +270,59 @@ export function pick(scene, origin, direction, maxDistance = Infinity) {
     intersect(items[i], origin, direction, ray),
   );
   return ray.hit;
+}
+
+// Frame the current visible pose, including deformation. A sphere enclosing
+// all world AABBs allows arbitrary view directions and portrait aspect ratios.
+export function fitCamera(
+  scene,
+  {
+    aspect = 1,
+    fov = Math.PI / 3,
+    padding = 1.1,
+    direction = [0, 0.2, 1],
+    up = [0, 1, 0],
+  } = {},
+) {
+  if (
+    !Number.isFinite(aspect) ||
+    aspect <= 0 ||
+    !Number.isFinite(padding) ||
+    padding < 1 ||
+    !Number.isFinite(fov) ||
+    fov <= 0 ||
+    fov >= Math.PI
+  )
+    throw RangeError("Invalid camera fit settings");
+  vector(direction, "direction");
+  vector(up, "up");
+  const axis = unit(direction);
+  const items = scene.update();
+  if (!items.length) throw RangeError("No visible geometry to frame");
+  const limits = empty(),
+    box = new Float64Array(6);
+  for (const item of items) {
+    worldBounds(item, box, 0);
+    for (let i = 0; i < 3; i++) {
+      limits[i] = Math.min(limits[i], box[i]);
+      limits[i + 3] = Math.max(limits[i + 3], box[i + 3]);
+    }
+  }
+  const target = [0, 1, 2].map((i) => (limits[i + 3] + limits[i]) / 2);
+  const radius = Math.max(
+    1e-6,
+    Math.hypot(...target.map((x, i) => x - limits[i])),
+  );
+  const angle = Math.atan(Math.tan(fov * 0.5) * Math.min(aspect, 1));
+  const distance = (radius * padding) / Math.sin(angle);
+  const camera = {
+    eye: target.map((x, i) => x + axis[i] * distance),
+    target,
+    up: Array.from(up),
+    fov,
+    near: Math.max(radius * 1e-5, (distance - radius) * 0.5),
+    far: distance + radius * 1.2,
+  };
+  view(camera, aspect);
+  return camera;
 }

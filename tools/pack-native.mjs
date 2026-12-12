@@ -46,6 +46,11 @@ try {
     "stage",
     "scene-clip",
     "scene-pick",
+    "skin",
+    "gpu-stage",
+    "terrain-collision",
+    "world-stream",
+    "sphere-world",
   ]) {
     copy("src/" + file + ".js");
     copy("src/" + file + ".d.ts");
@@ -67,7 +72,13 @@ try {
     );
     writeFileSync(join(dir, "docs", file), guide);
   }
-  copyFileSync(join(dir, "docs/native.md"), join(dir, "README.md"));
+  writeFileSync(
+    join(dir, "README.md"),
+    readFileSync(join(dir, "docs/native.md"), "utf8").replace(
+      /\]\(([\w-]+\.md)\)/g,
+      "](docs/$1)",
+    ),
+  );
   const pkg = {
     name: "ag-plus-native",
     version,

@@ -2,23 +2,45 @@ import { Runtime } from "./runtime.js";
 import { Scene } from "./scene.js";
 import { PhysicsWorld } from "./physics.js";
 import { createStage } from "./stage.js";
+import { createGPUStage } from "./gpu-stage.js";
 
 // The same step function runs with or without a canvas. Input, scenes and
 // models are caller-owned. The engine owns the stage, observer and clock.
-export function createEngine({
-  canvas,
-  scene = new Scene(),
-  physics = new PhysicsWorld(),
-  camera = {},
-  graphics,
-  pixelRatio = 1,
-  step,
-  render,
-  hz,
-  maxSteps,
-  capacity,
-  playback,
-} = {}) {
+export function createEngine(options = {}) {
+  return application(options);
+}
+
+// WebGPU initialization is asynchronous. Keep the synchronous WebGL 2 and
+// headless entry point intact, including its original stats contract.
+export async function createGPUEngine(options = {}) {
+  const { canvas, graphics } = options;
+  if (!canvas) throw TypeError("WebGPU requires a canvas");
+  const gpu = await createGPUStage(canvas, graphics);
+  try {
+    return application(options, gpu);
+  } catch (error) {
+    gpu.dispose();
+    throw error;
+  }
+}
+
+function application(
+  {
+    canvas,
+    scene = new Scene(),
+    physics = new PhysicsWorld(),
+    camera = {},
+    graphics,
+    pixelRatio = 1,
+    step,
+    render,
+    hz,
+    maxSteps,
+    capacity,
+    playback,
+  },
+  gpu,
+) {
   if (!Number.isFinite(pixelRatio) || pixelRatio <= 0)
     throw RangeError("Invalid pixel ratio");
   if (step !== undefined && typeof step !== "function")
@@ -96,6 +118,7 @@ export function createEngine({
     physics,
     camera,
     runtime,
+    ...(gpu ? { gpu } : {}),
     get stats() {
       return lastDraw;
     },
@@ -144,25 +167,34 @@ export function createEngine({
   if (canvas) {
     try {
       resize();
-      stage = createStage(canvas, graphics);
+      stage = gpu ?? createStage(canvas, graphics);
       const events = { signal: life.signal };
-      canvas.addEventListener(
-        "webglcontextlost",
-        () => {
-          suspended = true;
-          reconcile();
-        },
-        events,
-      );
-      canvas.addEventListener(
-        "webglcontextrestored",
-        () => {
-          suspended = false;
-          reconcile();
-          draw();
-        },
-        events,
-      );
+      if (gpu) {
+        gpu.whenLost.then(() => {
+          if (!disposed) {
+            suspended = true;
+            reconcile();
+          }
+        });
+      } else {
+        canvas.addEventListener(
+          "webglcontextlost",
+          () => {
+            suspended = true;
+            reconcile();
+          },
+          events,
+        );
+        canvas.addEventListener(
+          "webglcontextrestored",
+          () => {
+            suspended = false;
+            reconcile();
+            draw();
+          },
+          events,
+        );
+      }
       document.addEventListener("visibilitychange", reconcile, events);
       if (typeof ResizeObserver !== "undefined") {
         observer = new ResizeObserver(([entry]) => {

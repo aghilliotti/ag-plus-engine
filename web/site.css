@@ -1511,6 +1511,7 @@ html {
   opacity: 0.68;
   font-size: 0.8em;
 }
+#native-gpu,
 #native-device,
 #transforms,
 #native-bench,

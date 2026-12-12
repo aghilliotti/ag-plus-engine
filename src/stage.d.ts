@@ -22,11 +22,13 @@ export interface StageStats {
   triangles: number;
   visible: number;
   culled: number;
+  /** Submitted attribute, index, instance and base-level RGBA bytes. */
   uploadedBytes: number;
   shadowDrawCalls: number;
   shadowTriangles: number;
   batches: number;
   meshes: number;
+  /** Active source image and color space pairs, excluding the shadow map. */
   textures: number;
   instances: number;
   contextLost: boolean;

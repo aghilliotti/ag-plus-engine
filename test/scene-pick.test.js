@@ -137,3 +137,60 @@ test("Reject malformed inputs and skip degenerate triangles", () => {
   assert.throws(() => cameraRay({ fov: 0 }, 1, 0, 0));
   assert.throws(() => cameraRay({}, 1, NaN, 0));
 });
+
+test("Changing a skin pose refits picking to the visible mesh, even after the old pose was queried", () => {
+  const s = new Scene().add({ id: "rig" }).add({ id: "surface", mesh });
+  s.attachSkin("surface", {
+    joints: ["rig"],
+    jointIndices: new Uint8Array(12),
+    weights: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+  });
+  const at = (x) => pick(s, [x + 0.25, 0.25, 1], [0, 0, -1]);
+  assert.equal(at(0).id, "surface");
+  const first = s.update()[0].mesh;
+  for (const x of [5, 1, -3]) {
+    s.set("rig", { position: [x, 0, 0] });
+    assert.equal(at(0), null);
+    assert.equal(at(x).id, "surface");
+    assert.equal(s.update()[0].mesh, first);
+  }
+  s.detachSkin("surface");
+  assert.equal(at(0).id, "surface");
+});
+
+import { fitCamera } from "../src/scene-pick.js";
+test("fitCamera bounds every corner in portrait and landscape and ignores hidden nodes", () => {
+  const s = new Scene().add({
+    id: "g",
+    position: [23, 9, -6],
+    scale: [-2, 1, 3],
+    rotation: [0, 0.6, 0, 0.8],
+  });
+  const box = boxGeometry(4, 1, 1);
+  for (let i = 0; i < 10; i++)
+    s.add({ id: String(i), mesh: box, parent: "g", position: [i, 0.3 * i, 0] });
+  s.add({ id: "hidden", mesh: box, visible: false, position: [9000, 0, 0] });
+  for (const aspect of [0.28, 1, 3]) {
+    const c = fitCamera(s, { aspect, direction: [-3, 0.8, 0.6] });
+    const { m } = view(c, aspect);
+    assert.ok(Math.abs(c.target[0]) < 100);
+    for (const { matrix: a } of s.update()) {
+      const p = box.positions;
+      for (let i = 0; i < p.length; i += 3) {
+        const [x, y, z] = [0, 1, 2].map(
+          (k) =>
+            a[k] * p[i] + a[k + 4] * p[i + 1] + a[k + 8] * p[i + 2] + a[k + 12],
+        );
+        const clip = [0, 1, 2, 3].map(
+          (k) => m[k] * x + m[k + 4] * y + m[k + 8] * z + m[k + 12],
+        );
+        assert.ok(
+          clip[3] > 0 && clip.slice(0, 3).every((v) => Math.abs(v) < clip[3]),
+        );
+      }
+    }
+  }
+  assert.throws(() => fitCamera(new Scene()));
+  assert.throws(() => fitCamera(s, { padding: 0.8 }));
+  assert.throws(() => fitCamera(s, { direction: [0, 1, 0] }));
+});

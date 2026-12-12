@@ -1,9 +1,13 @@
+import type { Skin } from "./skin.js";
+export type { Skin } from "./skin.js";
 type Triple = readonly [number, number, number] | Float32Array | Float64Array;
 type Rotation =
   readonly [number, number, number, number] | Float32Array | Float64Array;
 
 /** Treat shared geometry and all attached arrays as immutable. */
 export interface Geometry {
+  /** Dynamic render geometry advances this when positions or normals change. */
+  readonly revision?: number;
   positions: Float32Array;
   indices: Uint16Array | Uint32Array;
   normals?: Float32Array;
@@ -17,6 +21,12 @@ export interface Material {
   roughness?: number;
   emissive?: Triple;
   baseColorTexture?: TexImageSource;
+  metallicRoughnessTexture?: TexImageSource;
+  normalTexture?: TexImageSource;
+  normalScale?: number;
+  occlusionTexture?: TexImageSource;
+  occlusionStrength?: number;
+  emissiveTexture?: TexImageSource;
   doubleSided?: boolean;
 }
 
@@ -58,6 +68,9 @@ export class Scene {
     id: string,
   ): (position?: Triple, rotation?: Rotation, scale?: Triple) => void;
   set(id: string, partial: Partial<Omit<NodeSpec, "id">>): this;
+  /** Bind or replace skinning on a mesh node, once all joints exist. */
+  attachSkin(id: string, skin: Skin): this;
+  detachSkin(id: string): this;
   remove(id: string): this;
   has(id: string): boolean;
   get(id: string): {
@@ -80,8 +93,8 @@ export function boxGeometry(
   width?: number,
   height?: number,
   depth?: number,
-): Required<Geometry>;
+): Geometry & Required<Pick<Geometry, "normals" | "uvs">>;
 export function sphereGeometry(
   radius?: number,
   segments?: number,
-): Required<Geometry>;
+): Geometry & Required<Pick<Geometry, "normals" | "uvs">>;

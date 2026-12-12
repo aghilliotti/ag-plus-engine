@@ -197,6 +197,105 @@ async function verifyStage(createStage, Scene, boxGeometry, sphereGeometry) {
     "top-left source and flat normals",
   );
   assert(next.draw(sheet, cam).uploadedBytes === 0, "texture reuse");
+  // Compare packed channels against their equivalent scalar factors.
+  const solid = (r, g, b) =>
+    new ImageData(new Uint8ClampedArray([r, g, b, 255]), 1, 1);
+  const inspect = (material, mesh = quad) => {
+    sheet.set("sheet", { material, mesh });
+    const stats = next.draw(sheet, cam);
+    return { stats, rgb: pixel(160, 120) };
+  };
+  const close = (a, b) => a.every((x, i) => Math.abs(x - b[i]) <= 2);
+  const packed = solid(128, 170, 85);
+  const albedo = [0.32, 0.54, 0.77];
+  const scalar = inspect({ color: albedo, metallic: 1 / 3, roughness: 2 / 3 });
+  const mr = inspect({
+    color: albedo,
+    metallic: 1,
+    roughness: 1,
+    metallicRoughnessTexture: packed,
+  });
+  assert(close(scalar.rgb, mr.rgb), "linear B metallic and G roughness");
+  const srgb = ((128 / 255 + 0.055) / 1.055) ** 2.4;
+  const glow = inspect({
+    color: [0, 0, 0],
+    emissive: [1, 0, 0],
+    emissiveTexture: packed,
+  });
+  const expected = inspect({ color: [0, 0, 0], emissive: [srgb, 0, 0] });
+  assert(close(glow.rgb, expected.rgb), "sRGB emission");
+  const occluded = inspect({
+    color: albedo,
+    occlusionTexture: solid(0, 255, 255),
+  });
+  const unoccluded = inspect({
+    color: albedo,
+    occlusionTexture: packed,
+    occlusionStrength: 0,
+  });
+  const mid = inspect({ color: albedo, occlusionTexture: packed });
+  const half = inspect({
+    color: albedo,
+    occlusionTexture: solid(0, 255, 255),
+    occlusionStrength: 127 / 255,
+  });
+  assert(
+    close(half.rgb, mid.rgb) &&
+      occluded.rgb[0] < mid.rgb[0] &&
+      mid.rgb[0] < unoccluded.rgb[0],
+    "linear red occlusion strength",
+  );
+  const down = solid(128, 255, 128);
+  const away = inspect({ normalTexture: down });
+  const toward = inspect({ normalTexture: solid(128, 0, 128) });
+  const flat = inspect({});
+  const disabled = inspect({ normalTexture: down, normalScale: 0 });
+  const degenerate = inspect(
+    { normalTexture: down },
+    { ...quad, uvs: new Float32Array(8) },
+  );
+  assert(
+    toward.rgb[0] > away.rgb[0] + 50 &&
+      close(flat.rgb, disabled.rgb) &&
+      close(flat.rgb, degenerate.rgb),
+    "normal direction, scale and degenerate UV fallback",
+  );
+  inspect({});
+  const combined = {
+    baseColorTexture: packed,
+    emissiveTexture: packed,
+    emissive: [1, 1, 1],
+    normalTexture: packed,
+    occlusionTexture: packed,
+    metallicRoughnessTexture: packed,
+  };
+  const shared = inspect(combined);
+  assert(
+    shared.stats.textures === 2 && shared.stats.uploadedBytes === 72,
+    "one image in two color spaces",
+  );
+  assert(next.draw(sheet, cam).uploadedBytes === 0, "all maps reused");
+  const retained = inspect({ occlusionTexture: packed });
+  assert(
+    retained.stats.textures === 1 && retained.stats.uploadedBytes === 64,
+    "release only sRGB copy",
+  );
+  // An explicit revision can change independently of the scene transform.
+  const moving = { ...quad, positions: quad.positions.slice(), revision: 0 };
+  inspect({}, moving);
+  for (let j = 0; j < moving.positions.length; j += 3)
+    moving.positions[j] += 10;
+  moving.revision++;
+  const hidden = next.draw(sheet, cam);
+  assert(
+    hidden.culled === 1 && hidden.uploadedBytes === 0,
+    "defer invisible mesh update",
+  );
+  const seen = next.draw(sheet, { eye: [10, 0, 3], target: [10, 0, 0] });
+  assert(
+    seen.visible === 1 && seen.uploadedBytes === 48 && pixel(160, 120)[0] > 100,
+    "upload latest pose on camera change",
+  );
   sheet.remove("sheet");
   const empty = next.draw(sheet, cam);
   assert(!empty.meshes && !empty.textures && !empty.drawCalls, "release");
@@ -247,6 +346,77 @@ async function verifyStage(createStage, Scene, boxGeometry, sphereGeometry) {
   assert(next.draw(grid).visible === 1, "rebuild after upload failure");
   assert(gl.getError() === gl.NO_ERROR, "WebGL error");
   next.dispose();
+  const animated = createStage(canvas, { shadows: true });
+  const skinScene = new Scene().add({ id: "joint" }).add({
+    id: "panel",
+    material: combined,
+    mesh: {
+      ...quad,
+      normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    },
+  });
+  skinScene.attachSkin("panel", {
+    joints: ["joint"],
+    jointIndices: new Uint8Array(16),
+    weights: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]),
+  });
+  const pose = animated.draw(skinScene, cam);
+  assert(
+    pose.visible === 1 && pose.textures === 2 && pixel(160, 120)[0] > 100,
+    "skinned material and shadows",
+  );
+  let allocations = 0;
+  const makeVAO = gl.createVertexArray;
+  gl.createVertexArray = function () {
+    allocations++;
+    return makeVAO.call(gl);
+  };
+  gl.bufferData = function (...args) {
+    allocations++;
+    return allocate.apply(gl, args);
+  };
+  skinScene.set("joint", { position: [10, 0, 0] });
+  const moved = animated.draw(skinScene, cam);
+  assert(
+    moved.culled === 1 &&
+      moved.shadowDrawCalls === 1 &&
+      moved.uploadedBytes === 96 &&
+      pixel(160, 120)[0] < 100,
+    "offscreen deformed shadow caster",
+  );
+  skinScene.set("joint", { position: [0, 0, 0] });
+  const returned = animated.draw(skinScene, cam);
+  assert(
+    returned.visible === 1 &&
+      returned.uploadedBytes === 96 &&
+      pixel(160, 120)[0] > 100,
+    "deformed bounds and positions restored",
+  );
+  const rest = animated.draw(skinScene, cam);
+  assert(
+    !rest.uploadedBytes && !rest.shadowDrawCalls && !allocations,
+    "reuse VAO, geometry, textures and shadows",
+  );
+  gl.bufferData = allocate;
+  gl.createVertexArray = makeVAO;
+  const lostPose = once("webglcontextlost");
+  const poseExt = gl.getExtension("WEBGL_lose_context");
+  poseExt.loseContext();
+  await lostPose;
+  assert(animated.draw(skinScene, cam).contextLost, "lost animated context");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const restorePose = once("webglcontextrestored");
+  poseExt.restoreContext();
+  await restorePose;
+  const rebuilt = animated.draw(skinScene, cam);
+  assert(
+    rebuilt.uploadedBytes === pose.uploadedBytes &&
+      rebuilt.textures === 2 &&
+      pixel(160, 120)[0] > 100,
+    "restore textured pose",
+  );
+  animated.dispose();
+  assert(gl.getError() === gl.NO_ERROR, "WebGL error after skinning");
   return "stage passed";
 }
 

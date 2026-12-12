@@ -28,3 +28,14 @@ export function pick(
   direction: Vector,
   maxDistance?: number,
 ): PickHit | null;
+export interface FitCameraOptions {
+  aspect?: number;
+  fov?: number;
+  padding?: number;
+  direction?: Vector;
+  up?: Vector;
+}
+export function fitCamera(
+  scene: Scene,
+  options?: FitCameraOptions,
+): Required<Camera>;

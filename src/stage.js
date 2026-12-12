@@ -17,14 +17,45 @@ void main(){
   UV=uv;
 }`;
 
+// Texture unit order also assigns the low five bits of the shader mask.
+const maps = [
+  ["baseColorTexture", "baseMap", true],
+  ["metallicRoughnessTexture", "mrMap", false],
+  ["normalTexture", "normalMap", false],
+  ["occlusionTexture", "aoMap", false],
+  ["emissiveTexture", "emissiveMap", true],
+];
+
 const fragment = `#version 300 es
 precision highp float;
 in vec3 P,N;
 in vec2 UV;
 uniform vec3 eye,sun,baseColor,emission;
 uniform float ambient,rough,metal;
-uniform bool textured,flatNormal;
-uniform sampler2D baseMap;
+uniform bool flatNormal;
+uniform int mapMask;
+uniform float normalScale,occlusionStrength;
+uniform highp sampler2D baseMap,mrMap,normalMap,aoMap,emissiveMap;
+// Recover the UV basis from the deformed surface. Keep both signs for
+// mirrored islands, negative object scales and top-left image coordinates.
+vec3 mappedNormal(vec3 n){
+  vec3 m=texture(normalMap,UV).xyz*2.-1.;
+  m.xy*=normalScale;
+  vec3 dx=dFdx(P),dy=dFdy(P);
+  vec2 a=dFdx(UV),b=dFdy(UV);
+  float det=a.x*b.y-b.x*a.y;
+  if(abs(det)<=1e-6*length(a)*length(b) || dot(m,m)<1e-12)return n;
+  vec3 t=(dx*b.y-dy*a.y)*sign(det);
+  vec3 v=(dy*a.x-dx*b.x)*sign(det);
+  t-=n*dot(t,n);
+  if(dot(t,t)<1e-30)return n;
+  t=normalize(t);
+  vec3 bitangent=cross(n,t);
+  float handedness=sign(dot(bitangent,v));
+  if(handedness==0.)return n;
+  float side=gl_FrontFacing?1.:-1.;
+  return normalize(side*(t*m.x+bitangent*handedness*m.y)+n*m.z);
+}
 #ifdef SHADOW
 uniform highp sampler2DShadow depthMap;
 uniform mat4 lightVP;
@@ -44,18 +75,28 @@ void main(){
   if(!flatNormal && !gl_FrontFacing)n=-n;
   vec3 v=normalize(eye-P);
   vec3 color=baseColor;
-  if(textured)color*=texture(baseMap,UV).rgb;
+  float metallic=metal,roughness=rough,ao=1.;
+  vec3 emissive=emission;
+  if((mapMask&1)!=0)color*=texture(baseMap,UV).rgb;
+  if((mapMask&2)!=0){
+    vec2 mr=texture(mrMap,UV).bg;
+    metallic*=mr.x;
+    roughness*=mr.y;
+  }
+  if((mapMask&4)!=0)n=mappedNormal(n);
+  if((mapMask&8)!=0)ao=mix(1.,texture(aoMap,UV).r,occlusionStrength);
+  if((mapMask&16)!=0)emissive*=texture(emissiveMap,UV).rgb;
   float light=1.;
   #ifdef SHADOW
   light=visibility(n);
   #endif
-  vec3 direct=agDirect(color,metal,rough,n,v,sun)*vec3(3.9,3.75,3.55)*light;
+  vec3 direct=agDirect(color,metallic,roughness,n,v,sun)*vec3(3.9,3.75,3.55)*light;
   // Analytic sky and ground approximation for surfaces outside direct light.
   vec3 sky=mix(vec3(.32,.28,.26),vec3(.89,.95,1.),.5+.5*n.y);
   float edge=pow(1.-clamp(dot(n,v),0.,1.),5.);
-  vec3 f=mix(vec3(.04),color,metal);
-  vec3 spec=mix(f,vec3(1.),edge)*(1.-.53*rough)*(.81+.48*reflect(-v,n).y);
-  vec3 c=emission+direct+ambient*(sky*color*(1.-metal)+spec);
+  vec3 f=mix(vec3(.04),color,metallic);
+  vec3 spec=mix(f,vec3(1.),edge)*(1.-.53*roughness)*(.81+.48*reflect(-v,n).y);
+  vec3 c=emissive+direct+ambient*ao*(sky*color*(1.-metallic)+spec);
   // ACES fit, then the piecewise sRGB output transfer.
   c=clamp(c,0.,16384.);
   c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
@@ -174,7 +215,14 @@ function visible(bounds, frustum) {
   return true;
 }
 
-function meshBounds({ positions: p, normals: n, uvs: u, indices: i }) {
+function meshBounds({
+  positions: p,
+  normals: n,
+  uvs: u,
+  indices: i,
+  revision,
+}) {
+  if (revision !== undefined) checkRevision(revision);
   const vertices = p?.length / 3;
   if (
     !(p instanceof Float32Array) ||
@@ -186,13 +234,6 @@ function meshBounds({ positions: p, normals: n, uvs: u, indices: i }) {
   )
     throw TypeError("Expected indexed triangle geometry");
   if (
-    n !== undefined &&
-    (!(n instanceof Float32Array) ||
-      n.length !== p.length ||
-      !n.every(Number.isFinite))
-  )
-    throw TypeError("Invalid normals");
-  if (
     u !== undefined &&
     (!(u instanceof Float32Array) ||
       u.length !== 2 * vertices ||
@@ -201,7 +242,24 @@ function meshBounds({ positions: p, normals: n, uvs: u, indices: i }) {
     throw TypeError("Invalid UVs");
   for (const index of i)
     if (index >= vertices) throw RangeError("Index outside geometry");
-  const out = new Float64Array(6);
+  return positionBounds(p, n, new Float64Array(6));
+}
+function checkRevision(revision) {
+  if (!Number.isSafeInteger(revision) || revision < 0)
+    throw RangeError("Invalid geometry revision");
+}
+function positionBounds(p, n, out) {
+  if (
+    n !== undefined &&
+    (!(n instanceof Float32Array) || n.length !== p.length)
+  )
+    throw TypeError("Invalid normals");
+
+  // Avoid a callback per component in the per-pose validation pass.
+  if (n)
+    for (let k = 0; k < n.length; k += 3)
+      if (!Number.isFinite(n[k] + n[k + 1] + n[k + 2]))
+        throw TypeError("Invalid normals");
   for (let j = 0; j < 3; j++) {
     let lo = Infinity,
       hi = -Infinity;
@@ -355,20 +413,43 @@ function uploadMesh(gl, m, stats) {
   // WebGL 2 reserves the all-ones index for primitive restart.
   if (indices instanceof Uint16Array && indices.includes(65535))
     indices = new Uint32Array(indices);
-  function upload(array) {
+  function upload(array, dynamic = false) {
     if (!array) return null;
     const buffer = m.owner.make("Buffer");
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, array, gl.STATIC_DRAW);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      array,
+      dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW,
+    );
     stats.uploadedBytes += array.byteLength;
     return buffer;
   }
-  m.attributes = [upload(positions), upload(normals), upload(uvs)];
+  const dynamic = m.revision !== undefined;
+  m.attributes = [
+    upload(positions, dynamic),
+    upload(normals, dynamic),
+    upload(uvs),
+  ];
+  m.uploaded = m.revision;
   m.index = m.owner.make("Buffer");
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   stats.uploadedBytes += indices.byteLength;
   m.type = indices instanceof Uint16Array ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
+}
+// CPU bounds can advance while a mesh is culled. Defer the GPU update until
+// a pass actually consumes it, then share the upload across all its batches.
+function refreshMesh(gl, m, stats) {
+  const { positions, normals } = m.mesh;
+  for (let i = 0; i < 2; i++) {
+    const data = i === 0 ? positions : normals;
+    if (!data) continue;
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.attributes[i]);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+    stats.uploadedBytes += data.byteLength;
+  }
+  m.uploaded = m.revision;
 }
 function setupGroup(gl, g, stats) {
   const m = g.geometry;
@@ -427,6 +508,8 @@ function syncGroup(gl, g, frustum, shadows, stats) {
     return;
   }
   if (!g.vao) setupGroup(gl, g, stats);
+  if (g.geometry.uploaded !== g.geometry.revision)
+    refreshMesh(gl, g.geometry, stats);
   if (capacity < count || oversized) {
     capacity = 2 ** Math.ceil(Math.log2(count));
     g.data = new Float32Array(capacity * 16);
@@ -458,7 +541,7 @@ function syncGroup(gl, g, frustum, shadows, stats) {
   if (first >= 0) flush();
   g.previous.length = Math.min(g.previous.length, g.items.length);
 }
-function image(gl, owner, source, stats) {
+function image(gl, owner, source, srgb, stats) {
   const width = source.naturalWidth ?? source.videoWidth ?? source.width;
   const height = source.naturalHeight ?? source.videoHeight ?? source.height;
   const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -470,7 +553,7 @@ function image(gl, owner, source, stats) {
     width > max ||
     height > max
   )
-    throw RangeError("Invalid base color texture dimensions");
+    throw RangeError("Invalid material texture dimensions");
   const tex = owner.make("Texture");
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -479,7 +562,7 @@ function image(gl, owner, source, stats) {
   gl.texImage2D(
     gl.TEXTURE_2D,
     0,
-    gl.SRGB8_ALPHA8,
+    srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8,
     gl.RGBA,
     gl.UNSIGNED_BYTE,
     source,
@@ -514,7 +597,10 @@ function renderer(gl, settings) {
   const owner = scope(gl),
     meshes = new Map(),
     groups = new Set(),
-    textures = new Map();
+    dynamic = new Set(),
+    bindings = new Array(maps.length),
+    colors = new Map(),
+    data = new Map();
   let sceneRef, revision, projection, lightVP, main, shadow;
   function clear() {
     // Failed uploads can interrupt a pass with the program still active.
@@ -525,10 +611,14 @@ function renderer(gl, settings) {
     gl.disable(gl.POLYGON_OFFSET_FILL);
     for (const group of groups) group.owner.free();
     for (const item of meshes.values()) item.owner.free();
-    for (const item of textures.values()) item.owner.free();
+    for (const item of colors.values()) item.owner.free();
+    for (const item of data.values()) item.owner.free();
     groups.clear();
     meshes.clear();
-    textures.clear();
+    colors.clear();
+    data.clear();
+    dynamic.clear();
+    bindings.fill(null);
     owner.free();
     sceneRef = null;
   }
@@ -540,6 +630,10 @@ function renderer(gl, settings) {
         ? fragment.replace("#version 300 es", "#version 300 es\n#define SHADOW")
         : fragment,
     );
+    gl.useProgram(main.id);
+    maps.forEach(([, name], unit) => gl.uniform1i(main.u[name], unit));
+    if (shadows) gl.uniform1i(main.u.depthMap, maps.length);
+    gl.useProgram(null);
     if (shadows) shadow = shadowPass(gl, owner);
   } catch (error) {
     clear();
@@ -547,7 +641,8 @@ function renderer(gl, settings) {
   }
   function syncScene(items) {
     for (const m of meshes.values()) m.used = false;
-    for (const t of textures.values()) t.used = false;
+    for (const t of colors.values()) t.used = false;
+    for (const t of data.values()) t.used = false;
     for (const g of groups) g.count = 0;
     for (const { mesh, material, matrix } of items) {
       let geometry = meshes.get(mesh);
@@ -555,10 +650,16 @@ function renderer(gl, settings) {
         geometry = {
           mesh,
           box: meshBounds(mesh),
+          revision: mesh.revision,
+          length: mesh.positions.length,
+          hasNormals: mesh.normals !== undefined,
+          indices: mesh.indices,
+          uvs: mesh.uvs,
           owner: scope(gl),
           sides: [new Map(), new Map()],
         };
         meshes.set(mesh, geometry);
+        if (mesh.revision !== undefined) dynamic.add(geometry);
       }
       geometry.used = true;
       const side = mirrored(matrix) ? 1 : 0;
@@ -572,6 +673,8 @@ function renderer(gl, settings) {
           material,
           owner: scope(gl),
           items: [],
+          maps: [],
+          mask: 0,
           count: 0,
           order: [],
           previous: [],
@@ -579,13 +682,18 @@ function renderer(gl, settings) {
         };
         table.set(material, g);
         groups.add(g);
+        for (let unit = 0; unit < maps.length; unit++) {
+          const [key, , srgb] = maps[unit];
+          const source = material[key];
+          if (!source) continue;
+          const cache = srgb ? colors : data;
+          if (!cache.has(source))
+            cache.set(source, { owner: scope(gl), source, srgb });
+          g.maps.push({ unit, entry: cache.get(source) });
+          g.mask |= 1 << unit;
+        }
       }
-      if (g.count === 0 && material.baseColorTexture) {
-        const src = material.baseColorTexture;
-        if (!textures.has(src)) textures.set(src, { owner: scope(gl) });
-        g.texture = textures.get(src);
-        g.texture.used = true;
-      }
+      if (!g.count) for (const binding of g.maps) binding.entry.used = true;
       let slot = g.items[g.count];
       if (!slot) {
         slot = { box: new Float64Array(6) };
@@ -604,12 +712,36 @@ function renderer(gl, settings) {
       groups.delete(g);
       g.table.delete(g.material);
     }
-    for (const map of [textures, meshes])
+    for (const map of [colors, data, meshes])
       for (const [key, value] of map) {
         if (value.used) continue;
         value.owner.free();
+        if (map === meshes) dynamic.delete(value);
         map.delete(key);
       }
+  }
+  function updateBounds() {
+    let changed = false;
+    for (const m of dynamic) {
+      const { revision, positions, normals, indices, uvs } = m.mesh;
+      if (revision === m.revision) continue;
+      checkRevision(revision);
+      if (
+        !(positions instanceof Float32Array) ||
+        positions.length !== m.length ||
+        (normals !== undefined) !== m.hasNormals ||
+        indices !== m.indices ||
+        uvs !== m.uvs
+      )
+        throw TypeError("Dynamic mesh layout changed");
+      positionBounds(positions, normals, m.box);
+      for (const table of m.sides)
+        for (const g of table.values())
+          for (const slot of g.items) projectBox(slot.box, slot.matrix, m.box);
+      m.revision = revision;
+      changed = true;
+    }
+    return changed;
   }
   function submit(g, count, stats) {
     const geometry = g.geometry;
@@ -624,11 +756,12 @@ function renderer(gl, settings) {
   }
   function draw(scene, items, camera) {
     const stats = empty();
-    const changed =
+    const sceneChanged =
       scene !== sceneRef ||
       scene.revision !== revision ||
       revision === undefined;
-    if (changed) syncScene(items);
+    if (sceneChanged) syncScene(items);
+    const changed = updateBounds() || sceneChanged;
     if (
       changed ||
       !projection ||
@@ -671,13 +804,12 @@ function renderer(gl, settings) {
     gl.uniform3fv(u.sun, sun);
     gl.uniform1f(u.ambient, ambient);
     if (shadow && groups.size) {
-      gl.activeTexture(gl.TEXTURE1);
+      gl.activeTexture(gl.TEXTURE0 + maps.length);
       gl.bindTexture(gl.TEXTURE_2D, shadow.texture);
-      gl.uniform1i(u.depthMap, 1);
       gl.uniformMatrix4fv(u.lightVP, false, lightVP);
     }
-    gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1i(u.baseMap, 0);
+
+    bindings.fill(null);
     for (const g of groups) {
       if (!g.visible) continue;
       const {
@@ -685,13 +817,20 @@ function renderer(gl, settings) {
         metallic = 0,
         roughness = 0.5,
         emissive = [0, 0, 0],
-        baseColorTexture: src,
+        normalScale = 1,
+        occlusionStrength = 1,
       } = g.material;
-      if (src) {
-        g.texture.tex ??= image(gl, g.texture.owner, src, stats);
-        gl.bindTexture(gl.TEXTURE_2D, g.texture.tex);
+      for (const { unit, entry } of g.maps) {
+        if (bindings[unit] === entry) continue;
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        if (entry.tex) gl.bindTexture(gl.TEXTURE_2D, entry.tex);
+        else
+          entry.tex = image(gl, entry.owner, entry.source, entry.srgb, stats);
+        bindings[unit] = entry;
       }
-      gl.uniform1i(u.textured, src ? 1 : 0);
+      gl.uniform1i(u.mapMask, g.mask);
+      if (g.mask & 4) gl.uniform1f(u.normalScale, normalScale);
+      if (g.mask & 8) gl.uniform1f(u.occlusionStrength, occlusionStrength);
       gl.uniform1i(u.flatNormal, g.geometry.mesh.normals ? 0 : 1);
       gl.uniform3fv(u.baseColor, color);
       gl.uniform3fv(u.emission, emissive);
@@ -707,7 +846,7 @@ function renderer(gl, settings) {
     stats.instances = items.length;
     stats.culled = stats.instances - stats.visible;
     stats.meshes = meshes.size;
-    stats.textures = textures.size;
+    stats.textures = colors.size + data.size;
     revision = scene.revision;
     sceneRef = scene;
     return stats;

@@ -4,7 +4,7 @@
   const start = $("nativeStart"),
     save = $("nativeSave"),
     info = $("nativeInfo"),
-    canvas = $("nativeView");
+    backend = $("nativeBackend");
   let cancel, url;
   const modes = [0, 100, 10000];
   const place = (i, t) => {
@@ -19,7 +19,7 @@
   };
   const quantile = (series, p) =>
     [...series].sort((a, b) => a - b)[Math.ceil(p * series.length) - 1];
-  function run() {
+  async function run() {
     if (cancel) {
       cancel("Stopped. Run again to start a fresh sample.");
       return;
@@ -32,6 +32,14 @@
     url = null;
     save.hidden = true;
     save.removeAttribute("href");
+    const webgpu = backend?.value === "webgpu";
+    if (backend) backend.disabled = true;
+    // A canvas cannot switch context types between runs.
+    const old = $("nativeView"),
+      canvas = old.cloneNode(false);
+    old.replaceWith(canvas);
+    canvas.hidden = false;
+    info.textContent = webgpu ? "Requesting WebGPU…" : "Preparing scene…";
     const rows = [];
     let stage,
       frame,
@@ -50,12 +58,15 @@
       canvas.removeEventListener("webglcontextlost", lost);
       stage?.dispose();
       start.textContent = "Run native test";
+      if (backend) backend.disabled = false;
       cancel = null;
       info.textContent = message;
     }
     try {
       start.textContent = "Stop test";
       cancel = finish;
+      document.addEventListener("visibilitychange", hidden);
+      window.addEventListener("pagehide", hidden);
       const { Scene, boxGeometry, createStage } = AGPlus;
       const scene = new Scene(),
         mesh = boxGeometry(0.085, 0.079, 0.21),
@@ -65,8 +76,24 @@
           roughness: 0.27,
         };
       try {
-        stage = createStage(canvas, { sun: [0.6, 0.3, 0.7], ambient: 0.4 });
+        const opts = { sun: [0.6, 0.3, 0.7], ambient: 0.4 };
+        stage = webgpu
+          ? await AGPlus.createGPUStage(canvas, opts)
+          : createStage(canvas, opts);
+        if (dead) return stage.dispose();
+        if (webgpu)
+          stage.whenLost.then(() =>
+            finish("WebGPU device lost. Run again to reconnect."),
+          );
       } catch (error) {
+        if (webgpu) {
+          if (dead) return;
+          canvas.hidden = true;
+          if ($("nativeCaption")) $("nativeCaption").textContent = "";
+          return finish(
+            "WebGPU unavailable. Select WebGL 2 to run the standard test.",
+          );
+        }
         if (error.message !== "Stage requires WebGL 2") throw error;
       }
       const cpuOnly = !stage;
@@ -75,7 +102,11 @@
         $("nativeCaption").textContent = cpuOnly
           ? "WebGL 2 unavailable. Only scene updates are measured. This test excludes drawing, animation frame intervals and GPU work."
           : "The engine submits 120,000 triangles per frame. All boxes share geometry and material. Shadows are off.";
-      const label = cpuOnly ? "CPU only · " : "WebGL 2 · ";
+      const label = cpuOnly
+        ? "CPU only · "
+        : webgpu
+          ? "WebGPU · "
+          : "WebGL 2 · ";
 
       const write = [];
       for (let i = 0; i < 10000; i++) {
@@ -90,7 +121,7 @@
         series = [],
         bytes = 0,
         firstDraw;
-      const draw = (stamp) => {
+      const draw = async (stamp) => {
         try {
           if (dead) return;
           if (document.hidden) return hidden();
@@ -117,10 +148,12 @@
             throw Error("Incorrect scene size");
           if (
             !cpuOnly &&
-            (stats.contextLost ||
-              stats.visible !== 10000 ||
-              stats.drawCalls !== 1 ||
-              stats.triangles !== 120000)
+            (webgpu
+              ? stats.instances !== 10000 || stats.batches !== 1
+              : stats.contextLost ||
+                stats.visible !== 10000 ||
+                stats.drawCalls !== 1 ||
+                stats.triangles !== 120000)
           )
             throw Error("Unexpected renderer counters, sample discarded.");
           firstDraw ??= stats;
@@ -131,6 +164,13 @@
           }
           prev = stamp;
           if (elapsed >= 4000 && series.length) {
+            if (webgpu) {
+              // Read back outside the timed pass. The next pass starts with fresh warmup.
+              const survivors = await stage.visibleCount();
+              if (dead) return;
+              if (survivors !== 10000)
+                throw Error("Unexpected culling, sample discarded.");
+            }
             rows.push({
               moving: modes[mode],
               p50Ms: quantile(series, 0.5),
@@ -149,7 +189,12 @@
             begin = prev = undefined;
             if (mode === modes.length) {
               const report = {
-                format: cpuOnly ? "ag-native-cpu-1" : "ag-native-device-1",
+                backend: cpuOnly ? "cpu" : webgpu ? "webgpu" : "webgl2",
+                format: webgpu
+                  ? "ag-native-webgpu-1"
+                  : cpuOnly
+                    ? "ag-native-cpu-1"
+                    : "ag-native-device-1",
                 startedUTC: startUTC,
                 method: cpuOnly
                   ? "CPU time for motion generation, bound transform writes and Scene.update. No graphics context. 1 second warmup before sampling."
@@ -191,8 +236,6 @@
         }
       };
       const startUTC = new Date().toISOString();
-      document.addEventListener("visibilitychange", hidden);
-      window.addEventListener("pagehide", hidden);
       canvas.addEventListener("webglcontextlost", lost);
       frame = requestAnimationFrame(draw);
     } catch (e) {

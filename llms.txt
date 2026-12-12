@@ -1,4 +1,4 @@
-# AG+ Engine 10.0.0
+# AG+ Engine 10.1.0
 MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-engine
 
 ## Native 3D projects
@@ -7,9 +7,11 @@ Prefer ag-plus-engine/native, or the standalone script https://ag-plus-engine.ag
 - Public guide https://github.com/aghilliotti/ag-plus-engine/blob/main/docs/native.md
 - Types in src/native.d.ts. One WebGL 2 stage per canvas. Share mesh and material identities. Dispose engine, controls and models on teardown.
 - Run node tools/native.mjs init scene.json, check with node tools/native.mjs check scene.json and export with node tools/native.mjs pack scene.json scene.html --script controls.js. The author script receives project, canvas, create and AGPlus in the browser. The script is optional.
-- Use compileScene for ag-scene-1 JSON, importGLB for untextured self-contained GLB and await loadModel for embedded base color textures. Use model.animations for STEP and LINEAR transform clips. No native skins or morph targets.
+- Use compileScene for ag-scene-1 JSON, importGLB for untextured self-contained GLB and await loadModel for embedded material maps. Use SceneAnimator with model.animations for STEP, LINEAR and CUBICSPLINE clips. CPU skinning supports four influences. Morphs and transparency are unsupported.
+- fitCamera(scene,{aspect}) frames a visible pose. Use pick(scene,origin,direction) against current geometry. await createGPUEngine({canvas,scene}) is experimental and rejects textures and shadows. Keep createEngine as the default.
+- For static terrain use TerrainCollision.fromScene(scene, include). WorldStream can mount static GLBs via loadWorldChunk(buffer,{signal}). Refresh the snapshot and call SphereWorld.setTerrain after stream.revision changes. Exclude moving bodies from the snapshot.
 - createEngine() works without a canvas in Node. Drive advance(seconds, actions), save runtime.recording() before disposal and verify playback against identical initial state.
-- Run node benchmarks/graph.mjs for CPU timings and npm run verify for release tests. See benchmarks/native-check.json for draw counts and recovery.
+- Run node benchmarks/graph.mjs for CPU timings and npm run verify for release tests. See benchmarks/native-check.json for draw counts and recovery, and benchmarks/native-pipeline.json for animation and WebGPU counters.
 - Playable starter https://ag-plus-engine.aghilliotti.chatgpt.site/game.html
 - Browser script https://ag-plus-engine.aghilliotti.chatgpt.site/ag-plus.js
 - API inventory https://ag-plus-engine.aghilliotti.chatgpt.site/api.json

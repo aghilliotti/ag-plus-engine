@@ -1,6 +1,6 @@
 # AG+ native 3D SDK
 
-Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 directly and has no runtime dependencies.
+Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports opaque, untextured scenes.
 
 ## Start in a browser
 
@@ -27,7 +27,7 @@ Use one classic script per page. The larger ag-plus.js distribution includes all
 From a source checkout with Node 22 or 24, run `npm ci`, `npm run build` and `npm run pack:native`. The last command creates a local npm archive in dist. The commands below assume you copied the archive into a separate, empty project. No registry publication is required.
 
 ```sh
-npm install --offline ./ag-plus-native-10.0.0.tgz
+npm install --offline ./ag-plus-native-10.1.0.tgz
 npx --offline ag-scene init scene.json
 npx --offline ag-scene check scene.json
 npx --offline ag-scene pack scene.json scene.html
@@ -84,22 +84,45 @@ Solid IDs create static world-axis-aligned boxes around the transformed mesh bou
 
 ## Models and animation
 
-`ag-scene check model.glb` inspects embedded geometry, layout, texture headers and supported animation channels in Node. Image decoding happens in the browser. `ag-scene pack model.glb model.html` embeds the file and plays its first clip if present. Supply a script for a custom camera, controls or clip selection. The default camera looks at the origin. Large or off-center models can be outside its view.
+`ag-scene check model.glb` inspects embedded geometry, layout, texture headers and supported animation channels in Node. Image decoding happens in the browser. `ag-scene pack model.glb model.html` embeds the file and plays its first clip if present. Supply a script for a custom camera, controls or clip selection. The packer frames the initial visible pose. Use [fitCamera](picking.md) to reframe after changes.
 
 ```js
 const model = await AGPlus.loadModel(await file.arrayBuffer())
+const animator = new AGPlus.SceneAnimator(model.scene)
+if (model.animations.length) animator.play(model.animations[0])
 const app = AGPlus.createEngine({
   canvas, scene: model.scene,
-  step({scene}, dt, input, tick) {
-    model.animations[0]?.seek(scene, (tick + 1) * dt, {loop:true})
-  }
+  camera: AGPlus.fitCamera(model.scene, {aspect: canvas.clientWidth / canvas.clientHeight}),
+  step(_, dt) { animator.advance(dt) }
 })
 app.start()
 // After the last draw, release app before model.
 function destroy() { app.dispose(); model.dispose() }
 ```
 
-See the [model subset](model.md) and [keyframe guide](animation.md). The native path handles opaque triangle primitives and node transforms. Skins, morph targets, transparent materials and cubic splines are unsupported. The older animation and rendering modules remain separate.
+See the [model subset](model.md) and [keyframe guide](animation.md). The importer handles opaque triangles, four [joint influences](skin.md) per vertex and cubic splines. WebGL 2 supports base color, metallic-roughness, normal, occlusion and emissive maps on the first UV set. Morph targets and transparent materials remain unsupported.
+
+## Stream a world and update collision
+
+[WorldStream](world-stream.md) loads static subtrees by distance. Pass a manifest, memory budget and a loader such as [loadWorldChunk](world-stream.md). Apply the following logic at a simulation boundary when the scene contains the streamed landscape plus a moving node named ball.
+
+```js
+const sim = new AGPlus.SphereWorld()
+sim.add({id: "ball", position: [0, 4, 0], radius: .25, restitution: .5})
+let revision
+function step(dt, eye) {
+  stream.update(eye)
+  if (revision !== stream.revision) {
+    sim.setTerrain(AGPlus.TerrainCollision.fromScene(scene, item => item.id !== "ball"))
+    revision = stream.revision
+  }
+  const result = sim.step(dt)
+  scene.set("ball", {position: sim.get("ball").position})
+  return result
+}
+```
+
+Before the first step, call `stream.update(spawn)`, await `stream.idle()` and check `stream.has(spawnChunkId)`. Keep required ground loaded while the player moves. Empty space has no collider. The [triangle hierarchy](terrain-collision.md) copies the selected geometry synchronously. For large worlds, use simplified collision meshes. [SphereWorld](sphere-world.md) reports catch-up loss and collision limits. Dispose the stream on shutdown.
 
 ## Test without a browser
 
@@ -128,4 +151,4 @@ The default fixed step is 60 Hz. Input is quantized before simulation and record
 - The engine owns its runtime, stage and resize listener. Call dispose() when finished. The caller owns controls, imported models and images. Keep texture sources open for context restoration.
 - [Scene](scene.md) describes shared resources and bound transforms. [Stage](stage.md) describes the material model, shadows, culling and draw counters. [Picking](picking.md) returns the triangle under a ray. [Physics](physics.md) covers swept static boxes, steps and sliding.
 - [prepareGeometry](geometry.md) validates indexed data and computes normals. The browser path can run in a worker. ResourceCache tracks caller-supplied byte sizes and evicts the least recently used entries through disposal callbacks. One oversized entry may occupy the cache alone. This cache does not measure total GPU memory.
-- From the repository, run `npm run verify` with Python Playwright installed and CHROME pointing at Chromium. `node benchmarks/graph.mjs` compares transform propagation with Three.js. `python benchmarks/native-check.py` checks rendered output and work counters. The [public benchmark page](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#native-bench) links the raw results.
+- From the repository, run `npm run verify` with Python Playwright installed and CHROME pointing at Chromium. `node benchmarks/graph.mjs` compares transform propagation with Three.js. `python benchmarks/native-check.py` checks rendered output and work counters. `python benchmarks/native-pipeline.py` exercises an animated GLB, five material maps, picking and an indirect WebGPU workload in Chromium with SwiftShader. The [public benchmark page](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#native-bench) links the raw results.

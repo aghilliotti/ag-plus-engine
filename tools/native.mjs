@@ -55,6 +55,8 @@ function run() {
     meshes: new Set(items.map((item) => item.mesh)).size,
     colliders: project.physics?.size ?? 0,
     animations: project.animations?.length ?? 0,
+    skinnedPrimitives: items.filter((item) => item.mesh.revision !== undefined)
+      .length,
     triangles: items.reduce((n, item) => n + item.mesh.indices.length / 3, 0),
   };
   if (!pack) return meta;
@@ -76,7 +78,8 @@ function run() {
   const code = script
     ? read(script, 4 * 1024 ** 2).toString("utf8")
     : `const clip=project.animations?.[0];
-const engine=create({step:({scene},dt,_,tick)=>clip?.seek(scene,(tick+1)*dt,{loop:true})});
+const camera=project.camera??(project.scene.update().length?AGPlus.fitCamera(project.scene,{aspect:canvas.clientWidth/Math.max(1,canvas.clientHeight)}):{});
+const engine=create({camera,step:({scene},dt,_,tick)=>clip?.seek(scene,(tick+1)*dt,{loop:true})});
 if(clip)engine.start(); else engine.draw();`;
   const literal = (s) => JSON.stringify(s).replaceAll("<", "\\u003c");
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AG+ Scene</title><style>body{margin:0;background:#101419;color:white;font:16px system-ui}canvas{display:block;width:100%;height:100dvh;touch-action:none}output{position:fixed;top:24px;left:24px}</style><canvas aria-label="3D view"></canvas><output role="alert"></output><script>

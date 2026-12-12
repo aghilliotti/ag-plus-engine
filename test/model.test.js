@@ -222,7 +222,7 @@ test("rejects corrupt containers, invalid bounds, unsupported features and broke
     assert.throws(() => importGLB(fixture(edit)), message);
 });
 
-function textured(two = false) {
+function textured(two = false, edit = () => {}) {
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
     "base64",
@@ -241,6 +241,7 @@ function textured(two = false) {
       material: 1,
     };
     doc.buffers[0].byteLength = bytes.length + png.length;
+    edit(doc);
     return Buffer.concat([bytes, png]);
   });
 }
@@ -370,6 +371,7 @@ test("animated GLB drives local TRS and world matrices with both importers", asy
 test("reject invalid animation channels, payloads and unsupported features", () => {
   for (const [edit, re] of [
     [(a) => (a.samplers[0].interpolation = "CUBICSPLINE"), /interpolation/],
+    [(a) => (a.samplers[0].interpolation = "CUSTOM"), /interpolation/],
     [(a) => (a.channels[0].target.path = "weights"), /path/],
     [(a) => (a.channels[0].target.node = 3), /node/],
     [(a) => a.channels.push(a.channels[0]), /Duplicate/],
@@ -387,4 +389,299 @@ test("reject invalid animation channels, payloads and unsupported features", () 
     [(_, b, d) => (d.meshes[0].primitives[0].indices = 1), /index/],
   ])
     assert.throws(() => importGLB(animated(edit)), re);
+});
+
+test("all PBR slots share decoded images and respect the selected scene", async (t) => {
+  let decoded = 0,
+    closed = 0;
+  const previous = globalThis.createImageBitmap;
+  t.after(() => {
+    if (previous === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = previous;
+  });
+  globalThis.createImageBitmap = async (blob, opts) => {
+    assert.equal(opts.colorSpaceConversion, "none");
+    decoded++;
+    return {
+      width: 1,
+      height: 1,
+      close() {
+        closed++;
+      },
+    };
+  };
+  const data = textured(true, (d) => {
+    const m = d.materials[0];
+    m.normalTexture = { index: 0, scale: -0.5 };
+    m.occlusionTexture = { index: 0, strength: 0 };
+    m.emissiveTexture = { index: 0 };
+    m.pbrMetallicRoughness.metallicRoughnessTexture = { index: 0 };
+  });
+  const model = await loadModel(data, { sceneIndex: 0 });
+  assert.equal(decoded, 1);
+  const m = model.scene.update()[0].material;
+  assert.ok(m.baseColorTexture);
+  for (const role of [
+    "normalTexture",
+    "occlusionTexture",
+    "emissiveTexture",
+    "metallicRoughnessTexture",
+  ])
+    assert.equal(m[role], m.baseColorTexture);
+  assert.equal(m.normalScale, -0.5);
+  assert.equal(m.occlusionStrength, 0);
+  model.dispose();
+  assert.equal(closed, 1);
+});
+
+test("secondary maps require UV0, valid strengths and supported samplers", async () => {
+  for (const [edit, re] of [
+    [(m) => (m.normalTexture = { index: 0, scale: null }), /scale/],
+    [(m) => (m.occlusionTexture = { index: 0, strength: 1.1 }), /strength/],
+    [(m) => (m.emissiveTexture = { index: 0, texCoord: 1 }), /TEXCOORD_0/],
+    [
+      (m) => (m.pbrMetallicRoughness.metallicRoughnessTexture = { index: 3 }),
+      /metallicRoughnessTexture/,
+    ],
+    [
+      (m, d) => {
+        delete m.pbrMetallicRoughness.baseColorTexture;
+        m.normalTexture = { index: 0 };
+        delete d.meshes[0].primitives[0].attributes.TEXCOORD_0;
+      },
+      /requires TEXCOORD_0/,
+    ],
+    [
+      (m, d) => {
+        d.samplers = [{ wrapS: 33071 }];
+        d.textures[0].sampler = 0;
+      },
+      /sampler/,
+    ],
+  ])
+    await assert.rejects(
+      loadModel(textured(false, (d) => edit(d.materials[0], d))),
+      re,
+    );
+});
+
+function rig(edit = () => {}, weightType = 5121, jointType = 5121) {
+  return fixture((d, bytes) => {
+    const chunks = [bytes];
+    function append(type, count, componentType, data, normalized = false) {
+      const bufferView =
+        d.bufferViews.push({
+          buffer: 0,
+          byteOffset: d.buffers[0].byteLength,
+          byteLength: data.byteLength,
+        }) - 1;
+      chunks.push(new Uint8Array(data.buffer));
+      d.buffers[0].byteLength += data.byteLength;
+      return (
+        d.accessors.push({
+          type,
+          count,
+          componentType,
+          bufferView,
+          normalized,
+        }) - 1
+      );
+    }
+    const Joint = jointType === 5121 ? Uint8Array : Uint16Array;
+    const Weight =
+      weightType === 5121
+        ? Uint8Array
+        : weightType === 5123
+          ? Uint16Array
+          : Float32Array;
+    const one = weightType === 5121 ? 255 : weightType === 5123 ? 65535 : 1;
+    const joints = new Joint([0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0]);
+    const weights = new Weight([
+      one,
+      0,
+      0,
+      0,
+      one,
+      0,
+      0,
+      0,
+      one / 3,
+      (2 * one) / 3,
+      0,
+      0,
+    ]);
+    const binds = new Float32Array([
+      1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0,
+      0, 1, 0, -1, 0, 0, 1,
+    ]);
+    const part = d.meshes[0].primitives[0];
+    part.attributes.JOINTS_0 = append("VEC4", 3, jointType, joints);
+    part.attributes.WEIGHTS_0 = append(
+      "VEC4",
+      3,
+      weightType,
+      weights,
+      weightType !== 5126,
+    );
+    d.meshes[0].primitives = [part, part];
+    d.nodes = [
+      { mesh: 0, skin: 0 },
+      { children: [2] },
+      { translation: [1, 0, 0] },
+      { mesh: 1 },
+    ];
+    d.scenes = [{ nodes: [3] }, { nodes: [0, 1] }];
+    d.skins = [
+      {
+        joints: [1, 2],
+        skeleton: 1,
+        inverseBindMatrices: append("MAT4", 2, 5126, binds),
+      },
+    ];
+    d.animations = [
+      {
+        channels: [{ sampler: 0, target: { node: 2, path: "translation" } }],
+        samplers: [
+          {
+            input: append("SCALAR", 2, 5126, new Float32Array([0, 1])),
+            output: append(
+              "VEC3",
+              2,
+              5126,
+              new Float32Array([1, 0, 0, 4, 0, 0]),
+            ),
+          },
+        ],
+      },
+    ];
+    edit(d, { weights, joints, binds, attrs: part.attributes, append });
+    return Buffer.concat(chunks);
+  });
+}
+
+test("animated skin binds every primitive after resolving joints, preserving source geometry", async () => {
+  for (const model of [
+    importGLB(rig()),
+    await loadModel(rig(undefined, 5123, 5123)),
+    importGLB(rig(undefined, 5126)),
+  ]) {
+    const { scene, animations } = model;
+    const [a, b] = scene.update();
+    assert.notEqual(a.mesh, b.mesh);
+    const source = scene.get("node_0_primitive_0").mesh;
+    assert.deepEqual(a.mesh.positions, source.positions);
+    animations[0].seek(scene, 1);
+    const items = scene.update();
+    for (const { mesh } of items)
+      assert.deepEqual([...mesh.positions], [0, 0, 1, 4, 0, 0, 2, 1, 0]);
+    assert.equal(source.positions[3], 1);
+    model.dispose();
+  }
+  const omitted = importGLB(rig(), { sceneIndex: 0 });
+  assert.deepEqual(omitted.animations, []);
+  assert.equal(omitted.scene.update().length, 1);
+  const identity = importGLB(rig((d) => delete d.skins[0].inverseBindMatrices));
+  assert.equal(identity.scene.update()[0].mesh.positions[3], 2);
+});
+
+test("reject malformed skins even outside the selected scene", () => {
+  for (const [edit, re] of [
+    [(d) => (d.skins[0].joints = [1, 1]), /unique/],
+    [(d) => (d.skins[0].joints = [1, 9]), /joints/],
+    [(d) => (d.skins[0].skeleton = 2), /skeleton/],
+    [(d) => (d.scenes[1].nodes = [0]), /outside scene/],
+    [(d) => delete d.nodes[0].mesh, /requires a mesh/],
+    [(d) => (d.nodes[0].skin = 7), /skin/],
+    [(d) => (d.accessors[6].count = 1), /inverseBindMatrices/],
+    [(d) => (d.accessors[5].normalized = false), /WEIGHTS/],
+    [(d) => (d.accessors[4].normalized = true), /JOINTS/],
+    [(d) => (d.accessors[4].count = 2), /JOINTS/],
+    [(_, x) => delete x.attrs.WEIGHTS_0, /WEIGHTS/],
+    [(_, x) => (x.joints[3] = 2), /JOINTS/],
+    [(_, x) => (x.weights[0] = 254), /WEIGHTS/],
+    [(_, x) => (x.binds[0] = 0), /invertible/],
+    [(_, x) => (x.binds[3] = 1), /affine/],
+    [(_, x) => (x.binds[4] = NaN), /non-finite/],
+  ])
+    assert.throws(() => importGLB(rig(edit), { sceneIndex: 0 }), re);
+});
+
+test("positive joint influences must be unique per accessor pair, even outside the selected scene", () => {
+  const duplicate = rig((_, { joints }) => {
+    joints[9] = 0;
+  });
+  for (const sceneIndex of [0, 1])
+    assert.throws(
+      () => importGLB(duplicate, { sceneIndex }),
+      /duplicate nonzero joint influence at vertex 2/,
+    );
+
+  for (const reuseWeights of [true, false]) {
+    const file = rig((doc, { append, attrs, joints, weights }) => {
+      const attributes = { ...attrs };
+      if (reuseWeights) {
+        const other = joints.slice();
+        other[9] = 0;
+        attributes.JOINTS_0 = append("VEC4", 3, 5121, other);
+      } else {
+        const other = weights.slice();
+        other[0] = 127;
+        other[3] = 128;
+        attributes.WEIGHTS_0 = append("VEC4", 3, 5121, other, true);
+      }
+      doc.meshes[0].primitives[1] = { attributes };
+    });
+    assert.throws(() => importGLB(file), /primitives\[1\].JOINTS_0: duplicate/);
+  }
+});
+
+test("expanded skin limit counts all instances of a shared joint list", () => {
+  const file = rig((d) => {
+    delete d.skins[0].inverseBindMatrices;
+    for (let i = 0; i < 255; i++) {
+      d.skins[0].joints.push(d.nodes.length);
+      d.nodes[1].children.push(d.nodes.length);
+      d.nodes.push({});
+    }
+    for (let i = 0; i < 127; i++) {
+      d.scenes[1].nodes.push(d.nodes.length);
+      d.nodes.push({ mesh: 0, skin: 0 });
+    }
+  });
+  assert.throws(() => importGLB(file), /expanded skin/);
+  assert.equal(importGLB(file, { sceneIndex: 0 }).scene.size, 1);
+});
+
+test("GLB cubic channels preserve tangent triples and scale by the time interval", () => {
+  const file = fixture((d, bytes) => {
+    const keys = new Float32Array([
+      0, 2, 0, 0, 0, 1, 0, 0, 4, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0,
+    ]);
+    d.bufferViews.push(
+      { buffer: 0, byteOffset: 88, byteLength: 8 },
+      { buffer: 0, byteOffset: 96, byteLength: 72 },
+    );
+    d.buffers[0].byteLength += keys.byteLength;
+    d.accessors.push(
+      {
+        bufferView: 2,
+        type: "SCALAR",
+        count: 2,
+        componentType: 5126,
+        min: [0],
+        max: [2],
+      },
+      { bufferView: 3, type: "VEC3", count: 6, componentType: 5126 },
+    );
+    d.animations = [
+      {
+        samplers: [{ input: 4, output: 5, interpolation: "CUBICSPLINE" }],
+        channels: [{ sampler: 0, target: { node: 0, path: "translation" } }],
+      },
+    ];
+    return Buffer.concat([bytes, new Uint8Array(keys.buffer)]);
+  });
+  const { scene, animations } = importGLB(file);
+  animations[0].seek(scene, 1);
+  assert.deepEqual(scene.get("node_0").position, [4, 0, 0]);
 });

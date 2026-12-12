@@ -1,3 +1,5 @@
+import { SkinBinding } from "./skin.js";
+
 const fallback = Object.freeze({ color: Object.freeze([0.8, 0.8, 0.8]) });
 const fields = [
   "parent",
@@ -83,7 +85,7 @@ function geometry(mesh) {
 }
 function material(m) {
   object(m, "material");
-  for (const key of ["metallic", "roughness"]) {
+  for (const key of ["metallic", "roughness", "occlusionStrength"]) {
     const v = m[key];
     check(
       v === undefined || (Number.isFinite(v) && v >= 0 && v <= 1),
@@ -100,9 +102,18 @@ function material(m) {
   }
   if (m.doubleSided !== undefined)
     check(typeof m.doubleSided === "boolean", "doubleSided must be boolean");
-  const source = m.baseColorTexture;
-  if (source !== undefined) {
-    object(source, "baseColorTexture");
+  if (m.normalScale !== undefined)
+    check(finite(m.normalScale), "normalScale must be finite float32");
+  for (const key of [
+    "baseColorTexture",
+    "metallicRoughnessTexture",
+    "normalTexture",
+    "occlusionTexture",
+    "emissiveTexture",
+  ]) {
+    const source = m[key];
+    if (source === undefined) continue;
+    object(source, key);
     const width = source.naturalWidth ?? source.videoWidth ?? source.width;
     const height = source.naturalHeight ?? source.videoHeight ?? source.height;
     check(
@@ -110,7 +121,7 @@ function material(m) {
         Number.isSafeInteger(height) &&
         width > 0 &&
         height > 0,
-      "baseColorTexture needs decoded image dimensions",
+      key + " needs decoded image dimensions",
     );
   }
 }
@@ -182,6 +193,9 @@ function compose(n, parent) {
 
 export class Scene {
   #nodes = new Map();
+  #pendingSkins = new Set();
+  #skinVertices = 0;
+  #skinJoints = 0;
   #dirty = [];
   #meshes = new WeakSet();
   #materials = new WeakSet();
@@ -280,6 +294,8 @@ export class Scene {
       mesh: null,
       material: fallback,
 
+      skin: null,
+      dependents: null,
       children: null,
       flags: world | visibility | appearance,
       index: -1,
@@ -400,6 +416,7 @@ export class Scene {
       if (patch.parent) (patch.parent.children ??= new Set()).add(n);
       bits |= world | visibility;
     }
+    if ("mesh" in patch && n.mesh !== patch.mesh) this.#unbind(n);
     Object.assign(n, patch);
     if (patch.position || patch.scale || patch.rotation) bits |= world;
     if ("visible" in patch) bits |= visibility;
@@ -442,6 +459,54 @@ export class Scene {
     n.index = -1;
   }
 
+  attachSkin(id, skin) {
+    const n = this.#lookup(id);
+    check(n.mesh, "Skin requires a mesh");
+    object(skin, "skin");
+    check(
+      Array.isArray(skin.joints) && skin.joints.length > 0,
+      "Skin requires joints",
+    );
+    const vertices =
+      this.#skinVertices -
+      (n.skin?.vertices ?? 0) +
+      n.mesh.positions.length / 3;
+    const joints =
+      this.#skinJoints - (n.skin?.joints.length ?? 0) + skin.joints.length;
+    if (vertices > 1_000_000 || joints > 65_536)
+      throw RangeError("Scene skin vertex or joint limit exceeded");
+    const binding = new SkinBinding(n.mesh, skin, (id) => this.#lookup(id));
+    this.#unbind(n);
+    n.skin = binding;
+    this.#skinVertices = vertices;
+    this.#skinJoints = joints;
+    for (const joint of binding.joints) (joint.dependents ??= new Set()).add(n);
+    n.flags |= appearance;
+    this.#queue(n);
+    this.#revision++;
+    return this;
+  }
+
+  #unbind(n) {
+    if (!n.skin) return;
+    this.#skinVertices -= n.skin.vertices;
+    this.#skinJoints -= n.skin.joints.length;
+    for (const joint of n.skin.joints) joint.dependents.delete(n);
+    this.#pendingSkins.delete(n);
+    n.skin = null;
+    n.flags |= appearance;
+    this.#queue(n);
+  }
+
+  detachSkin(id) {
+    const n = this.#lookup(id);
+    if (n.skin) {
+      this.#unbind(n);
+      this.#revision++;
+    }
+    return this;
+  }
+
   remove(id) {
     const n = this.#lookup(id);
     n.parent?.children.delete(n);
@@ -449,6 +514,9 @@ export class Scene {
     while (stack.length) {
       const node = stack.pop();
       if (node.children) for (const child of node.children) stack.push(child);
+      this.#unbind(node);
+      if (node.dependents)
+        for (const owner of node.dependents) this.#unbind(owner);
       this.#hide(node);
       this.#nodes.delete(node.id);
       node.removed = true;
@@ -495,7 +563,7 @@ export class Scene {
 
   update() {
     this.#visited = this.#recomputed = 0;
-    if (!this.#dirty.length) return this.#items;
+    if (!this.#dirty.length && !this.#pendingSkins.size) return this.#items;
     const stack = [];
     const dirty = this.#dirty;
     try {
@@ -511,17 +579,24 @@ export class Scene {
             if (n.flags & world) {
               n.matrix = compose(n, n.parent?.matrix);
               n.exposed = false;
+              if (n.dependents)
+                for (const owner of n.dependents) this.#pendingSkins.add(owner);
               this.#recomputed++;
             }
             if (n.flags & visibility)
               n.shown = n.visible && (!n.parent || n.parent.shown);
             if (n.shown && n.mesh) {
               n.exposed = true;
+              if (
+                n.skin &&
+                (n.flags & (world | visibility) || n.skin.mesh.revision === 0)
+              )
+                this.#pendingSkins.add(n);
               if (n.index === -1) n.index = this.#items.length;
               this.#items[n.index] = {
                 id: n.id,
                 matrix: n.matrix,
-                mesh: n.mesh,
+                mesh: n.skin?.mesh ?? n.mesh,
                 material: n.material,
               };
             } else this.#hide(n);
@@ -533,6 +608,11 @@ export class Scene {
         dirty[i].slot = -1;
       }
       dirty.length = 0;
+      // Joints can be anywhere in the graph. Resolve every world transform first.
+      for (const owner of this.#pendingSkins) {
+        if (owner.shown) owner.skin.update(owner.matrix);
+        this.#pendingSkins.delete(owner);
+      }
     } catch (error) {
       // Pending edits can be corrected and retried, including after removal.
       for (let i = 0; i < dirty.length; i++) dirty[i].slot = i;

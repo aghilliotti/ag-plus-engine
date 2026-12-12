@@ -15,6 +15,7 @@ const version = JSON.parse(
 const files = {
   "benchmarks/graph.mjs": import.meta.url,
   "src/scene.js": new URL("../src/scene.js", import.meta.url),
+  "src/skin.js": new URL("../src/skin.js", import.meta.url),
   "three/build/three.module.js": three,
   "three/build/three.core.js": new URL("three.core.js", three),
 };

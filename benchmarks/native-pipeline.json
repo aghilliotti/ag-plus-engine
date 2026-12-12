@@ -1,0 +1,277 @@
+{
+  "method": "Offline Chromium, SwiftShader Vulkan and WebGL 2. Work counters and pixels only. No hardware timings.",
+  "sha256": {
+    "dist/ag-native.js": "bb902c732db28001f1762b76b10e2ccbd59ea93263cb5ce01f8e4d56a29fb858",
+    "tools/native.mjs": "3e12f2044e237f43a02c7e25410186500b23e5dd2343645e7aeafc4654a6aca3",
+    "benchmarks/native-pipeline.py": "92be9423516300b0c08e5882a21d4555a8828d0c320f8bbeae6622664b72821c"
+  },
+  "browser": "158.0.8127.0",
+  "animation": {
+    "start": {
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 4,
+        "visible": 1,
+        "culled": 0,
+        "uploadedBytes": 216,
+        "shadowDrawCalls": 1,
+        "shadowTriangles": 2,
+        "batches": 1,
+        "meshes": 1,
+        "textures": 3,
+        "instances": 1,
+        "contextLost": false
+      },
+      "pixels": 7053,
+      "centerX": 236.49411597901602,
+      "hash": 2212927109,
+      "hits": [
+        "node_3",
+        null,
+        null
+      ],
+      "bottom": -1.5,
+      "top": -1.5
+    },
+    "repeat": {
+      "stats": {
+        "drawCalls": 1,
+        "triangles": 2,
+        "visible": 1,
+        "culled": 0,
+        "uploadedBytes": 0,
+        "shadowDrawCalls": 0,
+        "shadowTriangles": 0,
+        "batches": 1,
+        "meshes": 1,
+        "textures": 3,
+        "instances": 1,
+        "contextLost": false
+      },
+      "pixels": 7053,
+      "centerX": 236.49411597901602,
+      "hash": 2212927109,
+      "hits": [
+        "node_3",
+        null,
+        null
+      ],
+      "bottom": -1.5,
+      "top": -1.5
+    },
+    "middle": {
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 4,
+        "visible": 1,
+        "culled": 0,
+        "uploadedBytes": 96,
+        "shadowDrawCalls": 1,
+        "shadowTriangles": 2,
+        "batches": 1,
+        "meshes": 1,
+        "textures": 3,
+        "instances": 1,
+        "contextLost": false
+      },
+      "pixels": 6988,
+      "centerX": 327.8099599313108,
+      "hash": 1697285196,
+      "hits": [
+        null,
+        "node_3",
+        null
+      ],
+      "bottom": -0.5,
+      "top": -0.30000001192092896
+    },
+    "end": {
+      "stats": {
+        "drawCalls": 2,
+        "triangles": 4,
+        "visible": 1,
+        "culled": 0,
+        "uploadedBytes": 96,
+        "shadowDrawCalls": 1,
+        "shadowTriangles": 2,
+        "batches": 1,
+        "meshes": 1,
+        "textures": 3,
+        "instances": 1,
+        "contextLost": false
+      },
+      "pixels": 6988,
+      "centerX": 419.29579278763595,
+      "hash": 2654122464,
+      "hits": [
+        null,
+        null,
+        "node_3"
+      ],
+      "bottom": 0.5,
+      "top": 0.8999999761581421
+    },
+    "restored": {
+      "stats": {
+        "drawCalls": 1,
+        "triangles": 2,
+        "visible": 1,
+        "culled": 0,
+        "uploadedBytes": 0,
+        "shadowDrawCalls": 0,
+        "shadowTriangles": 0,
+        "batches": 1,
+        "meshes": 1,
+        "textures": 3,
+        "instances": 1,
+        "contextLost": false
+      },
+      "pixels": 6988,
+      "centerX": 419.29579278763595,
+      "hash": 2654122464,
+      "hits": [
+        null,
+        null,
+        "node_3"
+      ],
+      "bottom": 0.5,
+      "top": 0.8999999761581421
+    }
+  },
+  "webgpu": {
+    "first": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 2030588
+      },
+      "visible": 10000,
+      "glVisible": 10000,
+      "hash": 330582280,
+      "nonblank": 92133
+    },
+    "idle": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 116
+      },
+      "visible": 10000,
+      "glVisible": 10000,
+      "hash": 330582280,
+      "nonblank": 92133
+    },
+    "edit": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 180
+      },
+      "visible": 10000,
+      "glVisible": 10000,
+      "hash": 2016678569,
+      "nonblank": 92220
+    },
+    "mirror": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 260
+      },
+      "visible": 10000,
+      "glVisible": 10000,
+      "hash": 2016678569,
+      "nonblank": 92220
+    },
+    "painted": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 196
+      },
+      "visible": 10000,
+      "glVisible": 10000,
+      "hash": 1934466153,
+      "nonblank": 92220
+    },
+    "exit": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 180
+      },
+      "visible": 9999,
+      "glVisible": 9999,
+      "hash": 2275741517,
+      "nonblank": 92124
+    },
+    "swap": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 2,
+        "meshes": 2,
+        "uploadedBytes": 2030608
+      },
+      "visible": 9999,
+      "glVisible": 9999,
+      "hash": 2273242202,
+      "nonblank": 92252
+    },
+    "merged": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 2029940
+      },
+      "visible": 9999,
+      "glVisible": 9999,
+      "hash": 3773992240,
+      "nonblank": 92116
+    },
+    "scattered": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 6920
+      },
+      "visible": 9899,
+      "glVisible": 9899,
+      "hash": 2131994190,
+      "nonblank": 91222
+    },
+    "settled": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 116
+      },
+      "visible": 9899,
+      "glVisible": 9899,
+      "hash": 2131994190,
+      "nonblank": 91222
+    },
+    "dense": {
+      "gpu": {
+        "instances": 14096,
+        "batches": 1,
+        "meshes": 1,
+        "uploadedBytes": 640116
+      },
+      "visible": 10000,
+      "glVisible": 10000,
+      "hash": 3529096507,
+      "nonblank": 96942
+    },
+    "paused": true,
+    "disposed": true
+  }
+}

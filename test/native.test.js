@@ -163,3 +163,69 @@ test("Project solids follow replacement geometry and deletion, and failures leav
   rebuildColliders();
   assert.equal(physics.size, 0);
 });
+
+test("Streamed ground, picking, camera bounds and dynamic contacts use the same world coordinates", async () => {
+  const scene = new sdk.Scene();
+  const stream = new sdk.WorldStream(scene, {
+    chunks: [-80, 80].map((x) => ({
+      id: String(x),
+      center: [x, 3, 0],
+      bytes: 4096,
+    })),
+    loadDistance: 10,
+    unloadDistance: 15,
+    maxChunks: 1,
+    maxBytes: 4096,
+    load: () => ({
+      nodes: [
+        {
+          id: "surface",
+          mesh: sdk.boxGeometry(10, 1, 10),
+          position: [0, -0.5, 0],
+        },
+      ],
+    }),
+  });
+  const sim = new sdk.SphereWorld();
+  let previous = null,
+    epoch = stream.revision;
+  for (const x of [-80, 80]) {
+    stream.update([x, 4, 0]);
+    await stream.idle();
+    assert.equal(stream.stats.resident, 1);
+    assert.ok(stream.revision > epoch);
+    epoch = stream.revision;
+    stream.update([x, 4, 0]);
+    await stream.idle();
+    assert.equal(stream.revision, epoch);
+    assert.equal(scene.update().length, 1);
+    const camera = sdk.fitCamera(scene, { aspect: 16 / 9 });
+    const ray = sdk.cameraRay(camera, 16 / 9, 0, 0);
+    const picked = sdk.pick(scene, ray.origin, ray.direction);
+    const terrain = sdk.TerrainCollision.fromScene(scene);
+    const origin = [x, 8, 0];
+    const down = sdk.pick(scene, origin, [0, -1, 0]);
+    assert.equal(picked.id, down.id);
+    assert.equal(down.point[1], 3);
+    const hit = terrain.sweep(origin, 0.5, [0, -12, 0]);
+    assert.equal(hit.id, down.id);
+    assert.equal(hit.point[1], down.point[1]);
+    if (previous) {
+      assert.equal(sdk.pick(scene, previous, [0, -1, 0]), null);
+      assert.equal(terrain.sweep(previous, 0.5, [0, -12, 0]), null);
+    }
+    sim.setTerrain(terrain).add({
+      id: String(x),
+      position: origin,
+      radius: 0.5,
+      velocity: [0, -1800, 0],
+    });
+    for (let t = 0; t < 120; t++) assert.equal(sim.step(1 / 60).limited, false);
+    assert.deepEqual(sim.get(String(x)).position, [x, 3.5, 0]);
+    if (previous) assert.ok(sim.get(String(previous[0])).position[1] < 0);
+    previous = origin;
+  }
+  stream.dispose();
+  assert.equal(scene.size, 0);
+  assert.equal(sdk.TerrainCollision.fromScene(scene).size, 0);
+});

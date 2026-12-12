@@ -41,7 +41,7 @@ try {
   assert.equal(cli("check", "scene.json").triangles, 12);
   assert.ok(cli("pack", "scene.json", "portable.html").ok);
   const source = `
- import {createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry} from "ag-plus-native"
+ import {createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
  const project=compileScene({format:"ag-scene-1",meshes:[],nodes:[]})
  const app=createEngine({...project,step:({scene},dt,actions,tick)=>{scene.set("part",{position:[dt*tick,0,0]})}})
  app.scene.add({id:"part",mesh:boxGeometry()})
@@ -52,6 +52,19 @@ try {
  const ray=cameraRay(app.camera,1,0,0)
  if(pick(app.scene,ray.origin,ray.direction)?.id!=="part")throw Error("Pick failed")
  if(app.advance(1/30)!==2)throw Error("Simulation failed")
+ const anim = new SceneAnimator(app.scene).play(clip,{loop:true})
+ anim.advance(0.25)
+ if (app.scene.get("part").position[1]!==0.25) throw Error("Animation failed")
+ const camera=fitCamera(app.scene,{aspect:1})
+ const terrain=TerrainCollision.fromScene(app.scene)
+ const bodies=new SphereWorld({terrain}).add({id:"ball",radius:.2,position:[0,2,0]})
+ bodies.step(1/30)
+ if (bodies.get("ball").position[1]>=2) throw Error("Dynamics failed")
+ const chunks=new WorldStream(app.scene,{chunks:[],loadDistance:25,maxBytes:8192,load:(_,signal)=>loadWorldChunk(new ArrayBuffer(0),{signal})})
+ chunks.update([0,0,0])
+ await chunks.idle()
+ chunks.dispose()
+ if (!camera.eye||typeof createGPUStage!=="function"||typeof createGPUEngine!=="function") throw Error("GPU API missing")
  app.dispose()
  `;
   writeFileSync(join(base, "consumer.mjs"), source);

@@ -1,6 +1,8 @@
-# AG+ Engine 10.0
+# AG+ Engine 10.1
 
 Start with the [native 3D guide](docs/native.md) for an independent project. Use `ag-plus-engine/native` in the full package or the standalone `ag-native.js` script. These entry points expose the same scene, runtime, rendering, model, animation, picking and physics APIs. `npm run pack:native` builds the dependency-free local install archive after a build.
+
+For animated models, start with [GLB](docs/model.md), [SceneAnimator](docs/animation.md) and [picking](docs/picking.md). Use [WebGL 2](docs/stage.md) for texture maps and shadows. The [WebGPU](docs/gpu-stage.md) path is opt-in. [World streaming](docs/world-stream.md) and [sphere dynamics](docs/sphere-world.md) also run without a browser.
 
 The following sections cover the classic API and its optional adapters.
 

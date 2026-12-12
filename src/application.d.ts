@@ -1,3 +1,4 @@
+import type { GPUStage, GPUStageStats, GPUStageOptions } from "./gpu-stage.js";
 import { Runtime, Actions, ActionProvider, Replay } from "./runtime.js";
 import { Scene } from "./scene.js";
 import { PhysicsWorld } from "./physics.js";
@@ -16,14 +17,14 @@ export interface EngineOptions {
   capacity?: number;
   playback?: Replay;
 }
-export interface Engine {
+interface EngineBase<T> {
   readonly scene: Scene;
   readonly physics: PhysicsWorld;
   readonly camera: Camera;
   readonly runtime: Runtime;
-  readonly stats: StageStats | null;
+  readonly stats: T | null;
   readonly disposed: boolean;
-  draw(): StageStats;
+  draw(): T;
   resize(): void;
   start(input?: ActionProvider): this;
   stop(): this;
@@ -33,3 +34,17 @@ export interface Engine {
   dispose(): void;
 }
 export function createEngine(options?: EngineOptions): Engine;
+export interface Engine extends EngineBase<StageStats> {}
+export interface GPUEngine extends EngineBase<GPUStageStats> {
+  readonly gpu: GPUStage;
+}
+export interface GPUEngineOptions extends Omit<
+  EngineOptions,
+  "canvas" | "graphics" | "step" | "render"
+> {
+  canvas: HTMLCanvasElement;
+  graphics?: GPUStageOptions;
+  step?: (app: GPUEngine, dt: number, actions: Actions, tick: number) => void;
+  render?: (app: GPUEngine, alpha: number) => void;
+}
+export function createGPUEngine(options: GPUEngineOptions): Promise<GPUEngine>;

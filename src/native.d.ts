@@ -14,4 +14,36 @@ export * from "./project.js";
 export * from "./application.js";
 export * from "./geometry.js";
 export * from "./scene-clip.js";
-export { cameraRay, pick, type PickHit, type Ray } from "./scene-pick.js";
+export {
+  cameraRay,
+  pick,
+  fitCamera,
+  type FitCameraOptions,
+  type PickHit,
+  type Ray,
+} from "./scene-pick.js";
+export {
+  TerrainCollision,
+  type TerrainSource,
+  type TerrainHit,
+  type TerrainMove,
+  type TerrainMoveOptions,
+  type TerrainStats,
+} from "./terrain-collision.js";
+export {
+  WorldStream,
+  loadWorldChunk,
+  type WorldChunkOptions,
+  type WorldChunk,
+  type WorldAsset,
+  type WorldStreamOptions,
+  type WorldStreamStats,
+} from "./world-stream.js";
+export * from "./gpu-stage.js";
+export {
+  SphereWorld,
+  type SphereWorldOptions,
+  type SphereBody,
+  type SphereState,
+  type SphereStep,
+} from "./sphere-world.js";
