@@ -10,3 +10,13 @@ export function createRenderer(canvas, chunks = []) {
 }
 export { createMeshRenderer } from "./mesh-gpu.js";
 export { createOrbitalRenderer } from "./gpu.js";
+export { decodeGLB, streamGLB } from "./assets.js";
+export {
+  Skeleton,
+  AnimationClip,
+  blendPoses,
+  skinPositions,
+} from "./animation.js";
+export { createPathTracer } from "./pathtrace.js";
+export { selectTiles, TileStream } from "./streaming.js";
+export { spriteBatch } from "./sprites.js";

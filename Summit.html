@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>Summit · AG+ Engine</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15252d;color:white;font:15px system-ui}canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none;padding:24px 4%}header{top:0;background:linear-gradient(#0017219e,transparent)}footer{bottom:0;background:linear-gradient(transparent,#01131ac9);padding-top:90px;align-items:end}small{font:12px monospace;letter-spacing:2px}b{font-size:26px;letter-spacing:-2px}i{color:#ff8758;font-style:normal}button{pointer-events:auto;color:white;background:#0a1b27a1;border:1px solid #ffffff52;border-radius:22px;font:inherit;min-height:43px;padding:0 18px;cursor:pointer;backdrop-filter:blur(12px)}button:hover,button[aria-pressed=true]{background:#376174}h1{font-size:clamp(48px,6vw,90px);font-weight:400;letter-spacing:-.06em;margin:10px 0}#pause{color:#173440;background:white}#readout,#loading,#error:not(:empty){position:fixed;top:86px;right:4%;white-space:pre;background:#041825b5;border-radius:12px;padding:14px;font:13px/1.7 monospace}#show{position:fixed;bottom:14px;right:14px;opacity:.5}#loading,#error:not(:empty){top:45%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:95vw;white-space:normal}
+@media(max-width:580px){footer{align-items:start;flex-direction:column}header small{display:none}button{font-size:14px;padding:0 15px}}
+</style>
+<canvas id=mountains aria-label="Summit alpine terrain flight. Drag to look around."></canvas>
+<div id=hud><header><div><b>AG<i>+</i></b> <small> &nbsp; ENGINE / 3.0</small></div><div><button id=stats aria-pressed=false>Tiles</button> <button id=hide>Hide</button></div></header>
+<div id=readout hidden></div>
+<footer><div><small>STREAMED TERRAIN</small><h1>Summit</h1>Drag to look around</div><div><button id=home>Reset</button> <button id=pause>Pause</button></div></footer></div>
+<button id=show hidden>Show</button>
+<div id=loading>Generating terrain…</div><div id=error role=alert></div>
+<script>(()=>{function J({eye:r,size:e,altitude:i=0,maxLevel:t=8,budget:o=121,detail:n=1.2,origin:l=[-e/2,-e/2]}){if(!r||r.length!==2||l.length!==2||![...r,...l,e,n,i].every(Number.isFinite)||e<=0||n<=0||!Number.isInteger(t)||t<0||t>24||!Number.isSafeInteger(o)||o<1||o>1e6)throw RangeError("Invalid tile selection");function m(f,p,c){let a=e/2**f,u=l[0]+p*a,x=l[1]+c*a,y=Math.hypot(i,Math.max(0,Math.abs(r[0]-u-a/2)-a/2),Math.max(0,Math.abs(r[1]-x-a/2)-a/2)),E=a/(.05*e/2**t+y+a*.01);return{key:f+"/"+p+"/"+c,level:f,x:p,z:c,left:u,top:x,span:a,error:E,children:null}}let g=m(0,0,0),v=[g],s=[];function h(f){if(f.level>=t||f.error*n<=1)return;let p=s.length;for(;p>0;){let c=p-1>>1;if(s[c].error>=f.error)break;s[p]=s[c],p=c}s[p]=f}for(h(g);s.length&&v.length+4<=o;){let f=s[0],p=s.pop();if(s.length){let c=0;for(;c*2+1<s.length;){let a=c*2+1;if(a+1<s.length&&s[a+1].error>s[a].error&&a++,s[a].error<=p.error)break;s[c]=s[a],c=a}s[c]=p}f.children=[];for(let c=0;c<2;c++)for(let a=0;a<2;a++){let u=m(f.level+1,f.x*2+a,f.z*2+c);v.push(u),f.children.push(u),h(u)}}return{root:g,pages:v}}var I=class{constructor({load:e,release:i=()=>{},capacity:t=144,concurrency:o=3,onError:n=()=>{}}){if(typeof e!="function"||![t,o].every(l=>Number.isSafeInteger(l)&&l>0))throw RangeError("Invalid tile stream");Object.assign(this,{load:e,release:i,capacity:t,concurrency:o,onError:n}),this.cache=new Map,this.jobs=new Map,this.failed=new Set,this.wanted=new Map,this.loaded=0,this.evicted=0,this.disposed=!1}update({pages:e,root:i}){if(this.disposed)throw Error("Disposed tile stream");if(e.length>this.capacity)throw RangeError("Selection exceeds cache capacity");this.root=i,this.wanted=new Map(e.map(t=>[t.key,t]));for(let t of this.failed)this.wanted.has(t)||this.failed.delete(t);for(let t of this.wanted.keys())if(this.cache.has(t)){let o=this.cache.get(t);this.cache.delete(t),this.cache.set(t,o)}this.queue=e.filter(t=>!this.cache.has(t.key)&&!this.jobs.has(t.key)&&!this.failed.has(t.key)).sort((t,o)=>o.level-t.level||t.error-o.error),this.pump()}pump(){for(;!this.disposed&&this.jobs.size<this.concurrency&&this.queue.length;){let e=this.queue.pop(),i=e.key,t=new AbortController;this.jobs.set(i,t),Promise.resolve().then(()=>this.load(e,t.signal)).then(o=>{if(!this.wanted.has(i)||this.disposed){this.release(o);return}if(this.cache.size>=this.capacity){for(let[n,l]of this.cache)if(!this.wanted.has(n)){this.cache.delete(n),this.release(l),this.evicted++;break}}this.cache.set(i,o),this.loaded++}).catch(o=>{!this.disposed&&this.wanted.has(i)&&(this.failed.add(i),this.onError(o,e))}).finally(()=>{this.jobs.delete(i),this.pump()})}}retry(){this.disposed||!this.root||(this.failed.clear(),this.update({pages:[...this.wanted.values()],root:this.root}))}visible(){let e=[],i=t=>{t.children&&t.children.every(o=>this.cache.has(o.key))?t.children.forEach(i):this.cache.has(t.key)&&e.push({page:t,data:this.cache.get(t.key)})};return!this.disposed&&this.root&&i(this.root),e}get stats(){return{resident:this.cache.size,loading:this.jobs.size,queued:this.queue?.length||0,failed:this.failed.size,loaded:this.loaded,evicted:this.evicted}}dispose(){if(!this.disposed){this.disposed=!0;for(let e of this.jobs.values())e.abort();this.queue=[],this.wanted.clear(),this.failed.clear();for(let e of this.cache.values())this.release(e);this.cache.clear(),this.root=null}}};var O=(r,e,i)=>r+(e-r)*i;function q(r,e){let i=Math.imul(r,374761393)+Math.imul(e,668265263);return i=Math.imul(i^i>>>13,1274126177),((i^i>>>16)>>>0)/4294967296}function U(r,e){let i=Math.floor(r),t=Math.floor(e),o=r-i,n=e-t;return o=o*o*(3-2*o),n=n*n*(3-2*n),O(O(q(i,t),q(i+1,t),o),O(q(i,t+1),q(i+1,t+1),o),n)}var z=r=>220*Math.sin(r*.0021)+125*Math.sin(r*.0035);function Z(r,e,i=8){let t=r+240*(U(r*.002,e*.002)-.5),o=e+230*(U(r*.002+37,e*.002)-.5),n=Math.abs(t-z(e)),l=Math.max(0,Math.min(1,(n-150)/1100)),m=t*.0011+51.23,g=o*.0011+85.04,v=0,s=1,h=1;for(let u=0;u<i;u++){let x=1-Math.abs(2*U(m,g)-1);x=x*x*s,s=Math.min(1,x*2.7+.18),v+=x*h,h*=.49;let y=m*1.68+g*1.14;g=g*1.68-m*1.14+18.61,m=y+17.07}let f=Math.max(0,1-Math.hypot((t+580)*56e-5,(o-720)*55e-5)),p=Math.min(1,Math.max(0,(e+400)/1800)),c=Math.min(1,Math.max(l,p));return-84+(80*U(r*.005,e*.005)+92*U(r*.001,e*.001)-84)+(c*(240+665*v)+f*875)}var R=32;function ee(){let r=[],e=R+1;for(let i=0;i<R;i++)for(let t=0;t<R;t++){let o=i*e+t;r.push(o,o+e,o+1,o+1,o+e,o+e+1)}for(let i=0;i<4;i++)for(let t=0;t<R;t++){let o=[t,t*e,R*e+t,R+t*e][i],n=i%2?e:1,l=e*e+i*e+t;r.push(o,l,o+n,l,l+1,o+n)}return new Uint16Array(r)}function H({left:r,top:e,span:i}){let t=R+1,o=i/R,n=new Float32Array((t*t+4*t)*7),l=new Float32Array((t+2)**2);for(let s=-1;s<=t;s++)for(let h=-1;h<=t;h++)l[(s+1)*(t+2)+h+1]=Z(r+h*o,e+s*o);let m=1/0,g=-1/0;for(let s=0;s<t;s++)for(let h=0;h<t;h++){let f=r+h*o,p=e+s*o,c=(s+1)*(t+2)+h+1,a=l[c];m=Math.min(m,a),g=Math.max(g,a);let u=(l[c-1]-l[c+1])/(o*2),x=(l[c-t-2]-l[c+t+2])/(o*2),y=0;for(let d=Math.max(o*2,24);d<=1800;d*=2.1){let D=Z(f+d*.8,p+d*.6,5);if(y=Math.max(y,Math.min(1,(D-a-d*.38)/Math.max(45,d*.24))),y===1)break}let E=(s*t+h)*7;n[E]=f,n[E+1]=a,n[E+2]=p,n[E+3]=u,n[E+4]=1,n[E+5]=x,n[E+6]=y}let v=Math.min(720,o*5+22);for(let s=0;s<4;s++)for(let h=0;h<t;h++){let f=[h,h*t,R*t+h,R+h*t][s]*7,p=(t*t+s*t+h)*7;n.set(n.subarray(f,f+7),p),n[p+1]-=v}return{vertices:n,min:Math.fround(m-v),max:g}}function te(r,e){let i=Math.sin(r),t=Math.cos(r),o=Math.sin(e),n=Math.cos(e);return[t,0,-i,-i*o,n,-t*o,i*n,o,t*n]}function re(r){return()=>(r=Math.imul(r,1664525)+1013904223>>>0,r/4294967296)}function ie(r,e,i){let t=r.slice(6),o=[[...t,-.08],[-t[0],-t[1],-t[2],450]];for(let n of[-1,1])o.push([...t.map((l,m)=>l*e+n*r[m]),0],[...t.map((l,m)=>l*i+n*r[m+3]),0]);return o}function oe(r,e,i,t){let o=r.center,n=r.extent,l=o[0]-e[0],m=t*o[1]-e[1],g=o[2]-e[2];for(let v of i)if(v[0]*l+v[1]*m+v[2]*g+v[3]+Math.abs(v[0])*n[0]+Math.abs(v[1])*n[1]+Math.abs(v[2])*n[2]<-1e-4)return!1;return!0}var ne=`#version 300 es
+precision highp float;
+uniform mat3 view;
+uniform vec3 eye;
+uniform vec2 lens;
+uniform sampler2D noiseMap;
+uniform float flip,time;
+float noise2(vec2 p){return texture(noiseMap,(p+.5)/256.).r;}
+float fbm(vec2 q){
+ float v=noise2(q)*.51;
+ mat2 r=mat2(1.66,1.21,-1.21,1.66);
+ q=r*q;v+=noise2(q)*.26;q=r*q;v+=noise2(q)*.13;q=r*q;v+=noise2(q)*.065;q=r*q;v+=noise2(q)*.035;
+ return v;
+}
+const vec3 sun=vec3(.54,.295,.788);
+vec3 mist(vec3 ray){
+ float glow=pow(max(0.,dot(ray,sun)),6.);
+ return mix(vec3(.51,.67,.77),vec3(1.,.76,.56),glow);
+}
+vec3 sky(vec3 ray){
+ float h=max(.0,ray.y);
+ float a=distance(ray,sun);
+ vec3 c=mix(mist(ray),vec3(.037,.23,.39),1.-exp(-2.48*h));
+ vec2 uv=ray.xz/(h+.031);
+ float cloud=fbm(uv*vec2(1.85,4.)+vec2(time*.018,3.));
+ float streak=fbm(uv*vec2(2.4,12.)+time*.021);
+ c=mix(c,mix(vec3(.53,.6,.71),vec3(1.05,.9,.73),smoothstep(.37,.7,cloud)),smoothstep(.4,.72,.65*cloud+.35*streak)*smoothstep(.07,.24,h)*.93);
+ c+=vec3(1.,.58,.26)*(.05/(a+.02)+.22*exp(-a*8.));
+ c+=vec3(1.65,1.25,1.)*(1.-smoothstep(.029,.032,a));
+ return c;
+}
+vec4 grade(vec3 c){
+ c=clamp(c,vec3(0.),vec3(1.));
+ c=mix(c,c*c*(3.-2.*c),.32);
+ return vec4(c+.009*(noise2(gl_FragCoord.xy)-.5),1.);
+}
+`,pe=`
+layout(location=0) in vec3 point;
+layout(location=1) in vec4 normalShadow;
+out vec3 P;
+out vec4 S;
+void main(){
+ P=point;S=normalShadow;
+ vec3 q=transpose(view)*(point*vec3(1.,flip,1.)-eye);
+ gl_Position=vec4(q.xy/lens,1.00016668*q.z-2.00016668,q.z);
+}`,ve=`
+in vec3 P;
+in vec4 S;
+out vec4 outColor;
+void main(){
+ if(P.y<0.)discard;
+ vec3 V=P-eye*vec3(1.,flip,1.);
+ float dist=length(V);
+ V/=dist;
+ vec3 N=normalize(S.xyz);
+ vec2 st=vec2(P.x+.52*P.z,P.z*.25+P.y*1.35);
+ float macro=fbm(st*.032);
+ float grit=fbm(st*.33);
+ float bands=fbm(vec2(P.x*.02+P.z*.013,P.y*.25+P.z*.043+2.*macro));
+ float block=fbm(st*.008+macro);
+ float m=macro*.6+grit*.4;
+ vec3 normal=normalize(N+vec3((macro-.5)*.52,(bands-.52)*.38,(grit-.5)*.75));
+ float sunlit=max(0.,dot(normal,sun))*(1.-smoothstep(.02,1.,S.w));
+ float snow=smoothstep(560.,886.,P.y+420.*(block-.48)+290.*(macro-.47))*smoothstep(.38,.78,normal.y+.52*(macro-.5)+.24*(bands-.5));
+ vec3 rock=mix(vec3(.056,.064,.079),vec3(.405,.325,.264),smoothstep(.18,.86,.32*macro+.54*bands+.14*grit));
+ float grass=(1.-smoothstep(194.,540.,P.y+block*80.))*smoothstep(.52,.79,normal.y+.29*(grit-.5));
+ vec3 ground=mix(rock,mix(vec3(.037,.103,.078),vec3(.395,.367,.135),smoothstep(.34,.76,block+.55*(grit-.48))),grass);
+ vec3 base=mix(ground,vec3(.89,.945,1.)*(.92+.18*grit),snow);
+ vec3 indirect=vec3(.46,.59,.74)*(.52+.5*normal.y);
+ vec3 c=base*(indirect+vec3(1.33,.91,.59)*sunlit);
+ c+=.036*vec3(1.,.71,.45)*pow(1.-max(.0,dot(normal,-V)),3.);
+ c*=.92+.17*m;
+ float fog=1.-exp(-dist*.000216*exp(-P.y*.00065));
+ float valley=exp(-abs(P.y-174.)*.005)*smoothstep(525.,3000.,dist);
+ c=mix(c,mist(V),min(.96,fog+.27*valley));
+ c+=vec3(1.,.54,.23)*.034/(distance(V,sun)+.06);
+ outColor=grade(c);
+}`,Ee=`
+out vec2 uv;
+void main(){
+ uv=vec2(float(gl_VertexID&1),float(gl_VertexID>>1))*2.;
+ gl_Position=vec4(uv*2.-1.,1.,1.);
+}`,ye=`
+uniform sampler2D mirror;
+in vec2 uv;
+out vec4 outColor;
+void main(){
+ vec3 ray=normalize(view*vec3((uv*2.-1.)*lens,1.));
+ if(flip<0.||ray.y>=-.001){
+ outColor=grade(sky(ray*vec3(1.,flip,1.)));return;
+ }
+ vec3 p=eye-ray*(eye.y/ray.y);
+ vec2 q=p.xz*vec2(.054,.38);
+ vec2 rip=vec2(fbm(q+time*.51),fbm(q*.59-time*.21))-.5;
+ vec3 r=texture(mirror,uv+rip*vec2(.012,.046)).rgb;
+ vec3 c=mix(vec3(.014,.285,.327)+rip.y*.11,r,.20+.64*pow(1.+ray.y,2.));
+ c+=vec3(1.,.81,.56)*1.8*pow(max(0.,dot(normalize(ray*vec3(1.,-1.,1.)+vec3(rip.x*.07,rip.y*.32,0.)),sun)),1400.);
+ outColor=grade(c);
+}`;function ae(r){let e=r.getContext("webgl2",{antialias:!1,alpha:!1});if(!e)throw Error("WebGL 2 is required");function i(c,a){let u=e.createProgram();for(let[y,E]of[[e.VERTEX_SHADER,c],[e.FRAGMENT_SHADER,a]]){let d=e.createShader(y);if(e.shaderSource(d,(y===e.VERTEX_SHADER?ne.split("float noise2")[0]:ne)+E),e.compileShader(d),!e.getShaderParameter(d,e.COMPILE_STATUS))throw Error(e.getShaderInfoLog(d));e.attachShader(u,d),e.deleteShader(d)}if(e.linkProgram(u),!e.getProgramParameter(u,e.LINK_STATUS))throw Error(e.getProgramInfoLog(u));let x={p:u};for(let y of["eye","view","lens","time","flip","noiseMap","mirror"])x[y]=e.getUniformLocation(u,y);return x}let t=i(pe,ve),o=i(Ee,ye),n=ee(),l=e.createBuffer();e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,l),e.bufferData(e.ELEMENT_ARRAY_BUFFER,n,e.STATIC_DRAW);let m=re(841);e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,e.createTexture()),e.texImage2D(e.TEXTURE_2D,0,e.R8,256,256,0,e.RED,e.UNSIGNED_BYTE,Uint8Array.from({length:65536},()=>m()*256)),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR),e.activeTexture(e.TEXTURE0);let g=e.createTexture(),v=e.createFramebuffer(),s=e.createRenderbuffer(),h=0,f=0;function p(c,a){h=c,f=a,e.bindTexture(e.TEXTURE_2D,g),e.texImage2D(e.TEXTURE_2D,0,e.RGBA8,c,a,0,e.RGBA,e.UNSIGNED_BYTE,null),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR);for(let u of[e.TEXTURE_WRAP_S,e.TEXTURE_WRAP_T])e.texParameteri(e.TEXTURE_2D,u,e.CLAMP_TO_EDGE);if(e.bindFramebuffer(e.FRAMEBUFFER,v),e.framebufferTexture2D(e.FRAMEBUFFER,e.COLOR_ATTACHMENT0,e.TEXTURE_2D,g,0),e.bindRenderbuffer(e.RENDERBUFFER,s),e.renderbufferStorage(e.RENDERBUFFER,e.DEPTH_COMPONENT24,c,a),e.framebufferRenderbuffer(e.FRAMEBUFFER,e.DEPTH_ATTACHMENT,e.RENDERBUFFER,s),e.checkFramebufferStatus(e.FRAMEBUFFER)!==e.FRAMEBUFFER_COMPLETE)throw Error("Reflection target unavailable")}return{upload(c,{vertices:a,min:u,max:x}){let y=e.createVertexArray(),E=e.createBuffer();e.bindVertexArray(y),e.bindBuffer(e.ARRAY_BUFFER,E),e.bufferData(e.ARRAY_BUFFER,a,e.STATIC_DRAW),e.bindBuffer(e.ELEMENT_ARRAY_BUFFER,l),e.enableVertexAttribArray(0),e.vertexAttribPointer(0,3,e.FLOAT,!1,28,0),e.enableVertexAttribArray(1),e.vertexAttribPointer(1,4,e.FLOAT,!1,28,12),e.bindVertexArray(null);let d=c.span/2;return{vao:y,b:E,bytes:a.byteLength,center:[c.left+d,(u+x)/2,c.top+d],extent:[d,(x-u)/2,d]}},release({vao:c,b:a}){e.deleteVertexArray(c),e.deleteBuffer(a)},draw(c,{eye:a,yaw:u,pitch:x,time:y}){let E=r.width,d=r.height;(h!==E>>1||f!==d>>1)&&p(E>>1,d>>1);let D=te(u,x),C=Math.max(.45,.415*d/E),Q=C*E/d,j=ie(D,Q,C);j[0][3]=-1,j[1][3]=12e3;let X=0;e.enable(e.DEPTH_TEST);for(let P of[-1,1]){let $=M=>{e.useProgram(M.p),e.uniform1i(M.noiseMap,1),e.uniform1i(M.mirror,0),e.uniformMatrix3fv(M.view,!1,D),e.uniform2f(M.lens,Q,C),e.uniform3fv(M.eye,a),e.uniform1f(M.time,y),e.uniform1f(M.flip,P)};e.bindFramebuffer(e.FRAMEBUFFER,P<0?v:null),e.bindTexture(e.TEXTURE_2D,P<0?null:g),e.viewport(0,0,P<0?h:E,P<0?f:d),e.clear(e.DEPTH_BUFFER_BIT),e.depthFunc(e.LESS),$(t);for(let{data:M}of c)oe(M,a,j,P)&&(e.bindVertexArray(M.vao),e.drawElements(e.TRIANGLES,n.length,e.UNSIGNED_SHORT,0),X++);e.depthFunc(e.LEQUAL),$(o),e.bindVertexArray(null),e.drawArrays(e.TRIANGLES,0,3)}return{calls:X,triangles:X*n.length/3}}}}var b=r=>document.getElementById(r),w=b("mountains"),be=location.hash==="#test",B,A,k=!1,F=!0,G=0,N=0,S=0,L=0,_,se="",T,W=160,Y=[],ce,V=!0;function K(r){b("error").textContent=r.message||String(r)}function ge(){try{ce=URL.createObjectURL(new Blob([`(()=>{var k=(n,o,s)=>n+(o-n)*s;function j(n,o){let s=Math.imul(n,374761393)+Math.imul(o,668265263);return s=Math.imul(s^s>>>13,1274126177),((s^s>>>16)>>>0)/4294967296}function b(n,o){let s=Math.floor(n),t=Math.floor(o),r=n-s,a=o-t;return r=r*r*(3-2*r),a=a*a*(3-2*a),k(k(j(s,t),j(s+1,t),r),k(j(s,t+1),j(s+1,t+1),r),a)}var U=n=>220*Math.sin(n*.0021)+125*Math.sin(n*.0035);function A(n,o,s=8){let t=n+240*(b(n*.002,o*.002)-.5),r=o+230*(b(n*.002+37,o*.002)-.5),a=Math.abs(t-U(o)),h=Math.max(0,Math.min(1,(a-150)/1100)),l=t*.0011+51.23,c=r*.0011+85.04,w=0,i=1,e=1;for(let g=0;g<s;g++){let u=1-Math.abs(2*b(l,c)-1);u=u*u*i,i=Math.min(1,u*2.7+.18),w+=u*e,e*=.49;let p=l*1.68+c*1.14;c=c*1.68-l*1.14+18.61,l=p+17.07}let m=Math.max(0,1-Math.hypot((t+580)*56e-5,(r-720)*55e-5)),f=Math.min(1,Math.max(0,(o+400)/1800)),M=Math.min(1,Math.max(h,f));return-84+(80*b(n*.005,o*.005)+92*b(n*.001,o*.001)-84)+(M*(240+665*w)+m*875)}var v=32;function F({left:n,top:o,span:s}){let t=v+1,r=s/v,a=new Float32Array((t*t+4*t)*7),h=new Float32Array((t+2)**2);for(let i=-1;i<=t;i++)for(let e=-1;e<=t;e++)h[(i+1)*(t+2)+e+1]=A(n+e*r,o+i*r);let l=1/0,c=-1/0;for(let i=0;i<t;i++)for(let e=0;e<t;e++){let m=n+e*r,f=o+i*r,M=(i+1)*(t+2)+e+1,y=h[M];l=Math.min(l,y),c=Math.max(c,y);let g=(h[M-1]-h[M+1])/(r*2),u=(h[M-t-2]-h[M+t+2])/(r*2),p=0;for(let x=Math.max(r*2,24);x<=1800;x*=2.1){let I=A(m+x*.8,f+x*.6,5);if(p=Math.max(p,Math.min(1,(I-y-x*.38)/Math.max(45,x*.24))),p===1)break}let d=(i*t+e)*7;a[d]=m,a[d+1]=y,a[d+2]=f,a[d+3]=g,a[d+4]=1,a[d+5]=u,a[d+6]=p}let w=Math.min(720,r*5+22);for(let i=0;i<4;i++)for(let e=0;e<t;e++){let m=[e,e*t,v*t+e,v+e*t][i]*7,f=(t*t+i*t+e)*7;a.set(a.subarray(m,m+7),f),a[f+1]-=w}return{vertices:a,min:Math.fround(l-w),max:c}}onmessage=n=>{let o=F(n.data);postMessage(o,[o.vertices.buffer])};})();
+`],{type:"text/javascript"}));for(let r=0;r<3;r++)Y.push(new Worker(ce))}catch{V=!1}}async function xe(r){let e=Y.pop();if(!V||!e)return new Promise(i=>setTimeout(()=>i(H(r)),0));try{let{left:i,top:t,span:o}=r;return await new Promise((n,l)=>{e.onmessage=m=>n(m.data),e.onerror=m=>{m.preventDefault(),l(Error("Worker unavailable"))},e.postMessage({left:i,top:t,span:o})})}catch{return V=!1,H(r)}finally{Y.push(e)}}function le(r){let e=r*Math.PI/34,i=-3420+1190*(1-Math.cos(e));return{eye:[z(i)*.41+78*Math.sin(2*e),314+189*(1-Math.cos(e))+.04*(i+3420),i],yaw:S+.07*Math.sin(e),pitch:L-.04-.095*(1-Math.cos(e)),time:r}}function he({eye:r}){let e=r.map(t=>Math.round(t/48)*48),i=e.join(",");i!==se&&(se=i,A.update(J({eye:[e[0],e[2]+440],altitude:e[1]*.43,size:8192,budget:137,maxLevel:8,detail:2.3})),F=!0)}function fe(r){let e=A.visible();if(e.length)return T={...A.stats,...B.draw(e,r),time:r.time,pages:e.length,capacity:W,workers:V,level:Math.max(...e.map(i=>i.page.level)),bufferBytes:[...A.cache.values()].reduce((i,t)=>i+t.bytes,0)},b("readout").textContent=[T.pages+" terrain tiles \xB7 LOD "+T.level,T.resident+" / "+W+" cached",T.triangles.toLocaleString()+" triangles",T.loaded+" loaded \xB7 "+T.evicted+" evicted"].join(`
+`),b("loading").hidden=!0,F=!1,T}function ue(r){let e=N?Math.min(.15,(r-N)/1e3):0;N=r,!k&&T&&(G+=e);let i=le(G);he(i),(!k||F)&&fe(i),requestAnimationFrame(ue)}function de(){let r=Math.min(devicePixelRatio,1.5,Math.sqrt(18e5/(innerWidth*innerHeight)));w.width=Math.max(2,Math.round(w.clientWidth*r)),w.height=Math.max(2,Math.round(w.clientHeight*r)),F=!0}w.onpointerdown=r=>{w.setPointerCapture(r.pointerId),_=r};w.onlostpointercapture=()=>_=null;w.onpointermove=r=>{_&&(S=Math.max(-.68,Math.min(.68,S+(_.clientX-r.clientX)*.003)),L=Math.max(-.26,Math.min(.32,L+(r.clientY-_.clientY)*.003)),F=!0,_=r)};b("pause").onclick=()=>{k=!k,b("pause").textContent=k?"Resume":"Pause"};b("home").onclick=()=>{S=L=G=0,F=!0};b("stats").onclick=()=>{b("readout").hidden=!b("readout").hidden,b("stats").setAttribute("aria-pressed",!b("readout").hidden)};function me(){b("hud").hidden=!b("hud").hidden,b("show").hidden=!b("hud").hidden}b("hide").onclick=b("show").onclick=me;window.onresize=de;document.onvisibilitychange=()=>N=0;w.onwebglcontextlost=r=>{r.preventDefault(),K(Error("Graphics interrupted. Restoring\u2026"))};w.onwebglcontextrestored=()=>location.reload();try{de(),B=ae(w),ge(),A=new I({capacity:W,concurrency:3,load:async r=>{let e=await xe(r);return F=!0,B.upload(r,e)},release:B.release,onError:K}),window.summit={inspect:()=>T},be?(me(),b("show").hidden=!0,window.summit.sample=async(r,e=0)=>{S=e;let i=le(r);for(he(i);A.stats.loading||A.stats.queued;)await new Promise(t=>setTimeout(t,10));if(A.stats.failed)throw Error("Failed tile upload");return fe(i)}):requestAnimationFrame(ue)}catch(r){throw K(r),r}})();
+</script></html>
+<!--MIT License
+
+Copyright (c) 2026 AG+ Engine contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->

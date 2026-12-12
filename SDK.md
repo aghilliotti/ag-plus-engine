@@ -1,4 +1,4 @@
-# AG+ Engine 2.0
+# AG+ Engine 3.0
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
@@ -57,3 +57,29 @@ The particle renderer uses `await AGPlus.createOrbitalRenderer(canvas, particles
 ## Scope
 
 Version 2.0 adds native WebGPU paths for opaque instanced meshes and orbital particles. The WebGL 2 renderer continues to handle Meridian, Afterlight and the default SDK environment. Scene editing, general rigid-body simulation, skeletal animation and asset streaming remain outside this release.
+
+## 3.0 modules
+
+The [browser export inventory](api.json) matches src/index.js. For a local playable project run `node tools/create.mjs my-game` from this repository. See the [agent guide](llms.txt) for deterministic tests.
+
+- [Manta](manta/README.md) covers Skeleton, AnimationClip, blendPoses and skinPositions for rigid joint transforms.
+- [Summit](summit/README.md) covers selectTiles and TileStream. Reproduce the [residency run](benchmarks/summit.json) with `python benchmarks/summit.py` after building.
+- [Solstice](solstice/README.md) documents createPathTracer for shader-defined geometry on a dedicated WebGL2 canvas.
+- [Studio](studio/README.md) edits built-in geometry and exports a standalone HTML scene.
+- [Gold Rush](examples/game.html) implements a three-lane game with fixed updates, keyboard and touch input.
+
+### GLB streaming
+
+Use an ordered URL array from cheapest preview to full detail. Each iteration fetches one complete GLB. Stop after any level to avoid fetching higher levels. The 64 MiB default limit covers cumulative decoded HTTP payloads. Pass an AbortSignal to cancel a request. Use decodeGLB(arrayBuffer, options) for local data.
+
+```js
+const controller = new AbortController()
+for await (const { mesh, level, loaded } of AGPlus.streamGLB(
+  ["helix-0.glb", "helix-1.glb", "helix-2.glb"],
+  { signal: controller.signal, limit: 2 ** 21 }
+)) {
+  console.log(level, loaded, mesh)
+}
+```
+
+Open dist/Helix.html over HTTP after building. The decoder extracts one mesh-local triangle primitive from a GLB 2.0 file with an embedded buffer. Options mesh and primitive are zero-based and default to zero. The material number selects an AG+ material. Only float positions and optional unsigned indices are read. The loader omits scene transforms, textures, source materials, compression and skins. See [viewer source](assets/viewer.html) for the swap and camera logic.

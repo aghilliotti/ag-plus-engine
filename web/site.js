@@ -101,9 +101,10 @@ async function loadBenchmarks() {
     if (!r.ok) throw Error();
     return r.json();
   };
-  const [duel, meridian, ...cities] = await Promise.all(
+  const [duel, old, meridian, ...cities] = await Promise.all(
     [
       "duel.json",
+      "duel-v2.json",
       "meridian-v1.json",
       "city-4096.json",
       "city-16384.json",
@@ -111,7 +112,7 @@ async function loadBenchmarks() {
     ].map(read),
   );
   const comparisons = duel.scenes.map((scene) => ({
-    title: "2D · " + scene.label,
+    title: "3.0 · 2D · " + scene.label,
     engines: scene.engines,
     file: "duel.json",
     method: "duel/README.md",
@@ -126,6 +127,15 @@ async function loadBenchmarks() {
     notes:
       "AG+ updates indices for visible rectangles. The other engines use one merged mesh each. Visibility filtering favors AG+ in sparse scenes. Six frames per trial were checked against a software reference. This measures one 2D workload, not overall game performance.",
   }));
+  comparisons.push(
+    ...comparisons.map((s, i) => ({
+      ...s,
+      title: "2.0 · 2D · " + old.scenes[i].label,
+      engines: old.scenes[i].engines,
+      file: "duel-v2.json",
+      spec: "Historical · " + s.spec,
+    })),
+  );
   for (const [key, label] of [
     ["moving", "Moving camera"],
     ["anchored", "Fixed camera"],

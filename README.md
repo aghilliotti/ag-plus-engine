@@ -1,8 +1,24 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v2.0.0
+Browser game runtime and rendering lab · MIT · v3.0.0
 
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
+
+## Build a game
+
+Run `node tools/create.mjs my-game` in a fresh checkout. Open my-game/index.html in a WebGL 2 browser. The [playable starter](https://ag-plus-engine.aghilliotti.chatgpt.site/game.html) uses touch and keyboard controls. See the [agent guide](llms.txt) and [API inventory](api.json).
+
+## New in 3.0
+
+| Demo | Capability and scope |
+| --- | --- |
+| [Studio](https://ag-plus-engine.aghilliotti.chatgpt.site/Studio.html) | Edit built-in shapes, light a scene and export offline HTML |
+| [Solstice](https://ag-plus-engine.aghilliotti.chatgpt.site/Solstice.html) | Progressive global illumination for analytic geometry |
+| [Manta](https://ag-plus-engine.aghilliotti.chatgpt.site/Manta.html) | Blend two clips across 29 joints |
+| [Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html) | Worker-generated terrain with a 160-tile cache |
+| [Helix](https://ag-plus-engine.aghilliotti.chatgpt.site/Helix.html) | Stream successively finer GLB geometry |
+
+The demos exercise separate SDK paths. See [module limits](SDK.md#30-modules) before combining them. Run `npm ci`, `npm run build` and `npm test` to reproduce the build and unit checks. Browser checks require Python Playwright and Chromium.
 
 ## Native WebGPU
 
@@ -10,7 +26,7 @@ Browser game runtime and rendering lab · MIT · v2.0.0
 
 **[Iris](https://ag-plus-engine.aghilliotti.chatgpt.site/mesh-gpu.html)** renders 1,280 animated tunnel components with three point lights. See [the mesh API and limitations](MESH.md). The native opaque mesh renderer is separate from the WebGL 2 water and landscape renderer.
 
-The [2.0 comparison](benchmarks/duel/README.md) checks three 2D workloads against Three.js, Babylon.js and PlayCanvas. Its scope is WebGL 2 sprite rendering. The [site pipeline](web/README.md) assembles the benchmark page from checked-in measurements.
+The [3.0 comparison](benchmarks/duel/README.md) checks three 2D workloads against Three.js, Babylon.js and PlayCanvas. Its scope is WebGL 2 sprite rendering. The [site pipeline](web/README.md) assembles the benchmark page from checked-in measurements.
 
 ## Afterlight
 

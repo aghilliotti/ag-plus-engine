@@ -19,9 +19,17 @@ for (const name of [
   "Afterlight.html",
   "Meridian.html",
   "Nova.html",
+  "Manta.html",
+  "Summit.html",
+  "Solstice.html",
+  "Studio.html",
+  "Helix.html",
+  "helix-0.glb",
+  "helix-1.glb",
+  "helix-2.glb",
 ])
   out("dist/" + name, name);
-for (const name of ["crystals.html", "mesh-gpu.html"])
+for (const name of ["game.html", "crystals.html", "mesh-gpu.html"])
   writeFileSync(
     join(dir, name),
     read("examples/" + name, "utf8").replaceAll("../ag-plus.js", "ag-plus.js"),
@@ -51,7 +59,16 @@ if (
 )
   throw Error("Incomplete benchmark run");
 out("benchmarks/duel/results.json", "duel.json");
+out("benchmarks/duel/v2.json", "duel-v2.json");
+out("benchmarks/summit.json", "summit.json");
+out("llms.txt", "llms.txt");
+out("api.json", "api.json");
 const media = [
+  "manta.mp4",
+  "manta.jpg",
+  "studio.jpg",
+  "summit.jpg",
+  "solstice.jpg",
   "iris.jpg",
   ...["city", "meridian", "nova"].flatMap((id) => [id + ".jpg", id + ".mp4"]),
 ];

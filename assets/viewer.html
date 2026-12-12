@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Helix · AG+ Engine</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #080d19;
+      color: white;
+      font: 16px system-ui;
+    }
+    canvas {
+      width: 100%;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    header,
+    footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      padding: 4vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      pointer-events: none;
+      background: linear-gradient(#040815db, transparent);
+    }
+    header {
+      top: 0;
+    }
+    footer {
+      bottom: 0;
+      background: linear-gradient(transparent, #040815fb);
+      align-items: end;
+    }
+    b {
+      font-size: 25px;
+      letter-spacing: -2px;
+    }
+    b span {
+      color: #ff8658;
+    }
+    small {
+      font: 12px monospace;
+      letter-spacing: 2px;
+    }
+    h1 {
+      font-weight: 500;
+      font-size: clamp(38px, 5vw, 72px);
+      letter-spacing: -0.06em;
+      margin: 3px 0;
+    }
+    button,
+    a {
+      pointer-events: auto;
+      font: inherit;
+      color: white;
+      background: #0a1123c7;
+      border: 1px solid #ffffff4d;
+      border-radius: 24px;
+      padding: 11px 18px;
+      text-decoration: none;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover,
+    a:hover {
+      background: #243957;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    #load {
+      background: #ffa475;
+      color: #1b0d13;
+      border: 0;
+    }
+    #info {
+      max-width: 54ch;
+      line-height: 1.6;
+      text-shadow: 0 1px 5px black;
+    }
+    @media (max-width: 620px) {
+      button,
+      a {
+        font-size: 14px;
+        padding: 10px 14px;
+      }
+      footer {
+        padding-top: 36px;
+      }
+      #info {
+        font-size: 14px;
+      }
+      header small {
+        display: none;
+      }
+    }
+  </style>
+  <canvas aria-label="3D asset viewer. Drag to rotate."></canvas>
+  <header>
+    <b>AG<span>+</span></b
+    ><small>ASSET STREAMING</small>
+    <nav>
+      <button id="pause">Pause</button><button id="load">Open GLB</button>
+    </nav>
+  </header>
+  <footer>
+    <div>
+      <small>WEBGL 2</small>
+      <h1>Helix</h1>
+      <div role="status" id="info">Loading the first mesh…</div>
+    </div>
+    <nav>
+      <button id="next" disabled>More detail</button
+      ><button id="reset">Reset</button
+      ><a href="helix-2.glb" download>Get model</a>
+    </nav>
+  </footer>
+  <input type="file" accept=".glb" id="file" hidden />
+  <script src="ag-plus.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      canvas = document.querySelector("canvas");
+    let draw,
+      stream,
+      controller,
+      batch,
+      angle = 0.14,
+      tilt = 0.52,
+      paused = false,
+      dirty = true,
+      before = 0,
+      start,
+      level = -1,
+      offset;
+    function resize() {
+      const s = Math.min(
+        devicePixelRatio,
+        1.6,
+        Math.sqrt(1400000 / (innerWidth * innerHeight)),
+      );
+      canvas.width = Math.max(2, Math.round(innerWidth * s));
+      canvas.height = Math.max(2, Math.round(innerHeight * s));
+      dirty = true;
+    }
+    function install(mesh, text) {
+      const r = mesh.radius;
+      if (!Number.isFinite(r) || r < 1e-8)
+        throw Error("Empty or degenerate mesh");
+      const scale = 2.45 / r;
+      for (let i = 0; i < mesh.vertices.length; i += 4)
+        for (let j = 0; j < 3; j++)
+          mesh.vertices[i + j] =
+            (mesh.vertices[i + j] - mesh.center[j]) * scale;
+      batch = new AGPlus.Instances(mesh, 1);
+      $("info").textContent =
+        text +
+        " · " +
+        (mesh.indices.length / 3).toLocaleString() +
+        " triangles";
+      dirty = true;
+    }
+    function fail(e) {
+      $("info").textContent = e.message + " · Reset to try again";
+    }
+    async function next() {
+      $("next").disabled = true;
+      const signal = controller.signal;
+      try {
+        const result = await stream.next();
+        if (signal.aborted || result.done) return;
+        const { mesh, level: i, loaded } = result.value;
+        level = i;
+        install(
+          mesh,
+          ["Preview", "Medium", "Full detail"][i] +
+            " · " +
+            Math.ceil(loaded / 1024) +
+            " KiB received",
+        );
+        $("next").disabled = level === 2;
+      } catch (e) {
+        if (!signal.aborted) fail(e);
+      }
+    }
+    function reset() {
+      controller?.abort();
+      controller = new AbortController();
+      stream = AGPlus.streamGLB(["helix-0.glb", "helix-1.glb", "helix-2.glb"], {
+        signal: controller.signal,
+        onProgress: ({ loaded }) =>
+          ($("info").textContent =
+            "Received " + Math.ceil(loaded / 1024) + " KiB"),
+      });
+      angle = 0.14;
+      tilt = 0.52;
+      level = -1;
+      next();
+    }
+    $("load").onclick = () => $("file").click();
+    $("file").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      controller.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      $("next").disabled = true;
+      e.target.value = "";
+      try {
+        if (file.size > 64 * 1024 * 1024)
+          throw Error("Choose a GLB under 64 MiB");
+        const data = await file.arrayBuffer();
+        if (!signal.aborted)
+          install(AGPlus.decodeGLB(data), "Local mesh · first primitive");
+      } catch (err) {
+        if (!signal.aborted) fail(err);
+      }
+    };
+    $("reset").onclick = reset;
+    $("next").onclick = next;
+    $("pause").onclick = () => {
+      paused = !paused;
+      $("pause").textContent = paused ? "Resume" : "Pause";
+    };
+    canvas.onpointerdown = (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      start = e;
+    };
+    canvas.onlostpointercapture = () => (start = null);
+    canvas.onpointermove = (e) => {
+      if (!start) return;
+      angle += (e.clientX - start.clientX) * 0.009;
+      tilt += (e.clientY - start.clientY) * 0.009;
+      start = e;
+      dirty = true;
+    };
+    function frame(now) {
+      if (!paused && !start)
+        angle += Math.min(0.1, (now - before) * 0.001) * 0.31;
+      before = now;
+      if (batch && (!paused || dirty)) {
+        const a = angle / 2,
+          t = tilt / 2,
+          s = Math.sin(a),
+          c = Math.cos(a),
+          u = Math.sin(t),
+          v = Math.cos(t);
+        batch
+          .clear()
+          .add(
+            [0, 2.52, 7],
+            1,
+            [u * c, v * s, -u * s, v * c],
+            [1, 0.47, 0.18, 1.12],
+          );
+        draw({
+          eye: [0, 2.6, 0],
+          pitch: 0,
+          yaw: 0,
+          fov:
+            2 * Math.atan(Math.max(0.5, (0.4 * canvas.height) / canvas.width)),
+          night: 1,
+          time: angle,
+          instances: [batch],
+          lights: [
+            { position: [-2, 3, 6], color: [0.12, 0.5, 1], radius: 5 },
+            { position: [2, 1, 6], color: [1, 0.17, 0.05], radius: 5 },
+          ],
+        });
+        dirty = false;
+      }
+      requestAnimationFrame(frame);
+    }
+    try {
+      resize();
+      window.onresize = resize;
+      draw = AGPlus.createRenderer(canvas);
+      reset();
+      requestAnimationFrame(frame);
+    } catch (e) {
+      fail(e);
+    }
+  </script>
+</html>

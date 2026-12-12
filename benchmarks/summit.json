@@ -1,0 +1,200 @@
+{
+  "version": "3.0.0",
+  "browser": "158.0.8127.0",
+  "viewport": [
+    512,
+    288
+  ],
+  "samples": [
+    {
+      "seconds": 0,
+      "stats": {
+        "resident": 137,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 137,
+        "evicted": 0,
+        "calls": 112,
+        "triangles": 258048,
+        "time": 0,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 6,
+        "bufferBytes": 4683756
+      }
+    },
+    {
+      "seconds": 8,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 169,
+        "evicted": 9,
+        "calls": 89,
+        "triangles": 205056,
+        "time": 8,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 6,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 16,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 233,
+        "evicted": 73,
+        "calls": 88,
+        "triangles": 202752,
+        "time": 16,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 6,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 24,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 269,
+        "evicted": 109,
+        "calls": 64,
+        "triangles": 147456,
+        "time": 24,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 5,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 32,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 293,
+        "evicted": 133,
+        "calls": 52,
+        "triangles": 119808,
+        "time": 32,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 5,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 40,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 301,
+        "evicted": 141,
+        "calls": 57,
+        "triangles": 131328,
+        "time": 40,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 5,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 48,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 330,
+        "evicted": 170,
+        "calls": 75,
+        "triangles": 172800,
+        "time": 48,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 6,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 56,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 378,
+        "evicted": 218,
+        "calls": 76,
+        "triangles": 175104,
+        "time": 56,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 6,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 64,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 430,
+        "evicted": 270,
+        "calls": 108,
+        "triangles": 248832,
+        "time": 64,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 6,
+        "bufferBytes": 5470080
+      }
+    },
+    {
+      "seconds": 0,
+      "stats": {
+        "resident": 160,
+        "loading": 0,
+        "queued": 0,
+        "failed": 0,
+        "loaded": 434,
+        "evicted": 274,
+        "calls": 112,
+        "triangles": 258048,
+        "time": 0,
+        "pages": 103,
+        "capacity": 160,
+        "workers": true,
+        "level": 6,
+        "bufferBytes": 5470080
+      }
+    }
+  ]
+}

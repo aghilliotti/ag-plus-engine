@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Solstice · AG+ Engine</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #251d19;
+      color: white;
+      font: 15px system-ui;
+    }
+    canvas {
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+      display: block;
+    }
+    canvas:active {
+      cursor: grabbing;
+    }
+    header,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: absolute;
+      left: 0;
+      right: 0;
+      padding: 26px 4%;
+      pointer-events: none;
+      gap: 10px;
+    }
+    header {
+      top: 0;
+      background: linear-gradient(#180e08a8, transparent);
+    }
+    footer {
+      bottom: 0;
+      background: linear-gradient(transparent, #180e08ca);
+      padding-top: 80px;
+      align-items: end;
+    }
+    small {
+      font: 12px monospace;
+      letter-spacing: 2px;
+    }
+    b {
+      font: italic bold 28px Arial;
+      letter-spacing: -2px;
+    }
+    i {
+      color: #ff8358;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      pointer-events: auto;
+      background: #20150c91;
+      border: 1px solid #fff5;
+      border-radius: 24px;
+      padding: 11px 18px;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+    h1 {
+      font-size: clamp(38px, 5vw, 85px);
+      line-height: 1.1;
+      letter-spacing: -0.065em;
+      font-weight: 450;
+      margin: 6px 0;
+    }
+    #show {
+      position: absolute;
+      bottom: 15px;
+      right: 15px;
+      opacity: 0.5;
+    }
+    #info {
+      font: 13px monospace;
+    }
+    @media (max-width: 640px) {
+      button {
+        font-size: 13px;
+        padding: 10px 12px;
+      }
+      footer {
+        align-items: start;
+        flex-direction: column;
+      }
+      header {
+        padding-top: 16px;
+      }
+      small {
+        font-size: 11px;
+      }
+      #info {
+        font-size: 12px;
+      }
+    }</style
+  ><canvas
+    id="view"
+    aria-label="Solstice gallery. Drag to move the camera."
+  ></canvas>
+  <div id="hud">
+    <header>
+      <b>AG<i>+</i></b>
+      <div>
+        <button id="light">Noon</button> <button id="gi">GI on</button>
+        <button id="home">Reset</button> <button id="hide">Hide</button>
+      </div>
+    </header>
+    <footer>
+      <div>
+        <small>PROGRESSIVE PATH TRACING</small>
+        <h1>Solstice</h1>
+        Drag to orbit · Hold still to refine
+      </div>
+      <div id="info">Preparing the gallery…</div>
+    </footer>
+  </div>
+  <button hidden id="show">Show</button>
+  <script>
+    (()=>{var Q=`#version 300 es
+void main(){
+ vec2 xy=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
+ gl_Position=vec4(xy*2.-1.,0.,1.);
+}`,G=`#version 300 es
+precision highp float;
+precision highp int;
+uniform sampler2D accum;
+uniform bool encoded;
+uniform float samples;
+uniform vec2 size;
+vec3 decode(vec3 c){return encoded?c*c*8.:c;}
+uint seed;
+float rand(){
+ seed=seed*747796405u+2891336453u;
+ uint word=((seed>>((seed>>28u)+4u))^seed)*277803737u;
+ return float((word>>22u)^word)/4294967296.;
+}
+const float TAU=6.283185307;
+`,Z=`
+uniform highp sampler3D noiseVolume;
+uniform vec3 eye, sun, target, sunColor;
+uniform float tanFov, radius;
+uniform int depth;
+uniform uint frame;
+layout(location=0) out vec4 result;
+layout(location=1) out vec4 guide;
+struct Hit{float t;vec3 n;int id;};
+struct Surface{vec3 albedo;float metal;float rough;};
+const float EPS=.0006;
+float noise3(vec3 p){return textureLod(noiseVolume,p/64.,0.).r;}
+float fbm(vec3 p){return dot(vec4(noise3(p),noise3(p*2.13),noise3(p*4.27),noise3(p*8.71)),vec4(.55,.26,.13,.06));}
+void update(inout Hit h,float t,vec3 n,int id){
+ if(t>EPS&&t<h.t)h=Hit(t,n,id);
+}
+void sphere(inout Hit h,vec3 o,vec3 d,vec3 c,float r,int id){
+ vec3 p=o-c;float b=dot(p,d),disc=b*b-dot(p,p)+r*r;
+ if(disc<0.)return;
+ float t=-b-sqrt(disc);
+ if(t<EPS)t=-b+sqrt(disc);
+ update(h,t,(p+t*d)/r,id);
+}
+void box(inout Hit h,vec3 o,vec3 d,vec3 c,vec3 s,int id){
+ vec3 inv=1./(d+vec3(1.e-12));
+ vec3 q=(c-o)*inv,k=abs(inv)*s;
+ vec3 a=q-k,b=q+k;
+ float t=max(max(a.x,a.y),a.z);
+ if(t<=min(min(b.x,b.y),b.z))update(h,t,-sign(d)*step(a.yzx,a)*step(a.zxy,a),id);
+}
+// A finite hollow cylinder around an arbitrary unit axis.
+void tube(inout Hit h,vec3 o,vec3 d,vec3 c,vec3 axis,float outer,float inner,float halfLen,int id){
+ vec3 p=o-c;
+ float dz=dot(d,axis),z=dot(p,axis);
+ vec3 q=p-axis*z,v=d-axis*dz;
+ float a=dot(v,v),b=dot(q,v),m=dot(q,q);
+ float t=(sign(-dz)*halfLen-z)/(dz+1.e-12);
+ vec3 pp=q+t*v;
+ float l=dot(pp,pp);
+ if(l<=outer*outer&&l>=inner*inner)update(h,t,axis*sign(-dz),id);
+ for(int j=0;j<2;j++){
+  float r=j==0?outer:inner;
+  float disc=b*b-a*(m-r*r);
+  if(r<=0.||disc<0.||a<1.e-10)continue;
+  t=(-b+(j==0?-1.:1.)*sqrt(disc))/a;
+  if(abs(z+t*dz)<halfLen)update(h,t,(q+t*v)*(j==0?1.:-1.)/r,id);
+ }
+}
+vec3 orient(vec3 n,vec2 u){
+ vec3 t=normalize(cross(n,abs(n.y)>.99?vec3(1,0,0):vec3(0,1,0)));
+ return t*u.x+cross(n,t)*u.y;
+}
+vec2 disk(){
+ float a=TAU*rand();return vec2(cos(a),sin(a))*sqrt(rand());
+}
+`,ee=`
+void main(){
+ ivec2 pix=ivec2(gl_FragCoord.xy);
+ seed=(uint(pix.x)+uint(pix.y)*65537u)^((frame+1u)*2246822519u);
+ vec2 uv=(2.*(gl_FragCoord.xy+vec2(rand(),rand())-.5)-size)/size.y;
+ vec3 f=normalize(target-eye),r=normalize(cross(f,vec3(0,1,0))),u=cross(r,f);
+ vec3 d=normalize(f+(r*uv.x+u*uv.y)*tanFov),o=eye,weight=vec3(1),L=vec3(0);
+ guide=vec4(0);
+ for(int i=0;i<6;i++){
+  if(i>=depth)break;
+  Hit h=scene(o,d);
+  if(h.id==0){L+=weight*environment(d);break;}
+  vec3 p=o+h.t*d;
+  vec3 n=normalize(h.n);
+  if(dot(n,d)>0.)n=-n;
+  Surface s=material(h.id,p,n);
+  n=normalize(n);
+  if(i==0)guide=vec4(n*.5+.5,float(h.id)/255.);
+  o=p+normalize(h.n)*sign(-dot(h.n,d))*.0016;
+  vec2 xi=disk();
+  vec3 l=normalize(sun+radius*orient(sun,xi));
+  float ndl=max(dot(n,l),0.);
+  if(ndl>0.&&scene(o,l).id==0){
+   vec3 halfV=normalize(l-d);
+   float gloss=2./max(s.rough*s.rough,.0005);
+   vec3 spec=mix(vec3(.03),s.albedo,s.metal)*(.125*gloss+.25)*pow(max(0.,dot(n,halfV)),gloss);
+   L+=weight*sunColor*ndl*(s.albedo*(1.-s.metal)+min(spec,vec3(4.)));
+  }
+  if(i+1>=depth)break;
+  if(s.metal>0.&&rand()<s.metal){
+    vec3 m=reflect(d,n);
+    d=normalize(m+s.rough*orient(m,disk()));
+    if(dot(d,n)<=0.)break;
+    weight*=mix(s.metal<1.?vec3(.86):s.albedo,vec3(1),pow(1.-abs(dot(n,m)),5.));
+  }else{
+    xi=disk();
+    d=orient(n,xi)+n*sqrt(max(0.,1.-dot(xi,xi)));
+    weight*=s.albedo;
+  }
+ }
+ vec3 prior=decode(texelFetch(accum,pix,0).rgb);
+ vec3 avg=mix(prior,min(L,vec3(18.)),1./(samples+1.));
+ result=vec4(encoded?sqrt(avg/8.)+(rand()-.5)/255.:avg,1.);
+}`,te=G+`
+uniform sampler2D normals;
+uniform float exposure;
+out vec4 color;
+vec3 tone(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+void main(){
+ ivec2 xy=ivec2(gl_FragCoord.xy);
+ vec4 g=texelFetch(normals,xy,0);
+ vec3 c=decode(texelFetch(accum,xy,0).rgb);
+ if(g.w>.001&&samples<250.){
+  float total=1.;vec3 sum=c;
+  for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){
+   if(x==0&&y==0)continue;
+   ivec2 p=clamp(xy+ivec2(x,y),ivec2(0),ivec2(size)-1);
+   vec4 b=texelFetch(normals,p,0);
+   vec3 d=decode(texelFetch(accum,p,0).rgb);
+   vec3 diff=(d-c)/(c+d+vec3(.18));
+   float w=exp(-float(x*x+y*y)*.22-42.*dot(g.xyz-b.xyz,g.xyz-b.xyz)-(.7+.08*samples)*dot(diff,diff))*float(g.w==b.w);
+   sum+=d*w;total+=w;
+  }
+  c=sum/total;
+ }
+ vec2 uv=gl_FragCoord.xy/size-.5;
+ c=tone(c*exposure*(1.06-.82*dot(uv,uv)));
+ color=vec4(pow(c,vec3(.45455)),1.);
+}`;function oe({eye:t,target:v,sun:e,fov:h=1,depth:f=4,radius:x=.035,exposure:n=1,sunColor:g=[2.8,2.2,1.65]}){if(![t,v,e,g].every(y=>y?.length===3&&[...y].every(Number.isFinite))||!(h>0&&h<3.14)||!Number.isInteger(f)||f<1||f>6||!(n>0&&Number.isFinite(n))||!(x>=0&&x<=1))throw RangeError("Invalid path tracing parameters");let E=Math.hypot(...e);if(E<1e-8||Math.hypot(v[0]-t[0],v[2]-t[2])<1e-8)throw RangeError("Degenerate direction");return{eye:t,target:v,sun:Array.from(e,y=>y/E),sunColor:g,fov:h,depth:f,radius:x,exposure:n}}function O(t,v){let e=t.getContext("webgl2",{alpha:!1,antialias:!1});if(!e)throw Error("WebGL 2 required");let h=!e.getExtension("EXT_color_buffer_float"),f=[];function x(o){let r=e.createProgram();f.push(()=>e.deleteProgram(r));for(let[s,p]of[[e.VERTEX_SHADER,Q],[e.FRAGMENT_SHADER,o]]){let c=e.createShader(s);if(e.shaderSource(c,p),e.compileShader(c),!e.getShaderParameter(c,e.COMPILE_STATUS))throw Error(e.getShaderInfoLog(c));e.attachShader(r,c),e.deleteShader(c)}if(e.linkProgram(r),!e.getProgramParameter(r,e.LINK_STATUS))throw Error(e.getProgramInfoLog(r));let m={};for(let s of["accum","encoded","samples","size","eye","target","sun","tanFov","radius","depth","sunColor","frame","noiseVolume","normals","exposure"])m[s]=e.getUniformLocation(r,s);return{p:r,...m}}let n=x(G+Z+v+ee),g=x(te);function E(){let o=e.createTexture();return f.push(()=>e.deleteTexture(o)),o}let y=E();e.activeTexture(e.TEXTURE2),e.bindTexture(e.TEXTURE_3D,y);let U=831,W=Uint8Array.from({length:64**3},()=>(U=Math.imul(1664525,U)+1013904223>>>0,U>>>24));e.texImage3D(e.TEXTURE_3D,0,e.R8,64,64,64,0,e.RED,e.UNSIGNED_BYTE,W),e.texParameteri(e.TEXTURE_3D,e.TEXTURE_MIN_FILTER,e.LINEAR),e.activeTexture(e.TEXTURE0);let A=Array.from({length:2},()=>{let o=e.createFramebuffer();return f.push(()=>e.deleteFramebuffer(o)),{fb:o,image:E(),guide:E()}}),b=0,T=0,a=0,L="",I=!1;function K(){if(b=t.width,T=t.height,!b||!T)throw RangeError("Empty render target");for(let{fb:o,image:r,guide:m}of A){e.bindFramebuffer(e.FRAMEBUFFER,o);for(let[s,p]of[r,m].entries()){let c=!h&&s===0;e.bindTexture(e.TEXTURE_2D,p),e.texImage2D(e.TEXTURE_2D,0,c?e.RGBA16F:e.RGBA8,b,T,0,e.RGBA,c?e.HALF_FLOAT:e.UNSIGNED_BYTE,null),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.NEAREST),e.framebufferTexture2D(e.FRAMEBUFFER,e.COLOR_ATTACHMENT0+s,e.TEXTURE_2D,p,0)}if(e.drawBuffers([e.COLOR_ATTACHMENT0,e.COLOR_ATTACHMENT1]),e.checkFramebufferStatus(e.FRAMEBUFFER)!==e.FRAMEBUFFER_COMPLETE)throw Error("Unsupported framebuffer")}e.viewport(0,0,b,T),a=0}function C(o,r,m){e.bindFramebuffer(e.FRAMEBUFFER,r),e.useProgram(o.p),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,m),e.uniform1i(o.accum,0),e.uniform1i(o.encoded,h),e.uniform1f(o.samples,a),e.uniform2f(o.size,b,T)}function P(o,r=1){if(I)throw Error("Path tracer disposed");if(!Number.isInteger(r)||r<0||r>256)throw RangeError("Invalid sample count");let m=oe(o);(b!==t.width||T!==t.height)&&K();let{eye:s,target:p,sun:c,sunColor:X,depth:q,radius:N,fov:H,exposure:$}=m,j=[...s,...p,...c,...X,q,N,H].join(",");L!==j&&(L=j,a=0);let J=Math.min(512,a+Math.max(r,a?0:1));for(;a<J;)C(n,A[(a+1)%2].fb,A[a%2].image),e.uniform3fv(n.eye,s),e.uniform3fv(n.target,p),e.uniform3fv(n.sun,c),e.uniform3fv(n.sunColor,X),e.uniform1f(n.tanFov,Math.tan(H*.5)),e.uniform1f(n.radius,N),e.uniform1i(n.depth,q),e.uniform1ui(n.frame,a),e.uniform1i(n.noiseVolume,2),e.drawArrays(e.TRIANGLES,0,3),a++;let B=A[a%2];return C(g,null,B.image),e.activeTexture(e.TEXTURE1),e.bindTexture(e.TEXTURE_2D,B.guide),e.uniform1i(g.normals,1),e.uniform1f(g.exposure,$),e.drawArrays(e.TRIANGLES,0,3),e.activeTexture(e.TEXTURE0),{samples:a,format:h?"RGBA8":"RGBA16F"}}return P.dispose=()=>{if(!I)for(let o of f)o();I=!0},P}var V=`
+const vec3 up=vec3(0,1,0);
+Hit scene(vec3 o,vec3 d){
+ Hit h=Hit(1.e5,up,0);
+ if(d.y<0.&&o.z-o.y*d.z/d.y> -4.8)update(h,-o.y/d.y,up,1);
+ // Stone arcade, with deep round-headed openings.
+ for(int j=0;j<2;j++){
+  float t=(-3.5-float(j)*.54-o.z)/d.z;
+  if(t>EPS&&t<h.t){
+   vec3 p=o+t*d;
+   float x=mod(p.x+2.25,4.5)-2.25;
+   if(length(vec2(x,max(0.,p.y-2.45)))>1.84)update(h,t,vec3(0,0,1),3);
+  }
+ }
+ for(int j=-2;j<=2;j++){
+  float x=float(j)*4.5+2.25;
+  box(h,o,d,vec3(x,1.24,-3.78),vec3(.41,1.24,.28),3);
+  box(h,o,d,vec3(x,.19,-3.74),vec3(.52,.19,.45),2);
+  box(h,o,d,vec3(x,2.44,-3.74),vec3(.48,.075,.36),2);
+ }
+ if(d.x>0.&&o.z+(4.45-o.x)*d.z/d.x> -4.)update(h,(4.45-o.x)/d.x,vec3(-1,0,0),3);
+ if(d.y>0.&&o.z+(5.5-o.y)*d.z/d.y> -4.)update(h,(5.5-o.y)/d.y,-up,3);
+ box(h,o,d,vec3(3.8,.23,-.2),vec3(.65,.23,3.3),2);
+ box(h,o,d,vec3(4.14,.67,-.2),vec3(.31,.22,3.3),2);
+ vec3 center=vec3(.5,2.03,0);
+ tube(h,o,d,vec3(.5,.08,0),up,1.44,0.,.08,4);
+ tube(h,o,d,vec3(.5,.35,0),up,1.04,0.,.19,2);
+ tube(h,o,d,vec3(.5,.57,0),up,1.1,0.,.038,5);
+ tube(h,o,d,center,normalize(vec3(.48,-.39,.83)),1.48,1.27,.135,5);
+ sphere(h,o,d,center,.88,4);
+ tube(h,o,d,center,normalize(vec3(-.31,.85,.28)),1.14,1.06,.045,5);
+ sphere(h,o,d,vec3(-1.23,.56,.87),.56,6);
+ sphere(h,o,d,vec3(-1.94,.24,1.33),.24,5);
+ sphere(h,o,d,vec3(2.02,.34,1.14),.34,7);
+ return h;
+}
+vec3 environment(vec3 d){
+ float a=atan(d.x,d.z);
+ vec3 sky=mix(vec3(1.02,.86,.71),vec3(.09,.38,.79),smoothstep(.0,.33,d.y));
+ float clouds=fbm(vec3(a*6.,d.y*33.,0.));
+ sky+=vec3(.33,.235,.165)*smoothstep(.49,.75,clouds);
+ for(int i=0;i<3;i++){
+  float u=a+float(i)*3.;
+  float ridge=fbm(vec3(u*14.,1.,1.))+.09*noise3(vec3(u*206.,.5,2.))+.04*noise3(vec3(u*871.,0.,0.));
+  float hill=(.03+.095*sin(5.*u)+.04*sin(13.*u)+.21*ridge)*(.79-.26*float(i));
+  float cliff=fbm(vec3(u*49.,d.y*18.,3.));
+  if(d.y<hill)sky=mix(vec3(.052,.12,.155),vec3(.61,.53,.45),.72-.26*float(i)+.24*cliff);
+ }
+ if(d.y<.002)sky=vec3(.026,.22,.29)*(.55+.85*noise3(vec3(a*12.,d.y*2080.,0)));
+ sky+=vec3(1.,.75,.41)*pow(max(0.,dot(sun,d)),14.)*.39;
+ return sky;
+}
+Surface material(int id,vec3 p,inout vec3 n){
+ float coarse=fbm(p*1.8),fine=noise3(p*270.);
+ vec3 stone=vec3(.86,.71,.53)*(.59+.53*coarse+.21*fine);
+ float vein=abs(sin(p.y*3.6-p.x*2.+2.*coarse+fbm(p*4.)*3.));
+ if(id==5)return Surface(vec3(.98,.68,.265),1.,.046);
+ if(id==4){
+ vec3 c=vec3(.047,.098,.095)*(.55+coarse);
+ c+=vec3(.44,.37,.24)*pow(1.-vein,26.);
+ return Surface(c,.19,.065);
+ }
+ if(id==6)return Surface(vec3(.94,.86,.68)*(.92+.08*fine-.38*pow(1.-vein,8.)),0.,.19);
+ if(id==7)return Surface(vec3(.53,.095,.04),0.,.35);
+ if(id==3)return Surface(vec3(.65,.33,.21)*(.75+.36*coarse+.14*fine),0.,.72);
+ if(id==1){
+ vec2 grid=abs(fract(p.xz*.6)-.5);
+ float seam=smoothstep(.495,.5,max(grid.x,grid.y));
+ return Surface(stone*(.76-.34*seam-.13*pow(1.-vein,5.)),0.,.42);
+ }
+ return Surface(stone*(.94-.23*pow(1.-vein,6.)),0.,.5);
+}`;var i=t=>document.getElementById(t),u=i("view"),Y=location.hash==="#test",S;try{S=O(u,V)}catch(t){throw i("info").textContent=t.message,t}var R=-.135,_=1.63,z=7.3,w=5,l=null,k=!1,F=0;function M(){let t=Y?1:Math.min(devicePixelRatio,1.5,Math.sqrt((l?64e3:73e4)/(innerWidth*innerHeight)));u.width=Math.max(2,Math.round(innerWidth*t)),u.height=Math.max(2,Math.round(innerHeight*t))}function D(){return{eye:[.2+Math.sin(R)*z,_,Math.cos(R)*z],target:[.2,1.59,0],sun:[[-.67,.54,-1],[-.36,.29,-1],[.44,.49,-1]][F],sunColor:[[3.6,2.9,2.15],[4.5,2.09,.84],[2.84,2.95,3.13]][F],radius:.035,depth:w,fov:2*Math.atan(Math.max(.33,.324*u.height/u.width)),exposure:.93}}function d(){k||(k=!0,requestAnimationFrame(()=>{k=!1;let t=S(D());i("info").textContent=t.samples+" spp \xB7 "+(w===1?"Direct":w-1+" bounces")+" \xB7 "+t.format,!l&&t.samples<192&&!document.hidden&&d()}))}M();Y?(i("hud").hidden=!0,window.solstice={sample:(t=1,v={})=>S({...D(),...v},t),camera:D,dispose:S.dispose}):(d(),window.onresize=()=>{M(),d()},document.onvisibilitychange=()=>{document.hidden||d()},u.onpointerdown=t=>{u.setPointerCapture(t.pointerId),l=t,M(),d()},u.onpointermove=t=>{!l||t.pointerId!==l.pointerId||(R=Math.max(-.53,Math.min(.53,R-(t.clientX-l.clientX)*.004)),_=Math.max(.55,Math.min(4.65,_+(t.clientY-l.clientY)*.011)),l=t,d())},u.onlostpointercapture=()=>{l=null,M(),d()},u.onwheel=t=>{z=Math.max(5,Math.min(9,z+t.deltaY*.005)),d()},i("light").onclick=()=>{F=(F+1)%3,i("light").textContent=["Noon","Sunset","Dawn"][F],d()},i("gi").onclick=()=>{w=w===1?5:1,i("gi").textContent=w===1?"GI off":"GI on",d()},i("home").onclick=()=>{R=-.135,_=1.63,z=7.3,d()},i("hide").onclick=i("show").onclick=()=>{i("hud").hidden=!i("hud").hidden,i("show").hidden=!i("hud").hidden});})();
+;
+  </script>
+</html>
+<!--MIT License
+
+Copyright (c) 2026 AG+ Engine contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->

@@ -1,0 +1,37 @@
+{
+  "version": "3.0.0",
+  "global": "AGPlus",
+  "exports": [
+    "AnimationClip",
+    "Clock",
+    "Cluster",
+    "Instances",
+    "Resolution",
+    "Simulation",
+    "Skeleton",
+    "TileStream",
+    "basis",
+    "blendPoses",
+    "createMeshRenderer",
+    "createOrbitalRenderer",
+    "createPathTracer",
+    "createRenderer",
+    "decodeGLB",
+    "random",
+    "raycast",
+    "screenRay",
+    "selectTiles",
+    "skinPositions",
+    "spring",
+    "spriteBatch",
+    "stats",
+    "streamGLB",
+    "sweepSphere"
+  ],
+  "examples": [
+    "examples/game.html",
+    "examples/crystals.html",
+    "examples/mesh-gpu.html"
+  ],
+  "source": "https://github.com/aghilliotti/ag-plus-engine"
+}
