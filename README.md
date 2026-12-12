@@ -4,6 +4,12 @@ Browser game runtime and rendering lab · MIT · v10.0.0
 
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
 
+## [Play EDEN Tidefall](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#tide)
+
+Skim past hanging gardens and waterfalls in a flooded observatory. Gather three gold lenses in any order and race back to the altar. Take a detour for blue pearls or beat 14 seconds for S rank. Use WASD and drag to look, or use both touch sticks. Space or Dash gives you a burst of speed.
+
+This standalone WebGL 2 game uses the native AG+ renderer. [Watch the eight-second camera sweep](https://ag-plus-engine.aghilliotti.chatgpt.site/tide.mp4), [see the route tests](eden/tide-check.json) or [check rendering work and time](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#tidefall).
+
 ## From an animated model to a playable game
 
 [Play Lumen](https://ag-plus-engine.aghilliotti.chatgpt.site/Lumen.html) · [Edit the level](https://ag-plus-engine.aghilliotti.chatgpt.site/Play.html) · [Run the device test](https://ag-plus-engine.aghilliotti.chatgpt.site/PlayProbe.html)

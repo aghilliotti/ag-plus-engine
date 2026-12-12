@@ -37,7 +37,10 @@
   "samples": [
     {
       "triangles": 197475,
-      "submitted": 147662,
+      "submitted": 131238,
+      "reflected": 95764,
+      "meshBytes": 11194252,
+      "meshCalls": 2,
       "error": 0,
       "flight": false,
       "mask": 0,
@@ -51,7 +54,10 @@
     },
     {
       "triangles": 197475,
-      "submitted": 130409,
+      "submitted": 113877,
+      "reflected": 78420,
+      "meshBytes": 11194252,
+      "meshCalls": 2,
       "error": 0,
       "flight": false,
       "mask": 0,
@@ -65,7 +71,10 @@
     },
     {
       "triangles": 197475,
-      "submitted": 123041,
+      "submitted": 99394,
+      "reflected": 68641,
+      "meshBytes": 11194252,
+      "meshCalls": 2,
       "error": 0,
       "flight": false,
       "mask": 1,
@@ -79,7 +88,10 @@
     },
     {
       "triangles": 197475,
-      "submitted": 84827,
+      "submitted": 66659,
+      "reflected": 43421,
+      "meshBytes": 11194252,
+      "meshCalls": 2,
       "error": 0,
       "flight": false,
       "mask": 3,
@@ -93,7 +105,10 @@
     },
     {
       "triangles": 197475,
-      "submitted": 64275,
+      "submitted": 47254,
+      "reflected": 33242,
+      "meshBytes": 11194252,
+      "meshCalls": 2,
       "error": 0,
       "flight": false,
       "mask": 7,
@@ -107,7 +122,10 @@
     },
     {
       "triangles": 197475,
-      "submitted": 51859,
+      "submitted": 33626,
+      "reflected": 23564,
+      "meshBytes": 11194252,
+      "meshCalls": 2,
       "error": 0,
       "flight": false,
       "mask": 7,
@@ -121,7 +139,10 @@
     },
     {
       "triangles": 197475,
-      "submitted": 39885,
+      "submitted": 26068,
+      "reflected": 18287,
+      "meshBytes": 11194252,
+      "meshCalls": 2,
       "error": 0,
       "flight": false,
       "mask": 7,
@@ -135,7 +156,10 @@
     },
     {
       "triangles": 139628,
-      "submitted": 53106,
+      "submitted": 51435,
+      "reflected": 44473,
+      "meshBytes": 8177504,
+      "meshCalls": 3,
       "error": 0,
       "flight": true,
       "mask": 7,
@@ -145,11 +169,14 @@
         13,
         -15
       ],
-      "hash": -1900058870
+      "hash": 241191055
     },
     {
       "triangles": 139628,
-      "submitted": 4000,
+      "submitted": 1510,
+      "reflected": 46,
+      "meshBytes": 8177504,
+      "meshCalls": 3,
       "error": 0,
       "flight": true,
       "mask": 7,

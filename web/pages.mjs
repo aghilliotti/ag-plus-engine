@@ -1,4 +1,16 @@
 import { readFileSync } from "node:fs";
+const visibility = JSON.parse(readFileSync("benchmarks/tide-cull.json"));
+const current = JSON.parse(readFileSync("benchmarks/tide-balanced.json"));
+const ranges = Object.values(current.summary).map((s) =>
+  s.medianSpeedupRange.map((x) => x.toFixed(2) + "×").join(" to "),
+);
+const counts = Object.entries(visibility.summary)
+  .map(([key, stat]) => {
+    const ref = stat.prior ?? stat.full;
+    const name = key[0].toUpperCase() + key.slice(1);
+    return `<tr><th scope="row">${name}</th><td>${ref.combined.toLocaleString("en-US")}</td><td>${stat.candidate.combined.toLocaleString("en-US")}</td><td>${(100 * stat.reduction).toFixed(1)}%</td></tr>`;
+  })
+  .join("");
 const speed = JSON.parse(readFileSync("benchmarks/eden-speed10.json"));
 const trials = JSON.parse(readFileSync("benchmarks/scenarios.json"));
 const normal = JSON.parse(readFileSync("benchmarks/eden-balanced10.json"));
@@ -6,16 +18,17 @@ const visual = JSON.parse(readFileSync("benchmarks/eden-visual.json"));
 const puzzles = JSON.parse(readFileSync("benchmarks/puzzles.json"));
 const probe = JSON.parse(readFileSync("benchmarks/lumen-software.json"));
 const orbit = JSON.parse(readFileSync("indirect/check.json"));
-const timing = [normal, speed]
-  .map((run) =>
-    Object.entries(run.summary)
-      .map(([scene, result]) => {
-        const { baseline, candidate } = result;
-        return `<tr><th scope="row">${run.tier === "balanced" ? "Balanced" : "Fast"} · ${scene === "grove" ? "Grove" : "Flight"}</th><td>${baseline.medianMs.toFixed(1)} ms</td><td>${candidate.medianMs.toFixed(1)} ms</td><td>${result.medianSpeedup.toFixed(2)}×</td></tr>`;
-      })
-      .join(""),
-  )
-  .join("");
+const timingTable = (runs) =>
+  runs
+    .map((run) =>
+      Object.entries(run.summary)
+        .map(([scene, result]) => {
+          const { baseline, candidate } = result;
+          return `<tr><th scope="row">${run.tier === "balanced" ? "Balanced" : "Fast"} · ${scene === "grove" ? "Grove" : "Flight"}</th><td>${baseline.medianMs.toFixed(1)} ms</td><td>${candidate.medianMs.toFixed(1)} ms</td><td>${result.medianSpeedup.toFixed(2)}×</td></tr>`;
+        })
+        .join(""),
+    )
+    .join("");
 import { writeFileSync, copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 const dir = process.argv[2] || "dist/site";
@@ -33,7 +46,7 @@ function page(file, title, body) {
   const home = file === "index";
   const description = {
     index:
-      "Play EDEN, remix Lumen in Studio Play, inspect Beacon’s source and build browser games with the open-source AG+ JavaScript SDK.",
+      "Play EDEN Tidefall, remix Lumen in Studio Play, inspect Beacon’s source and build browser games with the open-source AG+ JavaScript SDK.",
     benchmarks:
       "Measure EDEN on your device and inspect reproducible GPU, image fidelity and game simulation tests.",
     docs: "Start a WebGL game with the AG+ JavaScript SDK, inspect textured GLB scenes or create playable puzzles in Forge.",
@@ -44,54 +57,94 @@ function page(file, title, body) {
     join(dir, file + ".html"),
     `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a090d">
-<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${origin}eden.jpg"><meta property="og:image:alt" content="The golden ring in EDEN’s flooded forest, captured from the engine"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css"></head>
+<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${origin}${home ? "tide.jpg" : "eden.jpg"}"><meta property="og:image:alt" content="${home ? views[0].alt : "The golden ring in EDEN’s flooded forest, captured from the engine"}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css"></head>
 <body class="${file}"><a class="skip" href="#content">Skip to content</a><header><div class="wrap head">${brand}<nav id="navigation" aria-label="Main"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="Studio.html">Studio</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
 <div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
 <main id="content" tabindex="-1">${body}</main>
 <footer class="wrap">${brand}<small>AG+ Engine 10.0 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
   );
 }
+const views = [
+  {
+    still: "tide.jpg",
+    title: "Tidefall",
+    alt: "A ringed moon above the flooded observatory in EDEN Tidefall",
+    copy: "Skim through a flooded observatory. Gather three golden lenses and race back to the altar as the sky changes.",
+    href: "Eden.html#tide",
+    action: "Play Tidefall",
+  },
+  {
+    still: "eden.jpg",
+    title: "The grove",
+    alt: "A distant planet framed by a golden ring above the water in EDEN",
+    copy: "Follow the compass through a flooded forest. Find three golden seeds to wake the gate.",
+    href: "Eden.html",
+    action: "Play the grove",
+  },
+  {
+    still: "eden-night.jpg",
+    title: "First light",
+    alt: "Luminous sky rays emerging from the gate in EDEN",
+    copy: "Light the gate in the grove and watch the sky rays take flight. Follow them out to sea.",
+    href: "Eden.html",
+    action: "Play the grove",
+  },
+  {
+    still: "flight.jpg",
+    title: "The sky race",
+    alt: "The island flight course seen from above the ocean",
+    copy: "Fly through 18 rings between the cliffs. Hit the center of each ring to refill your boost.",
+    href: "Eden.html#flight",
+    action: "Start flight",
+  },
+  {
+    still: "eden-key.webp",
+    title: "The crossing",
+    alt: "AI-generated promotional artwork for EDEN",
+    copy: "Explore the grove that inspired this illustration, then take to the skies above the islands.",
+    href: "Eden.html",
+    action: "Play the grove",
+    art: true,
+  },
+];
 page(
   "index",
   "AG+ Engine • Open-source browser game engine",
   `
-<section class="hero premiere capture grove" id="premiere">
-<img class="landscape" fetchpriority="high" src="eden.jpg" alt="A distant planet framed by a golden ring above the water in EDEN">
+<section class="hero premiere capture tide" id="premiere" aria-label="EDEN gallery">
+<img class="landscape" fetchpriority="high" src="${views[0].still}" alt="${views[0].alt}">
+<video id="tideClip" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
 <canvas id="motes" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="eyebrow">Open source &nbsp; / &nbsp; Release 10.0</div>
-<h1>AG<span>+</span> Engine</h1>
-<p>An open-source 3D game engine for the browser. Play EDEN or build your first scene in JavaScript.</p>
-<div class="buttons"><a class="button hot" href="Eden.html">${play}Play EDEN</a><button class="button glass" id="trailer">Watch gameplay <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
+<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.0</small></div>
+<h1 id="sceneTitle">${views[0].title}</h1>
+<p id="sceneIntro">${views[0].copy}</p>
+<div class="buttons"><a class="button hot" id="scenePlay" href="${views[0].href}">${play}<span>${views[0].action}</span></a><button class="button glass" id="trailer" aria-haspopup="dialog" aria-label="Watch EDEN film, grove and flight">EDEN film <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
 </div>
-<div class="reel"><div class="film-label"><button id="motion" aria-label="Pause atmosphere"><svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true"><path d="M2 1h3v14H2zM9 1h3v14H9z"/></svg></button><div aria-live="polite"><small id="source">EDEN &nbsp;/&nbsp; In-engine capture</small><strong id="sceneTitle">The grove</strong></div></div>
-<div class="takes" aria-label="EDEN views">
-${[
-  ["eden.jpg", "The grove"],
-  ["eden-night.jpg", "First light"],
-  ["flight.jpg", "The sky race"],
-  ["eden-key.webp", "The crossing"],
-]
+<div class="reel"><div class="film-label"><button id="motion" aria-label="Pause atmosphere"><svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true"><path d="M2 1h3v14H2zM9 1h3v14H9z"/></svg></button><div aria-live="polite" aria-atomic="true"><small id="source">EDEN &nbsp;/&nbsp; In-engine capture</small><strong id="sceneIndex">01 <span>/ 05</span></strong></div></div>
+<div class="takes" role="group" aria-label="EDEN views">
+${views
   .map(
-    ([url, n], i) =>
-      `<button aria-label="${n}${i === 3 ? ", AI key art" : ", in-engine capture"}" data-name="${n}" data-still="${url}" aria-pressed="${!i}"><img src="thumb-${url}" alt=""><span>0${i + 1}</span></button>`,
+    ({ still, title, alt, copy, href, action, art }, i) =>
+      `<button aria-label="${title}, ${art ? "AI key art" : "in-engine capture"}" data-name="${title}" data-still="${still}" data-alt="${alt}" data-intro="${copy}" data-href="${href}" data-action="${action}" aria-pressed="${!i}"><img src="thumb-${still}" alt=""><span>0${i + 1}</span></button>`,
   )
   .join("")}
 </div></div></div>
 </section>
-<dialog id="screening" aria-label="EDEN gameplay film"><div><small>EDEN &nbsp; / &nbsp; In-engine capture</small><button aria-label="Close film" id="closeFilm">×</button></div><video id="show" aria-label="EDEN flight and forest gameplay" controls playsinline preload="none" poster="eden.jpg" src="eden.mp4"></video><a href="Eden.html">Play EDEN &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a></dialog>
+<dialog id="screening" aria-label="EDEN film, grove and flight"><div><small>EDEN &nbsp; / &nbsp; Grove and flight</small><button aria-label="Close film" id="closeFilm">×</button></div><video id="show" aria-label="EDEN forest and flight film" aria-describedby="filmDescription" controls playsinline preload="none" poster="eden.jpg" src="eden.mp4"></video><p id="filmDescription">An in-engine tour of the original flooded grove, followed by a flight through the island course. Music accompanies the film.</p><a href="Eden.html">Play the grove ↗</a></dialog>
 <section class="squall" id="storm">
 <video muted playsinline loop preload="none" poster="storm.jpg" aria-label="In-engine capture of a flight through the storm"><source src="storm.mp4" type="video/mp4"></video>
-<div class="wrap"><div class="eyebrow">New in EDEN &nbsp; / &nbsp; Storm Run</div><h2>Into the storm.</h2>
+<div class="wrap"><div class="eyebrow">EDEN &nbsp; / &nbsp; Storm Run</div><h2>Into the storm.</h2>
 <p>Three shields. Seventeen moving hazards. Break through the clouds and chain blue crystals to repair your glider.</p>
 <div class="buttons"><a class="button hot" href="Eden.html#storm">${play}Fly Storm Run</a><button id="stormMotion" class="button glass">Play clip</button></div>
 <small>In-engine footage &nbsp; / &nbsp; Lightning effects</small></div></section>
 <section class="wrap chapters"><div class="eyebrow">Inside EDEN</div><h2>Beyond the gate.</h2>
-<div class="two"><a href="Eden.html"><img loading="lazy" src="eden-night.jpg" alt="Luminous creatures flying out of the gate"><small>01 &nbsp; / &nbsp; Exploration</small><h3>The flooded grove</h3><p>Follow the compass through the water. Gather three golden seeds to wake the gate and release the sky rays.</p></a>
-<a href="Eden.html#flight"><img loading="lazy" src="isles.jpg" alt="The ocean course through the island cliffs"><small>02 &nbsp; / &nbsp; Time trial</small><h3>Flight of the rays</h3><p>Thread 18 rings across 630 meters of open water. Fly through the center to refill your boost. Qualify to race the ghost of your best run.</p></a></div>
-<div class="buttons"><a class="button hot" href="Eden.html#flight">Start flight &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a><a class="button glass" href="Eden.html" download>${download} Save offline</a></div></section>
+<div class="chapter-list"><a href="Eden.html#tide"><img loading="lazy" src="tide.jpg" alt="${views[0].alt}"><small>01 &nbsp; / &nbsp; Water race</small><h3>Tidefall</h3><p>Choose your path through the ruins. Pick up a lens or a blue pearl every five seconds to keep your speed bonus.</p></a>
+<a href="Eden.html"><img loading="lazy" src="eden-night.jpg" alt="Luminous creatures flying out of the gate"><small>02 &nbsp; / &nbsp; Exploration</small><h3>The flooded grove</h3><p>Follow the compass through the water. Gather three golden seeds to wake the gate and release the sky rays.</p></a>
+<a href="Eden.html#flight"><img loading="lazy" src="isles.jpg" alt="The ocean course through the island cliffs"><small>03 &nbsp; / &nbsp; Time trial</small><h3>Flight of the rays</h3><p>Thread 18 rings across 630 meters of open water. Fly through the center to refill your boost. Qualify to race the ghost of your best run.</p></a></div>
+<div class="buttons"><a class="button hot" href="Eden.html#tide">${play}Play Tidefall</a><a class="button glass" href="Eden.html">Visit the grove</a><a class="button glass" href="Eden.html#flight">Start flight &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a><a class="button glass" href="Eden.html" download>${download} Save offline</a></div></section>
 <section class="lumen" id="lumen"><div class="wrap split">
 <div><div class="eyebrow">Studio Play &nbsp; / &nbsp; Experimental</div><h2>Lumen</h2>
 <p>Guide a moth through a flooded garden. Dodge the sentries and collect every light to open the gate.</p>
@@ -127,9 +180,27 @@ page(
   "benchmarks",
   "Benchmarks • AG+ Engine",
   `
-<section class="wrap block intro"><div class="eyebrow">Performance lab</div><h1>Benchmarks</h1><p>These historical results compare the original 10.0 and 4.5 releases across ${speed.pairsPerScene} identical views per scene. They cover the grove and first half of the classic race. Storm Run and later fixes are excluded. Values below 1× indicate a slowdown. Fast uses each release’s Performance preset.</p>
+<section class="wrap block intro"><div class="eyebrow">Performance lab</div><h1>Benchmarks</h1><p>Measure Tidefall, the grove and the flight course on this device. Explore how the latest renderer cuts geometry work and what that changes in practice.</p>
+<div class="buttons"><a class="button hot" href="#device">Test this device</a><a class="button glass" href="#compare">Compare engines</a><a class="button glass" href="Eden.html#tide">Play Tidefall</a></div>
+</section>
+<section class="wide" id="device" tabindex="-1"><div class="wrap split"><div><div class="eyebrow">Current build / EDEN</div><h2>Test your browser.</h2>
+<p>Keep this tab visible for three six-second runs at 960 × 540. Each scene warms up for two seconds. We measure browser frame intervals after warmup. Your screen refresh rate can limit FPS. Results stay on your device.</p>
+<div class="buttons"><button class="button hot" id="deviceStart">Run on this device</button><a class="button glass" download="EDEN-device.json" hidden id="deviceData">Save JSON</a></div>
+<p id="deviceInfo" role="status"></p></div><div id="deviceView"><img loading="lazy" src="flight.jpg" alt="An ocean checkpoint"></div></div></section>
+<section class="wrap block intro" id="tidefall"><div class="eyebrow">EDEN / Visibility</div><h2>Fewer triangles. Same image.</h2>
+<p>The renderer skips geometry outside the camera and its reflection. All ${visibility.views.length} test views matched the full scene pixel for pixel in Chromium at ${visibility.viewport.join(" × ")}.</p>
+<table class="times" aria-label="Triangles submitted across all test views"><thead><tr><th>Scene</th><th>Reference</th><th>Current</th><th>Saved</th></tr></thead><tbody>${counts}</tbody></table>
+<div class="explain"><p>Totals include the main and reflection passes. For the grove and flight, we swapped in the previous visibility code and checked two views each. Tidefall is new, so its reference draws the entire scene in all nine views. These counts measure work sent to the GPU. Frame time depends on the rest of the renderer too.</p>
+<div class="buttons"><a class="button glass" href="tide-cull.json">Counts and pixel hashes</a><a class="button glass" href="tide-check.json">Route tests</a><a class="button glass" href="${github}/blob/main/benchmarks/tide-cull.mjs">Method</a></div></div></section>
+<section class="wrap block intro"><div class="eyebrow">EDEN / Balanced</div><h2>Draw time.</h2>
+<p>We replayed ${current.pairsPerScene} camera positions per scene in the previous release and the Tidefall build. The table shows median draw time including a full pixel readback, using Chromium and SwiftShader software rendering at ${current.viewport.join(" × ")}. Lower times are better.</p>
+<table class="times" aria-label="EDEN paired draw time"><thead><tr><th>Scene</th><th>Prior</th><th>Current</th><th>Speedup</th></tr></thead><tbody>${timingTable([current])}</tbody></table>
+<div class="explain"><p>The observed differences are inconclusive. Resampling the same camera pairs 10,000 times gave a middle 95% range of ${ranges[0]} for the grove and ${ranges[1]} for flight. Both include 1×. This single software run excludes simulation and display scheduling. Tidefall has no prior version to compare.</p>
+<div class="buttons"><a class="button glass" href="tide-balanced.json">Paired samples</a><a href="${github}/tree/${current.baselineCommit}" class="button glass">Prior source</a><a href="${github}/blob/main/benchmarks/eden-speed.py" class="button glass">Method</a><a href="${github}/blob/main/benchmarks/tide-analysis.py" class="button glass">Analysis</a></div></div>
+</section>
+<section class="wrap block intro"><div class="eyebrow">10.0 archive / EDEN</div><h2>Earlier results.</h2><p>These historical results compare the original 10.0 and 4.5 releases across ${speed.pairsPerScene} identical views per scene. They cover the grove and first half of the classic race. Storm Run and later fixes are excluded. Values below 1× indicate a slowdown. Fast uses each release’s Performance preset.</p>
 <div class="buttons"><a class="button hot" href="#device">Test the current build</a><a href="${github}/tree/b9ef045b39d451db8a1cfebeac6ad3bbff166e05" class="button glass">Original 10.0 source</a></div>
-<table class="times" aria-label="Historical EDEN draw times"><thead><tr><th>Scene</th><th>4.5</th><th>10.0</th><th>Speedup</th></tr></thead><tbody>${timing}</tbody></table>
+<table class="times" aria-label="Historical EDEN draw times"><thead><tr><th>Scene</th><th>4.5</th><th>10.0</th><th>Speedup</th></tr></thead><tbody>${timingTable([normal, speed])}</tbody></table>
 <div class="explain"><p>Median draw time with pixel readback at 320 × 180 on Chromium SwiftShader. Performance mode simplifies shading and cloud detail in 10.0. Average color error is ${speed.summary.grove.meanAbsoluteRGB.toFixed(2)} in the grove and ${speed.summary.flight.meanAbsoluteRGB.toFixed(2)} in flight on a 0–255 scale. Timing varies across runs.</p>
 <div class="buttons"><a href="eden-balanced10.json" class="button glass">Balanced</a><a href="eden-speed10.json" class="button glass">Fast</a><a href="${github}/blob/b9ef045b39d451db8a1cfebeac6ad3bbff166e05/benchmarks/eden-speed.py" class="button glass">Method</a></div></div>
 </section>
@@ -142,11 +213,8 @@ page(
 <div class="buttons"><a class="button glass" href="contact-review.json">Collision results</a><a class="button glass" href="adventure-stress.json">Simulation results</a><a class="button glass" href="play-check.json">Browser results</a><a class="button glass" href="${github}/blob/main/ENGINE-PLAN.md">Engine plan</a></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">10.0 archive / Orbit</div><h2>Inside the belt.</h2><p>The GPU kept ${orbit.culled.submitted.toLocaleString("en-US")} of 65,536 asteroids in view. Automatic detail reduced triangle submissions from 3,605,880 to 315,656 in that view. This measures geometry work. Frame time depends on your device.</p><div class="buttons"><a class="button hot" href="Orbit.html">Open Orbit</a><a class="button glass" href="orbit-check.json">Draw counts</a></div></div><img loading="lazy" src="orbit.jpg" alt="Orbit on WebGPU"></div></section>
 <section class="wrap split"><div><div class="eyebrow">10.0 archive / Image checks</div><h2>Frame by frame.</h2><p>Six desktop and portrait views of the original race and grove were compared with 4.5 at standard quality. Minimum structural similarity was ${visual.minSSIM.toFixed(4)} out of 1. These checks cover the original lighting only.</p><div class="buttons"><a href="eden-visual.jpg" class="button hot">Compare frames</a><a href="eden-visual.json" class="button glass">Metrics</a></div></div><img loading="lazy" src="eden-night.jpg" alt="Charged gate in EDEN"></section>
-<section class="wide" id="device" tabindex="-1"><div class="wrap split"><div><div class="eyebrow">Current build / EDEN</div><h2>Test your browser.</h2>
-<p>Keep this tab visible for two six-second runs at 960 × 540. We measure browser frame intervals after warmup. Your screen refresh rate can limit FPS. Results stay on your device.</p>
-<div class="buttons"><button class="button hot" id="deviceStart">Run on this device</button><a class="button glass" download="EDEN-device.json" hidden id="deviceData">Save JSON</a></div>
-<p id="deviceInfo" role="status"></p></div><div id="deviceView"><img loading="lazy" src="flight.jpg" alt="An ocean checkpoint"></div></div></section>
-<section class="wrap block intro"><div class="eyebrow">4.0 archive / 2D</div><h2>Engine comparison</h2><p>Compare AG+, Three.js, Babylon.js and PlayCanvas in three 2D tests. Lower frame times are better. These tests use Chromium with SwiftShader software rendering. Small differences can fall within run-to-run variation.</p>
+
+<section class="wrap block intro" id="compare"><div class="eyebrow">4.0 archive / 2D</div><h2>Engine comparison</h2><p>Compare AG+, Three.js, Babylon.js and PlayCanvas in three 2D tests. Lower frame times are better. These tests use Chromium with SwiftShader software rendering. Small differences can fall within run-to-run variation.</p>
 <div class="toolbar"><label>Workload<select id="scene"></select></label><div class="switch" aria-label="Timing metric"><button id="mean" aria-pressed="true">Mean</button><button id="tail" aria-pressed="false">95th percentile</button></div></div>
 <div id="chart" aria-live="polite">Loading measurements…</div>
 <div class="explain"><p id="notes"></p><div class="buttons"><a class="button glass" id="raw" download>Raw JSON</a><a class="button glass" id="method">Methodology</a></div></div>

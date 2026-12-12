@@ -7,6 +7,28 @@ function spread(i) {
   return (i | (i << 1)) & 0x55555555;
 }
 
+// Keep hidden pearl and portal geometry out of merged draws while preserving
+// the original triangle order within each Morton tile.
+function tideGroup(id) {
+  return (id >= 21 && id <= 24) || id === 28 ? id : 0;
+}
+
+// Vertex shader movement envelopes in world units. The flock (10–14)
+// travels beyond its authored bounds, so it always draws after unlock.
+function verticalMotion(id) {
+  if (id === 25) return 0.2;
+  if (id === 19) return 0.08;
+  if (id >= 21 && id <= 24) return 0.15;
+  if (id >= 7 && id <= 9) return 0.1;
+  return 0;
+}
+
+function hidden(id, mask, pearls) {
+  if (id === 28 || id === 10) return mask !== 7;
+  if (id >= 21) return (pearls & (1 << (id - 21))) !== 0;
+  return (mask & (1 << (id - 7))) !== 0;
+}
+
 export function clusterScene(data) {
   if (data.length % 33) throw RangeError("Incomplete EDEN triangle");
   const buckets = new Map(),
@@ -36,38 +58,15 @@ export function clusterScene(data) {
         first: 0,
         count: 0,
         cursor: 0,
-        x0: Infinity,
-        y0: Infinity,
-        z0: Infinity,
-        x1: -Infinity,
-        y1: -Infinity,
-        z1: -Infinity,
-        push: 0,
       };
       buckets.set(key, c);
     }
     c.count += 3;
-    for (let j = i; j < i + 33; j += 11) {
-      const px = data[j],
-        py = data[j + 1],
-        pz = data[j + 2];
-      const sway = Math.abs(data[j + 9]),
-        wind = sway * 0.96;
-      const bob = special ? 0.1 : 0;
-      if (id === 2 && py < 2.6)
-        c.push = Math.max(c.push, Math.min(0.7, sway * 10));
-      c.x0 = Math.min(c.x0, px - wind);
-      c.x1 = Math.max(c.x1, px + wind);
-      c.y0 = Math.min(c.y0, py - bob);
-      c.y1 = Math.max(c.y1, py + bob);
-      c.z0 = Math.min(c.z0, pz);
-      c.z1 = Math.max(c.z1, pz);
-    }
   }
-  const clusters = [...buckets.values()].sort((a, b) => a.key - b.key);
+  const tiles = [...buckets.values()].sort((a, b) => a.key - b.key);
   const output = new Float32Array(data.length);
   let first = 0;
-  for (const c of clusters) {
+  for (const c of tiles) {
     c.first = first;
     c.cursor = first * 11;
     first += c.count;
@@ -77,10 +76,76 @@ export function clusterScene(data) {
     for (let j = 0; j < 33; j++) output[c.cursor + j] = data[i + j];
     c.cursor += 33;
   }
+  // Keep the original Morton order, including equal-depth surface order.
+  // Subdivide long runs so a treetop doesn't keep all its roots in the mirror.
+  const clusters = [];
+  for (const tile of tiles) {
+    const end = tile.first + tile.count;
+    const limit = tile.special ? tile.count : 96;
+    for (let start = tile.first; start < end;) {
+      const special = tile.special || tideGroup(output[start * 11 + 10]);
+      let count = Math.min(limit, end - start);
+      if (!tile.special)
+        for (let v = 3; v < count; v += 3) {
+          if (tideGroup(output[(start + v) * 11 + 10]) !== special) {
+            count = v;
+            break;
+          }
+        }
+      const c = {
+        special,
+        first: start,
+        count,
+        x0: Infinity,
+        y0: Infinity,
+        z0: Infinity,
+        x1: -Infinity,
+        y1: -Infinity,
+        z1: -Infinity,
+        push: 0,
+      };
+      for (let i = start * 11; i < (start + count) * 11; i += 11) {
+        const x = output[i],
+          y = output[i + 1],
+          z = output[i + 2],
+          sway = Math.abs(output[i + 9]),
+          id = output[i + 10];
+        const wind = 0.96 * sway;
+        if (id === 2 && y < 2.6)
+          c.push = Math.max(c.push, Math.min(0.7, sway * 10));
+        // Tidefall's orrery spins in XY about [0, 11, -24].
+        const orbit = id === 20 ? Math.hypot(x, y - 11) : 0;
+        const drift = id === 25 ? 0.15 : 0;
+        const bob = verticalMotion(id);
+        const px = id === 20 ? 0 : x,
+          py = id === 20 ? 11 : y;
+        c.x0 = Math.min(c.x0, px - orbit - wind - drift);
+        c.x1 = Math.max(c.x1, px + orbit + wind + drift);
+        c.y0 = Math.min(c.y0, py - orbit - bob);
+        c.y1 = Math.max(c.y1, py + orbit + bob);
+        c.z0 = Math.min(c.z0, z - drift);
+        c.z1 = Math.max(c.z1, z + drift);
+      }
+      clusters.push(c);
+      start += count;
+    }
+  }
   return { data: output, clusters };
 }
 
-export function visibleRanges(clusters, eye, mat, fov, flip, flight, mask) {
+// bridge is a vertex count. WEBGL_multi_draw can use a smaller gap
+// because separated index ranges share a single JavaScript call.
+export function visibleRanges(
+  clusters,
+  eye,
+  mat,
+  fov,
+  flip,
+  flight,
+  mask,
+  pearls = 0,
+  bridge = 576,
+) {
   const planes = [],
     ranges = [];
   for (let i = 0; i < 6; i++) {
@@ -96,20 +161,20 @@ export function visibleRanges(clusters, eye, mat, fov, flip, flight, mask) {
   }
   let last;
   tiles: for (const c of clusters) {
-    if (c.special === 10) {
-      if (mask !== 7) continue;
-    } else {
-      if (c.special && mask & (1 << (c.special - 7))) {
-        last = undefined;
-        continue;
-      }
+    if (c.special && hidden(c.special, mask, pearls)) {
+      // Never merge through an inactive object.
+      last = undefined;
+      continue;
+    }
+    if (c.special !== 10) {
+      // Reflected fragments below the waterline are discarded by EDEN.
       if (flip < 0 && c.y1 < -0.002) continue;
       let x0 = c.x0 - eye[0],
         x1 = c.x1 - eye[0],
         z0 = c.z0 - eye[2],
         z1 = c.z1 - eye[2];
       const y0 = (flip < 0 ? -c.y1 : c.y0) - eye[1];
-      const y1 = (flip < 0 ? -c.y0 : c.y1) - eye[1];
+      const y1 = (flip < 0 ? -Math.max(-0.002, c.y0) : c.y1) - eye[1];
       const dx = Math.max(0, x0, -x1),
         dz = Math.max(0, z0, -z1);
       if (flight) {
@@ -136,7 +201,7 @@ export function visibleRanges(clusters, eye, mat, fov, flip, flight, mask) {
       }
     }
     // A short run of clipped triangles is cheaper than another JS→GL call.
-    if (last && c.first - last.first - last.count <= 384)
+    if (last && c.first - last.first - last.count <= bridge)
       last.count = c.first + c.count - last.first;
     else ranges.push((last = { first: c.first, count: c.count }));
   }

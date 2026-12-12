@@ -7,11 +7,13 @@ from pathlib import Path
 import statistics
 import subprocess
 import tempfile
+import sys
 
 import numpy as np
 from playwright.sync_api import sync_playwright
 
-BASE = "33e5cf66f0476c0619b6d1bf9212da236be1e797"
+TIDE = "--tide" in sys.argv
+BASE = "66ea3b59e674e5f40187d456139e64fc12c57b78" if TIDE else "33e5cf66f0476c0619b6d1bf9212da236be1e797"
 FAST = os.getenv("TIER", "performance") == "performance"
 WIDTH, HEIGHT = 320, 180
 N = int(os.getenv("PAIRS", 32))
@@ -162,4 +164,5 @@ with tempfile.TemporaryDirectory() as temp, sync_playwright() as playwright:
     if errors:
         raise RuntimeError(errors)
     browser.close()
-    Path("dist/eden-speed10.json" if FAST else "dist/eden-balanced10.json").write_text(json.dumps(report, indent=2) + "\n")
+    output = ("tide-fast" if FAST else "tide-balanced") if TIDE else ("eden-speed10" if FAST else "eden-balanced10")
+    Path(f"dist/{output}.json").write_text(json.dumps(report, indent=2) + "\n")

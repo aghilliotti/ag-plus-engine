@@ -171,7 +171,9 @@ function lagoon(c) {
   filter.type = "lowpass";
   wind.connect(filter).connect(gainWind);
   wind.start();
-  let thunder = -1;
+  let thunder = -1,
+    pearls = 0,
+    dashes = 0;
   let previous = 0,
     stepTime = 0;
   let nextCall = 1.3,
@@ -191,7 +193,16 @@ function lagoon(c) {
           thunder = cell;
         }
       } else if (!s.storm) thunder = -1;
-      const rushing = s.flight && !s.paused ? s.speed / 34 : 0;
+      if (s.tide && !s.paused) {
+        if (s.pearls & ~pearls) {
+          bell(1108.73, t, -0.2, 0.068);
+          bell(1479.98, t + 0.085, 0.2, 0.052);
+        }
+        if (s.dashes > dashes) pulse(262, 65, t, 0.32, 0.085, 0);
+      }
+      pearls = s.tide ? s.pearls : 0;
+      dashes = s.tide ? s.dashes : 0;
+      const rushing = (s.flight || s.tide) && !s.paused ? s.speed / 34 : 0;
       filter.frequency.setTargetAtTime(360 + 1900 * rushing, t, 0.08);
       gainWind.gain.setTargetAtTime((s.storm ? 0.39 : 0.24) * rushing, t, 0.12);
       if (s.flight && s.next > previous) {
@@ -205,7 +216,7 @@ function lagoon(c) {
         } else pulse(180, 66, t, 0.4, 0.13, 0);
       }
       previous = s.next || 0;
-      if (!s.flight && s.speed > 1 && t > stepTime) {
+      if (!s.flight && !s.tide && s.speed > 1 && t > stepTime) {
         pulse(150, 53, t, 0.14, 0.07, Math.sin(t * 9) * 0.4);
         stepTime = t + 1.22 / s.speed;
       }

@@ -1,3 +1,4 @@
+import { tideVertex, tideMaterial, tideBed } from "./tide-glsl.js";
 import { weather, stormSky, rain } from "./weather.js";
 import { biomeGLSL } from "../src/biome.js";
 import { ocean } from "./ocean.js";
@@ -7,7 +8,12 @@ import { sky } from "./sky.js";
 const base = `#version 300 es
 precision highp float;precision highp int;
 uniform float uTime,uCharge,flip,elapsed;
-uniform int mask;
+uniform int mask,uPearls;
+#ifdef AG_TIDE
+const float uTide=1.;
+#else
+const float uTide=0.;
+#endif
 uniform float uFlight,uBoost,indirect;
 uniform vec3 origin,steps[4];
 uniform sampler2D flux;
@@ -61,7 +67,7 @@ export const depth =
 out vec3 reflected;
 void main(){
  reflected=clamp(tint,0.,1.)*abs(dot(normalize(norm),light));
- gl_Position=(id>=6.&&id<15.)||id==16.||id==17.?vec4(2,2,2,1):vec4(shadowCoord(pos),1);
+ gl_Position=(id>=6.&&id<15.)||id==16.||id==17.||(id>=20.&&id<=25.)||id==27.||id==28.?vec4(2,2,2,1):vec4(shadowCoord(pos),1);
 }`;
 export const blank =
   base +
@@ -74,6 +80,11 @@ ${flight}
 out vec3 p,n,b,local;flat out int m;
 void main(){
  p=pos;local=pos;n=norm;b=tint;m=int(id);
+ #ifdef AG_TIDE
+ {
+ ${tideVertex}
+ }
+ #endif
  if(m>=10&&m<=14){if(mask!=7){gl_Position=vec4(2,2,2,1);return;}p=fly(pos,m,elapsed);}else if(m>=7&&m<=9){
  if((mask & (1<<(m-7)))!=0){gl_Position=vec4(2,2,2,1);return;}
  p.y+=.1*sin(uTime*1.8+id);
@@ -182,7 +193,7 @@ void main(){
  if(m==19)c+=albedo*.68;
  #ifndef AG_FAST
  if(indirect>.5&&flip>0.&&dist<48.&&m!=16&&m!=17)c+=albedo*bounce(p,N)*lit*(1.-smoothstep(29.,48.,dist));
- if(uFlight<.5&&indirect>.5){
+ if(uFlight<.5&&uTide<.5&&indirect>.5){
  for(int i=0;i<3;i++){
  if((mask&(1<<i))!=0)continue;
  vec3 ls=(i==0?vec3(-2.4,1.05,5.):i==1?vec3(2.6,1.05,0.):vec3(-1.6,1.05,-5.))-p;
@@ -191,13 +202,18 @@ void main(){
  }
  #endif
  float rim=length(vec2(p.x,p.y-5.))-5.;
- c+=vec3(.046,.24,.41)*uCharge*exp(-.37*abs(p.z+12.)-.33*abs(rim));
+ if(uTide<.5)c+=vec3(.046,.24,.41)*uCharge*exp(-.37*abs(p.z+12.)-.33*abs(rim));
  if(uStorm>0. && m!=16 && m!=17 && (m<6||m>14)){
    float fresnel=pow(1.-clamp(dot(v,N),0.,1.),4.);
    c*=vec3(.58,.72,.87);
    c+=albedo*ion()*(.48+.44*N.y);
    c+=squall(reflect(-v,N))*(.04+.46*fresnel)*max(0.,N.y+.18);
  }
+ #ifdef AG_TIDE
+ {
+ ${tideMaterial}
+ }
+ #endif
  color=encode(haze(c,dist,-v));if(flip<0.&&uFlight>.5)color.a=clamp(p.y*.2,0.,1.);
 }`;
 // Remove discard from the opaque grove pass so hardware can reject hidden fragments early.
@@ -213,7 +229,7 @@ export const water =
 void main(){
  vec3 d=ray();if(d.y>=-.001)discard;
  float t=-eye.y/d.y;vec3 p=eye+t*d;
- if(t>mix(40.,410.,uFlight))discard;
+ if(t>mix(40.+uTide*42.,410.,uFlight))discard;
  vec4 clip=project(p);gl_FragDepth=.5+.5*clip.z/clip.w;
  if(uFlight>.5){
    vec3 sea=oceanColor(p,d,uv,t);
@@ -234,12 +250,29 @@ void main(){
  }
  float r=distance(eye.xz,p.xz);
  w+=.42*cos(r*13.-uTime*6.)*exp(-r*.66)*normalize(p.xz-eye.xz+vec2(.0001));
+ #ifdef AG_TIDE
+ // A light breeze crosses the current. Fade short waves with distance.
+ vec2 wind=vec2(.008,-.0021)*uTime;
+ vec2 ripples=(texture(noiseMap,p.xz*vec2(.027,.093)+wind).xy-.5);
+ w=.60*w+(.67-.37*smoothstep(2.,18.,t))*ripples;
+ w.y+=.19*sin(1.9*p.x+4.4*p.z+uTime*1.4);
+ #endif
  vec3 n=normalize(vec3(.055*w.x,1,.078*w.y));
  float f=.07+.93*pow(1.-clamp(dot(-d,n),0.,1.),3.2);
  vec3 refl=decode(clamp(uv+w*vec2(.011,.032)*min(1.,6./t),.001,.999));
  float s=sun(p);
  vec3 bed=mix(vec3(.009,.055,.062),vec3(.024,.29,.235),s)*(.7+noiseAt(p.xz*.02)*.6);
+ #ifdef AG_TIDE
+ {
+ ${tideBed}
+ }
+ float ndl=max(0.,dot(reflect(d,n),light));
+ vec3 c=mix(bed,refl*vec3(.82,.97,1.),min(.96,.14+f));
+ c+=vec3(6.4,3.72,1.43)*s*pow(ndl,412.)*(1.-uCharge);
+ c=mix(c,vec3(.055,.17,.19),smoothstep(32.,84.,t)*.34);
+ #else
  vec3 c=mix(bed,refl,min(.96,.23+f)) + vec3(5,3,1)*s*pow(max(0.,dot(reflect(d,n),light)),310.);
+ #endif
  color=encode(uStorm>0.?c*vec3(.45,.7,.88)+ion()*.035:c);
 }`;
 export const post =
@@ -271,6 +304,12 @@ void main(){
  c=mix(c,(decode(uv-.028*r)+decode(uv-.056*r)+decode(uv-.084*r))/3.,intensity*.68);
  }
  if(uStorm>0.)c=gradeStorm(c);
+ #ifdef AG_TIDE
+ // Filmic split toning. Retain warm highlights against cool water shadows.
+ float luma=dot(c,vec3(.2126,.7152,.0722));
+ c*=mix(vec3(.87,.974,1.035),vec3(1.10,1.015,.91),smoothstep(.045,.48,luma)*(1.-uCharge));
+ c=mix(vec3(luma),c,1.09);
+ #endif
  c*=1.-1.24*dot(uv-.5,uv-.5);
  color=vec4(agDisplay(c*1.04)+(noiseAt(gl_FragCoord.xy/256.)-.5)*.016,1.);
 }`;
@@ -283,6 +322,7 @@ float h(float x){return fract(sin(x*37.19)*4431.895);}
 void main(){
  float i=float(gl_VertexID)+7.;
  vec3 p=vec3(h(i)*10.-5.,h(i+81.)*5.2,h(i+331.)*23.-13.);
+ if(uTide>.5)p=vec3(h(i)*50.-25.,h(i+81.)*8.,h(i+331.)*44.-22.);
  float a=uTime*(.34+h(i+4.)*.52)+i;
  p+=vec3(.47*sin(a),.34*cos(a*1.3),.28*sin(2.*a));
  gl_Position=project(p);

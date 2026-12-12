@@ -852,7 +852,7 @@ html {
   background: #ffe5b3;
 }
 .index header {
-  background: linear-gradient(#020705a8, transparent);
+  background: linear-gradient(#020705d1, #02070530);
   border: 0;
 }
 .index .head {
@@ -873,6 +873,7 @@ html {
   max-height: 1350px;
 }
 .landscape,
+#tideClip,
 #motes {
   position: absolute;
   inset: 0;
@@ -887,10 +888,22 @@ html {
   pointer-events: none;
   mix-blend-mode: screen;
 }
-.landscape {
+.premiere.tide .landscape,
+#tideClip {
+  object-position: 68% 40%;
+}
+#tideClip {
+  opacity: 0;
+  pointer-events: none;
+}
+.premiere.tide #tideClip.ready {
+  opacity: 1;
+  transition: opacity 0.45s;
+}
+.premiere:not(.tide) .landscape {
   animation: approach 28s ease-in-out infinite alternate paused;
 }
-.playing:not(.capture) .landscape {
+.premiere.playing:not(.tide) .landscape {
   animation-play-state: running;
 }
 @keyframes approach {
@@ -912,15 +925,55 @@ html {
 }
 .premiere.capture .shade {
   background:
-    linear-gradient(0deg, #020808f2, transparent 32%),
-    linear-gradient(90deg, #010708d9, transparent 74%);
+    linear-gradient(
+      0deg,
+      #020808fa,
+      transparent 31%,
+      transparent 80%,
+      #06121366
+    ),
+    linear-gradient(90deg, #010b0dee, #01111495 30%, transparent 64%);
 }
 .premiere .pitch {
   margin-top: -1.6%;
+  text-shadow: 0 2px 20px #06131866;
 }
+.engine-mark {
+  display: flex;
+  align-items: center;
+  font-size: clamp(22px, 1.95vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+.engine-mark span {
+  margin-right: 0.22em;
+  color: var(--accent);
+}
+.engine-mark small {
+  padding-left: 1.3em;
+  margin-left: 1.3em;
+  border-left: 1px solid #ffe2a966;
+  color: var(--accent);
+  font-size: clamp(10px, 0.85vw, 13px);
+}
+.premiere .buttons {
+  text-shadow: none;
+}
+.premiere #trailer {
+  background: #071617ab;
+}
+.premiere #trailer:hover {
+  background: #193433de;
+}
+#filmDescription {
+  font-size: 0.95rem;
+  margin: 0 0 14px;
+  color: #e1e6e6;
+}
+
 .premiere h1 {
-  font-size: clamp(76px, 8.45vw, 157px);
-  letter-spacing: -0.085em;
+  font-size: clamp(76px, 8.55vw, 148px);
+  letter-spacing: -0.07em;
   font-weight: 600;
   margin: 0.16em 0 0.21em -0.055em;
 }
@@ -956,14 +1009,18 @@ html {
   color: #f1e5ce;
   letter-spacing: 0.2em;
 }
+.film-label strong span {
+  color: #becac7;
+}
 .film-label strong {
   display: block;
-  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
   font-weight: 500;
   letter-spacing: -0.03em;
 }
 .takes button {
-  width: clamp(90px, 8.3vw, 156px);
+  width: clamp(72px, 8.3vw, 148px);
   aspect-ratio: 1.65;
   position: relative;
   overflow: hidden;
@@ -972,7 +1029,14 @@ html {
   outline: 1px solid #ffffff51;
   border-radius: 3px;
 }
+.takes button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(20deg, #000b, transparent 47%);
+}
 .takes img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -982,6 +1046,7 @@ html {
   transform: scale(1.1);
 }
 .takes span {
+  z-index: 1;
   position: absolute;
   left: 7px;
   bottom: 6px;
@@ -1038,12 +1103,12 @@ html {
   font-size: clamp(44px, 6vw, 100px);
   margin: 0.25em 0 0.62em;
 }
-.two {
+.chapter-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3vw;
 }
-.two img {
+.chapter-list img {
   width: 100%;
   display: block;
   aspect-ratio: 16/9;
@@ -1051,14 +1116,14 @@ html {
   margin-bottom: 25px;
   border-radius: 4px;
 }
-.two small {
+.chapter-list small {
   color: var(--accent);
 }
-.two h3 {
-  font-size: clamp(28px, 3.2vw, 64px);
+.chapter-list h3 {
+  font-size: clamp(26px, 2.7vw, 48px);
   margin: 0.28em 0 0.35em;
 }
-.two p {
+.chapter-list p {
   color: #b8c7c5;
   font-size: 1.08rem;
   max-width: 40em;
@@ -1074,6 +1139,9 @@ html {
   .takes {
     gap: 10px;
   }
+  .premiere .pitch p {
+    max-width: 19em;
+  }
   .premiere h1 {
     font-size: 8.75vw;
   }
@@ -1081,20 +1149,20 @@ html {
 @media (max-width: 760px) {
   .premiere {
     height: 100svh;
-    min-height: 705px;
+    min-height: 640px;
   }
   .premiere .stage {
     align-items: flex-end;
   }
   .premiere .pitch {
-    margin: 0 0 166px;
+    margin: 0 0 161px;
   }
   .premiere .pitch p {
     font-size: 16px;
     max-width: 23em;
   }
   .premiere h1 {
-    font-size: 14.2vw;
+    font-size: min(16.2vw, 96px);
     line-height: 1.07;
   }
   .premiere .landscape {
@@ -1111,7 +1179,12 @@ html {
       #02080585
     );
   }
-  .premiere.capture .landscape {
+  .engine-mark {
+    text-shadow:
+      0 1px 5px #001010,
+      0 1px 14px #001010;
+  }
+  .premiere.capture:not(.tide) .landscape {
     object-position: 50% 50%;
   }
   .reel {
@@ -1134,13 +1207,14 @@ html {
     font-size: 14px;
   }
   .takes {
-    gap: 12px;
+    gap: 10px;
   }
   .takes button {
-    width: calc(25% - 9px);
+    width: calc(20% - 8px);
+    min-height: 44px;
     max-height: 55px;
   }
-  .two {
+  .chapter-list {
     grid-template-columns: 1fr;
     gap: 40px;
   }
@@ -1161,6 +1235,28 @@ html {
     font-size: 1.92rem;
   }
 }
+@media (max-width: 540px) {
+  .premiere.tide .landscape {
+    object-position: calc(68% - 15vw) 40%;
+  }
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  .premiere h1 {
+    font-size: min(8.55vw, 96px);
+  }
+  .premiere .pitch p {
+    font-size: min(19px, max(17px, 1.37vw));
+  }
+  .premiere .pitch {
+    margin-top: 0;
+  }
+  .engine-mark {
+    font-size: 24px;
+  }
+  .reel {
+    bottom: 4%;
+  }
+}
 @media (max-width: 365px) {
   .premiere .buttons .button {
     font-size: 13px;
@@ -1168,7 +1264,7 @@ html {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .landscape {
+  .premiere:not(.tide) .landscape {
     animation: none;
   }
 }
@@ -1281,9 +1377,7 @@ html {
 .premiere.capture.grove .landscape {
   object-position: 68% 45%;
 }
-.premiere.capture.playing .landscape {
-  animation-play-state: running;
-}
+
 .premiere .takes button:focus-visible {
   outline: 3px solid white;
   outline-offset: 5px;
@@ -1324,7 +1418,7 @@ html {
     min-height: 44px;
   }
   .premiere .pitch {
-    margin-bottom: 184px;
+    margin-bottom: 156px;
   }
   .premiere .reel {
     bottom: 17px;
@@ -1336,6 +1430,15 @@ html {
 @media (max-width: 365px) {
   .premiere .film-label div {
     display: block;
+  }
+  .engine-mark small {
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    margin-left: 0.9em;
+    padding-left: 0.9em;
+  }
+  .premiere .pitch .buttons .button {
+    width: auto;
   }
   .premiere .buttons {
     flex-wrap: wrap;

@@ -1,3 +1,4 @@
+import { tideWorld } from "./tide-world.js";
 import { stormRenderer } from "./cells.js";
 import { performanceHud } from "./performance.js";
 import { clusterScene, visibleRanges } from "../src/visibility.js";
@@ -25,11 +26,12 @@ function start() {
     canvas.style.display = "none";
     loading.remove();
     const online = location.protocol.startsWith("http");
+    const clip = location.hash === "#tide" ? "tide" : "eden";
     const site = "https://ag-plus-engine.aghilliotti.chatgpt.site/";
     const fallback = document.createElement("section");
     document.body.append(fallback);
     fallback.innerHTML = `<main style="height:100dvh;overflow:auto;display:grid;place-content:safe center;text-align:center;padding:24px">
-    ${online ? '<video style="width:min(92vw,960px);max-height:47vh;border-radius:12px" src="eden.mp4" poster="eden.jpg" muted playsinline loop controls autoplay></video>' : ""}
+    ${online ? '<video style="width:min(92vw,960px);max-height:47vh;border-radius:12px" src="${clip}.mp4" poster="${clip}.jpg" muted playsinline loop controls autoplay></video>' : ""}
     <h1 style="font-weight:400;letter-spacing:.25em;font-size:24px">EDEN ${online ? " · FILM" : ""}</h1>
     <p style="margin:auto;max-width:460px;line-height:1.5">WebGL 2 is unavailable here. Try the 2D flight course below, or enable hardware acceleration in a compatible browser for the full 3D world.</p>
     <button style="margin:18px auto 0;background:#ffda95;color:#0d1c1f;padding:15px 28px;border:0;border-radius:4px;font-size:16px;cursor:pointer" id="lite">Play 2D flight</button><p><a style="color:#ffda95" href="${site}">AG+ Engine</a></p></main>`;
@@ -113,7 +115,7 @@ function start() {
     const elapsed = Math.min(dt, 1);
     const state = advance(pilotInput, elapsed);
     state.fast = hud.fast;
-    if (!state.flight && state.mask) renderer.prefetch();
+    if (!state.flight && !state.tide && state.mask) renderer.prefetch();
     if (!state.paused) time += elapsed;
     state.weatherTime = time;
     audio(state.mask, state.charge, state.qualified, state);
@@ -177,6 +179,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       "view",
       "flip",
       "uTime",
+      "uPearls",
       "uCharge",
       "elapsed",
       "mask",
@@ -207,8 +210,8 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
   const pollen = program(shader.pollenVertex, shader.pollenFragment),
     variantFor = scenePrograms(program, shader),
     sun = program(shader.depth, shader.blank);
-  let drawCells,
-    grove,
+  let tidePollen,
+    drawCells,
     prepared,
     worker,
     attempted = false;
@@ -245,13 +248,15 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
   }
   function geometry(index) {
     let mesh;
-    if (index) {
+    if (index === 1) {
       worker?.terminate();
       worker = null;
       mesh = prepared ?? prepareFlight();
       prepared = null;
     } else {
-      const { data, clusters } = clusterScene(world());
+      const { data, clusters } = clusterScene(
+        index === 2 ? tideWorld() : world(),
+      );
       mesh = { clusters, ...indexMesh(data, true) };
     }
     const { data, indices, clusters } = mesh;
@@ -392,6 +397,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       if (!multi)
         gl.drawElements(gl.TRIANGLES, r.count, gl.UNSIGNED_INT, r.first * 4);
     }
+    calls += multi ? Number(ranges.length > 0) : ranges.length;
     if (multi && ranges.length)
       multi.multiDrawElementsWEBGL(
         gl.TRIANGLES,
@@ -404,11 +410,24 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       );
     return count;
   }
-  let main, mirror, reflectionScale;
+  let main, mirror, reflectionScale, reflected, calls;
   function draw(state, time, w, h) {
-    const { scene, sky, water, post } = variantFor(state.fast, state.storm);
-    if (!state.flight && !state.fast && !state.storm)
-      grove ??= program(shader.vertex, shader.opaque);
+    calls = reflected = 0;
+    const tide = !!state.tide && !state.flight;
+    const { scene, sky, water, post, opaque } = variantFor(
+      state.fast,
+      state.storm,
+      tide,
+    );
+    if (tide)
+      tidePollen ??= program(
+        shader.pollenVertex.replace(
+          "#version 300 es",
+          "#version 300 es\n#define AG_TIDE",
+        ),
+        shader.pollenFragment,
+      );
+    const mainScene = state.flight || state.storm ? scene : opaque();
     const scale = state.fast ? 0.32 : 0.53;
     if (!main || w !== main.w || h !== main.h || scale !== reflectionScale) {
       reflectionScale = scale;
@@ -425,14 +444,20 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       b = Math.cos(pitch),
       a = Math.sin(pitch);
     const flight = state.flight ? 1 : 0;
-    const layer = (worlds[flight] ??= geometry(flight));
+    const region = tide ? 2 : flight;
+    const layer = (worlds[region] ??= geometry(region));
     total = layer.count / 3;
     gl.bindVertexArray(layer.vao);
     if (
-      active !== flight ||
+      active !== region ||
       (flight && Math.abs(eye[2] - origin[2] - 60) > 24)
     ) {
-      active = flight;
+      if (active !== region) {
+        steps.fill(-100);
+        lastStep[0] = eye[0];
+        lastStep[1] = eye[2];
+      }
+      active = region;
       origin = flight ? [0, 18, eye[2] - 60] : [0, 0, -3];
       useTarget(depth);
       gl.useProgram(sun.p);
@@ -489,6 +514,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       gl.uniform1f(u.elapsed, state.elapsed ?? time);
       gl.uniform1f(u.uCharge, charge);
       gl.uniform1i(u.mask, mask);
+      gl.uniform1i(u.uPearls, state.pearls ?? 0);
       gl.uniform1f(u.uFlight, flight);
       gl.uniform1f(
         u.uStorm,
@@ -498,14 +524,29 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       gl.uniform1f(u.indirect, state.fast || state.indirect === false ? 0 : 1);
       gl.uniform3fv(u.origin, origin);
       gl.uniform3fv(u["steps[0]"], steps);
-      if (p === scene.p || p === grove?.p) {
+      if (p === scene.p || p === mainScene.p) {
         submitted =
           submit(
-            visibleRanges(layer.clusters, eye, mat, fov, flip, flight, mask),
+            visibleRanges(
+              layer.clusters,
+              eye,
+              mat,
+              fov,
+              flip,
+              flight,
+              mask,
+              state.pearls ?? 0,
+              multi ? 48 : 576,
+            ),
           ) / 3;
+        if (flip < 0) reflected = submitted;
         return;
       }
-      gl.drawArrays(p === pollen.p ? gl.POINTS : gl.TRIANGLES, 0, n);
+      gl.drawArrays(
+        p === pollen.p || p === tidePollen?.p ? gl.POINTS : gl.TRIANGLES,
+        0,
+        n,
+      );
     }
     for (const flip of [-1, 1]) {
       useTarget(flip < 0 ? mirror : main);
@@ -521,10 +562,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(0, 0, mirror.w, rows);
       }
-      run(
-        !flight && !state.fast && !state.storm && flip > 0 ? grove : scene,
-        flip,
-      );
+      run(flip > 0 ? mainScene : scene, flip);
       run(sky, flip);
       if (flip < 0) gl.disable(gl.SCISSOR_TEST);
     }
@@ -539,14 +577,20 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.depthMask(false);
-    run(pollen, 1, 470);
+    run(tide ? tidePollen : pollen, 1, tide ? 1100 : 470);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     useTarget({ w, h, fb: null });
     bind(0, main.t);
     run(post, 1);
     loading.hidden = true;
-    return { triangles: total, submitted };
+    return {
+      triangles: total,
+      submitted,
+      reflected,
+      meshBytes: layer.bytes,
+      meshCalls: calls,
+    };
   }
   return {
     draw,

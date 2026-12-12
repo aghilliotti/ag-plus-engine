@@ -1,3 +1,5 @@
+import { createTide } from "./tide.js";
+import { tideDisplay, tideUI } from "./tide-hud.js";
 import { stormCells, encounter, stormRun } from "./challenge.js";
 import { ghostRace, pose, split, qualifyingHits } from "./ghost.js";
 import { glider, rings } from "./course.js";
@@ -124,7 +126,7 @@ const ui = `
 export function pilot(canvas, height) {
   const hud = document.createElement("div");
   hud.id = "edenHud";
-  hud.innerHTML = ui;
+  hud.innerHTML = ui + tideUI;
   document.body.append(hud);
   const find = (s) => hud.querySelector(s);
   const goal = find(".objective"),
@@ -155,14 +157,26 @@ export function pilot(canvas, height) {
     stride,
     drag,
     previous;
+  const tideHUD = tideDisplay(find);
+  let lagoon, dashQueued;
   function clear() {
+    dashQueued = false;
     keys.clear();
     drag = null;
     touches.fill(null);
     sticks.forEach((el) => (el.firstElementChild.style.transform = ""));
     vx = vz = 0;
   }
+  function leaveTide() {
+    lagoon = null;
+    find(".top").inert = false;
+    find(".retry").textContent = "Retry flight";
+    find(".replay").textContent = "Play again";
+    find("#edenReset").title = "Restart (R)";
+    canvas.setAttribute("aria-label", "Explore the flooded grove");
+  }
   function reset() {
+    leaveTide();
     clear();
     x = 0;
     z = 9;
@@ -288,7 +302,28 @@ export function pilot(canvas, height) {
     }
     trails.forEach((line, i) => line.setAttribute("points", lines[i]));
   }
+  function tide() {
+    reset();
+    lagoon = createTide();
+    pitch = 0.045;
+    hud.className = "tidal";
+    canvas.setAttribute(
+      "aria-label",
+      "Tidefall. Move with WASD, drag to look, press Space to dash and P to pause.",
+    );
+    find(".hint").innerHTML =
+      "WASD &nbsp; Move<br>Drag &nbsp; Look<br>Space &nbsp; Dash";
+    find("#edenReset").title = "Retry Tidefall (R)";
+    pauseBtn.title = "Pause (P)";
+    pauseBtn.setAttribute("aria-label", "Pause Tidefall");
+    pauseBtn.innerHTML =
+      '<svg viewBox="0 0 20 20"><path d="M7 4v12M13 4v12"/></svg>';
+    tideHUD.update(lagoon.state(), yaw, false, true);
+    return state();
+  }
   function launch(storm = false) {
+    leaveTide();
+    pauseBtn.title = "Pause flight (P)";
     clear();
     won = paused = false;
     mask = 7;
@@ -310,7 +345,7 @@ export function pilot(canvas, height) {
     display(run.state());
   }
   function pause() {
-    if (!run || won) return;
+    if ((!run && !lagoon) || won) return;
     paused = !paused;
     clear();
     hud.hidden = false;
@@ -323,6 +358,18 @@ export function pilot(canvas, height) {
       "aria-label",
       paused ? "Resume flight" : "Pause flight",
     );
+    if (lagoon) {
+      pauseBtn.setAttribute(
+        "aria-label",
+        paused ? "Resume Tidefall" : "Pause Tidefall",
+      );
+      pauseBtn.title = paused ? "Resume (P)" : "Pause (P)";
+      tideHUD.update(lagoon.state(), yaw, paused);
+      find(".top").inert = paused;
+      if (paused) find(".resume").focus();
+      else find(".resume").blur();
+      return;
+    }
     display(run.state());
   }
   function display(s) {
@@ -458,11 +505,24 @@ export function pilot(canvas, height) {
       (s.warning || event === "Missed gate") && eventAge < 0.32,
     );
   }
-  find("#edenReset").onclick = find(".replay").onclick = reset;
+  const restart = () => (lagoon ? tide() : reset());
+  find("#edenReset").onclick = restart;
+  find(".replay").onclick = find(".grove").onclick = reset;
+  find(".resume").onclick = pause;
+  find("#edenTide").onclick = tide;
+  const dash = find(".tideDash");
+  dash.onpointerdown = (e) => {
+    if (e.button === 0 && lagoon && !paused && !won) dashQueued = true;
+  };
+  dash.onclick = (e) => {
+    if (!e.detail && lagoon && !paused && !won) dashQueued = true;
+    dash.blur();
+  };
   find("#edenLaunch").onclick = () => launch();
-  find(".retry").onclick = () => launch(!!run?.state().storm);
+  find(".retry").onclick = () =>
+    lagoon ? tide() : launch(!!run?.state().storm);
   find(".stormLaunch").onclick = () => launch(true);
-  find(".switchRace").onclick = () => launch(!run.state().storm);
+  find(".switchRace").onclick = () => launch(!lagoon && !run.state().storm);
   find(".assist").onclick = () => {
     assist = !assist;
     find(".assist").textContent = assist ? "Assist on" : "Assist off";
@@ -472,9 +532,27 @@ export function pilot(canvas, height) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && !paused) pause();
   });
-  window.addEventListener("blur", clear);
+  window.addEventListener("blur", () => {
+    clear();
+    if (lagoon && !paused && !won && lagoon.state().started) pause();
+  });
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (
+      lagoon &&
+      !won &&
+      !paused &&
+      ["Space", "ShiftLeft", "ShiftRight"].includes(e.code)
+    ) {
+      if (
+        e.code === "Space" &&
+        e.target instanceof HTMLButtonElement &&
+        e.target.matches(":focus-visible")
+      )
+        return;
+      e.preventDefault();
+      if (!e.repeat) dashQueued = true;
+    }
     if (e.code === "Space" && run && !won) e.preventDefault();
     if (e.code.startsWith("Arrow")) e.preventDefault();
     if (e.repeat) return;
@@ -482,12 +560,13 @@ export function pilot(canvas, height) {
     if (e.code === "KeyP" || e.code === "Escape") pause();
     if (e.code === "KeyF") launch();
     if (e.code === "KeyT") launch(true);
-    if (e.code === "KeyR") reset();
+    if (e.code === "KeyR") restart();
+    if (e.code === "KeyG") tide();
     if (e.code === "KeyH" && !paused && !won) hud.classList.toggle("minimal");
   });
   window.addEventListener("keyup", (e) => keys.delete(e.code));
   canvas.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (lagoon && (won || paused))) return;
     canvas.setPointerCapture(e.pointerId);
     const left = e.clientX < innerWidth / 2;
     if (run || (e.pointerType !== "mouse" && e.clientY > innerHeight * 0.5)) {
@@ -607,6 +686,10 @@ export function pilot(canvas, height) {
       display(result);
       return state();
     }
+    if (lagoon && (paused || won)) {
+      if (won) lagoon.step(dt);
+      return state();
+    }
     yaw += dt * 1.8 * (key("ArrowRight") - key("ArrowLeft") + (look?.u || 0));
     pitch = clamp(pitch - dt * 1.4 * (look?.v || 0), -1.3, 1.3);
     const side = key("KeyD") - key("KeyA") + (move?.u || 0);
@@ -616,6 +699,28 @@ export function pilot(canvas, height) {
       key("ArrowUp") -
       key("ArrowDown") -
       (move?.v || 0);
+    if (lagoon) {
+      const heading = input?.yaw ?? yaw;
+      const next = lagoon.step(dt, {
+        side: input?.side ?? side,
+        forward: input?.forward ?? forward,
+        yaw: heading,
+        power: input?.power ?? dashQueued,
+      });
+      if (dt > 0) dashQueued = false;
+      yaw = heading;
+      stride += next.speed * dt * 1.55;
+      if (next.won) {
+        won = true;
+        clear();
+        hud.classList.remove("minimal");
+        hud.classList.add("complete");
+        finish.hidden = false;
+        tideHUD.finish(next);
+        find(".retry").focus();
+      } else tideHUD.update(next, yaw, paused);
+      return state();
+    }
     const speed =
       (key("ShiftLeft") ? 5.8 : 3.55) / Math.max(1, Math.hypot(side, forward));
     const c = Math.cos(yaw),
@@ -650,11 +755,30 @@ export function pilot(canvas, height) {
     return state();
   }
   function state() {
+    if (lagoon) {
+      const s = lagoon.state();
+      const bob = still
+        ? 0
+        : 0.018 * Math.sin(stride) * Math.min(1, s.speed / 7.5);
+      return {
+        ...s,
+        eye: [s.x, 1.58 + bob, s.z],
+        yaw,
+        pitch,
+        flight: false,
+        tide: true,
+        bank: 0,
+        next: 0,
+        paused,
+        qualified: s.won,
+      };
+    }
     if (run) {
       const result = run.state();
       if (still) result.bank = 0;
       return {
         ...result,
+        tide: false,
         paused,
         assist,
         qualified:
@@ -669,6 +793,7 @@ export function pilot(canvas, height) {
       yaw,
       pitch,
       flight: false,
+      tide: false,
       speed: Math.hypot(vx, vz),
       bank: 0,
       next: 0,
@@ -681,5 +806,6 @@ export function pilot(canvas, height) {
   }
   reset();
   if (location.hash === "#storm") launch(true);
-  return { tick, reset, state, launch, rings, projectGhost };
+  if (location.hash === "#tide") tide();
+  return { tick, reset, state, launch, tide, rings, projectGhost };
 }

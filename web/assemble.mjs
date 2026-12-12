@@ -54,6 +54,8 @@ out("demo/slipstream.jpg", "slipstream.jpg");
 for (const name of [
   "meridian-v1.json",
   "eden-speed.json",
+  "tide-cull.json",
+  "tide-balanced.json",
   "eden-balanced10.json",
   "eden-speed10.json",
   "eden-visual.json",
@@ -86,6 +88,28 @@ out("benchmarks/summit.json", "summit.json");
 out("llms.txt", "llms.txt");
 out("api.json", "api.json");
 out("eden/check.json", "eden-check.json");
+const tideBuild = createHash("sha256")
+  .update(read("dist/Eden.html"))
+  .digest("hex");
+const tideQA = JSON.parse(read("eden/tide-check.json"));
+const cull = JSON.parse(read("benchmarks/tide-cull.json"));
+const paired = JSON.parse(read("benchmarks/tide-balanced.json"));
+if (
+  !tideQA.directLaunch ||
+  !tideQA.routes.treasure.won ||
+  !tideQA.routes.time.won ||
+  !cull.passed ||
+  !cull.matchesDistEden ||
+  [
+    tideQA.sha256,
+    cull.builds.candidate.pageSha256,
+    paired.sha256.candidate,
+  ].some((hash) => hash !== tideBuild)
+)
+  throw Error(
+    "Review Tidefall routes, culling and paired timings for the built EDEN page",
+  );
+out("eden/tide-check.json", "tide-check.json");
 out("blueprints/vaults.json", "vaults.json");
 out("summit/check.json", "summit10.json");
 out("indirect/check.json", "orbit-check.json");
@@ -120,6 +144,9 @@ out("benchmarks/lumen-software.json", "lumen-software.json");
 out("benchmarks/adventure-stress.json", "adventure-stress.json");
 out("benchmarks/contact-review.json", "contact-review.json");
 const media = [
+  "tide.jpg",
+  "tide.mp4",
+  "thumb-tide.jpg",
   "lumen.jpg",
   "beacon.jpg",
   "thumb-eden.jpg",

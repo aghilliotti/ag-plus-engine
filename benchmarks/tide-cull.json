@@ -1,0 +1,739 @@
+{
+  "baseline": "66ea3b59e674e5f40187d456139e64fc12c57b78",
+  "checkoutHead": "66ea3b59e674e5f40187d456139e64fc12c57b78",
+  "workingTreeChanges": true,
+  "node": "v24.24.0",
+  "esbuild": "0.28.2",
+  "release": "10.0.0",
+  "lockSha256": "8658321977a3c6c305c7cbcf2c717b0935e046fe6512d70e5814b25fdae68dd8",
+  "builds": {
+    "prior": {
+      "visibilitySha256": "70b5615555c57eb8b50a0b3228019771a0019720c59a6776faa7c576550fa437",
+      "pageSha256": "0b2e6eb1a2b8a689377cb39bcc8fdf3c1254793d8f41f990ce9ad011e21a25d1"
+    },
+    "candidate": {
+      "visibilitySha256": "a3bcff4b82b51d9efbd0815c426d8866e2eb704b3b4d235662e114105d0c35bd",
+      "pageSha256": "58be4c32e366dc94d4991bd5df17cd6e074865537d353a846301a2a9328ff42a"
+    },
+    "full": {
+      "visibilitySha256": "79262a948a1201c14a0feabb18fb95ba52b6737eb3d24e90c141c1d25d8f4b6f",
+      "pageSha256": "a61d2fc8f2f9e53e21c7e4d71266c5840653b7ecf053bd6e17caceafff15e332"
+    }
+  },
+  "matchesDistEden": true,
+  "python": "3.12.16",
+  "playwright": "1.62.0",
+  "chromium": "158.0.8127.0",
+  "flags": [
+    "--enable-unsafe-swiftshader",
+    "--use-gl=angle",
+    "--use-angle=swiftshader"
+  ],
+  "viewport": [
+    480,
+    270
+  ],
+  "views": [
+    {
+      "eye": [
+        0,
+        1.6,
+        0
+      ],
+      "yaw": 0,
+      "pitch": 0
+    },
+    {
+      "eye": [
+        2,
+        1.6,
+        -6
+      ],
+      "yaw": 1.23,
+      "pitch": -0.2,
+      "mask": 7,
+      "elapsed": 4.2
+    },
+    {
+      "eye": [
+        0,
+        18,
+        -180
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "flight": true,
+      "mask": 7
+    },
+    {
+      "eye": [
+        2,
+        15,
+        -385
+      ],
+      "yaw": 0.35,
+      "pitch": -0.15,
+      "flight": true,
+      "mask": 7,
+      "bank": 0.24
+    },
+    {
+      "eye": [
+        0,
+        1.58,
+        19
+      ],
+      "yaw": 0,
+      "pitch": 0.045,
+      "tide": true
+    },
+    {
+      "eye": [
+        -18,
+        1.58,
+        8
+      ],
+      "yaw": 0.9,
+      "pitch": 0.3,
+      "tide": true,
+      "mask": 3,
+      "pearls": 5
+    },
+    {
+      "eye": [
+        0,
+        1.58,
+        -18
+      ],
+      "yaw": 1.7,
+      "pitch": 0.32,
+      "tide": true,
+      "mask": 7,
+      "pearls": 15
+    },
+    {
+      "eye": [
+        21,
+        1.58,
+        -15
+      ],
+      "yaw": 3.5,
+      "pitch": -0.35,
+      "tide": true,
+      "mask": 6,
+      "pearls": 9
+    },
+    {
+      "eye": [
+        0,
+        1.58,
+        -8
+      ],
+      "yaw": -1.2,
+      "pitch": 0.25,
+      "tide": true
+    },
+    {
+      "eye": [
+        0,
+        1.58,
+        -8
+      ],
+      "yaw": -0.6,
+      "pitch": 0.25,
+      "tide": true
+    },
+    {
+      "eye": [
+        0,
+        1.58,
+        -8
+      ],
+      "yaw": 0,
+      "pitch": 0.25,
+      "tide": true
+    },
+    {
+      "eye": [
+        0,
+        1.58,
+        -8
+      ],
+      "yaw": 0.6,
+      "pitch": 0.25,
+      "tide": true
+    },
+    {
+      "eye": [
+        0,
+        1.58,
+        -8
+      ],
+      "yaw": 1.2,
+      "pitch": 0.25,
+      "tide": true
+    }
+  ],
+  "scope": "Same renderer, prior visibility module on classic views only. Full submits every scene triangle in main and mirror passes. Hashes cover final RGBA output. Counts exclude shadows, sky, water and post. No timing or hardware performance inference.",
+  "results": {
+    "prior": [
+      {
+        "triangles": 197475,
+        "submitted": 74171,
+        "reflected": 73267,
+        "meshBytes": 11194252,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 0,
+        "time": 1,
+        "rgbaSha256": "f9f041a7eacc4efec20ffc71d809d6f5da15678447cd9551d9c3370edb0a18e2"
+      },
+      {
+        "triangles": 197475,
+        "submitted": 39224,
+        "reflected": 46761,
+        "meshBytes": 11194252,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 1,
+        "time": 6,
+        "rgbaSha256": "59785d7a2b16a60f4f2beeea89205417949e86385df6be046e8cda4d28f24560"
+      },
+      {
+        "triangles": 139628,
+        "submitted": 44093,
+        "reflected": 43146,
+        "meshBytes": 8177504,
+        "meshCalls": 3,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 2,
+        "time": 11,
+        "rgbaSha256": "c46adb26ac25ff8620cbba410d4a2aad46ad64624f5acfd8d25cf1cff2e20a12"
+      },
+      {
+        "triangles": 139628,
+        "submitted": 49476,
+        "reflected": 48770,
+        "meshBytes": 8177504,
+        "meshCalls": 3,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 3,
+        "time": 16,
+        "rgbaSha256": "2b1bd91dc67889f6c3e9363902807b88cb037eb9f629c63fb29b92c6ff2928ac"
+      }
+    ],
+    "candidate": [
+      {
+        "triangles": 197475,
+        "submitted": 59194,
+        "reflected": 50338,
+        "meshBytes": 11194252,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 0,
+        "time": 1,
+        "rgbaSha256": "f9f041a7eacc4efec20ffc71d809d6f5da15678447cd9551d9c3370edb0a18e2"
+      },
+      {
+        "triangles": 197475,
+        "submitted": 27427,
+        "reflected": 27703,
+        "meshBytes": 11194252,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 1,
+        "time": 6,
+        "rgbaSha256": "59785d7a2b16a60f4f2beeea89205417949e86385df6be046e8cda4d28f24560"
+      },
+      {
+        "triangles": 139628,
+        "submitted": 42826,
+        "reflected": 40304,
+        "meshBytes": 8177504,
+        "meshCalls": 3,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 2,
+        "time": 11,
+        "rgbaSha256": "c46adb26ac25ff8620cbba410d4a2aad46ad64624f5acfd8d25cf1cff2e20a12"
+      },
+      {
+        "triangles": 139628,
+        "submitted": 48024,
+        "reflected": 46445,
+        "meshBytes": 8177504,
+        "meshCalls": 3,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 3,
+        "time": 16,
+        "rgbaSha256": "2b1bd91dc67889f6c3e9363902807b88cb037eb9f629c63fb29b92c6ff2928ac"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 90223,
+        "reflected": 82619,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 4,
+        "time": 21,
+        "rgbaSha256": "db0e2f97acc4b7f29f5a1073811061890ae2502b86135940b1efb925eadf22fe"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 82078,
+        "reflected": 55447,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 5,
+        "time": 26,
+        "rgbaSha256": "4304f9439e134e7c2a926c5776ae233194623ad64fbe382b08816e030398ed42"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 41450,
+        "reflected": 16825,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 6,
+        "time": 31,
+        "rgbaSha256": "759e0a3e53d0ad067ee74045b15a27c562f955e89c2080d49a6f9fdd449729c0"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 48805,
+        "reflected": 64265,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 7,
+        "time": 36,
+        "rgbaSha256": "635a82b19fb12fc2bd8fec9a800741c68459d71612f7dc5a8b063c49aa706c73"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 42055,
+        "reflected": 25532,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 8,
+        "time": 41,
+        "rgbaSha256": "07b9b36c980ec0072b2412907dabcbcfb7c1af2a8e4e65327369897be8762e66"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 31472,
+        "reflected": 23881,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 9,
+        "time": 46,
+        "rgbaSha256": "462db5502d1e4068d4e049d635f7805152659ceb4dc8d87c34222fa318bcf1da"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 29021,
+        "reflected": 20775,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 10,
+        "time": 51,
+        "rgbaSha256": "74dcd012d4fb9c6058b897a3e7661e1af3d11fa0b11a9b4478d7d1396bbd746c"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 31064,
+        "reflected": 23707,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 11,
+        "time": 56,
+        "rgbaSha256": "5a74a2e955872334fc8dca7283517ca81563e3ade71dae9c78bc5cdf0831d5f8"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 41320,
+        "reflected": 25052,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 12,
+        "time": 61,
+        "rgbaSha256": "4fd25c335a2e489c645912de36370de5ea272f723d44185ed38f2b150a20fe09"
+      }
+    ],
+    "full": [
+      {
+        "triangles": 197475,
+        "submitted": 197475,
+        "reflected": 197475,
+        "meshBytes": 11194252,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 0,
+        "time": 1,
+        "rgbaSha256": "f9f041a7eacc4efec20ffc71d809d6f5da15678447cd9551d9c3370edb0a18e2"
+      },
+      {
+        "triangles": 197475,
+        "submitted": 197475,
+        "reflected": 197475,
+        "meshBytes": 11194252,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 1,
+        "time": 6,
+        "rgbaSha256": "59785d7a2b16a60f4f2beeea89205417949e86385df6be046e8cda4d28f24560"
+      },
+      {
+        "triangles": 139628,
+        "submitted": 139628,
+        "reflected": 139628,
+        "meshBytes": 8177504,
+        "meshCalls": 3,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 2,
+        "time": 11,
+        "rgbaSha256": "c46adb26ac25ff8620cbba410d4a2aad46ad64624f5acfd8d25cf1cff2e20a12"
+      },
+      {
+        "triangles": 139628,
+        "submitted": 139628,
+        "reflected": 139628,
+        "meshBytes": 8177504,
+        "meshCalls": 3,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 3,
+        "time": 16,
+        "rgbaSha256": "2b1bd91dc67889f6c3e9363902807b88cb037eb9f629c63fb29b92c6ff2928ac"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 4,
+        "time": 21,
+        "rgbaSha256": "db0e2f97acc4b7f29f5a1073811061890ae2502b86135940b1efb925eadf22fe"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 5,
+        "time": 26,
+        "rgbaSha256": "4304f9439e134e7c2a926c5776ae233194623ad64fbe382b08816e030398ed42"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 6,
+        "time": 31,
+        "rgbaSha256": "759e0a3e53d0ad067ee74045b15a27c562f955e89c2080d49a6f9fdd449729c0"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 7,
+        "time": 36,
+        "rgbaSha256": "635a82b19fb12fc2bd8fec9a800741c68459d71612f7dc5a8b063c49aa706c73"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 8,
+        "time": 41,
+        "rgbaSha256": "07b9b36c980ec0072b2412907dabcbcfb7c1af2a8e4e65327369897be8762e66"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 9,
+        "time": 46,
+        "rgbaSha256": "462db5502d1e4068d4e049d635f7805152659ceb4dc8d87c34222fa318bcf1da"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 10,
+        "time": 51,
+        "rgbaSha256": "74dcd012d4fb9c6058b897a3e7661e1af3d11fa0b11a9b4478d7d1396bbd746c"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 11,
+        "time": 56,
+        "rgbaSha256": "5a74a2e955872334fc8dca7283517ca81563e3ade71dae9c78bc5cdf0831d5f8"
+      },
+      {
+        "triangles": 127735,
+        "submitted": 127735,
+        "reflected": 127735,
+        "meshBytes": 10153828,
+        "meshCalls": 2,
+        "error": 0,
+        "readError": 0,
+        "buffer": [
+          480,
+          270
+        ],
+        "multiDraw": true,
+        "view": 12,
+        "time": 61,
+        "rgbaSha256": "4fd25c335a2e489c645912de36370de5ea272f723d44185ed38f2b150a20fe09"
+      }
+    ]
+  },
+  "summary": {
+    "grove": {
+      "prior": {
+        "main": 113395,
+        "mirror": 120028,
+        "combined": 233423
+      },
+      "candidate": {
+        "main": 86621,
+        "mirror": 78041,
+        "combined": 164662
+      },
+      "reduction": 0.2945767983446361
+    },
+    "flight": {
+      "prior": {
+        "main": 93569,
+        "mirror": 91916,
+        "combined": 185485
+      },
+      "candidate": {
+        "main": 90850,
+        "mirror": 86749,
+        "combined": 177599
+      },
+      "reduction": 0.04251556729654693
+    },
+    "tidefall": {
+      "full": {
+        "main": 1149615,
+        "mirror": 1149615,
+        "combined": 2299230
+      },
+      "candidate": {
+        "main": 437488,
+        "mirror": 338103,
+        "combined": 775591
+      },
+      "reduction": 0.662673590723851
+    }
+  },
+  "failures": [],
+  "passed": true
+}

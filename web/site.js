@@ -48,45 +48,59 @@ if ($("premiere")) {
     takes = [...hero.querySelectorAll(".takes button")];
   const dialog = $("screening"),
     movie = $("show");
-  let current = 0;
+  const tide = $("tideClip"),
+    storm = $("storm").querySelector("video"),
+    stormControl = $("stormMotion"),
+    reduced = matchMedia("(prefers-reduced-motion: reduce)"),
+    wide = matchMedia("(min-width: 900px)"),
+    connection = navigator.connection;
+  let running = !reduced.matches,
+    visible = false,
+    stormVisible = false,
+    focused = document.hasFocus(),
+    stormRequested = null,
+    unavailable = false,
+    loop = 0,
+    clock = 0,
+    prev = 0;
   for (const [i, button] of takes.entries())
     button.onclick = () => {
-      current = i;
+      if (button.getAttribute("aria-pressed") === "true") return;
       for (const item of takes)
         item.setAttribute("aria-pressed", String(item === button));
-      back.src = button.dataset.still;
-      back.alt = button.getAttribute("aria-label");
-      const art = button.dataset.still === "eden-key.webp";
-      $("source").textContent = !art
-        ? "EDEN  /  In-engine capture"
-        : "EDEN  /  AI key art";
-      $("sceneTitle").textContent = button.dataset.name;
+      const { still, name, alt, intro, href, action } = button.dataset;
+      const art = still === "eden-key.webp";
+      back.src = still;
+      back.alt = alt;
+      $("source").textContent = art
+        ? "EDEN  /  AI key art"
+        : "EDEN  /  In-engine capture";
+      $("sceneIndex").firstChild.nodeValue =
+        String(i + 1).padStart(2, "0") + " ";
+      $("sceneTitle").textContent = name;
+      $("sceneIntro").textContent = intro;
+      $("scenePlay").href = href;
+      $("scenePlay").querySelector("span").textContent = action;
       hero.classList.toggle("capture", !art);
-      hero.classList.toggle("grove", i === 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      start();
-      if (!reduced)
-        back.animate([{ opacity: 0.22 }, { opacity: 1 }], { duration: 550 });
+      hero.classList.toggle("grove", still === "eden.jpg");
+      hero.classList.toggle("tide", still === "tide.jpg");
+      ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      sync();
     };
   $("trailer").onclick = () => {
     dialog.showModal();
+    sync();
     movie.currentTime = 0;
     movie.play().catch(() => {});
   };
   $("closeFilm").onclick = () => dialog.close();
   dialog.onclose = () => {
     movie.pause();
-    start();
+    sync();
   };
   dialog.onclick = (e) => {
     if (e.target === dialog) dialog.close();
   };
-  const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  let running = !reduced,
-    visible = true,
-    loop = 0,
-    clock = 0,
-    prev = 0;
   const motion = $("motion"),
     canvas = $("motes"),
     ctx = canvas.getContext("2d");
@@ -103,58 +117,94 @@ if ($("premiere")) {
   ]);
   function render(t) {
     loop = 0;
-    if (!running || !visible || document.hidden || dialog.open) return;
+    if (
+      !hero.classList.contains("playing") ||
+      hero.classList.contains("capture")
+    )
+      return;
     const dt = Math.min(60, t - prev);
     prev = t;
     clock += dt * 0.001;
     const w = canvas.width,
       h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    if (current === 3) {
-      ctx.globalCompositeOperation = "lighter";
-      const sun = ctx.createRadialGradient(
-        0.756 * w,
-        0.145 * h,
-        0,
-        0.756 * w,
-        0.145 * h,
-        w * 0.26,
-      );
-      sun.addColorStop(
-        0,
-        "rgba(255,209,140," + (0.135 + 0.055 * Math.sin(clock * 0.83)) + ")",
-      );
-      sun.addColorStop(1, "rgba(255,198,80,0)");
-      ctx.fillStyle = sun;
-      ctx.fillRect(0, 0, w, h);
-      ctx.shadowColor = "#ffd98e";
-      ctx.shadowBlur = 7;
-      for (const [a, b, c, d] of dust) {
-        const x =
-            ((a + 0.006 * clock * c) % 1) * w + 12 * Math.sin(d + clock * 0.4),
-          y = ((b + 1 - ((clock * (0.01 + c * 0.023)) % 1)) % 1) * h;
-        ctx.fillStyle =
-          "rgba(255,221,146," +
-          (0.08 + c * 0.5 * (0.5 + 0.5 * Math.sin(clock * 1.2 + d))) +
-          ")";
-        ctx.beginPath();
-        ctx.arc(x, y, 0.3 + c * c * 1.55, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    ctx.globalCompositeOperation = "lighter";
+    const sun = ctx.createRadialGradient(
+      0.756 * w,
+      0.145 * h,
+      0,
+      0.756 * w,
+      0.145 * h,
+      w * 0.26,
+    );
+    sun.addColorStop(
+      0,
+      "rgba(255,209,140," + (0.135 + 0.055 * Math.sin(clock * 0.83)) + ")",
+    );
+    sun.addColorStop(1, "rgba(255,198,80,0)");
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+    ctx.shadowColor = "#ffd98e";
+    ctx.shadowBlur = 7;
+    for (const [a, b, c, d] of dust) {
+      const x =
+          ((a + 0.006 * clock * c) % 1) * w + 12 * Math.sin(d + clock * 0.4),
+        y = ((b + 1 - ((clock * (0.01 + c * 0.023)) % 1)) % 1) * h;
+      ctx.fillStyle =
+        "rgba(255,221,146," +
+        (0.08 + c * 0.5 * (0.5 + 0.5 * Math.sin(clock * 1.2 + d))) +
+        ")";
+      ctx.beginPath();
+      ctx.arc(x, y, 0.3 + c * c * 1.55, 0, Math.PI * 2);
+      ctx.fill();
     }
-    start();
+    loop = requestAnimationFrame(render);
   }
-  function start() {
-    hero.classList.toggle("playing", running && visible && !dialog.open);
-    if (
-      current === 3 &&
-      !loop &&
-      running &&
-      visible &&
-      !document.hidden &&
-      !dialog.open
-    )
-      loop = requestAnimationFrame(render);
+
+  // A single playback decision prevents overlapping clips at section boundaries.
+  // Keep the still visible until the first video frame actually plays.
+  function sync() {
+    const active = focused && !document.hidden && !dialog.open;
+    const automatic =
+      wide.matches &&
+      !reduced.matches &&
+      !connection?.saveData &&
+      !["slow-2g", "2g", "3g"].includes(connection?.effectiveType);
+    const playStorm =
+      active && stormVisible && (stormRequested ?? (automatic && running));
+    const onTide = hero.classList.contains("tide");
+    const capable =
+      automatic && !unavailable && !!tide.canPlayType("video/mp4");
+    const animate = active && visible && running && !playStorm;
+    const playTide = animate && onTide && capable;
+    if (!playTide) tide.pause();
+    if (!playStorm) storm.pause();
+    if (!onTide || !capable) tide.classList.remove("ready");
+    if (playStorm && storm.paused)
+      storm.play().catch((error) => {
+        if (error.name !== "AbortError") {
+          stormRequested = false;
+          stormControl.textContent = "Retry clip";
+          sync();
+        }
+      });
+    if (playTide && tide.paused) {
+      if (!tide.hasAttribute("src")) tide.src = "tide.mp4";
+      tide.play().catch((error) => {
+        if (error.name !== "AbortError") {
+          unavailable = true;
+          sync();
+        }
+      });
+    }
+    hero.classList.toggle("playing", animate && !onTide);
+    if (animate && !hero.classList.contains("capture") && ctx) {
+      if (!loop) loop = requestAnimationFrame(render);
+    } else if (loop) {
+      cancelAnimationFrame(loop);
+      loop = 0;
+    }
+    motion.hidden = reduced.matches || (onTide && !capable);
     motion
       .querySelector("path")
       .setAttribute(
@@ -166,16 +216,51 @@ if ($("premiere")) {
       running ? "Pause atmosphere" : "Play atmosphere",
     );
   }
+  tide.onplaying = () => {
+    if (!tide.paused) tide.classList.add("ready");
+  };
+  tide.onerror = () => {
+    unavailable = true;
+    sync();
+  };
   motion.onclick = () => {
     running = !running;
-    start();
+    sync();
   };
+  stormControl.onclick = () => {
+    stormRequested = storm.paused;
+    sync();
+  };
+  storm.onplay = () => (stormControl.textContent = "Pause clip");
+  storm.onpause = () => (stormControl.textContent = "Play clip");
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    start();
+    sync();
   }).observe(hero);
-  document.addEventListener("visibilitychange", start);
-  start();
+  new IntersectionObserver(
+    ([entry]) => {
+      stormVisible = entry.intersectionRatio >= 0.25;
+      sync();
+    },
+    { threshold: 0.25 },
+  ).observe($("storm"));
+  window.addEventListener("focus", () => {
+    focused = true;
+    sync();
+  });
+  window.addEventListener("blur", () => {
+    focused = false;
+    sync();
+  });
+  document.addEventListener("visibilitychange", sync);
+  reduced.addEventListener("change", () => {
+    running = !reduced.matches;
+    stormRequested = null;
+    sync();
+  });
+  wide.addEventListener("change", sync);
+  connection?.addEventListener?.("change", sync);
+  sync();
 }
 if ($("chart"))
   loadBenchmarks().catch(() => {
@@ -417,8 +502,10 @@ if (startDevice)
         scenes: [],
       };
       const lines = [];
-      for (const scene of ["Grove", "Flight"]) {
+      for (const scene of ["Tidefall", "Grove", "Flight"]) {
         info.textContent = lines.concat(scene + " · warming up…").join("\n");
+        if (scene === "Tidefall") game.tide();
+        if (scene === "Grove") game.reset();
         if (scene === "Flight") game.launch();
         let prev,
           first,
@@ -450,6 +537,18 @@ if (startDevice)
               });
               sim += 1 / 60;
             }
+          } else if (scene === "Tidefall") {
+            // Approach the altar between the front pavilions as daylight fades.
+            const progress = Math.min(1, t / 8);
+            state = {
+              ...state,
+              eye: [1.25 * Math.sin(t), 1.65, 19 - 18 * progress],
+              yaw: 0.32 * Math.sin(t * 0.85),
+              pitch: 0.08 + 0.09 * progress,
+              mask: 7,
+              charge: progress * progress * (3 - 2 * progress),
+              elapsed: t,
+            };
           } else
             state = {
               ...state,
@@ -491,26 +590,3 @@ if (startDevice)
       startDevice.textContent = "Run again";
     }
   };
-if ($("stormMotion")) {
-  const clip = $("storm").querySelector("video"),
-    control = $("stormMotion");
-  let automatic =
-    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    !navigator.connection?.saveData &&
-    matchMedia("(min-width: 900px)").matches;
-  control.onclick = () => {
-    automatic = false;
-    if (clip.paused)
-      clip.play().catch(() => (control.textContent = "Retry clip"));
-    else clip.pause();
-  };
-  clip.onplay = () => (control.textContent = "Pause clip");
-  clip.onpause = () => (control.textContent = "Play clip");
-  new IntersectionObserver(
-    ([entry]) => {
-      if (entry.intersectionRatio < 0.25) clip.pause();
-      else if (automatic) clip.play().catch(() => {});
-    },
-    { threshold: 0.25 },
-  ).observe($("storm"));
-}

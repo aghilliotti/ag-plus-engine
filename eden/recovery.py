@@ -70,6 +70,13 @@ with sync_playwright() as p:
     page.keyboard.press("p")
     assert not page.evaluate("eden.state().paused")
     assert page.evaluate("eden.advance(.2).time") > end
+    page.evaluate("eden.tide()")
+    page.keyboard.press("Space")
+    assert page.evaluate("eden.advance(.1).dashes") == 1
+    before = sample(page)
+    cycle(page)
+    assert sample(page) == before
+    assert page.evaluate("eden.advance(.1).z") < before["state"]["z"]
     page.close()
 
     # Own the display clock, but exercise the real frame loop without #test.
@@ -112,4 +119,4 @@ with sync_playwright() as p:
     assert page.locator("#edenHud").count() == 1
     assert not errors, errors
     browser.close()
-    print("EDEN recovered three times. Camera, controls, pause, clocks and redraw passed.")
+    print("EDEN recovered four times. Camera, controls, pause, clocks and redraw passed.")

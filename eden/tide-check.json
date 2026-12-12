@@ -1,0 +1,203 @@
+{
+  "sha256": "58be4c32e366dc94d4991bd5df17cd6e074865537d353a846301a2a9328ff42a",
+  "method": "Offline Chromium WebGL2. Two scripted routes at 60 simulation ticks/s. Timings are in-game seconds. Touch input is emulated.",
+  "routes": {
+    "time": {
+      "won": true,
+      "time": 11.3,
+      "mask": 7,
+      "pearls": 4,
+      "grade": "S",
+      "points": 3024,
+      "dashes": 7,
+      "peak": 4,
+      "checkpoints": [
+        {
+          "time": 1.683333333,
+          "x": -15.748019678893174,
+          "z": 18.07364590124157,
+          "mask": 0,
+          "pearls": 4,
+          "points": 250
+        },
+        {
+          "time": 2.433333333,
+          "x": -17.718784077601374,
+          "z": 9.62526876932084,
+          "mask": 1,
+          "pearls": 4,
+          "points": 850
+        },
+        {
+          "time": 6.1,
+          "x": -1.501940617366819,
+          "z": -16.593087032586052,
+          "mask": 5,
+          "pearls": 4,
+          "points": 1550
+        },
+        {
+          "time": 9.166666667,
+          "x": 16.589667904059517,
+          "z": 3.435909742440566,
+          "mask": 7,
+          "pearls": 4,
+          "points": 2350
+        },
+        {
+          "time": 11.3,
+          "x": -0.1798462181837424,
+          "z": -2.0163355730756423,
+          "mask": 7,
+          "pearls": 4,
+          "points": 3024
+        }
+      ]
+    },
+    "treasure": {
+      "won": true,
+      "time": 14.8,
+      "mask": 7,
+      "pearls": 15,
+      "grade": "A",
+      "points": 5204,
+      "dashes": 9,
+      "peak": 7,
+      "checkpoints": [
+        {
+          "time": 1.683333333,
+          "x": -15.748019678893174,
+          "z": 18.07364590124157,
+          "mask": 0,
+          "pearls": 4,
+          "points": 250
+        },
+        {
+          "time": 2.433333333,
+          "x": -17.718784077601374,
+          "z": 9.62526876932084,
+          "mask": 1,
+          "pearls": 4,
+          "points": 850
+        },
+        {
+          "time": 5.216666667,
+          "x": -19.868397735451474,
+          "z": -14.570148198572547,
+          "mask": 1,
+          "pearls": 5,
+          "points": 1300
+        },
+        {
+          "time": 7,
+          "x": -1.549909562731341,
+          "z": -16.82650787861561,
+          "mask": 5,
+          "pearls": 5,
+          "points": 2100
+        },
+        {
+          "time": 8.9,
+          "x": 19.73731303210794,
+          "z": -15.111137208786795,
+          "mask": 5,
+          "pearls": 7,
+          "points": 2750
+        },
+        {
+          "time": 10.833333333,
+          "x": 16.07864513838106,
+          "z": 3.7592666051095147,
+          "mask": 7,
+          "pearls": 7,
+          "points": 3750
+        },
+        {
+          "time": 11.85,
+          "x": 16.945357890846164,
+          "z": 16.758488457694433,
+          "mask": 7,
+          "pearls": 15,
+          "points": 4600
+        },
+        {
+          "time": 14.8,
+          "x": -0.02271099222451822,
+          "z": -2.037284315541429,
+          "mask": 7,
+          "pearls": 15,
+          "points": 5204
+        }
+      ]
+    }
+  },
+  "draws": [
+    {
+      "viewport": [
+        640,
+        360
+      ],
+      "triangles": 127735,
+      "submitted": 90223,
+      "reflected": 82619,
+      "meshBytes": 10153828,
+      "meshCalls": 2,
+      "error": 0
+    },
+    {
+      "viewport": [
+        400,
+        225
+      ],
+      "triangles": 127735,
+      "submitted": 36380,
+      "reflected": 31810,
+      "meshBytes": 10153828,
+      "meshCalls": 2,
+      "error": 0
+    },
+    {
+      "viewport": [
+        400,
+        225
+      ],
+      "triangles": 127735,
+      "submitted": 37218,
+      "reflected": 32214,
+      "meshBytes": 10153828,
+      "meshCalls": 2,
+      "error": 0
+    },
+    {
+      "viewport": [
+        390,
+        844
+      ],
+      "triangles": 127735,
+      "submitted": 62741,
+      "reflected": 61778,
+      "meshBytes": 10153828,
+      "meshCalls": 2,
+      "error": 0
+    },
+    {
+      "viewport": [
+        844,
+        390
+      ],
+      "triangles": 127735,
+      "submitted": 68092,
+      "reflected": 62994,
+      "meshBytes": 10153828,
+      "meshCalls": 2,
+      "error": 0
+    }
+  ],
+  "chromium": "158.0.8127.0",
+  "threeFinger": {
+    "dashes": 1,
+    "yaw": 0.5400000000000003,
+    "z": 13.833923148723498
+  },
+  "directLaunch": true
+}
