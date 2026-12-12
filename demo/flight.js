@@ -15,6 +15,6 @@ export function flight(t) {
     eye: [x, y, z],
     yaw,
     pitch,
-    night: smooth((t - 10) / 2) * (1 - smooth((t - 24) / 2)),
+    night: Number(z > 44 + 0.17 * x),
   };
 }

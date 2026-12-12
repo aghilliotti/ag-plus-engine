@@ -1,3 +1,4 @@
+import { aboveWater } from "../src/waterline.js";
 import { Cluster, random } from "../src/landscape.js";
 const { sin, cos, abs, max, min, floor, PI } = Math,
   tau = 2 * PI;
@@ -29,7 +30,15 @@ export function height(x, z) {
     w *= 0.54;
     [u, v] = [1.61 * u - 1.38 * v, 1.38 * u + 1.61 * v];
   }
-  return max(-2, min(33, max(0, rise) * 0.86) * (sum - 0.42) + 1.5 * sum - 2.4);
+  const basin =
+    1 -
+    0.69 *
+      max(0, min(1, (z - 70) / 15)) *
+      Math.exp(-((x / (z * 0.22 + 1e-6)) ** 4));
+  return max(
+    -2,
+    min(33, max(0, rise) * 0.86) * (sum - 0.42) * basin + 1.5 * sum - 2.4,
+  );
 }
 // Match the exact triangle diagonal of the terrain grid.
 function surface(x, z) {
@@ -69,14 +78,17 @@ function rocks(g, x, y, z, r, h, mat, rng) {
         mat,
       );
     }
-  for (let j = 0; j < 3; j++)
+  // Smaller stones keep the same randomized silhouette but omit bevel rings.
+  const levels = r < 0.33 ? [0, 2] : r < 0.82 ? [0, 1, 3] : [0, 1, 2, 3];
+  for (let j = 0; j < levels.length - 1; j++)
     for (let k = 0; k < sides; k++) {
-      const i = first + j * sides + k,
-        b = first + j * sides + ((k + 1) % sides);
-      g.quad(i, b, b + sides, i + sides);
+      const i = first + levels[j] * sides + k,
+        b = first + levels[j] * sides + ((k + 1) % sides),
+        step = (levels[j + 1] - levels[j]) * sides;
+      g.quad(i, b, b + step, i + step);
     }
-  for (let k = 1; k < 5; k++)
-    g.i.push(first + 18, first + 18 + k, first + 19 + k);
+  const top = first + levels.at(-1) * sides;
+  for (let k = 1; k < 5; k++) g.i.push(top, top + k, top + k + 1);
 }
 export function world() {
   const rng = random(754),
@@ -84,7 +96,9 @@ export function world() {
   for (let a = -6; a < 6; a++)
     for (let b = -4; b < 10; b++) {
       const g = new Cluster();
-      const n = 16;
+      // Coarse interiors at long range. The full perimeter matches every neighbor.
+      const coarse = Math.abs(a + 0.5) > 3 || b > 5 || b < -2;
+      const n = coarse ? 8 : 16;
       for (let j = 0; j <= n; j++)
         for (let i = 0; i <= n; i++) {
           const x = a * 24 + (i * 24) / n,
@@ -92,6 +106,34 @@ export function world() {
           const k = g.point(x, height(x, z), z);
           if (i && j) g.quad(k - n - 2, k - n - 1, k, k - 1);
         }
+      if (coarse) {
+        const original = g.i;
+        g.i = [];
+        const midpoint = (a, b) => {
+          const x = (g.v[4 * a] + g.v[4 * b]) * 0.5,
+            z = (g.v[4 * a + 2] + g.v[4 * b + 2]) * 0.5;
+          return g.point(x, height(x, z), z);
+        };
+        for (let k = 0; k < original.length; k += 6) {
+          const [tl, tr, br, , , bl] = original.slice(k, k + 6);
+          const x = tl % (n + 1),
+            y = Math.floor(tl / (n + 1));
+          if (x > 0 && y > 0 && x < n - 1 && y < n - 1) {
+            g.quad(tl, tr, br, bl);
+            continue;
+          }
+          const edge = [tl];
+          if (y === 0) edge.push(midpoint(tl, tr));
+          edge.push(tr);
+          if (x === n - 1) edge.push(midpoint(tr, br));
+          edge.push(br);
+          if (y === n - 1) edge.push(midpoint(br, bl));
+          edge.push(bl);
+          if (x === 0) edge.push(midpoint(bl, tl));
+          const mid = midpoint(tl, br);
+          edge.forEach((v, i) => g.i.push(mid, v, edge[(i + 1) % edge.length]));
+        }
+      }
       if (g.hi[1] > 0) chunks.push(g.finish());
     }
   for (let a = -3; a < 3; a++)
@@ -172,22 +214,5 @@ export function world() {
     }
     chunks.push(g.finish());
   }
-  return chunks.flatMap((c) => {
-    // Water clips all fragments below zero in both passes. Compact those faces away.
-    const indices = [];
-    for (let i = 0; i < c.indices.length; i += 3) {
-      const a = c.indices[i],
-        b = c.indices[i + 1],
-        d = c.indices[i + 2];
-      if (
-        max(
-          c.vertices[4 * a + 1],
-          c.vertices[4 * b + 1],
-          c.vertices[4 * d + 1],
-        ) >= 0
-      )
-        indices.push(a, b, d);
-    }
-    return indices.length ? [{ ...c, indices: new Uint32Array(indices) }] : [];
-  });
+  return chunks.map(aboveWater).filter((c) => c.indices.length);
 }

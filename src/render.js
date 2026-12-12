@@ -1,4 +1,4 @@
-import { random, inView, basis } from "./landscape.js";
+import { random, planes, visibleBox, basis } from "./landscape.js";
 export function renderer(canvas, chunks, s) {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
@@ -30,7 +30,7 @@ export function renderer(canvas, chunks, s) {
       "lens",
       "flip",
       "time",
-      "night",
+      "phase",
       "tex",
       "noiseMap",
       "px",
@@ -40,7 +40,7 @@ export function renderer(canvas, chunks, s) {
   }
   const sky = program(s.screen, s.sky),
     rock = program(s.mesh, s.rock),
-    sea = program(s.screen, s.sea),
+    sea = program(s.waterVertex, s.sea),
     post = program(s.screen, s.composite);
   const randomNumber = random(34);
   const noise = gl.createTexture();
@@ -59,10 +59,10 @@ export function renderer(canvas, chunks, s) {
   );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.activeTexture(gl.TEXTURE0);
-  function target() {
+  function target(withDepth = true) {
     const t = gl.createTexture(),
       fb = gl.createFramebuffer(),
-      depth = gl.createRenderbuffer();
+      depth = withDepth ? gl.createRenderbuffer() : null;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
@@ -91,14 +91,16 @@ export function renderer(canvas, chunks, s) {
           t,
           0,
         );
-        gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
-        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
-        gl.framebufferRenderbuffer(
-          gl.FRAMEBUFFER,
-          gl.DEPTH_ATTACHMENT,
-          gl.RENDERBUFFER,
-          depth,
-        );
+        if (withDepth) {
+          gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+          gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+          gl.framebufferRenderbuffer(
+            gl.FRAMEBUFFER,
+            gl.DEPTH_ATTACHMENT,
+            gl.RENDERBUFFER,
+            depth,
+          );
+        }
         if (
           gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE
         )
@@ -116,6 +118,7 @@ export function renderer(canvas, chunks, s) {
   const list = chunks.map((c) => {
     const range = {
       center: c.center,
+      extent: c.extent,
       radius: c.radius,
       count: c.indices.length,
       start: count * 4,
@@ -145,7 +148,24 @@ export function renderer(canvas, chunks, s) {
   const multi = gl.getExtension("WEBGL_multi_draw");
   const offsets = new Int32Array(list.length),
     counts = new Int32Array(list.length);
-  return function draw({ eye, yaw, pitch, fov, time, night, cull = true }) {
+  let lastKey = null;
+  // The upper part of the composite is static above the water plus bloom kernel.
+  // Allocate only when the user holds the camera still.
+  let band = null,
+    bandW = 0,
+    bandH = 0,
+    ready = false;
+
+  return function draw({
+    eye,
+    yaw,
+    pitch,
+    fov,
+    time,
+    night,
+    cull = true,
+    cache = true,
+  }) {
     const w = canvas.width,
       h = canvas.height,
       m = basis(yaw, pitch),
@@ -169,7 +189,7 @@ export function renderer(canvas, chunks, s) {
       gl.uniform2f(p.lens, tx, ty);
       gl.uniform1f(p.flip, flip);
       gl.uniform1f(p.time, time);
-      gl.uniform1f(p.night, night);
+      gl.uniform1f(p.phase, night);
     }
     function full(p, flip) {
       use(p, flip);
@@ -177,54 +197,139 @@ export function renderer(canvas, chunks, s) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       batches++;
     }
-    for (const flip of [-1, 1]) {
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, flip < 0 ? mirror.fb : main.fb);
-      gl.viewport(0, 0, flip < 0 ? w >> 1 : w, flip < 0 ? h >> 1 : h);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.disable(gl.DEPTH_TEST);
-      full(sky, flip);
-      gl.enable(gl.DEPTH_TEST);
-      gl.bindVertexArray(vao);
-      use(rock, flip);
-      let n = 0;
-      for (const c of list) {
-        if (cull && !inView(c, eye, m, tx, ty, flip)) continue;
-        visible++;
-        triangles += c.count / 3;
-        if (n && offsets[n - 1] + counts[n - 1] * 4 === c.start)
-          counts[n - 1] += c.count;
-        else {
-          offsets[n] = c.start;
-          counts[n++] = c.count;
+    // The terrain and reflected sky are time independent. Water overwrites
+    // the same covered pixels with depth writes disabled on every frame.
+    const key = [...eye, yaw, pitch, fov, night, w, h, cull].join(",");
+    const cached = cache && lastKey === key;
+    lastKey = key;
+    const clipping = planes(m, tx, ty);
+    // A water sample moves at most 0.132 UV units plus the bilinear footprint.
+    const reflectionRows = Math.max(
+      1,
+      Math.min(
+        h >> 1,
+        Math.ceil((0.5 - (0.5 * Math.tan(pitch)) / ty + 0.133) * (h >> 1)) + 2,
+      ),
+    );
+    const mirrorPlanes = clipping.slice();
+    const yEdge = ty * ((2 * reflectionRows) / (h >> 1) - 1);
+    mirrorPlanes[3] = [
+      ...m.slice(6).map((v, i) => v * yEdge - m[i + 3]),
+      0.0001,
+    ];
+    if (!cached)
+      for (const flip of [-1, 1]) {
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, flip < 0 ? mirror.fb : main.fb);
+        gl.viewport(0, 0, flip < 0 ? w >> 1 : w, flip < 0 ? h >> 1 : h);
+        if (cull && flip < 0) {
+          gl.enable(gl.SCISSOR_TEST);
+          gl.scissor(0, 0, w >> 1, reflectionRows);
         }
-      }
-      if (n && multi) {
-        multi.multiDrawElementsWEBGL(
-          gl.TRIANGLES,
-          counts,
-          0,
-          gl.UNSIGNED_INT,
-          offsets,
-          0,
-          n,
-        );
-        batches++;
-      } else
-        for (let i = 0; i < n; i++) {
-          gl.drawElements(gl.TRIANGLES, counts[i], gl.UNSIGNED_INT, offsets[i]);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+
+        gl.enable(gl.DEPTH_TEST);
+        gl.bindVertexArray(vao);
+        use(rock, flip);
+        gl.enable(gl.CULL_FACE);
+        gl.frontFace(flip > 0 ? gl.CCW : gl.CW);
+        let n = 0;
+        for (const c of list) {
+          if (
+            cull &&
+            !visibleBox(c, eye, flip < 0 ? mirrorPlanes : clipping, flip)
+          )
+            continue;
+          visible++;
+          triangles += c.count / 3;
+          if (n && offsets[n - 1] + counts[n - 1] * 4 === c.start)
+            counts[n - 1] += c.count;
+          else {
+            offsets[n] = c.start;
+            counts[n++] = c.count;
+          }
+        }
+        if (n && multi) {
+          multi.multiDrawElementsWEBGL(
+            gl.TRIANGLES,
+            counts,
+            0,
+            gl.UNSIGNED_INT,
+            offsets,
+            0,
+            n,
+          );
           batches++;
-        }
+        } else
+          for (let i = 0; i < n; i++) {
+            gl.drawElements(
+              gl.TRIANGLES,
+              counts[i],
+              gl.UNSIGNED_INT,
+              offsets[i],
+            );
+            batches++;
+          }
+        gl.disable(gl.CULL_FACE);
+        gl.depthFunc(gl.LEQUAL);
+        full(sky, flip);
+        gl.depthFunc(gl.LESS);
+        gl.disable(gl.SCISSOR_TEST);
+      }
+    if (cached) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, main.fb);
+      gl.enable(gl.DEPTH_TEST);
     }
+    gl.depthMask(false);
     gl.bindTexture(gl.TEXTURE_2D, mirror.t);
     full(sea, 1);
+    gl.depthMask(true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.DEPTH_TEST);
     gl.bindTexture(gl.TEXTURE_2D, main.t);
     gl.useProgram(post.p);
     gl.uniform2f(post.px, 1 / w, 1 / h);
+    const stop = Math.max(
+      0,
+      Math.min(h, Math.ceil(h * (0.5 - (0.5 * Math.tan(pitch)) / ty)) + 19),
+    );
+    if (!cached) ready = false;
+    const canReuse = cached && stop < h * 0.78;
+    if (canReuse) {
+      if (!band) band = target(false);
+      if (bandW !== w || bandH !== h) {
+        band.size(w, h);
+        bandW = w;
+        bandH = h;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, band.fb);
+      gl.bindTexture(gl.TEXTURE_2D, main.t);
+      if (ready) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0, 0, w, stop);
+      }
+    }
     full(post, 1);
+    if (canReuse) {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+      gl.blitFramebuffer(
+        0,
+        0,
+        w,
+        h,
+        0,
+        0,
+        w,
+        h,
+        gl.COLOR_BUFFER_BIT,
+        gl.NEAREST,
+      );
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+      ready = true;
+    }
     return {
+      cached,
       triangles,
       batches,
       visible,

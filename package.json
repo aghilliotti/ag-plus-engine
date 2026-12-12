@@ -1,12 +1,13 @@
 {
   "name": "ag-plus-engine",
-  "version": "0.4.0",
-  "description": "Browser game runtime and graphics benchmarks for PlayCanvas and WebGL2",
+  "version": "0.5.0",
+  "description": "Browser rendering engine with a procedural WebGL2 portal demo, 2D batching and PlayCanvas labs",
   "main": "src/engine.js",
   "scripts": {
     "test": "node --test",
     "build": "node build.js",
-    "arena": "node benchmarks/arena/build.js"
+    "arena": "node benchmarks/arena/build.js",
+    "compare3d": "node benchmarks/build-three.js"
   },
   "keywords": [],
   "author": "",

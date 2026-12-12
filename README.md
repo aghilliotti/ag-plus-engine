@@ -1,21 +1,29 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v0.4.0
+Browser game runtime and rendering lab · MIT · v0.5.0
 
 ![Meridian at sunrise, rendered with AG+](demo/meridian.jpg)
 
 **[Download Meridian](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Meridian.html)** and open the saved HTML file in a WebGL2 browser. The single file generates the world at startup. It needs no network connection, external assets or installation. If the link displays source, save the page as HTML.
 
-Select **Fly through** for a 36-second camera route through the ring and back. Drag to look, pinch or scroll to move, and use WASD or the arrow keys to fly within the channel. Night changes the lighting. Stats shows frame intervals, submissions and geometry counts. The Hide control or H clears the interface. The free camera has no collision physics.
+Select **Fly through** for a 36-second camera route through the ring and back. Drag to look, pinch or scroll to move, and use WASD or the arrow keys to fly within the channel. Use the flight timeline to scrub through the crossing. Sound enables an optional synthesized score that changes as you approach the ring. Night swaps which sky you see through the opening. Stats shows frame intervals, submissions and geometry counts. The Hide control or H clears the interface. The free camera has no collision physics.
 
 ## What runs where
 
 - **Meridian** uses a custom WebGL2 rasterizer, procedural mountains, a half-resolution reflection pass, animated water and a post-processing pass. The geometry is partitioned into clusters with conservative visibility checks. The renderer combines consecutive visible ranges and uses WEBGL_multi_draw when available.
 - **Caldera and Trefoil** use the PlayCanvas 3D runtime. **Mosaic** exercises a dedicated flat-color WebGL2 renderer. All three are in the separate lab build.
 
+## Inside the renderer
+
+Meridian tests each camera ray against a tilted circular opening to select the sky and lighting on the other side. The ringed planet is shaded procedurally. The water reflects both views. This technique uses one shared landscape with two lighting environments.
+
+The engine simplifies distant mountain tiles while matching their edges to neighboring tiles. It clips triangles at the waterline before upload. With a stationary camera it reuses the reflected view and static landscape. Only the changing water and the part of the final composite it can affect need to be shaded again.
+
+[3D benchmark methodology and results](benchmarks/MERIDIAN.md) · [2D benchmarks](benchmarks/arena/README.md)
+
 ## Visibility check
 
-At ten fixed camera poses, enabling culling reduced submitted triangles across both passes from 4,358,300 to 2,363,208 in total. The 512 × 288 RGBA buffers matched exactly in headless Chromium with software WebGL2. These counts describe geometry submissions. They do not imply an equivalent frame rate gain. [Raw capture](benchmarks/meridian-webgl2.json)
+At ten fixed camera poses, enabling culling reduced submitted triangles across both passes from 3,120,600 to 1,685,888 in total. The 512 × 288 RGBA buffers matched exactly in headless Chromium with software WebGL2. These counts describe geometry submissions. They do not imply an equivalent frame rate gain. [Raw capture](benchmarks/meridian-webgl2.json)
 
 After building, run `python benchmarks/meridian.py` with Playwright and Chromium installed. It alternates the order of both rendering paths, compares every pixel and writes dist/visibility.json. Sample timings include synchronous readback. Physical GPU, mobile and WebGPU validation remain open.
 

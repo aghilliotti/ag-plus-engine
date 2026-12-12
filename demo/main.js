@@ -63,7 +63,7 @@ function stop() {
   if (route !== null) night = Math.round(state.night);
   route = null;
   $("fly").innerHTML = "&#9654;&#65038; &nbsp; Fly through";
-  $("bar").style.width = "0";
+  $("track").hidden = true;
   label();
 }
 function label() {
@@ -91,6 +91,8 @@ $("fly").onclick = () => {
     return;
   }
   reset();
+  $("track").hidden = false;
+  $("seek").value = 0;
   route = 0;
   night = 0;
   label();
@@ -106,6 +108,15 @@ function move(d, side = 0) {
     clamp(y + Math.sin(state.pitch) * d, 1, 24),
     clamp(z + Math.cos(a) * d - Math.sin(a) * side, -9, 67),
   ];
+  const sideBefore = z - 44 - 0.17 * x;
+  const sideAfter = state.eye[2] - 44 - 0.17 * state.eye[0];
+  if (
+    sideBefore > 0 != sideAfter > 0 &&
+    Math.hypot(state.eye[0], state.eye[1] - 10) < 8.7
+  ) {
+    state.night = night = 1 - night;
+    label();
+  }
 }
 canvas.onwheel = (e) => {
   move(clamp(-e.deltaY * 0.023, -3, 3));
@@ -138,7 +149,7 @@ canvas.onpointermove = (e) => {
 };
 window.onkeydown = (e) => {
   const k = e.key.toLowerCase();
-  if (e.target.tagName === "SELECT") return;
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
   if (k === "h" && !e.repeat) hide();
   if (k === "escape") {
     if ($("hud").hidden) hide();
@@ -180,7 +191,8 @@ function update(dt) {
     Object.assign(state, flight(route));
     night = Math.round(state.night);
     label();
-    $("bar").style.width = (100 * route) / 36 + "%";
+    $("seek").value = route;
+    $("clock").textContent = route.toFixed(1) + " s";
     if (route >= 36) {
       state.yaw = 0;
       stop();
@@ -191,7 +203,9 @@ function render(now) {
   const ms = previous ? now - previous : 0;
   previous = now;
   update(Math.min(0.15, ms / 1000));
+  if (Math.abs(state.night - night) < 0.002) state.night = night;
   metrics = draw(state);
+  if (audible) score(state, paused);
   if (ms > 0) frames.push(ms);
   if (now - last > 1100 && frames.length) {
     last = now;
@@ -211,7 +225,9 @@ function render(now) {
     $("data").textContent = [
       fps.toFixed(1) + " FPS   " + p95Ms.toFixed(1) + " ms p95",
       canvas.width + " × " + canvas.height,
-      triangles.toLocaleString() + " triangles",
+      metrics.cached
+        ? "Landscape cached"
+        : triangles.toLocaleString() + " triangles",
       Math.round(100 * (1 - triangles / fullTriangles)) +
         "% skipped · " +
         batches +
@@ -253,7 +269,42 @@ window.meridian = { inspect: () => ({ ...state, ...metrics, route, paused }) };
 if (manual) {
   hide();
   $("show").hidden = true;
-  window.meridian.sample = (t, cull = true) =>
-    draw({ ...state, ...flight(t), time: t, cull });
+  window.meridian.sample = (t, cull = true, cache = false, clock = t) =>
+    draw({ ...state, ...flight(t), time: clock, cull, cache });
   window.meridian.sample(0);
 } else requestAnimationFrame(render);
+
+import { createScore } from "./audio.js";
+let ctx,
+  score,
+  audible = false;
+$("audio").onclick = async () => {
+  try {
+    if (!ctx) {
+      ctx = new AudioContext();
+      score = createScore(ctx);
+    }
+    if (audible) await ctx.suspend();
+    else await ctx.resume();
+    audible = !audible;
+    $("audio").setAttribute("aria-pressed", audible);
+    $("audio").textContent = audible ? "Mute" : "Sound";
+  } catch (e) {
+    $("audio").textContent = "Unavailable";
+    $("audio").disabled = true;
+  }
+};
+document.addEventListener("visibilitychange", () => {
+  if (audible) {
+    if (document.hidden) ctx.suspend();
+    else ctx.resume();
+  }
+});
+$("seek").oninput = (e) => {
+  route = Number(e.target.value);
+  Object.assign(state, flight(route), { time: route });
+  night = state.night;
+  label();
+  $("fly").textContent = "Stop flight";
+  $("clock").textContent = route.toFixed(1) + " s";
+};

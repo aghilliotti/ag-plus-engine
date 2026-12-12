@@ -22,6 +22,7 @@ export class Cluster {
     const center = this.lo.map((x, i) => (this.hi[i] + x) / 2);
     return {
       center,
+      extent: center.map((x, i) => this.hi[i] - x),
       radius: Math.hypot(...center.map((x, i) => this.hi[i] - x)),
       vertices: new Float32Array(this.v),
       indices: new Uint32Array(this.i),
@@ -55,4 +56,42 @@ export function random(seed) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+}
+
+// A plane expressed as n·(position - eye) + offset >= 0.
+// Bounds are tested using their vertex farthest along the plane normal.
+export function planes(m, tx, ty) {
+  const f = m.slice(6),
+    result = [
+      [...f, -0.08],
+      [-f[0], -f[1], -f[2], 450],
+    ];
+  for (const sign of [-1, 1]) {
+    result.push(
+      [...f.map((v, i) => v * tx + sign * m[i]), 0],
+      [...f.map((v, i) => v * ty + sign * m[i + 3]), 0],
+    );
+  }
+  return result;
+}
+export function visibleBox(chunk, eye, planes, flip) {
+  const c = chunk.center,
+    e = chunk.extent;
+  const x = c[0] - eye[0],
+    y = flip * c[1] - eye[1],
+    z = c[2] - eye[2];
+  for (const p of planes) {
+    if (
+      p[0] * x +
+        p[1] * y +
+        p[2] * z +
+        p[3] +
+        Math.abs(p[0]) * e[0] +
+        Math.abs(p[1]) * e[1] +
+        Math.abs(p[2]) * e[2] <
+      -0.0001
+    )
+      return false;
+  }
+  return true;
 }

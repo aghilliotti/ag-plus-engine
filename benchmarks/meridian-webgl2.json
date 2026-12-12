@@ -8,23 +8,25 @@
       "runs": [
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 106.69999999925494
+          "ms": 74.5
         },
         {
           "cull": true,
-          "triangles": 330040,
+          "cached": false,
+          "triangles": 239576,
           "batches": 6,
-          "visible": 286,
+          "visible": 266,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 97.90000000223517
+          "ms": 61.69999999925494
         }
       ]
     },
@@ -33,23 +35,25 @@
       "runs": [
         {
           "cull": true,
-          "triangles": 272212,
+          "cached": false,
+          "triangles": 203452,
           "batches": 6,
-          "visible": 242,
+          "visible": 235,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 101.30000000074506
+          "ms": 179
         },
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 94.19999999925494
+          "ms": 144.10000000149012
         }
       ]
     },
@@ -58,23 +62,25 @@
       "runs": [
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 76.10000000149012
+          "ms": 84.19999999925494
         },
         {
           "cull": true,
-          "triangles": 182517,
+          "cached": false,
+          "triangles": 128233,
           "batches": 6,
-          "visible": 190,
+          "visible": 184,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 80.19999999925494
+          "ms": 55.30000000074506
         }
       ]
     },
@@ -83,23 +89,25 @@
       "runs": [
         {
           "cull": true,
-          "triangles": 177658,
+          "cached": false,
+          "triangles": 110561,
           "batches": 6,
-          "visible": 185,
+          "visible": 168,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 61.400000002235174
+          "ms": 43.80000000074506
         },
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 66.39999999850988
+          "ms": 48.399999998509884
         }
       ]
     },
@@ -108,23 +116,25 @@
       "runs": [
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 69.59999999776483
+          "ms": 72.90000000223517
         },
         {
           "cull": true,
-          "triangles": 149106,
+          "cached": false,
+          "triangles": 97165,
           "batches": 6,
-          "visible": 131,
+          "visible": 113,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 65.39999999850988
+          "ms": 56.100000001490116
         }
       ]
     },
@@ -133,23 +143,25 @@
       "runs": [
         {
           "cull": true,
-          "triangles": 240526,
+          "cached": false,
+          "triangles": 185029,
           "batches": 6,
-          "visible": 193,
+          "visible": 184,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 74.10000000149012
+          "ms": 77.30000000074506
         },
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 93.10000000149012
+          "ms": 131.30000000074506
         }
       ]
     },
@@ -158,23 +170,25 @@
       "runs": [
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 82.59999999776483
+          "ms": 83.5
         },
         {
           "cull": true,
-          "triangles": 221816,
+          "cached": false,
+          "triangles": 150795,
           "batches": 6,
-          "visible": 176,
+          "visible": 162,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 68.09999999776483
+          "ms": 63.69999999925494
         }
       ]
     },
@@ -183,23 +197,25 @@
       "runs": [
         {
           "cull": true,
-          "triangles": 167577,
+          "cached": false,
+          "triangles": 118305,
           "batches": 6,
-          "visible": 153,
+          "visible": 131,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 55.80000000074506
+          "ms": 54.100000001490116
         },
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 67.09999999776483
+          "ms": 77.60000000149012
         }
       ]
     },
@@ -208,23 +224,25 @@
       "runs": [
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 100.5
+          "ms": 119.60000000149012
         },
         {
           "cull": true,
-          "triangles": 291716,
+          "cached": false,
+          "triangles": 213196,
           "batches": 6,
-          "visible": 251,
+          "visible": 241,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 97.89999999850988
+          "ms": 76.89999999850988
         }
       ]
     },
@@ -233,23 +251,25 @@
       "runs": [
         {
           "cull": true,
-          "triangles": 330040,
+          "cached": false,
+          "triangles": 239576,
           "batches": 6,
-          "visible": 286,
+          "visible": 266,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 95.60000000149012
+          "ms": 60.30000000074506
         },
         {
           "cull": false,
-          "triangles": 435830,
+          "cached": false,
+          "triangles": 312060,
           "batches": 6,
           "visible": 444,
           "available": 444,
-          "fullTriangles": 435830,
+          "fullTriangles": 312060,
           "multidraw": true,
-          "ms": 102.30000000074506
+          "ms": 69.80000000074506
         }
       ]
     }
