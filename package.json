@@ -1,0 +1,25 @@
+{
+  "name": "ag-plus-engine",
+  "version": "0.4.0",
+  "description": "Browser game runtime and graphics benchmarks for PlayCanvas and WebGL2",
+  "main": "src/engine.js",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.js",
+    "arena": "node benchmarks/arena/build.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/space-grotesk": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "playcanvas": "^2.24.4"
+  },
+  "devDependencies": {
+    "@babylonjs/core": "^9.39.0",
+    "prettier": "^3.10.2",
+    "three": "^0.187.0"
+  }
+}

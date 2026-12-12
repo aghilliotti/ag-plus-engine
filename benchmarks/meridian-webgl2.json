@@ -1,0 +1,257 @@
+{
+  "browser": "131.0.6778.204",
+  "width": 512,
+  "height": 288,
+  "frames": [
+    {
+      "time": 0,
+      "runs": [
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 106.69999999925494
+        },
+        {
+          "cull": true,
+          "triangles": 330040,
+          "batches": 6,
+          "visible": 286,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 97.90000000223517
+        }
+      ]
+    },
+    {
+      "time": 6,
+      "runs": [
+        {
+          "cull": true,
+          "triangles": 272212,
+          "batches": 6,
+          "visible": 242,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 101.30000000074506
+        },
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 94.19999999925494
+        }
+      ]
+    },
+    {
+      "time": 10,
+      "runs": [
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 76.10000000149012
+        },
+        {
+          "cull": true,
+          "triangles": 182517,
+          "batches": 6,
+          "visible": 190,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 80.19999999925494
+        }
+      ]
+    },
+    {
+      "time": 11,
+      "runs": [
+        {
+          "cull": true,
+          "triangles": 177658,
+          "batches": 6,
+          "visible": 185,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 61.400000002235174
+        },
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 66.39999999850988
+        }
+      ]
+    },
+    {
+      "time": 14,
+      "runs": [
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 69.59999999776483
+        },
+        {
+          "cull": true,
+          "triangles": 149106,
+          "batches": 6,
+          "visible": 131,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 65.39999999850988
+        }
+      ]
+    },
+    {
+      "time": 18,
+      "runs": [
+        {
+          "cull": true,
+          "triangles": 240526,
+          "batches": 6,
+          "visible": 193,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 74.10000000149012
+        },
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 93.10000000149012
+        }
+      ]
+    },
+    {
+      "time": 22,
+      "runs": [
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 82.59999999776483
+        },
+        {
+          "cull": true,
+          "triangles": 221816,
+          "batches": 6,
+          "visible": 176,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 68.09999999776483
+        }
+      ]
+    },
+    {
+      "time": 25,
+      "runs": [
+        {
+          "cull": true,
+          "triangles": 167577,
+          "batches": 6,
+          "visible": 153,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 55.80000000074506
+        },
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 67.09999999776483
+        }
+      ]
+    },
+    {
+      "time": 31,
+      "runs": [
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 100.5
+        },
+        {
+          "cull": true,
+          "triangles": 291716,
+          "batches": 6,
+          "visible": 251,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 97.89999999850988
+        }
+      ]
+    },
+    {
+      "time": 36,
+      "runs": [
+        {
+          "cull": true,
+          "triangles": 330040,
+          "batches": 6,
+          "visible": 286,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 95.60000000149012
+        },
+        {
+          "cull": false,
+          "triangles": 435830,
+          "batches": 6,
+          "visible": 444,
+          "available": 444,
+          "fullTriangles": 435830,
+          "multidraw": true,
+          "ms": 102.30000000074506
+        }
+      ]
+    }
+  ]
+}

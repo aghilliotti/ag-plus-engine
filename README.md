@@ -1,2 +1,78 @@
-# ag-plus-engine
-AG+ Engine — browser game runtime and rendering lab
+# AG+ Engine
+
+Browser game runtime and rendering lab · MIT · v0.4.0
+
+![Meridian at sunrise, rendered with AG+](demo/meridian.jpg)
+
+**[Download Meridian](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Meridian.html)** and open the saved HTML file in a WebGL2 browser. The single file generates the world at startup. It needs no network connection, external assets or installation. If the link displays source, save the page as HTML.
+
+Select **Fly through** for a 36-second camera route through the ring and back. Drag to look, pinch or scroll to move, and use WASD or the arrow keys to fly within the channel. Night changes the lighting. Stats shows frame intervals, submissions and geometry counts. The Hide control or H clears the interface. The free camera has no collision physics.
+
+## What runs where
+
+- **Meridian** uses a custom WebGL2 rasterizer, procedural mountains, a half-resolution reflection pass, animated water and a post-processing pass. The geometry is partitioned into clusters with conservative visibility checks. The renderer combines consecutive visible ranges and uses WEBGL_multi_draw when available.
+- **Caldera and Trefoil** use the PlayCanvas 3D runtime. **Mosaic** exercises a dedicated flat-color WebGL2 renderer. All three are in the separate lab build.
+
+## Visibility check
+
+At ten fixed camera poses, enabling culling reduced submitted triangles across both passes from 4,358,300 to 2,363,208 in total. The 512 × 288 RGBA buffers matched exactly in headless Chromium with software WebGL2. These counts describe geometry submissions. They do not imply an equivalent frame rate gain. [Raw capture](benchmarks/meridian-webgl2.json)
+
+After building, run `python benchmarks/meridian.py` with Playwright and Chromium installed. It alternates the order of both rendering paths, compares every pixel and writes dist/visibility.json. Sample timings include synchronous readback. Physical GPU, mobile and WebGPU validation remain open.
+
+## Run the lab
+
+Use Node.js 22 or 24 and npm.
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+The build produces `dist/Meridian.html` and `dist/AG-Plus-Engine.html`. Open the latter locally in a graphics-enabled browser. The build embeds scripts, font and notices. For deployment serve the file over HTTPS. WebGPU is requested first, with WebGL2 fallback. Add `#webgl2` to the URL before loading to force WebGL2.
+
+Select Trefoil from the scene menu. Drag to rotate the trefoil. Change the mesh density in Settings to select 59,904, 119,808 or 239,616 triangles. Wireframe switches primitives. Pause stops scene motion while rendering continues.
+
+## Use the runtime
+
+Bundle this example with a canvas in your document and a scene factory of your own. The example factory is in lab/knot.js.
+
+```js
+import { start } from './src/engine.js'
+import { laboratory } from './lab/knot.js'
+
+const engine = await start(document.querySelector('canvas'), laboratory, {
+  onStats: console.log
+})
+engine.setResolution(1)
+console.log(engine.inspect())
+// Call engine.destroy() when unmounting.
+```
+
+A factory receives the PlayCanvas application and returns optional step(seconds), render(seconds), describe() and destroy() hooks. Simulation advances at 60 Hz with a 100 ms catch-up cap. Auto resolution targets 60 FPS using one-second measurements, with slower recovery than downscaling. Pixel density is capped at 2 before scaling.
+
+## Reproduce a measurement
+
+Choose a fixed resolution, the same viewport, mesh density and shading mode on each run. Benchmark resets the pose and resumes motion. It freezes resolution, warms up for two seconds, then collects roughly ten seconds of update intervals. Changing the viewport or switching tabs cancels the run. Save JSON for raw milliseconds, mean FPS, nearest-rank p95 and scene state. Record device, browser, refresh rate and power mode separately. Repeat at least three times.
+
+The lab exposes window.agPlus.inspect() for automation. Intervals include browser scheduling and display pacing. They do not isolate GPU time. One procedural mesh exercises geometry processing and shading. It cannot predict a full game's frame rate, memory use or network performance.
+
+## Roadmap and contributions
+
+Next priorities are an identical plain PlayCanvas baseline, real hardware traces, an asset loading benchmark and multi-device comparisons. For performance changes include before and after JSON from matched runs. For rendering issues include the active backend, browser and steps to reproduce. Run npm test and npm run build before sending a change.
+
+AG+ code is under MIT. PlayCanvas is MIT licensed. Space Grotesk is distributed under SIL OFL 1.1. The build includes their notices.
+
+## Caldera comparison
+
+The default scene uses static copies of a shared box mesh. Drag to frame a view and choose Compare. The lab locks the camera and pixel dimensions, draws each object individually and then uses PlayCanvas hardware instancing with one group per occupied material. Each pass warms up for two seconds and measures for five. The report includes the last frame's draw count, mean FPS and p95 interval. Both paths disable per-object culling. Only use this helper for opaque static copies with positive scales and no shear.
+
+The comparison measures steady rendering in one engine. It excludes construction time and always runs individual draws first. Thermal drift, other processes and browser scheduling can change timing. The comparison does not establish an advantage over another engine. The sample in benchmarks was collected on Chromium with software WebGL2. Use it to check the report format.
+
+To reproduce the pixel check, install Python packages playwright and pillow, run python -m playwright install chromium, then run python benchmarks/parity.py after building. CHROME can point to a local Chromium executable. This is a strict same-browser check for one pose. Differences on other drivers require inspection.
+
+## Mosaic and the 2D benchmark
+
+Select Mosaic to pan over 54,000 flat-color rectangles. Cull controls CPU viewport clipping. The live benchmark measures browser frame intervals for six seconds after warmup. It runs on a dedicated WebGL2 canvas. Caldera and Trefoil use a separate PlayCanvas AppBase with only the render, camera and lighting systems installed. Add other components and asset handlers explicitly if your project needs them.
+
+The [comparison suite](benchmarks/arena/README.md) runs three moving-camera workloads against Three.js and Babylon.js. The saved results apply only to the 2D renderer.

@@ -1,0 +1,44 @@
+import { build } from "esbuild";
+import { readFileSync as read, writeFileSync, mkdirSync } from "node:fs";
+const js = await build({
+  entryPoints: ["lab/main.js"],
+  write: false,
+  bundle: true,
+  minify: true,
+});
+const notices = ["playcanvas", "@fontsource/space-grotesk"]
+  .map((pkg) => read("node_modules/" + pkg + "/LICENSE", "utf8"))
+  .join("\n");
+mkdirSync("dist", { recursive: true });
+writeFileSync(
+  "dist/AG-Plus-Engine.html",
+  read("lab/index.html", "utf8")
+    .replace(
+      "FONTDATA",
+      read(
+        "node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2",
+      ).toString("base64"),
+    )
+    .replace("CODEHERE", () =>
+      js.outputFiles[0].text.replace(/<\/script/gi, "<\\/script"),
+    ) +
+    "<!--" +
+    read("LICENSE", "utf8") +
+    notices +
+    "-->",
+);
+const meridian = await build({
+  entryPoints: ["demo/main.js"],
+  bundle: true,
+  minify: true,
+  write: false,
+});
+writeFileSync(
+  "dist/Meridian.html",
+  read("demo/index.html", "utf8").replace("CODEHERE", () =>
+    meridian.outputFiles[0].text.replace(/<\/script/gi, "<\\/script"),
+  ) +
+    "<!--" +
+    read("LICENSE", "utf8") +
+    "-->",
+);
