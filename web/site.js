@@ -25,64 +25,124 @@ if ($("copy"))
     }
     setTimeout(() => ($("copy").textContent = "Copy code"), 1800);
   };
-const film = $("film");
-if (film) {
-  let play =
-    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    !navigator.connection?.saveData;
-  let current = "";
-  const motion = $("motion");
-  const status = () => {
+if ($("premiere")) {
+  const hero = $("premiere"),
+    back = hero.querySelector(".landscape"),
+    takes = [...hero.querySelectorAll(".takes button")];
+  const dialog = $("screening"),
+    movie = $("show");
+  let current = 0;
+  for (const [i, button] of takes.entries())
+    button.onclick = () => {
+      current = i;
+      for (const item of takes)
+        item.setAttribute("aria-pressed", String(item === button));
+      back.src = button.dataset.still;
+      back.alt = button.getAttribute("aria-label");
+      $("source").textContent = i
+        ? "EDEN  /  In-engine capture"
+        : "EDEN  /  Key art";
+      $("sceneTitle").textContent = back.alt;
+      hero.classList.toggle("capture", !!i);
+      if (!reduced)
+        back.animate([{ opacity: 0.22 }, { opacity: 1 }], { duration: 550 });
+    };
+  $("trailer").onclick = () => {
+    dialog.showModal();
+    movie.currentTime = 0;
+    movie.play().catch(() => {});
+  };
+  $("closeFilm").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    movie.pause();
+    start();
+  };
+  dialog.onclick = (e) => {
+    if (e.target === dialog) dialog.close();
+  };
+  const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  let running = !reduced,
+    visible = true,
+    loop = 0,
+    clock = 0,
+    prev = 0;
+  const motion = $("motion"),
+    canvas = $("motes"),
+    ctx = canvas.getContext("2d");
+  function resize() {
+    canvas.width = Math.min(1700, hero.clientWidth);
+    canvas.height = hero.clientHeight;
+  }
+  new ResizeObserver(resize).observe(hero);
+  const dust = Array.from({ length: 150 }, () => [
+    Math.random(),
+    Math.random(),
+    Math.random(),
+    Math.random() * 6.28,
+  ]);
+  function render(t) {
+    loop = 0;
+    if (!running || !visible || document.hidden || dialog.open) return;
+    const dt = Math.min(60, t - prev);
+    prev = t;
+    clock += dt * 0.001;
+    const w = canvas.width,
+      h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    if (!current) {
+      ctx.globalCompositeOperation = "lighter";
+      const sun = ctx.createRadialGradient(
+        0.756 * w,
+        0.145 * h,
+        0,
+        0.756 * w,
+        0.145 * h,
+        w * 0.26,
+      );
+      sun.addColorStop(
+        0,
+        "rgba(255,209,140," + (0.135 + 0.055 * Math.sin(clock * 0.83)) + ")",
+      );
+      sun.addColorStop(1, "rgba(255,198,80,0)");
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, w, h);
+      ctx.shadowColor = "#ffd98e";
+      ctx.shadowBlur = 7;
+      for (const [a, b, c, d] of dust) {
+        const x =
+            ((a + 0.006 * clock * c) % 1) * w + 12 * Math.sin(d + clock * 0.4),
+          y = ((b + 1 - ((clock * (0.01 + c * 0.023)) % 1)) % 1) * h;
+        ctx.fillStyle =
+          "rgba(255,221,146," +
+          (0.08 + c * 0.5 * (0.5 + 0.5 * Math.sin(clock * 1.2 + d))) +
+          ")";
+        ctx.beginPath();
+        ctx.arc(x, y, 0.3 + c * c * 1.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    start();
+  }
+  function start() {
+    hero.classList.toggle("playing", running && visible && !dialog.open);
+    if (!loop && running && visible && !document.hidden && !dialog.open)
+      loop = requestAnimationFrame(render);
+    motion.querySelector("path").setAttribute("d",running?"M2 1h3v14H2zM9 1h3v14H9z":"M2 1v14l11-7z");
     motion.setAttribute(
       "aria-label",
-      film.paused ? "Play footage" : "Pause footage",
+      running ? "Pause atmosphere" : "Play atmosphere",
     );
-    motion
-      .querySelector("path")
-      .setAttribute(
-        "d",
-        film.paused ? "M3 1v14l12-7z" : "M3 2h3v12H3zM10 2h3v12h-3z",
-      );
-  };
-  function start() {
-    if (!film.hasAttribute("src")) film.src = current + ".mp4";
-    film.play().catch(status);
   }
-  function change(el) {
-    const id = el.dataset.id,
-      name = el.textContent.trim();
-    if (current === id) return;
-    current = id;
-    document
-      .querySelectorAll(".shot")
-      .forEach((b) => b.setAttribute("aria-pressed", b === el));
-    film.pause();
-    film.removeAttribute("src");
-    film.poster = id + ".jpg";
-    film.load();
-    film.style.objectPosition =
-      id === "eden" ? "72% 50%" : id === "city" ? "66% 50%" : "50% 50%";
-    $("launch").href = id === "eden" ? "Eden.html" : name + ".html";
-    $("launch").querySelector("span").textContent =
-      id === "eden" ? "Play EDEN" : "Launch " + name;
-    $("clipname").textContent = name;
-    if (play) start();
-    status();
-  }
-  film.onpause = film.onplay = status;
   motion.onclick = () => {
-    play = film.paused;
-    if (play) start();
-    else film.pause();
+    running = !running;
+    start();
   };
-  document
-    .querySelectorAll(".shot")
-    .forEach((el) => (el.onclick = () => change(el)));
-  change(document.querySelector(".shot"));
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) film.pause();
-    else if (play) start();
-  });
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    start();
+  }).observe(hero);
+  document.addEventListener("visibilitychange", start);
+  start();
 }
 if ($("chart"))
   loadBenchmarks().catch(() => {
@@ -103,9 +163,10 @@ async function loadBenchmarks() {
     if (!r.ok) throw Error();
     return r.json();
   };
-  const [duel, old, meridian, ...cities] = await Promise.all(
+  const [duel, v3, old, meridian, ...cities] = await Promise.all(
     [
       "duel.json",
+      "duel-v3.json",
       "duel-v2.json",
       "meridian-v1.json",
       "city-4096.json",
@@ -114,7 +175,7 @@ async function loadBenchmarks() {
     ].map(read),
   );
   const comparisons = duel.scenes.map((scene) => ({
-    title: "3.0 · 2D · " + scene.label,
+    title: "4.0 · 2D · " + scene.label,
     engines: scene.engines,
     file: "duel.json",
     method: "duel/README.md",
@@ -129,15 +190,21 @@ async function loadBenchmarks() {
     notes:
       "AG+ updates indices for visible rectangles. The other engines use one merged mesh each. Visibility filtering favors AG+ in sparse scenes. Six frames per trial were checked against a software reference. This measures one 2D workload, not overall game performance.",
   }));
-  comparisons.push(
-    ...comparisons.map((s, i) => ({
-      ...s,
-      title: "2.0 · 2D · " + old.scenes[i].label,
-      engines: old.scenes[i].engines,
-      file: "duel-v2.json",
-      spec: "Historical · " + s.spec,
-    })),
-  );
+  const current = [...comparisons];
+  for (const [label, prior, file] of [
+    ["3.0", v3, "duel-v3.json"],
+    ["2.0", old, "duel-v2.json"],
+  ]) {
+    comparisons.push(
+      ...current.map((s, i) => ({
+        ...s,
+        title: label + " · 2D · " + prior.scenes[i].label,
+        engines: prior.scenes[i].engines,
+        file,
+        spec: "Historical · " + s.spec,
+      })),
+    );
+  }
   for (const [key, label] of [
     ["moving", "Moving camera"],
     ["anchored", "Fixed camera"],

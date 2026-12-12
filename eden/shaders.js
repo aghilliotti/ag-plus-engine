@@ -1,10 +1,17 @@
+import { biomeGLSL } from "../src/biome.js";
+import { ocean } from "./ocean.js";
 import { radianceGLSL } from "../src/radiance.js";
 import { flight } from "./rays.js";
 import { sky } from "./sky.js";
 const base = `#version 300 es
-precision highp float;
+precision highp float;precision highp int;
 uniform float uTime,uCharge,flip,elapsed;
 uniform int mask;
+uniform float uFlight,uBoost,indirect;
+uniform vec3 origin,steps[4];
+uniform sampler2D flux;
+vec3 extent(){return mix(vec3(36,36,70),vec3(210,210,420),uFlight);}
+
 uniform vec3 eye;
 uniform mat3 view;
 uniform vec2 fov,px;
@@ -13,11 +20,11 @@ uniform highp sampler2DShadow shadowMap;
 const vec3 light=normalize(vec3(.36,.46,-1.));
 vec3 shadowCoord(vec3 p){
  vec3 x=normalize(cross(light,vec3(0,1,0)));
- return (p+vec3(0,0,3))*mat3(x,cross(x,light),-light)/vec3(36.,36.,70.);
+ return (p-origin)*mat3(x,cross(x,light),-light)/extent();
 }
 vec4 project(vec3 p){
  vec3 q=(p*vec3(1,flip,1)-eye)*view;
- return vec4(q.xy/fov,q.z*1.001-.10,q.z);
+ return vec4(q.xy/fov,q.z*1.00024-.10,q.z);
 }
 vec4 encode(vec3 c){return vec4(sqrt(max(vec3(0),c)*.125),1);}
 vec3 decode(vec2 uv){vec3 c=texture(tex,uv).rgb;return c*c*8.;}
@@ -48,21 +55,31 @@ export const depth =
   base +
   attr +
   `
-void main(){gl_Position=id>=6.?vec4(2,2,2,1):vec4(shadowCoord(pos),1);}`;
-export const blank = base + `void main(){}`;
+out vec3 reflected;
+void main(){
+ reflected=clamp(tint,0.,1.)*abs(dot(normalize(norm),light));
+ gl_Position=(id>=6.&&id<15.)||id==16.||id==17.?vec4(2,2,2,1):vec4(shadowCoord(pos),1);
+}`;
+export const blank =
+  base +
+  `in vec3 reflected;out vec4 rgbz;void main(){rgbz=vec4(sqrt(reflected),gl_FragCoord.z);}`;
 export const vertex =
   base +
   attr +
   `
 ${flight}
-out vec3 p,n,b;flat out int m;
+out vec3 p,n,b,local;flat out int m;
 void main(){
- p=pos;n=norm;b=tint;m=int(id);
- if(m>=10){if(mask!=7){gl_Position=vec4(2,2,2,1);return;}p=fly(pos,m,elapsed);}else if(m>=7){
+ p=pos;local=pos;n=norm;b=tint;m=int(id);
+ if(m>=10&&m<=14){if(mask!=7){gl_Position=vec4(2,2,2,1);return;}p=fly(pos,m,elapsed);}else if(m>=7&&m<=9){
  if((mask & (1<<(m-7)))!=0){gl_Position=vec4(2,2,2,1);return;}
  p.y+=.1*sin(uTime*1.8+id);
  }
  p.x+=sway*(.64*sin(uTime*1.3+pos.z+pos.x*.8)+.32*sin(2.1*uTime+pos.y));
+ if(m==2&&uFlight<.5){
+ vec2 offset=p.xz-eye.xz;
+ p.xz+=normalize(offset+.0001)*max(0.,1.45-length(offset))*min(.7,abs(sway)*10.)*(1.-smoothstep(1.,2.6,p.y));
+ }
  gl_Position=project(p);
 }`;
 const shade = `
@@ -74,6 +91,10 @@ float sun(vec3 p){
 }
 vec3 haze(vec3 c,float dist,vec3 rd){
  float s=pow(max(0.,dot(rd,light)),6.);
+ if(uFlight>.5){
+ vec3 air=vec3(.22,.41,.56)+vec3(.20,.13,.05)*s;
+ return mix(c,air,1.-exp(-.0050*max(0.,dist-8.))*(1.-smoothstep(155.,255.,dist)));
+ }
  vec3 fog=mix(vec3(.09,.26,.3)+vec3(.40,.23,.085)*s,vec3(.17,.11,.36),uCharge);
  return mix(c,fog,1.-exp(-.012*max(0.,dist-2.)));
 }`;
@@ -82,43 +103,81 @@ export const material =
   radianceGLSL +
   shade +
   `
-in vec3 p,n,b;flat in int m;
+${biomeGLSL}
+in vec3 p,n,b,local;flat in int m;
+// Gather an approximate single diffuse bounce from the sun's reflective shadow map.
+vec3 bounce(vec3 P,vec3 N){
+ vec3 x=normalize(cross(light,vec3(0,1,0)));
+ mat3 axes=mat3(x,cross(x,light),-light);
+ vec3 q=shadowCoord(P)*.5+.5;
+ vec3 sum=vec3(0);
+ for(int i=0;i<9;i++){
+  float f=float(i)+.5;
+  vec2 o=vec2(cos(f*2.4),sin(f*2.4))*.036*sqrt(f);
+  vec2 tc=q.xy+o;
+  if(any(greaterThan(abs(tc-.5),vec2(.498))))continue;
+  vec4 hit=texture(flux,tc);
+  vec3 delta=axes*(vec3(o,hit.a-q.z)*extent());
+  float d=length(delta);
+  sum+=hit.rgb*hit.rgb*max(0.,dot(delta,N)/max(.01,d))/(1.+.3*d*d);
+ }
+ return sum*.38;
+}
 out vec4 color;
 void main(){
  if(flip<0.&&p.y<0.)discard;
- vec3 v=eye*vec3(1,flip,1)-p;float dist=length(v);v/=dist;
+ vec3 v=eye*vec3(1,flip,1)-p;float dist=length(v);v/=dist; if(uFlight>.5&&dist>195.&&noiseAt(gl_FragCoord.xy/256.)<smoothstep(195.,262.,dist))discard;
  vec3 N=normalize(n);if(dot(v,N)<0.)N=-N;
  vec2 st=p.xz+p.y*vec2(.43,1.3);
  vec3 grain=texture(noiseMap,st*.17).xyz-.5;
  float pat=noiseAt(st*.032)*.6+noiseAt(st*.003)*.4;
  float metal=m==5?1.:0.;
  vec3 albedo=b*(.58+.8*pat);
- if(m<=1||m==4)N=normalize(N+grain*.31);
+ float rough=.51;
+ detail(m,local,N,albedo,rough);
+ if(m==19)albedo*=1.1+.85*noiseAt(vec2(p.x+p.z,p.y*.055+uTime*.52)*.085);
  float shadow=sun(p+N*.018);
  vec3 lit=mix(vec3(6.8,4.95,2.75),vec3(1.35,1.45,3.7),uCharge);
  vec3 diffuse=albedo*mix(vec3(.12,.19,.23),vec3(.51,.71,.87),.5+.5*N.y);
  vec3 c=diffuse*(.55+.45*smoothstep(-.05,1.2,p.y));
- c+=agDirect(albedo,metal,m==5?.23:(m==2?.39:.52+grain.x*.31),N,v,light)*shadow*lit;
+ c+=agDirect(albedo,metal,rough,N,v,light)*shadow*lit;
  if(m==2)c+=albedo*shadow*lit*(.22+.48*pow(max(0.,dot(-v,light)),4.))*(.35+abs(dot(N,light)));
  if(m==3)c=b*2.2;
- if(m>=6)c=b*(m==6?1.7+uCharge*4.:4.)*(1.+.2*sin(uTime*3.+p.y*4.));
+ if(m>=6&&m<=9)c=b*(m==6?1.7+uCharge*4.:4.)*(1.+.2*sin(uTime*3.+p.y*4.));
  if(m==5)c+=b*pow(1.-max(0.,dot(v,N)),3.)*.7;
- if(m>=10)c=b*.78+diffuse*.32;
+ if(m>=10&&m<=14)c=b*.78+diffuse*.32;
+ if(m==16||m==17)c=b*(1.+.27*sin(p.z+uTime*4.));
+ if(m==19)c+=albedo*.68;
+ if(indirect>.5&&flip>0.&&dist<48.&&m!=16&&m!=17)c+=albedo*bounce(p,N)*lit*(1.-smoothstep(29.,48.,dist));
+ if(uFlight<.5&&indirect>.5){
+ for(int i=0;i<3;i++){
+ if((mask&(1<<i))!=0)continue;
+ vec3 ls=(i==0?vec3(-2.4,1.05,5.):i==1?vec3(2.6,1.05,0.):vec3(-1.6,1.05,-5.))-p;
+ c+=albedo*vec3(3.,1.35,.32)*max(0.,dot(normalize(ls),N))/(.3+dot(ls,ls));
+ }
+ }
  float rim=length(vec2(p.x,p.y-5.))-5.;
  c+=vec3(.046,.24,.41)*uCharge*exp(-.37*abs(p.z+12.)-.33*abs(rim));
- color=encode(haze(c,dist,-v));
+ color=encode(haze(c,dist,-v));if(flip<0.&&uFlight>.5)color.a=clamp(p.y*.2,0.,1.);
 }`;
 export const water =
   screen +
   shade +
+  ocean +
   `
 void main(){
  vec3 d=ray();if(d.y>=-.001)discard;
  float t=-eye.y/d.y;vec3 p=eye+t*d;
- if(t>40.)discard;
+ if(t>mix(40.,410.,uFlight))discard;
  vec4 clip=project(p);gl_FragDepth=.5+.5*clip.z/clip.w;
+ if(uFlight>.5){color=encode(oceanColor(p,d,uv,t));return;}
  vec2 a=p.xz*vec2(.012,.028);
  vec2 w=(texture(noiseMap,a+uTime*.004).xy+texture(noiseMap,a*2.61-uTime*.007).xy-1.);
+ for(int i=0;i<4;i++){
+ float age=uTime-steps[i].z;
+ vec2 dv=p.xz-steps[i].xy;float diff=length(dv)-age*1.55;
+ w+=normalize(dv+.0001)*.61*sin(diff*27.)*exp(-10.*abs(diff)-age*1.22);
+ }
  float r=distance(eye.xz,p.xz);
  w+=.42*cos(r*13.-uTime*6.)*exp(-r*.66)*normalize(p.xz-eye.xz+vec2(.0001));
  vec3 n=normalize(vec3(.055*w.x,1,.078*w.y));
@@ -144,8 +203,12 @@ void main(){
  halo+=max(t-.72,0.);
  shafts+=smoothstep(.82,2.5,decode(mix(uv,dest,j*.039)).r);
  }
- c+=halo*.022+vec3(.015,.009,.003)*shafts*smoothstep(.4,.8,q.z)*(1.-uCharge);
- c*=1.-1.12*dot(uv-.5,uv-.5);
+ c+=halo*.014+vec3(.015,.009,.003)*shafts*(1.-.8*uFlight)*smoothstep(.4,.8,q.z)*(1.-uCharge);
+ if(uBoost>.05){
+ vec2 r=uv-.5;float intensity=uBoost*smoothstep(.2,.64,length(r));
+ c=mix(c,(decode(uv-.028*r)+decode(uv-.056*r)+decode(uv-.084*r))/3.,intensity*.68);
+ }
+ c*=1.-1.24*dot(uv-.5,uv-.5);
  color=vec4(agDisplay(c*1.04)+(noiseAt(gl_FragCoord.xy/256.)-.5)*.016,1.);
 }`;
 

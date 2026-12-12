@@ -60,12 +60,16 @@ if (
 )
   throw Error("Incomplete benchmark run");
 out("benchmarks/duel/results.json", "duel.json");
+out("benchmarks/duel/v3.json", "duel-v3.json");
 out("benchmarks/duel/v2.json", "duel-v2.json");
 out("benchmarks/summit.json", "summit.json");
 out("llms.txt", "llms.txt");
 out("api.json", "api.json");
 out("eden/check.json", "eden-check.json");
 const media = [
+  "eden-key.webp",
+  "isles.jpg",
+  "flight.jpg",
   "eden.jpg",
   "eden-night.jpg",
   "eden.mp4",

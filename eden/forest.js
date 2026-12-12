@@ -1,3 +1,4 @@
+import { understory } from "./understory.js";
 // The understory uses folded, arched leaf blades. Every frond and root stays
 // attached when the canopy moves. Colors and dimensions are in linear RGB and m.
 export function forest({ tri, height, random: r }) {
@@ -24,6 +25,17 @@ export function forest({ tri, height, random: r }) {
     tri(a, b, c, m);
     tri(c, b, d, m);
   };
+  const under = understory({
+    tri,
+    height,
+    vert,
+    quad,
+    add,
+    dir,
+    unit,
+    mul,
+    cross,
+  });
   const bark = [0.084, 0.045, 0.026],
     moss = [0.065, 0.115, 0.028];
   const greens = [
@@ -72,6 +84,17 @@ export function forest({ tri, height, random: r }) {
     const f = dir(ang),
       side = dir(ang + PI / 2),
       twist = rand(-0.5, 0.5);
+    if (
+      mat === 2 &&
+      steps >= 3 &&
+      width > 0.129 &&
+      Math.abs(base[0]) < 6.4 &&
+      base[2] > -10
+    ) {
+      for (let i = 0; i <= steps; i++) r();
+      under.palm(base, ang, len, rise, drop, width, color, twist);
+      return;
+    }
     let last;
     for (let k = 0; k <= steps; k++) {
       const t = k / steps,
@@ -216,6 +239,7 @@ export function forest({ tri, height, random: r }) {
     const ts = near
       ? [0, 0.047, 0.14, 0.24, 0.38, 0.49, 0.61, 0.72, 0.87, 1]
       : [0, 0.18, 0.5, 0.82, 1];
+    if (near) under.tree(stem, radius, x, z);
     const phi = rand(0.68, 1.22);
     branch(
       ts.map(stem),
@@ -283,6 +307,8 @@ export function forest({ tri, height, random: r }) {
         pts.push(p);
         if (near && j >= 2) {
           cluster(p, rand(0.84, 1.55), 6, 3);
+          if (i < 2 && Math.abs(p[0]) > 2.5 && z > -6 && j % 2 === 0)
+            under.curtain(p, Math.min(p[1] - 2.2, 3.9));
           if (i < 3) vine(p, rand(1.3, Math.min(p[1] - 0.5, 4.8)));
         }
       }
@@ -449,6 +475,7 @@ export function forest({ tri, height, random: r }) {
     }
   }
 
+  under.bank();
   // Boulders stand in broken groups along the high-water line.
   for (const side of [-1, 1])
     for (let i = 0; i < 23; i++) {

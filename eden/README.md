@@ -1,18 +1,20 @@
-# EDEN • AG+ 4.0 preview
+# EDEN • AG+ 4.0
 
-[Play EDEN](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html) or open Eden.html offline in a WebGL 2 browser. The standalone file contains all meshes as generators, shaders, sound synthesis, UI and controls. There is no server or third-party runtime.
+[Play from the grove](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html) · [Skip to flight](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#flight)
 
-Collect three gold seeds and approach the gate. Use WASD to walk, Shift to run, drag to look, H to toggle the interface and R to restart. On mobile, use the lower left and lower right zones to move and look. The compass points to the nearest remaining seed, then to the gate.
+Eden.html is a standalone game with two linked chapters. The browser synthesizes all geometry, materials and sounds locally. In the grove use WASD, Shift to run, drag to look and R to restart. Collect three golden seeds and approach the gate. F launches directly into the race. Fly with WASD or arrows. Hold Space for speed. Use P to pause. On touchscreens steer with the left thumb and look or boost with the right.
+
+Cross the center of each of 18 rings for extra points and more energy. A miss drops your streak and speed. Earn a time bonus at the finish. Assistance attracts the pilot toward nearby gates when steering input is low. Switch it off for manual control. The personal best stays in browser storage when available. Without WebGL 2 choose 2D flight to play the same race simulation with a Canvas landscape. That mode skips the grove.
 
 ## Rendering
 
-The renderer uploads one triangle stream and rasterizes a static sun depth map. A reflected view at 53% of each screen dimension supplies the lagoon. The main view uses direct GGX lighting, filtered shadows, leaf transmission, atmospheric haze, water, pollen and a screen-space bloom and light shaft pass. Both views share the procedural planet, moving foliage and animated flock. Resolution adapts to recent frame intervals. The 135,904 triangles describe the entire generated mesh, including hidden collectibles and inactive creatures. The shader can hide geometry without reducing vertex submission.
+The grove generates 197,475 triangles and flight generates 139,628. The second mesh is created on first entry. The renderer partitions the race into depth intervals and rejects whole distant pages. All geometry for a loaded chapter stays resident. A mipmapped procedural texture drives triplanar normals, albedo and roughness. Reflected sunlight comes from a nine-tap reflective shadow map. This approximates one diffuse bounce. It can leak light and does not trace all objects or secondary occlusion. The flight map follows the camera in increments. Foliage bends with wind and local movement, and the four most recent steps disturb the water. These are local shader effects. Collision uses course bounds rather than rigid bodies.
 
-This is a short, bounded encounter. Tree and rock collision is approximate through movement bounds. Sky mountains are a backdrop. Shadows remain static in the wind. The day-to-night transition is art directed. This preview does not implement a general global illumination solver, photogrammetry or a seamless planet.
+Ocean shading uses screen-space reflections from a second camera and a shoreline estimate. The six-layer cloud shader and procedural mountain horizon are visual approximations. The scene targets cinematic stylization. Photorealistic promotional artwork on the site is labeled separately.
 
 ## Reproduce
 
-Run npm ci, npm run build and npm test at the repository root. Install Python Playwright and its Chromium binary or set CHROME to a compatible executable.
+Run npm ci, npm run build and npm test from the repository root. Install Python Playwright and Chromium or point CHROME at an installed executable.
 
-- python eden/verify.py drives a fixed keyboard sequence, samples nine views, compares the reset checksum, checks simultaneous touch inputs in a portrait viewport and verifies movement with the live animation loop. It writes dist/eden-check.json. The checked-in check.json is a reference capture. Expect pixel hashes to vary across drivers.
-- python tools/film/eden.py captures 120 offline frames and uses FFmpeg to generate the 5-second shot and a shorter loop with a crossfade. It uses a custom camera and time of day. Playback speed does not measure live performance.
+- python eden/verify.py checks the grove with keyboard input and follows the race with scripted steering. It verifies a higher score than idle assist, pause, retry, a repeatable opening frame, simultaneous touch input in both chapters and live movement. Compare dist/eden-check.json with [check.json](check.json). Pixel hashes vary by graphics backend.
+- python tools/film/eden.py captures 192 frames with an authored grove camera and simulated flight. Run python tools/film/score.py for the stereo mix. FFmpeg and NumPy are required. The trailer is an offline render, independent of live device frame rate.

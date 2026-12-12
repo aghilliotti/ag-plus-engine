@@ -17,43 +17,49 @@ function page(file, title, body) {
     join(dir, file + ".html"),
     `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a090d">
-<title>${title}</title><meta name="description" content="Build browser games with AG+ Engine. Play the demos, inspect the benchmarks and download the open-source JavaScript SDK."><meta property="og:title" content="${title}"><meta property="og:image" content="https://ag-plus-engine.aghilliotti.chatgpt.site/city.jpg"><meta property="og:type" content="website"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css"></head>
-<body class="${file}"><header><div class="wrap head">${brand}<nav id="navigation"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
+<title>${title}</title><meta name="description" content="Build browser games with AG+ Engine. Play the demos, inspect the benchmarks and download the open-source JavaScript SDK."><meta property="og:title" content="${title}"><meta property="og:image" content="https://ag-plus-engine.aghilliotti.chatgpt.site/eden-key.webp"><meta property="og:type" content="website"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css"></head>
+<body class="${file}"><header><div class="wrap head">${brand}<nav id="navigation"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="Studio.html">Studio</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
 <div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
 <main>${body}</main>
-<footer class="wrap">${brand}<small>AG+ Engine 3.0 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
+<footer class="wrap">${brand}<small>AG+ Engine 4.0 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
   );
 }
 page(
   "index",
   "AG+ Engine • Open-source browser game engine",
   `
-<section class="hero">
-<video id="film" poster="eden.jpg" playsinline muted loop preload="none" aria-hidden="true"></video>
+<section class="hero premiere" id="premiere">
+<img class="landscape" fetchpriority="high" src="eden-key.webp" alt="EDEN key art of a luminous sky ray passing through a ruined gate in the rainforest">
+<canvas id="motes" aria-hidden="true"></canvas>
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="eyebrow">Open source &nbsp; / &nbsp; 4.0 preview</div>
+<div class="eyebrow">Open source &nbsp; / &nbsp; Release 4.0</div>
 <h1>AG<span>+</span> Engine</h1>
-<p>Build 3D games for the browser with a lightweight JavaScript engine powered by WebGPU and WebGL 2.</p>
-<div class="buttons"><a class="button hot" id="launch" href="Eden.html">${play}<span>Play EDEN</span></a><a class="button glass" href="Studio.html">Open Studio</a></div>
+<p>A 3D game engine for the browser. Explore EDEN on foot, then race through the islands by air.</p>
+<div class="buttons"><a class="button hot" href="Eden.html">${play}Play EDEN</a><button class="button glass" id="trailer">Watch gameplay <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
 </div>
-<div class="deck">
-<div class="caption"><button id="motion" aria-label="Pause footage"><svg width="16" height="16" fill="currentColor"><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg></button><div><small>In-engine footage</small><strong id="clipname">EDEN</strong></div></div>
-<div class="strip" aria-label="Choose a scene">
+<div class="reel"><div class="film-label"><button id="motion" aria-label="Pause atmosphere"><svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true"><path d="M2 1h3v14H2zM9 1h3v14H9z"/></svg></button><div aria-live="polite"><small id="source">EDEN &nbsp;/&nbsp; Key art</small><strong id="sceneTitle">The crossing</strong></div></div>
+<div class="takes" aria-label="EDEN views">
 ${[
-  ["eden", "EDEN"],
-  ["city", "Afterlight"],
-  ["manta", "Manta"],
+  ["eden-key.webp", "The crossing"],
+  ["eden.jpg", "The grove"],
+  ["eden-night.jpg", "First light"],
+  ["flight.jpg", "The sky race"],
 ]
   .map(
-    ([id, name], i) =>
-      `<button class="shot" data-id="${id}" aria-pressed="${!i}"><img src="${id}.jpg" alt=""><span>${name}</span></button>`,
+    ([url, n], i) =>
+      `<button aria-label="${n}" data-still="${url}" aria-pressed="${!i}"><img src="${url}" alt=""><span>0${i + 1}</span></button>`,
   )
   .join("")}
-</div></div></div></section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">EDEN / Playable preview</div><h2>Wake the gate.</h2><p>Wade through a flooded forest. Find three golden seeds and watch the sky change as a flock of luminous rays passes overhead. Use WASD and drag to look, or play with two thumbs.</p><div class="buttons"><a class="button hot" href="Eden.html">${play} Play EDEN</a><a class="button glass" href="Eden.html" download>Save offline</a></div></div><a href="Eden.html"><img src="eden-night.jpg" alt="Luminous rays emerging from the gate under an aurora" loading="lazy"></a></div></section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">Stable release / 3.0</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Helix.html" class="button glass">Inspect a GLB</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
+</div></div></div>
+</section>
+<dialog id="screening"><div><small>EDEN &nbsp; / &nbsp; In-engine capture</small><button aria-label="Close film" id="closeFilm">×</button></div><video id="show" controls playsinline preload="none" poster="eden.jpg" src="eden.mp4"></video><a href="Eden.html">Play EDEN &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a></dialog>
+<section class="wrap chapters"><div class="eyebrow">Inside EDEN</div><h2>Beyond the gate.</h2>
+<div class="two"><a href="Eden.html"><img loading="lazy" src="eden-night.jpg" alt="Luminous creatures flying out of the gate"><small>01 &nbsp; / &nbsp; Exploration</small><h3>The flooded grove</h3><p>Follow the compass through the water. Gather three golden seeds to wake the gate and release the sky rays.</p></a>
+<a href="Eden.html#flight"><img loading="lazy" src="isles.jpg" alt="The ocean course through the island cliffs"><small>02 &nbsp; / &nbsp; Time trial</small><h3>Flight of the rays</h3><p>Thread 18 rings across 630 meters of open water. Fly through the center to refill your boost and keep your streak alive.</p></a></div>
+<div class="buttons"><a class="button hot" href="Eden.html#flight">Start flight &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a><a class="button glass" href="Eden.html" download>${download} Save offline</a></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">Create with 4.0</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Helix.html" class="button glass">Inspect a GLB</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
 <div class="features">
 <a href="Manta.html" class="feature"><img loading="lazy" src="manta.jpg" alt="A manta ray gliding through sunbeams"><small>Skeletal animation</small><h3>Manta</h3><p>Blend swimming motions and reveal the 29 joints behind each wingbeat.</p></a>
@@ -82,7 +88,7 @@ page(
 <div id="chart" aria-live="polite">Loading measurements…</div>
 <div class="explain"><p id="notes"></p><div class="buttons"><a class="button glass" id="raw" download>Raw JSON</a><a class="button glass" id="method">Methodology</a></div></div>
 </section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">4.0 preview / EDEN</div><h2>Can you finish the game?</h2><p>Chromium followed a fixed keyboard route through 135,904 triangles, collected all three seeds and reached the gate. Replay restored the opening frame checksum. Separate touch tests verified movement and looking around together. These checks measure correctness only.</p><div class="buttons"><a class="button glass" href="eden-check.json">Test results</a><a class="button glass" href="${github}/blob/main/eden/verify.py">Test script</a></div></div><div><img src="eden.jpg" alt="The gate in daylight" loading="lazy"></div></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">4.0 / EDEN</div><h2>Flight test.</h2><p>Our scripted pilot crossed all 18 rings in 19.33 seconds and earned 14,067 points. With steering and boost left idle, the same assist system reached 7 rings and earned 2,379 points. Times use the simulation clock. Chromium also checked replay and simultaneous touch input.</p><div class="buttons"><a class="button glass" href="eden-check.json">Test results</a><a class="button glass" href="${github}/blob/main/eden/verify.py">Test script</a></div></div><div><img src="flight.jpg" alt="An ocean checkpoint" loading="lazy"></div></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">3.0 / Summit</div><h2>Terrain in memory.</h2><p>Across ten camera stops at 512 × 288, Summit loaded 434 tiles and evicted 274. Resident tiles peaked at 160, using 5.22 MiB of vertex buffers. This excludes shared indices, render targets and driver overhead.</p><div class="buttons"><a class="button glass" href="summit.json">Flight data</a><a class="button glass" href="Summit.html">Fly Summit</a></div></div><div><img loading="lazy" src="summit.jpg" alt="Summit flight"></div></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">Local test</div><h2>Test your own device.</h2><p>Afterlight checks 12 views for identical pixels before comparing full and paged rendering. Choose Benchmark in the demo and keep the tab active.</p><a href="Afterlight.html" class="button hot">${play} Launch Afterlight</a></div><img src="city.jpg" alt="Afterlight skyline"></div></section>`,
 );
@@ -90,7 +96,7 @@ page(
   "docs",
   "Getting started • AG+ Engine",
   `
-<section class="wrap block intro docsbody"><div class="eyebrow">JavaScript SDK / 3.0</div><h1>Getting started</h1><p>Save the SDK beside an HTML file. Paste the example below into the file and open it in a WebGL 2 browser.</p>
+<section class="wrap block intro docsbody"><div class="eyebrow">JavaScript SDK / 4.0</div><h1>Getting started</h1><p>Save the SDK beside an HTML file. Paste the example below into the file and open it in a WebGL 2 browser.</p>
 <div class="buttons"><a href="ag-plus.js" download class="button hot">${download} Download SDK</a><a href="${github}/blob/main/SDK.md" class="button glass">API reference</a></div>
 <div class="sample"><button id="copy">Copy code</button><pre><code id="snippet">&lt;canvas width="800" height="450"&gt;&lt;/canvas&gt;
 &lt;script src="ag-plus.js"&gt;&lt;/script&gt;

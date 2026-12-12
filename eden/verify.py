@@ -16,20 +16,39 @@ with sync_playwright() as p:
             const gl=document.querySelector('canvas').getContext('webgl2')
             const data=new Uint8Array(640*360*4)
             gl.readPixels(0,0,640,360,gl.RGBA,gl.UNSIGNED_BYTE,data)
-            return {...result,mask:s.mask,won:s.won,eye:s.eye,hash:data.reduce((h,v)=>Math.imul(h^v,16777619),2166136261),error:gl.getError()}
+            return {...result,flight:s.flight,mask:s.mask,won:s.won,eye:s.eye,hash:data.reduce((h,v)=>Math.imul(h^v,16777619),2166136261),error:gl.getError()}
         }""")
         assert not result['error']
         print(result,flush=True)
         return result
     results=[sample()]
-    route=[('wa',57),('w',27),('wd',120),('wa',100),('w',39),('wd',39),('w',80),('',280)]
+    route=[('wa',57),('w',27),('wd',120),('wa',100),('w',39),('wd',39),('w',80)]
     for keys,n in route:
         for k in keys:page.keyboard.down(k)
         page.evaluate('n=>{for(let i=0;i<n;i++)eden.tick(1/60)}',n)
         for k in keys:page.keyboard.up(k)
         results.append(sample())
-    assert results[-1]['won'] and {s['mask'] for s in results}=={0,1,3,7}
+    assert results[-1]['flight'] and {s['mask'] for s in results}=={0,1,3,7}
     assert len(set(s['hash'] for s in results))>=7
+    page.keyboard.press("p")
+    assert page.evaluate("eden.tick(.08).paused")
+    page.keyboard.press("p")
+    def fly(steer):
+        return page.evaluate("""steer=>{
+          let s=eden.state()
+          for(let i=0;!s.won&&i<3000;i++){
+            const [x,y]=eden.rings[s.next], axis=v=>Math.sign(Math.trunc(v))
+            s=eden.tick(1/60,steer?{h:axis(x-s.eye[0]),v:axis(y-s.eye[1]),power:true}:{h:0,v:0,power:false})
+          }
+          return {hits:s.hits,points:s.points,time:s.time,won:s.won}
+        }""",steer)
+    scored=fly(True)
+    assert scored['won'] and scored['hits']==18,scored
+    results.append(sample())
+    page.get_by_role('button',name='Retry flight').click()
+    idle=fly(False)
+    assert idle['won'] and idle['hits']<18 and idle['points']<scored['points']
+    print(scored,idle)
     page.get_by_role('button',name='Play again').click()
     assert sample()==results[0]
     page.close()
@@ -52,6 +71,17 @@ with sync_playwright() as p:
     assert s['eye'][2]<8 and s['yaw']>.1
     assert not phone.evaluate('eden.draw({},.5,390,844).error')
     phone.screenshot(path='dist/eden-mobile.jpg')
+    phone.tap('#edenLaunch')
+    phone.evaluate('()=>{for(let i=0;i<125;i++)eden.tick(1/60)}')
+    touch('Start',[(82,745),(302,745)])
+    for k in range(1,6):touch('Move',[(82+10*k,745-10*k),(302,745)])
+    phone.wait_for_function("document.querySelector('.move b').style.transform")
+    phone.evaluate('()=>{for(let i=0;i<25;i++)eden.tick(1/60)}')
+    touch('End',[])
+    s=phone.evaluate('eden.state()')
+    assert s['flight'] and s['boost']>.25 and s['eye'][0]>1,s
+    assert not phone.evaluate('eden.draw({},3,390,844).error')
+    phone.screenshot(path='dist/flight-mobile.jpg')
     phone.close()
     live=b.new_page(viewport={'width':512,'height':288})
     live.on('pageerror',lambda e:errors.append(str(e)))
@@ -61,5 +91,5 @@ with sync_playwright() as p:
     live.wait_for_function("document.querySelector('.bearing span').textContent!=='5 m'",timeout=15000)
     live.keyboard.up('w')
     assert not errors,errors
-    Path('dist/eden-check.json').write_text(json.dumps(dict(browser=b.version,viewport=[640,360],route=route,samples=results,replay=True,touch=True),indent=2)+'\n')
+    Path('dist/eden-check.json').write_text(json.dumps(dict(browser=b.version,viewport=[640,360],route=route,samples=results,steered=scored,idle=idle,replay=True,touch=True),indent=2)+'\n')
     b.close()

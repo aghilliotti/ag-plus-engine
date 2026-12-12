@@ -1,3 +1,4 @@
+import { glider, rings } from "./course.js";
 const seeds = [
   [-2.4, 5],
   [2.6, 0],
@@ -37,9 +38,41 @@ const ui = `
 #edenHud .objective{font-size:13px;max-width:calc(100% - 224px)}
 }
 @media(max-width:480px){#edenHud .objective{bottom:calc(var(--bottom) + 125px);max-width:96%}#edenHud .progress{gap:9px;margin-right:6px}}
+#edenHud .fly{width:auto;padding:0 15px;border-radius:30px;font-size:12px;font-weight:600;background:#09202496;letter-spacing:.02em}
+#edenHud .assist[aria-pressed=true]{color:#9ef7f1;border-color:#87f4dc88}
+#edenHud [hidden]{display:none!important}
+#edenHud.flying .progress,#edenHud.flying .objective,#edenHud.flying #edenLaunch,#edenHud:not(.flying) .assist,#edenHud:not(.flying) .pause,#edenHud.complete .stick,#edenHud.complete .hint,#edenHud.complete .assist,#edenHud.complete .pause{display:none}
+#edenHud .board{font-variant-numeric:tabular-nums;position:absolute;inset:0}
+#edenHud .timing{position:absolute;top:calc(var(--pad) + 56px);left:var(--pad);letter-spacing:.07em;font-size:11px;text-shadow:0 1px 4px #001221}
+#edenHud .timing strong{display:block;font-size:clamp(19px,2.5vw,34px);letter-spacing:-.025em}
+#edenHud .chain{color:#ffdc98;font-weight:bold;display:block;margin-top:4px}
+#edenHud .notice{position:absolute;top:25%;width:100%;text-align:center;color:#ffe4af;font-size:clamp(16px,2vw,24px);font-weight:600;text-shadow:0 1px 8px #011927,0 1px 4px #012027}
+#edenHud .notice.warn{color:#ffc0aa}
+#edenHud .launchcue{position:absolute;inset:34% 0 auto;text-align:center;white-space:pre-line;line-height:1.7;background:linear-gradient(90deg,transparent,#031622ad,transparent);padding:12px 0;font-weight:500;letter-spacing:.05em}
+#edenHud .energy{position:absolute;left:50%;bottom:calc(var(--bottom) + 6px);transform:translateX(-50%);width:min(34%,232px);font:600 11px system-ui;letter-spacing:.08em;text-align:center}
+#edenHud .energy div{height:4px;background:#031721aa;border-radius:3px;margin-top:7px;overflow:hidden}
+#edenHud .energy em{display:block;transform-origin:left center;height:100%;background:#a4ffeb;box-shadow:0 0 12px #62efff}
+#edenHud .aim{position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:50%;background:white;box-shadow:0 0 5px #0009}
+#edenHud .aim svg{position:absolute;left:-8px;top:-34px;stroke:#fff3bd;filter:drop-shadow(0 0 3px #000);stroke-width:2.3}
+#edenHud .stick.burning{box-shadow:0 0 26px #69ffd3ae;border-color:#98ffea;background:#46f9df52}
+#edenHud .finish{inset:0;display:grid;align-content:center;justify-items:center;background:linear-gradient(#04152420,#041524b8,#04152460);font-variant-numeric:tabular-nums}
+#edenHud .finish h2{margin:8px 0}
+#edenHud .finish p{margin:2px 0 18px;color:#fff6e3}
+#edenHud .finish footer{display:flex;gap:10px}
+#edenHud .finish button{padding:0 18px}
+#edenHud .finish .retry{color:#0a1b22;background:#ffdea1;font-weight:600}
+#edenHud.paused .launchcue{pointer-events:auto;cursor:pointer}
+#edenHud.impact{box-shadow:inset 0 0 8vmin #ff9e5a6b}
+#edenHud .stick{touch-action:none}
+@media(max-width:480px){#edenHud .top{gap:5px}#edenHud .fly{padding:0 10px;font-size:11px}#edenHud .energy{bottom:calc(var(--bottom) + 32px);width:29%}#edenHud .timing{font-size:10px}}
+@media(max-width:370px){#edenHud .progress{display:none}#edenHud.flying h1{font-size:12px;letter-spacing:.22em}#edenHud .finish p{font-size:12px}}
+@media(max-height:440px){#edenHud .timing{top:61px}#edenHud .launchcue{font-size:12px}#edenHud .notice{top:18%}}
 </style>
 <div class="top">
 <h1>EDEN</h1>
+<button class="fly" id="edenLaunch" title="Launch flight (F)">Fly now</button>
+<button class="fly assist" aria-pressed="true" title="Attract the glider to nearby gates">Assist on</button>
+<button class="pause" title="Pause flight (P)" aria-label="Pause flight"><svg viewBox="0 0 20 20"><path d="M7 4v12M13 4v12"/></svg></button>
 <div class="progress" aria-hidden="true"><i></i><i></i><i></i></div>
 <button id="edenAudio" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="M16 10l5 5m0-5l-5 5"/></svg></button>
 <button id="edenReset" aria-label="Restart" title="Restart (R)"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 1 7"/></svg></button>
@@ -50,7 +83,13 @@ const ui = `
 </div>
 <div class="hint">WASD &nbsp; Move<br>Drag &nbsp; Look</div>
 <div class="stick move"><b></b><span>MOVE</span></div><div class="stick look"><b></b><span>LOOK</span></div>
-<div class="finish" hidden><small>THREE SEEDS RETURNED</small><h2 role="status">The gate awakens</h2><button>Play again</button></div>
+<div class="board" hidden>
+<div class="timing"><span></span><strong></strong><span class="chain"></span></div>
+<div class="aim"><svg viewBox="0 0 20 20"><path d="m4 13 6-6 6 6"/></svg></div>
+<div class="launchcue"></div><div class="notice"></div>
+<div class="energy"><span></span><div><em></em></div></div>
+</div>
+<div class="finish" hidden><small></small><h2 role="status"></h2><p></p><footer><button class="retry">Retry flight</button><button class="replay">Play again</button></footer></div>
 `;
 export function pilot(canvas, height) {
   const hud = document.createElement("div");
@@ -79,7 +118,10 @@ export function pilot(canvas, height) {
     vx,
     vz,
     elapsed,
-    ending,
+    run,
+    paused,
+    assist = true,
+    impact = 0,
     stride,
     drag,
     previous;
@@ -96,20 +138,147 @@ export function pilot(canvas, height) {
     z = 9;
     yaw = 0;
     pitch = 0.11;
-    mask = charge = stride = elapsed = ending = 0;
+    mask = charge = stride = elapsed = impact = 0;
+    run = null;
+    paused = false;
+    hud.className = "";
+    find(".board").hidden = true;
+    find(".hint").innerHTML = "WASD &nbsp; Move<br>Drag &nbsp; Look";
+    find(".move span").textContent = "MOVE";
+    find(".look span").textContent = "LOOK";
+    find(".look").classList.remove("burning");
     won = false;
     previous = -1;
     goal.hidden = false;
     finish.hidden = true;
     guide();
   }
-  find("#edenReset").onclick = find(".finish button").onclick = reset;
+  const board = find(".board"),
+    aim = find(".aim"),
+    cue = find(".launchcue"),
+    notice = find(".notice");
+  const touch = matchMedia("(pointer:coarse), (max-width:680px)");
+  const pauseBtn = find(".pause");
+  function launch() {
+    clear();
+    won = paused = false;
+    mask = 7;
+    charge = impact = 0;
+    hud.className = "flying";
+    hud.hidden = false;
+    board.hidden = false;
+    finish.hidden = true;
+    run = glider();
+    find(".hint").innerHTML = "WASD &nbsp; Steer<br>Space &nbsp; Boost";
+    find(".move span").textContent = "STEER";
+    find(".look span").textContent = "BOOST";
+    pauseBtn.innerHTML =
+      '<svg viewBox="0 0 20 20"><path d="M7 4v12M13 4v12"/></svg>';
+    pauseBtn.setAttribute("aria-label", "Pause flight");
+    display(run.state());
+  }
+  function pause() {
+    if (!run || won) return;
+    paused = !paused;
+    clear();
+    hud.hidden = false;
+    hud.classList.toggle("paused", paused);
+    pauseBtn.innerHTML = paused
+      ? '<svg viewBox="0 0 20 20"><path d="M5 3v14l12-7z"/></svg>'
+      : '<svg viewBox="0 0 20 20"><path d="M7 4v12M13 4v12"/></svg>';
+    pauseBtn.setAttribute(
+      "aria-label",
+      paused ? "Resume flight" : "Pause flight",
+    );
+    display(run.state());
+  }
+  function display(s) {
+    const {
+      next,
+      points,
+      hits,
+      peak,
+      combo,
+      time,
+      speed,
+      boost,
+      energy,
+      event,
+      eventAge,
+    } = s;
+    if (s.won) {
+      if (won) return;
+      won = true;
+      board.hidden = true;
+      finish.hidden = false;
+      hud.hidden = false;
+      hud.classList.add("complete");
+      let best = points;
+      try {
+        const previous = Number(localStorage.getItem("eden.flight.v4"));
+        if (Number.isSafeInteger(previous)) best = Math.max(best, previous);
+        localStorage.setItem("eden.flight.v4", String(best));
+      } catch {}
+      find(".finish small").textContent =
+        (hits === 18
+          ? "PERFECT FLIGHT"
+          : hits >= 12
+            ? "SKY RUNNER"
+            : "FLIGHT COMPLETE") +
+        " · " +
+        time.toFixed(2) +
+        " S";
+      find(".finish h2").textContent = points.toLocaleString("en-US") + " pts";
+      find(".finish p").textContent =
+        hits + "/18 gates · " + peak + "× streak · Best " + best;
+      return;
+    }
+    const [tx, ty] = rings[next],
+      dx = tx - s.eye[0],
+      dy = ty - s.eye[1];
+    aim.style.transform =
+      "translate(-50%,-50%) rotate(" + Math.atan2(dx, dy) + "rad)";
+    aim.firstElementChild.style.opacity = Math.hypot(dx, dy) > 2.4 ? 1 : 0;
+    find(".timing span").textContent =
+      hits + "/18 GATES  ·  " + Math.max(0, time).toFixed(1) + " s";
+    find(".timing strong").textContent = points.toLocaleString("en-US");
+    find(".chain").textContent = combo > 1 ? combo + "× streak" : "";
+    find(".energy span").textContent = Math.round(speed * 3.6) + " km/h";
+    find(".energy em").style.transform = "scaleX(" + energy + ")";
+    find(".look").classList.toggle("burning", boost > 0.25);
+    cue.hidden = !paused && time >= 0;
+    cue.textContent = paused
+      ? "Paused · Tap to resume"
+      : "Fly through the rings  ·  " +
+        Math.ceil(-time) +
+        "\n" +
+        (touch.matches
+          ? "Left thumb steers · Hold right to boost"
+          : "WASD or arrows steer · Hold Space to boost");
+    notice.textContent = eventAge < 0.86 && !paused ? event : "";
+    notice.classList.toggle("warn", event === "Missed gate");
+    hud.classList.toggle("impact", event === "Missed gate" && eventAge < 0.32);
+  }
+  find("#edenReset").onclick = find(".replay").onclick = reset;
+  find("#edenLaunch").onclick = find(".retry").onclick = launch;
+  find(".assist").onclick = () => {
+    assist = !assist;
+    find(".assist").textContent = assist ? "Assist on" : "Assist off";
+    find(".assist").setAttribute("aria-pressed", String(assist));
+  };
+  pauseBtn.onclick = cue.onclick = pause;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && !paused) pause();
+  });
   window.addEventListener("blur", clear);
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.code === "Space" && run && !won) e.preventDefault();
     if (e.code.startsWith("Arrow")) e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
+    if (e.code === "KeyP" || e.code === "Escape") pause();
+    if (e.code === "KeyF") launch();
     if (e.code === "KeyR") reset();
     if (e.code === "KeyH") hud.hidden = !hud.hidden;
   });
@@ -118,7 +287,17 @@ export function pilot(canvas, height) {
     if (e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     const left = e.clientX < innerWidth / 2;
-    if (e.pointerType !== "mouse" && e.clientY > innerHeight * 0.5) {
+    if (run || (e.pointerType !== "mouse" && e.clientY > innerHeight * 0.5)) {
+      if (run && e.pointerType === "mouse" && !touch.matches) {
+        touches[0] = {
+          id: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          u: 0,
+          v: 0,
+        };
+        return;
+      }
       const i = left ? 0 : 1;
       if (!touches[i])
         touches[i] = {
@@ -190,10 +369,40 @@ export function pilot(canvas, height) {
     if (meters.textContent !== dist) meters.textContent = dist;
   }
   const key = (k) => Number(keys.has(k));
-  function tick(dt) {
+  function tick(dt, input) {
     dt = clamp(dt, 0, 0.1);
     const move = touches[0],
       look = touches[1];
+    if (run) {
+      if (won || paused) return state();
+      const h =
+        input?.h ??
+        clamp(
+          key("KeyD") -
+            key("KeyA") +
+            key("ArrowRight") -
+            key("ArrowLeft") +
+            (move?.u || 0),
+          -1,
+          1,
+        );
+      const v =
+        input?.v ??
+        clamp(
+          key("KeyW") -
+            key("KeyS") +
+            key("ArrowUp") -
+            key("ArrowDown") -
+            (move?.v || 0),
+          -1,
+          1,
+        );
+      const power =
+        input?.power ?? (keys.has("Space") || keys.has("ShiftLeft") || !!look);
+      const result = run.advance(dt, h, v, power, assist);
+      display(result);
+      return state();
+    }
     yaw += dt * 1.8 * (key("ArrowRight") - key("ArrowLeft") + (look?.u || 0));
     pitch = clamp(pitch - dt * 1.4 * (look?.v || 0), -1.3, 1.3);
     const side = key("KeyD") - key("KeyA") + (move?.u || 0);
@@ -215,6 +424,10 @@ export function pilot(canvas, height) {
         pz = z;
       x = clamp(x + dt * vx, -4.1, 4.1);
       z = clamp(z + dt * vz, -14, 10);
+      const wall = Math.abs(x) === 4.1 || z === -14 || z === 10;
+      if (wall && Math.abs(px) < 4.1 && pz > -14 && pz < 10) impact = 0.22;
+      impact = Math.max(0, impact - dt);
+      hud.classList.toggle("impact", impact > 0);
       stride += Math.hypot(px - x, pz - z) * 3.6;
       seeds.forEach(([a, b], i) => {
         if (!(mask & (1 << i)) && Math.hypot(a - x, b - z) < 1.35) {
@@ -222,31 +435,34 @@ export function pilot(canvas, height) {
         }
       });
       if (mask === 7 && Math.hypot(x, z + 12) < 1.6) {
-        won = true;
-        goal.hidden = true;
-        finish.hidden = false;
+        launch();
+        return state();
       }
       guide();
     }
-    if (won) ending += dt;
+
     if (mask === 7) elapsed += dt;
     if (mask === 7) charge = 1 - (1 - charge) * Math.exp(-dt * 1.4);
     return state();
   }
   function state() {
+    if (run) {
+      const result = run.state();
+      if (still) result.bank = 0;
+      return { ...result, paused, assist };
+    }
     const bob = still
       ? 0
       : 0.026 * Math.sin(stride) * Math.min(1, Math.hypot(vx, vz) / 3.55);
-    const t = won ? (still ? 1 : Math.min(ending / 4.5, 1)) : 0;
-    const k = t * t * (3 - 2 * t);
     return {
-      eye: [
-        x * (1 - k),
-        1.6 + (Math.max(0, height(x, z)) + bob) * (1 - k) + k * 0.75,
-        z + (8 - z) * k,
-      ],
-      yaw: Math.atan2(Math.sin(yaw), Math.cos(yaw)) * (1 - k),
-      pitch: pitch * (1 - k) + k * 0.14,
+      eye: [x, 1.6 + Math.max(0, height(x, z)) + bob, z],
+      yaw,
+      pitch,
+      flight: false,
+      speed: Math.hypot(vx, vz),
+      bank: 0,
+      next: 0,
+      boost: 0,
       elapsed,
       mask,
       charge,
@@ -254,5 +470,5 @@ export function pilot(canvas, height) {
     };
   }
   reset();
-  return { tick, reset, state };
+  return { tick, reset, state, launch, rings };
 }

@@ -1,3 +1,6 @@
+import { compat } from "./compat.js";
+import { biomeTexture } from "../src/biome.js";
+import { islands } from "./islands.js";
 import { world, height } from "./world.js";
 import { pilot } from "./pilot.js";
 import { soundscape } from "./audio.js";
@@ -12,20 +15,33 @@ function start() {
     preserveDrawingBuffer: test,
   });
   if (!gl) {
-    canvas.remove();
+    canvas.hidden = true;
+    canvas.style.display = "none";
     loading.remove();
     const online = location.protocol.startsWith("http");
     const site = "https://ag-plus-engine.aghilliotti.chatgpt.site/";
-    document.body.innerHTML = `<main style="height:100dvh;display:grid;place-content:center;text-align:center;padding:24px">
-    ${online ? '<video style="width:min(92vw,960px);max-height:60vh;border-radius:12px" src="eden.mp4" poster="eden.jpg" muted playsinline loop controls autoplay></video>' : ""}
+    const fallback = document.createElement("section");
+    document.body.append(fallback);
+    fallback.innerHTML = `<main style="height:100dvh;overflow:auto;display:grid;place-content:safe center;text-align:center;padding:24px">
+    ${online ? '<video style="width:min(92vw,960px);max-height:47vh;border-radius:12px" src="eden.mp4" poster="eden.jpg" muted playsinline loop controls autoplay></video>' : ""}
     <h1 style="font-weight:400;letter-spacing:.25em;font-size:24px">EDEN ${online ? " · FILM" : ""}</h1>
-    <p style="margin:auto;max-width:460px;line-height:1.5">This browser has WebGL 2 disabled or unavailable. To play, open this page in a browser with hardware acceleration enabled.</p>
-    <p><a style="color:#ffda95" href="${site}">AG+ Engine</a></p></main>`;
+    <p style="margin:auto;max-width:460px;line-height:1.5">WebGL 2 is unavailable here. Try the 2D flight course below, or enable hardware acceleration in a compatible browser for the full 3D world.</p>
+    <button style="margin:18px auto 0;background:#ffda95;color:#0d1c1f;padding:15px 28px;border:0;border-radius:4px;font-size:16px;cursor:pointer" id="lite">Play 2D flight</button><p><a style="color:#ffda95" href="${site}">AG+ Engine</a></p></main>`;
+    document.getElementById("lite").onclick = () => {
+      fallback.remove();
+      canvas.hidden = false;
+      canvas.style.display = "block";
+      compat(canvas, pilot(canvas, height), soundscape());
+    };
     return;
   }
   const pilotInput = pilot(canvas, height),
     audio = soundscape();
-  const data = world();
+  if (location.hash === "#flight") pilotInput.launch();
+  let total = 0,
+    submitted = 0,
+    active = null;
+  const worlds = [];
   function program(v, f) {
     const p = gl.createProgram();
     for (const [type, src] of [
@@ -57,6 +73,13 @@ function start() {
       "tex",
       "noiseMap",
       "shadowMap",
+      "biome",
+      "uFlight",
+      "uBoost",
+      "flux",
+      "origin",
+      "steps[0]",
+      "indirect",
     ])
       u[name] = gl.getUniformLocation(p, name);
     return { p, u };
@@ -67,17 +90,23 @@ function start() {
     sky = program(shader.full, shader.background),
     water = program(shader.full, shader.water),
     post = program(shader.full, shader.post);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-  for (const [i, n, off] of [
-    [0, 3, 0],
-    [1, 3, 3],
-    [2, 3, 6],
-    [3, 1, 9],
-    [4, 1, 10],
-  ]) {
-    gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, off * 4);
+  function geometry(index) {
+    const { data, pages } = index ? islands() : { data: world(), pages: null };
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    for (const [i, n, off] of [
+      [0, 3, 0],
+      [1, 3, 3],
+      [2, 3, 6],
+      [3, 1, 9],
+      [4, 1, 10],
+    ]) {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, n, gl.FLOAT, false, 44, off * 4);
+    }
+    return { vao, pages, count: data.length / 11 };
   }
   const bind = (unit, t) => {
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -101,6 +130,7 @@ function start() {
     ),
   );
   gl.generateMipmap(gl.TEXTURE_2D);
+  bind(3, biomeTexture(gl));
   function target(w, h, depth = false) {
     const t = gl.createTexture(),
       fb = gl.createFramebuffer();
@@ -160,11 +190,36 @@ function start() {
     gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
   }
   const depth = target(1536, 1536, true);
-  useTarget(depth);
+  const flux = gl.createTexture();
+  bind(4, flux);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, depth.w, depth.h);
+  param(gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  param(gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    flux,
+    0,
+  );
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
   gl.enable(gl.DEPTH_TEST);
-  gl.useProgram(sun.p);
-  gl.drawArrays(gl.TRIANGLES, 0, data.length / 11);
-  bind(2, depth.t);
+  let origin = [0, 0, -3];
+  const steps = new Float32Array(12).fill(-100),
+    lastStep = [0, 9];
+  function submit(layer, zMin, zMax) {
+    if (!layer.pages) {
+      gl.drawArrays(gl.TRIANGLES, 0, layer.count);
+      return layer.count;
+    }
+    let count = 0;
+    for (const page of layer.pages)
+      if (page.hi >= zMin && page.lo <= zMax) {
+        gl.drawArrays(gl.TRIANGLES, page.first, page.count);
+        count += page.count;
+      }
+    return count;
+  }
   let main, mirror;
   function draw(state, time, w, h) {
     if (!main || w !== main.w || h !== main.h) {
@@ -180,8 +235,48 @@ function start() {
       s = Math.sin(yaw),
       b = Math.cos(pitch),
       a = Math.sin(pitch);
-    const mat = [c, 0, s, -s * a, b, c * a, s * b, a, -c * b];
-    const sy = Math.max(0.56, (0.47 * h) / w);
+    const flight = state.flight ? 1 : 0;
+    const layer = (worlds[flight] ??= geometry(flight));
+    total = layer.count / 3;
+    gl.bindVertexArray(layer.vao);
+    if (
+      active !== flight ||
+      (flight && Math.abs(eye[2] - origin[2] - 60) > 24)
+    ) {
+      active = flight;
+      origin = flight ? [0, 18, eye[2] - 60] : [0, 0, -3];
+      useTarget(depth);
+      gl.useProgram(sun.p);
+      gl.uniform3fv(sun.u.origin, origin);
+      gl.uniform1f(sun.u.uFlight, flight);
+      submit(layer, origin[2] - 210, origin[2] + 180);
+      bind(2, depth.t);
+    }
+    if (!flight && !test) {
+      if (Math.hypot(eye[0] - lastStep[0], eye[2] - lastStep[1]) > 0.84) {
+        steps.copyWithin(3, 0, 9);
+        steps.set([eye[0], eye[2], time]);
+        lastStep[0] = eye[0];
+        lastStep[1] = eye[2];
+      }
+    }
+    const r = state.bank || 0,
+      ca = Math.cos(r),
+      sa = Math.sin(r);
+    const mat = [
+      c * ca - s * a * sa,
+      b * sa,
+      s * ca + c * a * sa,
+      -c * sa - s * a * ca,
+      b * ca,
+      -s * sa + c * a * ca,
+      s * b,
+      a,
+      -c * b,
+    ];
+    const sy =
+      Math.max(0.56, (0.55 * h) / w) *
+      (1 + flight * 0.105 + 0.09 * (state.boost || 0));
     function run({ p, u }, flip, n = 3) {
       gl.useProgram(p);
       gl.uniform2f(u.px, w, h);
@@ -196,12 +291,23 @@ function start() {
       gl.uniform1i(u.tex, 0);
       gl.uniform1i(u.noiseMap, 1);
       gl.uniform1i(u.shadowMap, 2);
+      gl.uniform1i(u.biome, 3);
+      gl.uniform1i(u.flux, 4);
+      gl.uniform1f(u.uFlight, flight);
+      gl.uniform1f(u.uBoost, state.boost || 0);
+      gl.uniform1f(u.indirect, state.indirect === false ? 0 : 1);
+      gl.uniform3fv(u.origin, origin);
+      gl.uniform3fv(u["steps[0]"], steps);
+      if (p === scene.p) {
+        submitted = submit(layer, eye[2] - 275, eye[2] + 45) / 3;
+        return;
+      }
       gl.drawArrays(p === pollen.p ? gl.POINTS : gl.TRIANGLES, 0, n);
     }
     for (const flip of [-1, 1]) {
       useTarget(flip < 0 ? mirror : main);
       bind(0, null);
-      run(scene, flip, data.length / 11);
+      run(scene, flip);
       run(sky, flip);
     }
     bind(0, mirror.t);
@@ -222,7 +328,7 @@ function start() {
       ...pilotInput,
       draw: (state = {}, time = 1, w = 800, h = 450) => {
         draw({ ...pilotInput.state(), ...state }, time, w, h);
-        return { triangles: data.length / 33, error: gl.getError() };
+        return { triangles: total, submitted, error: gl.getError() };
       },
     };
     return;
@@ -262,9 +368,9 @@ function start() {
       Math.sqrt(budget / (innerWidth * innerHeight)),
     );
     dt = Math.min(0.08, dt);
-    time += dt;
     const state = pilotInput.tick(dt);
-    audio(state.mask, state.charge, state.won);
+    if (!state.paused) time += dt;
+    audio(state.mask, state.charge, state.won, state);
     draw(
       state,
       time,

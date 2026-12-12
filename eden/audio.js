@@ -60,9 +60,9 @@ export function soundscape() {
     muted = active && ctx?.state === "running";
     sync();
   };
-  return (next, charge, won = false) => {
+  return (next, charge, won = false, state = {}) => {
     if (active && ctx?.state === "running")
-      mix.tick(next & ~mask, charge, won && !ended);
+      mix.tick(state.flight ? 0 : next & ~mask, charge, won && !ended, state);
     ended = won;
     mask = next;
   };
@@ -163,14 +163,42 @@ function lagoon(c) {
       pulse(hz * ratio, hz * ratio * 0.998, t, len, volume * amp, x);
     }
   }
+  const wind = c.createBufferSource(),
+    filter = c.createBiquadFilter(),
+    gainWind = gain(master, 0);
+  wind.buffer = noise;
+  wind.loop = true;
+  filter.type = "lowpass";
+  wind.connect(filter).connect(gainWind);
+  wind.start();
+  let previous = 0,
+    stepTime = 0;
   let nextCall = 1.3,
     nextDrop = 0.4,
     last = -1,
     open = false;
   return {
     volume: master.gain,
-    tick(bits, charge, finish) {
+    tick(bits, charge, finish, s) {
       const t = c.currentTime + 0.01;
+      const rushing = s.flight && !s.paused ? s.speed / 34 : 0;
+      filter.frequency.setTargetAtTime(360 + 1900 * rushing, t, 0.08);
+      gainWind.gain.setTargetAtTime(0.24 * rushing, t, 0.12);
+      if (s.flight && s.next > previous) {
+        if (s.combo) {
+          const note = [293.66, 369.99, 440, 587.33, 739.99, 880][
+            (s.combo - 1) % 6
+          ];
+          bell(note, t, Math.sin(previous) * 0.4, 0.106);
+          if (s.event.startsWith("Bullseye"))
+            bell(note * 1.5, t + 0.084, 0, 0.06);
+        } else pulse(180, 66, t, 0.4, 0.13, 0);
+      }
+      previous = s.next || 0;
+      if (!s.flight && s.speed > 1 && t > stepTime) {
+        pulse(150, 53, t, 0.14, 0.07, Math.sin(t * 9) * 0.4);
+        stepTime = t + 1.22 / s.speed;
+      }
       if (
         Math.abs(charge - last) > 0.005 ||
         (charge !== last && (charge === 0 || charge === 1))

@@ -21,3 +21,5 @@ export { createPathTracer } from "./pathtrace.js";
 export { selectTiles, TileStream } from "./streaming.js";
 export { spriteBatch } from "./sprites.js";
 export { radianceGLSL, surfaceBuffer } from "./radiance.js";
+export { depthPages } from "./flight-stream.js";
+export { biomeTexture, biomeGLSL } from "./biome.js";

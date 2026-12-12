@@ -55,7 +55,81 @@ vec3 skyPlanet(vec3 c, vec3 d) {
     }
     return c;
 }
+// Sample a bank of cumulus in a shallow atmospheric shell. Each sample
+// integrates optical depth and estimates illumination toward the sun.
+float skyDensity(vec2 p){
+    mat2 m=mat2(1.6,1.22,-1.22,1.6);
+    float n=.49*textureLod(noiseMap,p/256.,0.).x;
+    p=m*p+14.;
+    n+=.26*textureLod(noiseMap,p/256.,0.).y;
+    p=m*p+39.;
+    n+=.13*textureLod(noiseMap,p/256.,0.).w;
+    return n+.072*textureLod(noiseMap,m*p/256.,0.).z+.048*textureLod(noiseMap,m*m*p/256.,0.).x;
+}
+vec3 skyClouds(vec3 c,vec3 d,float glare){
+    if(d.y<.008)return c;
+    float scale=1./sqrt(d.y*d.y+.015);
+    vec2 origin=eye.xz*.0011+vec2(24.82,15.66)+vec2(.006,-.002)*uTime;
+    vec3 sum=vec3(0.);
+    float visibility=1.;
+    for(int i=0;i<6;i++){
+        float h=(float(i)+.5)/6.;
+        vec2 u=origin+d.xz*scale*(1.86+.18*h);
+        float n=skyDensity(u+vec2(.07,-.13)*h);
+        float shape=n-.564+.025*(textureLod(noiseMap,u*.13,0.).x-.5)-.32*(h-.37)*(h-.37);
+        if(shape>.0){
+            float side=textureLod(noiseMap,(u+light.xz*.49)/256.,0.).x;
+            float transmit=exp(-max(0.,shape+.096*(side-.5))*10.4*(1.-h));
+            float alpha=1.-exp(-shape*scale*1.35);
+            vec3 ambient=mix(vec3(.078,.127,.199),vec3(.31,.43,.58),h);
+            vec3 lit=ambient+vec3(1.15,.98,.82)*transmit*(.72+glare*1.4);
+            sum+=lit*alpha*visibility;
+            visibility*=1.-alpha;
+        }
+    }
+    return mix(c,sum+c*visibility,smoothstep(.008,.134,d.y));
+}
+vec3 skyFlight(vec3 d){
+    float y=max(0.,d.y);
+    float ds=max(0.,1.-dot(d,light));
+    float glare=exp(-ds*13.);
+    vec3 horizon=vec3(.42,.68,.9)+vec3(.68,.44,.22)*glare;
+    vec3 c=mix(vec3(.004,.065,.226),horizon,exp(-y*9.6));
+    c+=vec3(.10,.08,.05)*glare;
+    c+=vec3(1.,.79,.55)*(.006/(ds+.0013)+30.*(1.-smoothstep(.00008,.00016,ds)));
+    c=skyClouds(c,d,glare);
+    // Parallax changes at each ridge. The strongest verticals sit outside
+    // the flight lane so that distant hoops stay readable.
+    if(y<.54){
+        for(int i=0;i<3;i++){
+            float k=float(i);
+            vec2 az=normalize(d.xz+vec2(.0001)+eye.xz*(.00013+.00009*k));
+            vec2 u=az*(5.1+k*1.3)+vec2(14.,43.)*k;
+            float bulk=skyNoise(u);
+            float ridges=abs(2.*skyNoise(u*4.7)-1.);
+            float small=skyNoise(u*19.2);
+            float peak=.28*bulk+.064*ridges+.031*small+.013*skyNoise(u*64.);
+            float slope=clamp((skyNoise(u+vec2(.034,.0))-bulk)*16.+.5,0.,1.);
+            float runout=.54+.76*smoothstep(.02,.56,abs(az.x));
+            float top=.008+peak*(1.-.344*k)*runout;
+            float cover=1.-smoothstep(top-.002,top+.001,d.y);
+            float h=clamp(y/top,0.,1.);
+            vec2 face=vec2(az.x+y*(.26-.74*bulk),y)*34.;
+            float crevices=skyMist(face+small*.36+vec2(ridges*.56,k*19.));
+            float tone=smoothstep(.18,.92,.68*crevices+.32*slope);
+            tone*=.61+.39*skyNoise(face*11.);
+            vec3 rock=mix(vec3(.008,.044,.068),vec3(.29,.37,.33),tone);
+            float snow=smoothstep(.201,.32,y+.17*(crevices-.5)+.08*(ridges-.6));
+            rock=mix(rock,vec3(.92,.93,.99)*(.27+.84*tone),snow);
+            vec3 mist=vec3(.25,.45,.64)+glare*vec3(.34,.19,.085);
+            float air=.46-.185*k+.23*exp(-h*3.5);
+            c=mix(c,mix(rock,mist,air),cover);
+        }
+    }
+    return mix(vec3(.23,.37,.44)+vec3(.46,.29,.12)*glare,c,smoothstep(-.008,.038,d.y));
+}
 vec3 skyColor(vec3 rd) {
+    if(uFlight>.5)return skyFlight(rd);
     float t = clamp(uCharge,0.,1.);
     vec3 sun = normalize(vec3(.36,.46,-1.));
     float y = max(0.,rd.y);

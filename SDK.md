@@ -1,4 +1,4 @@
-# AG+ Engine 3.0
+# AG+ Engine 4.0
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
@@ -84,7 +84,7 @@ for await (const { mesh, level, loaded } of AGPlus.streamGLB(
 
 Open dist/Helix.html over HTTP after building. The decoder extracts one mesh-local triangle primitive from a GLB 2.0 file with an embedded buffer. Options mesh and primitive are zero-based and default to zero. The material number selects an AG+ material. Only float positions and optional unsigned indices are read. The loader omits scene transforms, textures, source materials, compression and skins. See [viewer source](assets/viewer.html) for the swap and camera logic.
 
-## EDEN preview rendering utilities
+## EDEN rendering utilities
 
 Use the AGPlus.radianceGLSL shader string with high precision GLSL ES 3.00. agDirect(base, metal, rough, N, V, L) returns a linear direct lighting response including the cosine term. Multiply by incident radiance and visibility. Supply normalized world-space directions from the surface toward the eye and light. Apply agDisplay(color) once at the end.
 
@@ -95,3 +95,9 @@ const vertices = batch.finish()
 ```
 
 The mesh adapter computes flat normals and skips degenerate triangles. The supplied color and surface ID replace any source material. To author geometry, call batch.tri(a,b,c,id) with three arrays containing XYZ position, XYZ normal, linear RGB and optional bend amplitude. finish() returns an interleaved Float32Array view with eleven floats per vertex, including the final ID. See [EDEN](eden/README.md) for the shader and layout in use.
+
+### 4.0 surface details and depth pages
+
+biomeTexture(gl) creates a repeating RGBA8 texture with mipmaps. Bind it to a free unit and set the biome sampler in a shader containing biomeGLSL. The detail function consumes a material ID and undeformed position and updates a normal, linear albedo and roughness in place. See [surface IDs](src/biome.js) and the [lighting pass](eden/shaders.js). The caller owns the returned texture and deletes it on teardown.
+
+depthPages(vertices, span = 40) accepts the eleven-float triangle stream from surfaceBuffer().finish(). It returns a reordered data array and pages carrying lo and hi world Z, first vertex and vertex count. Reject an interval only when the entire page is outside the view. Use opaque geometry because reordering changes painter order. The EDEN flight path points down the negative Z axis. General cameras need full frustum bounds.

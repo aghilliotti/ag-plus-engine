@@ -30,5 +30,5 @@ test("EDEN has a bounded mesh with all seeds and flock members", () => {
   const ids = new Set();
   for (let i = 10; i < data.length; i += 11) ids.add(data[i]);
   for (let i = 7; i <= 14; i++) assert.ok(ids.has(i));
-  assert.ok(data.length / 33 < 150000);
+  assert.ok(data.length / 33 < 210000);
 });

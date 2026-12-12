@@ -32,16 +32,14 @@
     [
       "w",
       80
-    ],
-    [
-      "",
-      280
     ]
   ],
   "samples": [
     {
-      "triangles": 135904,
+      "triangles": 197475,
+      "submitted": 197475,
       "error": 0,
+      "flight": false,
       "mask": 0,
       "won": false,
       "eye": [
@@ -49,11 +47,13 @@
         1.6,
         9
       ],
-      "hash": 2036210777
+      "hash": -1689904356
     },
     {
-      "triangles": 135904,
+      "triangles": 197475,
+      "submitted": 197475,
       "error": 0,
+      "flight": false,
       "mask": 0,
       "won": false,
       "eye": [
@@ -61,11 +61,13 @@
         1.5754447919745,
         6.774478377865354
       ],
-      "hash": -2100999299
+      "hash": 399398193
     },
     {
-      "triangles": 135904,
+      "triangles": 197475,
+      "submitted": 197475,
       "error": 0,
+      "flight": false,
       "mask": 1,
       "won": false,
       "eye": [
@@ -73,11 +75,13 @@
         1.5754394960682134,
         5.2427988073373575
       ],
-      "hash": 850139621
+      "hash": -21716223
     },
     {
-      "triangles": 135904,
+      "triangles": 197475,
+      "submitted": 197475,
       "error": 0,
+      "flight": false,
       "mask": 3,
       "won": false,
       "eye": [
@@ -85,11 +89,13 @@
         1.5740232342956058,
         0.1565204980139775
       ],
-      "hash": -316390440
+      "hash": -971395058
     },
     {
-      "triangles": 135904,
+      "triangles": 197475,
+      "submitted": 197475,
       "error": 0,
+      "flight": false,
       "mask": 7,
       "won": false,
       "eye": [
@@ -97,11 +103,13 @@
         1.608582852546055,
         -4.027194624006473
       ],
-      "hash": 536358289
+      "hash": -1996501527
     },
     {
-      "triangles": 135904,
+      "triangles": 197475,
+      "submitted": 197475,
       "error": 0,
+      "flight": false,
       "mask": 7,
       "won": false,
       "eye": [
@@ -109,11 +117,13 @@
         1.6206420331192621,
         -6.268760735765844
       ],
-      "hash": -1859881654
+      "hash": -1914980499
     },
     {
-      "triangles": 135904,
+      "triangles": 197475,
+      "submitted": 197475,
       "error": 0,
+      "flight": false,
       "mask": 7,
       "won": false,
       "eye": [
@@ -121,33 +131,49 @@
         1.5785453799436182,
         -7.966336159033496
       ],
-      "hash": -122571328
+      "hash": 1639509500
     },
     {
-      "triangles": 135904,
+      "triangles": 139628,
+      "submitted": 66023,
       "error": 0,
+      "flight": true,
       "mask": 7,
-      "won": true,
-      "eye": [
-        0.07916197049268509,
-        1.653637367613926,
-        -9.451363077827137
-      ],
-      "hash": 760008178
-    },
-    {
-      "triangles": 135904,
-      "error": 0,
-      "mask": 7,
-      "won": true,
+      "won": false,
       "eye": [
         0,
-        2.35,
-        8
+        13,
+        -15
       ],
-      "hash": -979374571
+      "hash": 534376873
+    },
+    {
+      "triangles": 139628,
+      "submitted": 11782,
+      "error": 0,
+      "flight": true,
+      "mask": 7,
+      "won": true,
+      "eye": [
+        -0.10012751148488003,
+        24.50170417086199,
+        -645
+      ],
+      "hash": -48478000
     }
   ],
+  "steered": {
+    "hits": 18,
+    "points": 14067,
+    "time": 19.328818456942567,
+    "won": true
+  },
+  "idle": {
+    "hits": 7,
+    "points": 2379,
+    "time": 35.49153893682121,
+    "won": true
+  },
   "replay": true,
   "touch": true
 }
