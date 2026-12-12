@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 import { solveBlueprint, validateBlueprint } from "../src/blueprint.js";
@@ -14,7 +15,9 @@ try {
   if (ok && output) {
     if (!/\.html$/i.test(output)) throw Error("Output must be .html");
     const { outputFiles } = await build({
-      entryPoints: [new URL("../blueprints/play.js", import.meta.url).pathname],
+      entryPoints: [
+        fileURLToPath(new URL("../blueprints/play.js", import.meta.url)),
+      ],
       bundle: true,
       minify: true,
       write: false,

@@ -2,14 +2,17 @@
   "name": "ag-plus-engine",
   "version": "10.0.0",
   "description": "AG+ Engine with native WebGPU meshes and particles, WebGL2 environments and reproducible benchmarks",
-  "main": "src/engine.js",
+  "main": "./src/package.js",
   "scripts": {
     "test": "node --test",
     "build": "node build.js",
     "arena": "node benchmarks/arena/build.js",
     "compare3d": "node benchmarks/build-three.js",
     "duel": "node benchmarks/duel/build.js",
-    "site": "node web/assemble.mjs"
+    "site": "node web/assemble.mjs",
+    "create": "node tools/create.mjs",
+    "verify:games": "python benchmarks/verify-projects.py",
+    "verify": "npm run build && npm test && python benchmarks/release-check.py"
   },
   "keywords": [],
   "author": "",
@@ -26,8 +29,10 @@
     "three": "^0.187.0"
   },
   "exports": {
-    ".": "./src/engine.js",
+    ".": "./src/package.js",
     "./core": "./src/index.js",
-    "./ag-plus.js": "./ag-plus.js"
+    "./ag-plus.js": "./ag-plus.js",
+    "./scene-app": "./src/scene-app.js",
+    "./adapter": "./src/engine.js"
   }
 }

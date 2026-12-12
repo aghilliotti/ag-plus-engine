@@ -1265,3 +1265,87 @@ html {
     font-size: clamp(0.7rem, 3.15vw, 1rem);
   }
 }
+.skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  background: var(--accent);
+  color: #071514;
+  padding: 12px 18px;
+  transform: translateY(-150%);
+}
+.skip:focus {
+  transform: translateY(0);
+}
+.premiere.capture.grove .landscape {
+  object-position: 68% 45%;
+}
+.premiere.capture.playing .landscape {
+  animation-play-state: running;
+}
+.premiere .takes button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
+.premiere .film-label small {
+  letter-spacing: 0.12em;
+}
+.premiere #motion,
+#menu {
+  min-height: 44px;
+  min-width: 44px;
+}
+#closeFilm {
+  min-height: 44px;
+  min-width: 44px;
+}
+@media (max-width: 740px) {
+  nav.open {
+    gap: 0;
+    padding: 12px 6%;
+    max-height: calc(100dvh - 68px);
+    overflow-y: auto;
+  }
+  nav.open a {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 48px;
+  }
+  nav.open a[aria-current]::after {
+    bottom: 2px;
+  }
+  .film-label div {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .premiere .takes button {
+    min-height: 44px;
+  }
+  .premiere .pitch {
+    margin-bottom: 184px;
+  }
+  .premiere .reel {
+    bottom: 17px;
+  }
+  .premiere .film-label small {
+    letter-spacing: 0.045em;
+  }
+}
+@media (max-width: 365px) {
+  .premiere .film-label div {
+    display: block;
+  }
+  .premiere .buttons {
+    flex-wrap: wrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .takes img {
+    transition: none;
+  }
+}

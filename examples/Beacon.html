@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <meta
+    name="description"
+    content="Hop across a moonlit sea and relight three signal towers. A keyboard and touch arcade game built with AG+ Engine."
+  />
+  <title>Beacon · AG+ Engine</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: white;
+      background: #051126;
+      font: 500 14px system-ui;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+    }
+    header,
+    footer,
+    aside {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      top: 0;
+      padding: max(20px, env(safe-area-inset-top)) 4vw 55px;
+      background: linear-gradient(#031025e6, transparent);
+      justify-content: space-between;
+    }
+    b {
+      font: 800 clamp(18px, 3vw, 32px) system-ui;
+      letter-spacing: 0.22em;
+    }
+    small {
+      display: block;
+      letter-spacing: 0.12em;
+      color: #ace7ff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    button {
+      color: white;
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid #baf2ff77;
+      background: #011531c4;
+      border-radius: 15px;
+      height: 48px;
+      min-width: 48px;
+      touch-action: manipulation;
+    }
+    button:hover,
+    button:active {
+      background: #157688;
+    }
+    button:focus-visible {
+      outline: 3px solid #fdc665;
+    }
+    #rings {
+      font-size: 24px;
+      color: #ffc261;
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 18px #ff943e;
+    }
+    aside {
+      top: 15%;
+      text-shadow: 0 2px 9px black;
+      text-align: center;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: none;
+    }
+    #status {
+      background: #042039d9;
+      padding: 8px 15px;
+      border: 1px solid #6c9aa355;
+      border-radius: 50px;
+      font-size: clamp(12px, 1.45vw, 16px);
+    }
+    footer {
+      bottom: 0;
+      padding: 48px 0 max(18px, env(safe-area-inset-bottom));
+      background: linear-gradient(transparent, #020e24ca);
+    }
+    footer button {
+      font-size: 28px;
+      width: clamp(72px, 17vw, 108px);
+      height: 64px;
+      font-weight: 300;
+    }
+    footer small {
+      font-size: 10px;
+      margin-top: 2px;
+    }
+    #result {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      background: #021127b8;
+      backdrop-filter: blur(7px);
+      padding: 16px;
+    }
+    #result[hidden] {
+      display: none;
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 78px);
+      line-height: 1;
+      margin: 14px 0;
+    }
+    p {
+      font-size: 16px;
+      margin-bottom: 28px;
+    }
+    #again {
+      font-weight: bold;
+      background: #ffca70;
+      color: #122435;
+    }
+    @media (max-height: 470px) {
+      header {
+        padding: 6px 3vw 16px;
+      }
+      aside {
+        top: 17%;
+      }
+      footer {
+        padding: 0 0 8px;
+      }
+      footer button {
+        height: 44px;
+        font-size: 21px;
+      }
+      footer small {
+        display: none;
+      }
+    }
+    footer i {
+      width: 2px;
+      height: 20px;
+      display: block;
+      background: #d2f9ff;
+      margin: 6px auto;
+      position: relative;
+    }
+    footer i:before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border: solid #d2f9ff;
+      border-width: 2px 0 0 2px;
+      position: absolute;
+      left: -5px;
+      top: 1px;
+      transform: rotate(45deg);
+    }
+    footer button:first-child i {
+      transform: rotate(-42deg);
+    }
+    footer button:last-child i {
+      transform: rotate(42deg);
+    }
+    @media (max-width: 500px) {
+      header {
+        padding-inline: 12px;
+      }
+      header button {
+        min-width: 40px;
+        height: 42px;
+      }
+      header small {
+        font-size: 9px;
+      }
+      #rings {
+        font-size: 19px;
+        letter-spacing: 0;
+      }
+    }
+  </style>
+  <canvas
+    aria-label="Three paths of glowing islands. Jump forward or diagonally to avoid drowning and red drones."
+  ></canvas>
+  <header>
+    <div><b>BEACON</b><small id="counter">0 / 15 HOPS</small></div>
+    <div id="rings">◇ ◇ ◇</div>
+    <div>
+      <button id="pause" aria-label="Pause">II</button>
+      <button id="reset" aria-label="Restart">↻</button>
+    </div>
+  </header>
+  <aside><div id="status" role="status"></div></aside>
+  <footer>
+    <button data-hop="-1" aria-label="Jump left"><i></i><small>A</small></button
+    ><button data-hop="0" aria-label="Jump forward">
+      <i></i><small>W</small></button
+    ><button data-hop="1" aria-label="Jump right">
+      <i></i><small>D</small>
+    </button>
+  </footer>
+  <section id="result" hidden>
+    <small>BEACON &nbsp; / &nbsp; THREE SIGNALS</small>
+    <h1 id="title"></h1>
+    <p id="score"></p>
+    <button id="again">Play again</button>
+  </section>
+  <script src="../ag-plus.js"></script>
+  <script>
+    "use strict";
+    const $ = (s) => document.querySelector(s),
+      canvas = $("canvas"),
+      { Cluster, Instances, createRenderer, sweepSphere } = AGPlus;
+    const test =
+      location.hash === "#test" ||
+      new URLSearchParams(location.search).has("test");
+    const Q = [0, 0, 0, 1],
+      PI = Math.PI,
+      turn = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
+    const teal = [0.02, 0.89, 1, 1.4],
+      gold = [1, 0.46, 0.045, 2.4],
+      red = [1, 0.025, 0.015, 2.4],
+      steel = [0.1, 0.26, 0.4, 1],
+      white = [0.64, 0.95, 1, 1];
+    const batches = [];
+    function shape(mesh, n = 256) {
+      const b = new Instances(mesh.finish(), n);
+      batches.push(b);
+      return b;
+    }
+    function lathe(rings, n, mat, capacity) {
+      const m = new Cluster();
+      for (const [y, r] of rings)
+        for (let i = 0; i < n; i++) {
+          const a = (i * 2 * PI) / n + PI / n;
+          m.point(r * Math.sin(a), y, r * Math.cos(a), mat);
+        }
+      for (let j = 0; j < rings.length - 1; j++)
+        for (let i = 0; i < n; i++) {
+          const a = j * n + i,
+            b = j * n + ((i + 1) % n);
+          m.i.push(a, b, a + n, b, b + n, a + n);
+        }
+      return shape(m, capacity);
+    }
+    const slab = lathe(
+      [
+        [-1, 0.01],
+        [-0.32, 0.84],
+        [-0.14, 1],
+        [0, 1],
+        [0, 0],
+      ],
+      8,
+      5,
+    );
+    const rim = lathe(
+      [
+        [-0.06, 1],
+        [0, 1],
+        [0, 0.936],
+      ],
+      8,
+      2,
+    );
+    const light = lathe(
+      [
+        [-0.5, 0],
+        [0, 0.48],
+        [0.5, 0],
+      ],
+      6,
+      2,
+      512,
+    );
+    const orb = lathe(
+      Array.from({ length: 13 }, (_, i) => [
+        -Math.cos((PI * i) / 12),
+        Math.sin((PI * i) / 12),
+      ]),
+      18,
+      5,
+    );
+    const spire = lathe(
+      [
+        [-1, 0],
+        [-0.88, 0.45],
+        [0.5, 0.38],
+        [0.87, 0.35],
+        [1, 0],
+      ],
+      6,
+      5,
+    );
+    const chip = lathe(
+      [
+        [0, 0],
+        [0.1, 0.4],
+        [0.88, 0.36],
+        [1, 0],
+      ],
+      6,
+      2,
+    );
+    const rows = [
+      ".o.",
+      "ooo",
+      "o.o",
+      "oo.",
+      ".oo",
+      ".o.",
+      "o.o",
+      "ooo",
+      "oo.",
+      "o.o",
+      ".o.",
+      "ooo",
+      "o.o",
+      "ooo",
+      ".oo",
+      ".o.",
+    ];
+    const sentries = [3, 7, 9, 11, 13, 14];
+    const X = 2.38,
+      Z = 2.66,
+      base = 2.7;
+    const tower = (i) => base + i * Z;
+    const spot = (row, lane) => rows[row]?.[lane + 1] === "o";
+    const bot = (r, t) => [
+      2.55 * Math.sin(t * (1.25 + 0.04 * r) + r * 1.3),
+      2.07,
+      tower(r),
+    ];
+    // The pillars and star field are authored once, then reused across attempts.
+    let seed = 72;
+    function rnd() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    for (let i = 0; i < 156; i++) {
+      const side = i % 2 ? 1 : -1,
+        x = side * (7 + 19 * rnd()),
+        z = 4 + 54 * rnd(),
+        h = 1.3 + 4.5 * rnd();
+      spire.add([x, -0.25, z], h, turn(rnd()), [
+        0.09,
+        0.18 + 0.26 * rnd(),
+        0.46,
+        1,
+      ]);
+      if (i % 4 === 0)
+        chip.add([x, h * 0.73, z], h * 0.34, Q, i % 3 ? teal : gold);
+    }
+    spire.seal(24);
+    chip.seal(16);
+    let row,
+      lane,
+      checkpoint,
+      misses,
+      jump,
+      t,
+      elapsed,
+      started,
+      paused,
+      done,
+      stun,
+      burst,
+      record,
+      lost = false,
+      draw;
+    function message(s) {
+      if ($("#status").textContent !== s) $("#status").textContent = s;
+    }
+    function hud() {
+      $("#counter").textContent =
+        row + " / 15 HOPS   ·   " + elapsed.toFixed(1) + " s";
+      $("#rings").textContent =
+        "◆ ".repeat(checkpoint / 5) + "◇ ".repeat(3 - checkpoint / 5);
+      $("#pause").textContent = paused ? "Play" : "II";
+      $("#pause").setAttribute("aria-label", paused ? "Resume" : "Pause");
+    }
+    function reset() {
+      row = lane = checkpoint = misses = elapsed = stun = t = 0;
+      started = paused = done = false;
+      jump = burst = null;
+      $("#result").hidden = true;
+      message("Hop to the gold rings. Avoid water and red drones.");
+      hud();
+    }
+    function pause() {
+      if (done || lost) return;
+      paused = !paused;
+      message(
+        paused ? "Paused · Tap Play to continue" : "Reach the next gold ring",
+      );
+      hud();
+    }
+    function hop(dir) {
+      if (paused || done || lost || jump || stun > 0) return;
+      if (Math.abs(lane + dir) > 1) {
+        message("Island edge · Choose another direction");
+        return;
+      }
+      started = true;
+      jump = { dir, age: 0 };
+      message("Keep clear of red drones");
+    }
+    function fail(why) {
+      misses++;
+      stun = 0.84;
+      jump = null;
+      message(why + " · Returning to signal " + checkpoint / 5);
+      burst = {
+        point: [lane * X, 0.15, tower(row)],
+        normal: [0, 1, 0],
+        start: t,
+        kind: 0,
+      };
+    }
+    function finish() {
+      done = true;
+      const total = elapsed + misses * 3;
+      try {
+        const key = "ag.beacon.v1";
+        record = Math.min(Number(localStorage.getItem(key)) || Infinity, total);
+        localStorage.setItem(key, String(record));
+      } catch {
+        record = total;
+      }
+      $("#title").textContent = "Coast restored";
+      $("#score").textContent =
+        total.toFixed(1) +
+        " s · " +
+        misses +
+        " misses (+3 s each) · Best " +
+        record.toFixed(1) +
+        " s";
+      $("#result").hidden = false;
+      $("#again").focus();
+    }
+    function position() {
+      const k = jump ? Math.min(1, jump.age / 0.52) : 0;
+      return [
+        (lane + (jump?.dir || 0) * k) * X,
+        2.08 +
+          5.8 * k * (1 - k) -
+          (stun > 0 ? Math.min(2.4, (0.84 - stun) * 6) : 0),
+        tower(row) + Z * k,
+      ];
+    }
+    function step(dt) {
+      if (paused || done || lost) return;
+      const before = position();
+      t += dt;
+      if (started) elapsed += dt;
+      if (stun > 0) {
+        stun -= dt;
+        if (stun <= 0) {
+          row = checkpoint;
+          lane = 0;
+          message("Signal restored · Try again");
+        }
+        return;
+      }
+      const oldRow = row;
+      if (jump) {
+        jump.age += dt;
+        if (jump.age >= 0.52) {
+          row++;
+          lane += jump.dir;
+          jump = null;
+          if (!spot(row, lane)) {
+            fail("Splash");
+            return;
+          }
+          if (row % 5 === 0) {
+            checkpoint = row;
+            burst = {
+              point: [0, 2, tower(row)],
+              normal: [0, 1, 0],
+              start: t,
+              kind: 2,
+            };
+            message("Signal " + row / 5 + " online");
+            if (row === 15) finish();
+          }
+        }
+      }
+      const after = position();
+      for (const r of sentries) {
+        if (r < oldRow || r > oldRow + 1) continue;
+        const p = bot(r, t - dt),
+          q = bot(r, t);
+        if (
+          sweepSphere(
+            before.map((v, i) => v - p[i]),
+            after.map((v, i) => v - q[i]),
+            [0, 0, 0],
+            0.7,
+          ) !== null
+        ) {
+          fail("Drone strike");
+          break;
+        }
+      }
+    }
+    function advance(seconds) {
+      for (let n = Math.round(seconds * 120); n > 0; n--) step(1 / 120);
+      hud();
+    }
+    function paint() {
+      for (const b of [slab, rim, light, orb]) b.clear();
+      const [x, y, z] = position(),
+        aspect = canvas.width / canvas.height;
+      for (let r = Math.max(0, row - 4); r <= 15; r++)
+        for (let j = -1; j <= 1; j++)
+          if (spot(r, j)) {
+            const beacon = r > 0 && r % 5 === 0,
+              c = beacon && r > checkpoint ? gold : teal;
+            slab.add([j * X, 1.55, tower(r)], 1.1, Q, steel);
+            rim.add([j * X, 1.575, tower(r)], 1.105, Q, c);
+            rim.add([j * X, 1.585, tower(r)], 0.29, Q, c);
+            if (beacon && r > checkpoint) {
+              for (let i = 0; i < 40; i++) {
+                const a = (i * PI) / 20 + t * 0.35;
+                light.add(
+                  [Math.cos(a) * 1.1, 2.73 + Math.sin(a) * 1.1, tower(r)],
+                  i % 5 ? 0.145 : 0.25,
+                  Q,
+                  gold,
+                );
+              }
+              light.add(
+                [0, 2.75 + 0.16 * Math.cos(t * 3), tower(r)],
+                0.75,
+                turn(t),
+                gold,
+              );
+            }
+          }
+      for (let r of sentries) {
+        const [a, b, d] = bot(r, t);
+        orb.add([a, b, d], 0.37, Q, [0.75, 0.04, 0.02, 1]);
+        for (let j = 0; j < 8; j++) {
+          const u = t * 4 + (j * PI) / 4;
+          light.add(
+            [a + 0.4 * Math.cos(u), b + 0.4 * Math.sin(u), d],
+            0.22,
+            Q,
+            red,
+          );
+        }
+        light.add([a, b, d - 0.34], 0.32, Q, red);
+      }
+      // Porcelain drone, dark visor and two luminous navigation eyes.
+      orb.add([x, y, z], 0.45, Q, white);
+      orb.add([x, y + 0.06, z - 0.13], 0.39, Q, [0.025, 0.08, 0.2, 1]);
+      for (let side of [-1, 1]) {
+        orb.add([x + side * 0.39, y + 0.02, z], 0.145, Q, steel);
+        light.add([x + side * 0.39, y + 0.02, z - 0.12], 0.14, Q, teal);
+        light.add([x + side * 0.125, y + 0.19, z - 0.477], 0.145, Q, gold);
+        orb.add([x + side * 0.19, y + 0.42, z], 0.1, Q, white);
+      }
+      rim.add([x, y + 0.64 + 0.04 * Math.sin(t * 4), z], 0.23, Q, gold);
+      for (let i = 0; i < 105; i++) {
+        const j = 2.4 * i + t * 0.03;
+        const radius = 4 + (i % 11) * 0.62;
+        light.add(
+          [
+            Math.sin(j) * radius,
+            1.3 + Math.sin(i * 3.7 + t * 0.6) * 1.14,
+            ((i * 0.375 + t * 0.08) % 46) - 1,
+          ],
+          0.038 + 0.012 * Math.cos(i + t),
+          Q,
+          i % 5 === 0 ? gold : teal,
+        );
+      }
+      const camZ = tower(row) + (jump ? (Z * jump.age) / 0.52 : 0);
+      draw({
+        eye: [
+          x * 0.48,
+          aspect < 0.85 ? 8.3 : 6,
+          camZ - (aspect < 0.85 ? 7.2 : 5.5),
+        ],
+        yaw: 0,
+        pitch: aspect < 0.85 ? -0.54 : -0.44,
+        fov:
+          aspect < 0.85 ? Math.max(1.13, 2 * Math.atan(0.31 / aspect)) : 1.05,
+        time: t,
+        night: 0.92,
+        instances: batches,
+        lights: [
+          { position: [x, 3.2, z - 1], radius: 4, color: [0.1, 0.35, 0.62] },
+          {
+            position: [0, 3.8, tower(Math.min(15, checkpoint + 5))],
+            radius: 4,
+            color: [1.4, 0.64, 0.1],
+          },
+        ],
+        effects: !!burst && t - burst.start < 2.6,
+        impacts: burst && t - burst.start < 2.6 ? [burst] : [],
+      });
+    }
+    function resize() {
+      const s = Math.min(
+        devicePixelRatio,
+        Math.sqrt(720000 / (innerWidth * innerHeight)),
+      );
+      canvas.width = Math.max(2, Math.round(innerWidth * s));
+      canvas.height = Math.max(2, Math.round(innerHeight * s));
+    }
+    for (const button of document.querySelectorAll("[data-hop]"))
+      button.onclick = () => hop(+button.dataset.hop);
+    $("#reset").onclick = $("#again").onclick = reset;
+    $("#pause").onclick = pause;
+    addEventListener("keydown", (e) => {
+      const dirs = {
+        ArrowLeft: -1,
+        ArrowUp: 0,
+        ArrowRight: 1,
+        KeyA: -1,
+        KeyW: 0,
+        KeyD: 1,
+      };
+      if (e.code in dirs) {
+        e.preventDefault();
+        if (!e.repeat) hop(dirs[e.code]);
+      }
+      if (e.repeat) return;
+      if (e.code === "KeyR") reset();
+      if (e.code === "KeyP" || e.code === "Escape") pause();
+    });
+    addEventListener("resize", () => {
+      resize();
+      if (draw && !lost && (paused || done)) paint();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && !paused && started) pause();
+    });
+    canvas.addEventListener("webglcontextlost", (e) => {
+      e.preventDefault();
+      lost = true;
+      paused = true;
+      message("Restoring graphics…");
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      draw = createRenderer(canvas);
+      lost = false;
+      message("Tap Play to continue");
+      hud();
+      paint();
+    });
+    resize();
+    reset();
+    try {
+      draw = createRenderer(canvas);
+      paint();
+    } catch (error) {
+      message("Beacon requires WebGL 2 · " + error.message);
+      throw error;
+    }
+    let last = performance.now(),
+      remainder = 0;
+    function frame(now) {
+      const delta = Math.min(0.25, (now - last) / 1000);
+      last = now;
+      if (!paused && !done && !lost) {
+        remainder += delta;
+        while (remainder >= 1 / 120) {
+          step(1 / 120);
+          remainder -= 1 / 120;
+        }
+        hud();
+        paint();
+      }
+      requestAnimationFrame(frame);
+    }
+    if (test)
+      window.beacon = {
+        advance,
+        paint,
+        state: () => ({
+          row,
+          lane,
+          checkpoint,
+          misses,
+          elapsed,
+          paused,
+          done,
+          t,
+          stun,
+        }),
+      };
+    else requestAnimationFrame(frame);
+  </script>
+</html>

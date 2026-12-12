@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Workshop · AG+ Engine</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: radial-gradient(
+        ellipse at 50% 45%,
+        #153d4a,
+        #071222 58%,
+        #040914
+      );
+      color: #efffff;
+      margin: 0;
+      font: 15px system-ui;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    header,
+    footer {
+      position: absolute;
+      left: 5vw;
+      right: 5vw;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header {
+      top: 5vh;
+    }
+    footer {
+      bottom: 5vh;
+    }
+    p,
+    h1 {
+      margin: 0;
+    }
+    h1 {
+      font-weight: 450;
+      letter-spacing: -0.05em;
+      font-size: clamp(28px, 4vw, 56px);
+    }
+    small {
+      color: #66e2d5;
+      letter-spacing: 0.14em;
+    }
+    button,
+    select {
+      font: inherit;
+      background: #102135;
+      color: #f7f9fd;
+      border-radius: 24px;
+      border: 1px solid #ffffff48;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #62dccc;
+    }
+    #open {
+      background: #92efe4;
+      color: #041727;
+      font-weight: 600;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #info {
+      color: #b4cbd4;
+      font-size: 14px;
+      margin-top: 6px;
+      overflow-wrap: anywhere;
+    }
+    select {
+      max-width: 160px;
+    }
+    @media (max-width: 560px) {
+      button,
+      select {
+        font-size: 13px;
+        padding: 9px 11px;
+      }
+      footer {
+        bottom: 3vh;
+      }
+      header {
+        top: 3vh;
+      }
+    }
+  </style>
+  <canvas
+    tabindex="0"
+    aria-label="3D model. Drag or use arrow keys to orbit."
+  ></canvas>
+  <header>
+    <div>
+      <small>AG+ &nbsp; / &nbsp; GLB WORKSHOP</small>
+      <h1 id="name">Luna</h1>
+    </div>
+    <nav>
+      <button id="example">Luna</button><button id="open">Import GLB</button
+      ><input hidden type="file" accept=".glb" id="file" />
+    </nav>
+  </header>
+  <footer>
+    <div>
+      <small>DRAG TO ORBIT</small>
+      <p id="info" role="status">Preparing scene…</p>
+    </div>
+    <nav>
+      <select aria-label="Animation" id="clips" hidden></select
+      ><button id="play" hidden>Pause</button
+      ><button id="save">Save GLB</button>
+    </nav>
+  </footer>
+  <script>
+    CODEHERE;
+  </script>
+</html>

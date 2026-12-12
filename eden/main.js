@@ -1,3 +1,4 @@
+import { stormRenderer } from "./cells.js";
 import { performanceHud } from "./performance.js";
 import { clusterScene, visibleRanges } from "../src/visibility.js";
 import { indexMesh } from "../src/index-mesh.js";
@@ -36,13 +37,117 @@ function start() {
       fallback.remove();
       canvas.hidden = false;
       canvas.style.display = "block";
-      compat(canvas, pilot(canvas, height), soundscape());
+      compat(canvas, pilot(canvas, height), soundscape(), advance);
     };
     return;
   }
   const pilotInput = pilot(canvas, height),
     audio = soundscape();
   if (location.hash === "#flight") pilotInput.launch();
+  // Keep input, sound, race history and water impulses alive across GPU resets.
+  const steps = new Float32Array(12).fill(-100),
+    lastStep = [0, 9];
+  const hud = test ? null : performanceHud();
+  let renderer,
+    last,
+    time = 0,
+    submitted = 0,
+    pending;
+  function suspend() {
+    cancelAnimationFrame(pending);
+    last = undefined;
+  }
+  function requestFrame() {
+    if (!test && renderer && !document.hidden)
+      pending = requestAnimationFrame(frame);
+  }
+  function restore() {
+    try {
+      renderer = createRenderer(gl, pilotInput, steps, lastStep);
+      submitted = 0;
+      last = undefined;
+      requestFrame();
+    } catch (e) {
+      if (gl.isContextLost()) return;
+      loading.hidden = false;
+      loading.textContent = "Graphics initialization failed. Reload to retry.";
+      throw e;
+    }
+  }
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    suspend();
+    renderer?.dispose();
+    renderer = null;
+    loading.hidden = false;
+    loading.textContent = "Restoring graphics…";
+  });
+  canvas.addEventListener("webglcontextrestored", restore);
+  document.addEventListener("visibilitychange", () => {
+    suspend();
+    requestFrame();
+  });
+  restore();
+  if (test) {
+    window.eden = {
+      ...pilotInput,
+      advance: (dt) => advance(pilotInput, dt),
+      draw: (state = {}, time = 1, w = 800, h = 450) => {
+        if (!renderer || gl.isContextLost())
+          return { triangles: 0, submitted: 0, error: gl.CONTEXT_LOST_WEBGL };
+        const info = renderer.draw(
+          { ...pilotInput.state(), ...state },
+          time,
+          w,
+          h,
+        );
+        return { ...info, error: gl.getError() };
+      },
+    };
+  }
+  function frame(now) {
+    if (!renderer || document.hidden || gl.isContextLost()) return;
+    const dt = last === undefined ? 0 : Math.max(0, (now - last) * 0.001);
+    last = now;
+    const scale = hud.sample(dt, submitted);
+    const elapsed = Math.min(dt, 1);
+    const state = advance(pilotInput, elapsed);
+    state.fast = hud.fast;
+    if (!state.flight && state.mask) renderer.prefetch();
+    if (!state.paused) time += elapsed;
+    state.weatherTime = time;
+    audio(state.mask, state.charge, state.qualified, state);
+    try {
+      submitted = renderer.draw(
+        state,
+        time,
+        Math.max(1, Math.round(innerWidth * scale)),
+        Math.max(1, Math.round(innerHeight * scale)),
+      ).submitted;
+    } catch (e) {
+      // The browser can revoke resources in the middle of a draw, before
+      // delivering webglcontextlost. Resume from the event handlers above.
+      if (gl.isContextLost()) return;
+      throw e;
+    }
+    requestFrame();
+  }
+}
+
+// One visible frame may span many simulation steps. Avoid discarding ordinary
+// slow frames while bounding catch-up after a long process or shader stall.
+function advance(controller, dt) {
+  if (!Number.isFinite(dt) || dt < 0)
+    throw RangeError("Invalid frame duration");
+  const elapsed = Math.min(dt, 1);
+  if (!elapsed) return controller.state();
+  const n = Math.ceil(elapsed * 60);
+  let state;
+  for (let i = 0; i < n; i++) state = controller.tick(elapsed / n);
+  return state;
+}
+
+function createRenderer(gl, pilotInput, steps, lastStep) {
   let total = 0,
     submitted = 0,
     active = null;
@@ -102,7 +207,8 @@ function start() {
   const pollen = program(shader.pollenVertex, shader.pollenFragment),
     variantFor = scenePrograms(program, shader),
     sun = program(shader.depth, shader.blank);
-  let grove,
+  let drawCells,
+    grove,
     prepared,
     worker,
     attempted = false;
@@ -269,8 +375,6 @@ function start() {
   gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
   gl.enable(gl.DEPTH_TEST);
   let origin = [0, 0, -3];
-  const steps = new Float32Array(12).fill(-100),
-    lastStep = [0, 9];
   const multi = gl.getExtension("WEBGL_multi_draw");
   let counts = new Int32Array(64),
     offsets = new Int32Array(64);
@@ -427,6 +531,11 @@ function start() {
 
     bind(0, mirror.t);
     run(water, 1);
+    if (state.storm) {
+      drawCells ??= stormRenderer(gl);
+      drawCells(state, mat, fov);
+      gl.bindVertexArray(layer.vao);
+    }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.depthMask(false);
@@ -437,44 +546,15 @@ function start() {
     bind(0, main.t);
     run(post, 1);
     loading.hidden = true;
+    return { triangles: total, submitted };
   }
-  if (test) {
-    window.eden = {
-      ...pilotInput,
-      draw: (state = {}, time = 1, w = 800, h = 450) => {
-        draw({ ...pilotInput.state(), ...state }, time, w, h);
-        return { triangles: total, submitted, error: gl.getError() };
-      },
-    };
-    return;
-  }
-  let last = performance.now(),
-    time = 0;
-  const hud = performanceHud();
-  function frame(now) {
-    let dt = (now - last) * 0.001;
-    last = now;
-    if (document.hidden) {
-      requestAnimationFrame(frame);
-      return;
-    }
-    const scale = hud.sample(dt, submitted);
-    dt = Math.max(0, Math.min(0.08, dt));
-    const state = pilotInput.tick(dt);
-    state.fast = hud.fast;
-    if (!state.flight && state.mask && !attempted) prefetch();
-    if (!state.paused) time += dt;
-    state.weatherTime = time;
-    audio(state.mask, state.charge, state.won, state);
-    draw(
-      state,
-      time,
-      Math.max(1, Math.round(innerWidth * scale)),
-      Math.max(1, Math.round(innerHeight * scale)),
-    );
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
+  return {
+    draw,
+    prefetch,
+    dispose() {
+      worker?.terminate();
+    },
+  };
 }
 try {
   start();

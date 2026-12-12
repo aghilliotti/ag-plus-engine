@@ -1,5 +1,6 @@
 // Sample simulation time so pausing, refresh rate and storage never control pace.
 // Positions are millimetres, bank is milliradians. Last sample is at the finish.
+export const qualifyingHits = 12;
 const hz = 20;
 const key = "eden.ghost.630.v1";
 const scale = 1000;
@@ -7,7 +8,7 @@ function valid(run) {
   if (
     !run ||
     !Number.isInteger(run.hits) ||
-    run.hits < 0 ||
+    run.hits < qualifyingHits ||
     run.hits > 18 ||
     !Number.isFinite(run.time) ||
     run.time < 18 ||

@@ -84,3 +84,4 @@ execFileSync(process.execPath, [
   "blueprints/vaults.json",
   "dist/Vaults.html",
 ]);
+await import("./scene-app/build.js");

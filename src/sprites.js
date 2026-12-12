@@ -93,14 +93,17 @@ export function spriteBatch(canvas, rects) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices.byteLength, gl.DYNAMIC_DRAW);
   const alpha = rects.some((r) => r.color && r.color[3] < 1);
-  if (alpha) {
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  } else gl.disable(gl.BLEND);
-  gl.clearColor(0, 0, 0, 1);
   let all = false;
   return {
     draw(cx, cy, hw, hh, cull = true) {
+      // Blending belongs to the context, not the VAO. Rebind after any
+      // other batch on the same canvas, even when reusing the index list.
+      if (alpha) {
+        gl.enable(gl.BLEND);
+        gl.blendEquation(gl.FUNC_ADD);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      } else gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 1);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);

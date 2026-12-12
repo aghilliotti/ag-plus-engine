@@ -46,7 +46,15 @@
   "examples": [
     "examples/game.html",
     "examples/crystals.html",
-    "examples/mesh-gpu.html"
+    "examples/mesh-gpu.html",
+    "examples/Beacon.html"
   ],
-  "source": "https://github.com/aghilliotti/ag-plus-engine"
+  "source": "https://github.com/aghilliotti/ag-plus-engine",
+  "moduleEntries": {
+    ".": "Core SDK plus start",
+    "./core": "Core SDK",
+    "./adapter": "PlayCanvas start",
+    "./scene-app": "createSceneApp",
+    "./ag-plus.js": "Classic script. Use AGPlus in HTML."
+  }
 }

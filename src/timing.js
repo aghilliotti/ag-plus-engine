@@ -25,11 +25,16 @@ export class Resolution {
 export class Clock {
   remainder = 0;
   advance(seconds, step) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
     const interval = 1 / 60;
+    // A frame split into e.g. 144 Hz intervals can land a few ulps short
+    // of a 60 Hz boundary. Snap sub-picosecond roundoff at each crossing.
+    const tolerance = 1e-12;
     this.remainder += Math.min(0.1, seconds);
-    while (this.remainder >= interval) {
+    while (this.remainder >= interval - tolerance) {
       step(interval);
       this.remainder -= interval;
+      if (Math.abs(this.remainder) < tolerance) this.remainder = 0;
     }
   }
 }

@@ -19,6 +19,8 @@ export class FrameBudget {
   }
   reset() {
     this.target = 60;
+    this.belowTarget = 0;
+    this.bestCadence = 0;
     this.recovery = 4;
     this.fast = this.frames = this.seconds = this.slow = 0;
     this.peak = 0;
@@ -40,6 +42,18 @@ export class FrameBudget {
     if (cadence > this.target * 1.08 && this.target < preset.hz) {
       this.target = Math.min(preset.hz, Math.round(cadence));
     }
+    // Lower resolution first. If four consecutive windows still miss the
+    // target, adapt to their best cadence. This also handles a display
+    // switching refresh rates while the tab stays open.
+    if (this.target > 60 && cadence < this.target * 0.97) {
+      this.bestCadence = Math.max(this.bestCadence, cadence);
+      if (++this.belowTarget === 4) {
+        this.target = Math.max(60, Math.round(this.bestCadence));
+        this.belowTarget = this.bestCadence = 0;
+        this.recovery = 4;
+        this.fast = 0;
+      }
+    } else this.belowTarget = this.bestCadence = 0;
     const cap = Math.min(preset.max, Math.max(1, nativePixels));
     const floor = Math.min(preset.min, cap);
     this.pixels = Math.min(this.pixels, cap);

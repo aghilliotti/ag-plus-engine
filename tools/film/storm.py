@@ -10,7 +10,7 @@ def render():
         page.goto(Path('dist/Eden.html').resolve().as_uri()+'#test')
         page.evaluate("""()=>{
           eden.launch(true)
-          document.getElementById('edenHud').style.display='none'
+          document.getElementById('edenHud').classList.add("minimal")
           let s=eden.state()
           window.advance=(n,t)=>{
             for(let j=0;j<n;j++){

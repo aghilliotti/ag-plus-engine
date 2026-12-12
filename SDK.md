@@ -2,6 +2,10 @@
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
+For a portable 3D game run `node tools/create.mjs my-game beacon`. In that folder use `python verify.py index.html`, `node export.mjs release.html` and `python verify.py release.html`. The exporter inlines the SDK and refuses to overwrite an existing output.
+
+The package root re-exports the core API and the original PlayCanvas start helper. Use `ag-plus-engine/core` for a module without PlayCanvas. [Workshop](scene-app/README.md) uses the optional `ag-plus-engine/scene-app` entry for GLB scenes, including embedded textures and animation. The lightweight decodeGLB geometry API is unchanged.
+
 ## First draw
 
 Put this HTML beside ag-plus.js. The browser bundle defines the global AGPlus. Bundler projects can import the same named exports from `ag-plus-engine/core` when using a local checkout as a dependency. The root module still provides the separate PlayCanvas lab entry point.

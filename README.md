@@ -4,6 +4,22 @@ Browser game runtime and rendering lab · MIT · v10.0.0
 
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
 
+## Build and ship your own game
+
+[Play Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) or [inspect its source](examples/Beacon.html). This platformer uses the same classic SDK as a generated project. It uses keyboard and touch controls, collision, three checkpoints and a complete win and replay loop.
+
+```sh
+node tools/create.mjs "My Game" beacon
+cd "My Game"
+python verify.py index.html
+node export.mjs release.html
+python verify.py release.html
+```
+
+Use gold for the simpler starter. HTML export needs Node. The verification scripts use Python Playwright with Chromium and accept CHROME for a custom executable. Both templates run locally. If you add external assets, embed them before distribution. See [Workshop](https://ag-plus-engine.aghilliotti.chatgpt.site/Workshop.html) for embedded animated GLB import via the separate [PlayCanvas adapter](scene-app/README.md).
+
+Run `npm run verify` in the repository after installing dependencies for the build, unit tests, generated projects, browser context restoration, flight, blending and GLB checks.
+
 ## Highlights in 10.0
 
 This release follows 4.5 directly. Each experience demonstrates a different part of the engine.

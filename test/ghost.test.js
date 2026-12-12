@@ -51,6 +51,8 @@ test("replay tolerates corrupted data, denied persistence and abort", () => {
   const game = glider();
   race.record(game.advance(0.1));
   assert.equal(race.start(), null);
-  assert.ok(play(race, 24, false, false).saved);
-  assert.ok(race.start().hits < 18);
+  assert.equal(play(race, 24, false, false).saved, false);
+  assert.equal(race.start(), null);
+  assert.ok(play(race, 24, true, false).saved);
+  assert.equal(race.start().hits, 18);
 });

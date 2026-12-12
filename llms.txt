@@ -6,9 +6,9 @@ MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-eng
 - Guide https://github.com/aghilliotti/ag-plus-engine/blob/main/SDK.md
 
 ## Build and verify
-Clone the repository and run node tools/create.mjs my-game. Open my-game/index.html locally. No runtime network required. Edit the game rules and keep keyboard, touch, restart and score feedback. Use the AGPlus global after the classic script. For modules use src/index.js. The package root is a separate PlayCanvas adapter.
+Clone the repository and run node tools/create.mjs my-game. Open my-game/index.html locally. No runtime network required. Edit the game rules and keep keyboard, touch, restart and score feedback. Use the AGPlus global after the classic script. For modules use src/index.js. The package root exposes the core SDK plus start. Use ag-plus-engine/core for the standalone API and ag-plus-engine/scene-app for the separate PlayCanvas GLB adapter.
 Start from examples/game.html for action games, examples/crystals.html for instancing and examples/mesh-gpu.html for native WebGPU. Use WebGL2 for local files. WebGPU requires a compatible adapter and a secure context.
-Use ?test on Gold Rush for deterministic ticks. Observe window.game.state() and advance with window.game.step(n). Check controls, scoring, win and reset with python benchmarks/game.py after installing Playwright and Chromium. Update tests when game rules change.
+Use ?test on Gold Rush for deterministic ticks. Observe window.game.state() and advance with window.game.step(n). Check controls, scoring, win and reset with python my-game/verify.py my-game/index.html after installing Playwright and Chromium. Update tests when game rules change.
 Do not assume a common scene description across renderers. Helix reads mesh-local GLB triangle positions and indices only. Solstice uses analytic shader geometry. Studio edits built-in shapes.
 
 For a two-chapter game see eden/main.js and eden/pilot.js. Use eden/course.js for the deterministic racing simulation and python eden/verify.py for the end-to-end route.
@@ -18,3 +18,5 @@ For a two-chapter game see eden/main.js and eden/pilot.js. Use eden/course.js fo
 - Use indirect/main.js for opaque instance batches with GPU culling and indirect drawing. WebGPU and a secure context are required. See indirect/README.md.
 - Use summit/main.js for terrain and texture pages in WebGL 2. Keep parent resources until all children have uploaded.
 - Compare EDEN to 4.5 with python benchmarks/visual.py and python benchmarks/eden-speed.py. Report quality tier, resolution and graphics backend with results.
+
+For a 3D keyboard and touch game use node tools/create.mjs my-game beacon. In the project run python verify.py index.html, node export.mjs release.html and python verify.py release.html. Update tests to match new rules. The exporter only embeds the local SDK. For Forge validate structure using blueprints/schema.json then run the solver.

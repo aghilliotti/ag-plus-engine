@@ -1,6 +1,9 @@
 """Exercise the playable starter with real keyboard and touch events."""
 from pathlib import Path
-import os
+import os, sys
+entry = Path(sys.argv[1]).resolve() if len(sys.argv)>1 else (Path(__file__).resolve().parent / ("index.html" if Path(__file__).name=="verify.py" else "../examples/game.html")).resolve()
+if not entry.is_file(): raise FileNotFoundError(entry)
+print("Testing",entry)
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
@@ -8,11 +11,11 @@ with sync_playwright() as p:
     page = browser.new_page(has_touch=True, viewport={"width":390,"height":780})
     errors=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
-    page.goto(Path("examples/game.html").resolve().as_uri()+"?test")
+    page.goto(entry.as_uri()+"?test")
     def step(n):
         return page.evaluate("n=>{game.step(n); return game.state()}", n)
     assert not step(200)["started"]
-    page.screenshot(path="dist/game-start.jpg")
+    if len(sys.argv)==1 and Path("dist").is_dir(): page.screenshot(path="dist/game-start.jpg")
     page.tap("#right")
     assert step(150)["score"] == 0
     for score, moves in enumerate(["LL","RR","L","R","LL"],1):

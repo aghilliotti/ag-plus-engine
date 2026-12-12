@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   copyFileSync as cp,
   writeFileSync,
@@ -20,6 +21,7 @@ for (const name of [
   "Meridian.html",
   "Nova.html",
   "Eden.html",
+  "Workshop.html",
   "Orbit.html",
   "Forge.html",
   "Atlas.html",
@@ -34,7 +36,12 @@ for (const name of [
   "helix-2.glb",
 ])
   out("dist/" + name, name);
-for (const name of ["game.html", "crystals.html", "mesh-gpu.html"])
+for (const name of [
+  "game.html",
+  "Beacon.html",
+  "crystals.html",
+  "mesh-gpu.html",
+])
   writeFileSync(
     join(dir, name),
     read("examples/" + name, "utf8").replaceAll("../ag-plus.js", "ag-plus.js"),
@@ -79,7 +86,13 @@ out("eden/check.json", "eden-check.json");
 out("blueprints/vaults.json", "vaults.json");
 out("summit/check.json", "summit10.json");
 out("indirect/check.json", "orbit-check.json");
+out("blueprints/schema.json", "blueprint-schema.json");
 const media = [
+  "beacon.jpg",
+  "thumb-eden.jpg",
+  "thumb-eden-night.jpg",
+  "thumb-flight.jpg",
+  "thumb-eden-key.webp",
   "storm.mp4",
   "storm.jpg",
   "orbit.jpg",
@@ -101,9 +114,14 @@ const media = [
   "iris.jpg",
   ...["city", "meridian", "nova"].flatMap((id) => [id + ".jpg", id + ".mp4"]),
 ];
+const expected = JSON.parse(read("web/media.json", "utf8"));
+const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 for (const name of media) {
   if (process.argv[3]) out(join(process.argv[3], name), name);
-  else if (!existsSync(join(dir, name))) {
+  else if (
+    !existsSync(join(dir, name)) ||
+    digest(read(join(dir, name))) !== expected[name]
+  ) {
     const res = await fetch(
       "https://ag-plus-engine.aghilliotti.chatgpt.site/" + name,
     );
@@ -114,6 +132,22 @@ for (const name of media) {
         ?.startsWith(name.endsWith(".mp4") ? "video/" : "image/")
     )
       throw Error("Missing footage " + name);
-    writeFileSync(join(dir, name), new Uint8Array(await res.arrayBuffer()));
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (digest(bytes) !== expected[name])
+      throw Error("Release media mismatch " + name);
+    writeFileSync(join(dir, name), bytes);
   }
 }
+for (const name of media)
+  if (digest(read(join(dir, name))) !== expected[name])
+    throw Error("Wrong release asset " + name);
+const beacon = read("examples/Beacon.html", "utf8").replace(
+  '<script src="../ag-plus.js"></script>',
+  () =>
+    "<script>" +
+    read("dist/ag-plus.js", "utf8").replace(/<\/script/gi, "<\\/script") +
+    "</script>",
+);
+if (beacon.includes("../ag-plus.js"))
+  throw Error("Failed to inline the Beacon SDK");
+writeFileSync(join(dir, "Beacon-offline.html"), beacon);

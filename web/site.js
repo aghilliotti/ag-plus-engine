@@ -5,11 +5,28 @@ function toggle(show) {
   menu.setAttribute("aria-expanded", show);
   nav.classList.toggle("open", show);
 }
-menu.onclick = () => toggle(!nav.classList.contains("open"));
+menu.onclick = () => {
+  const open = !nav.classList.contains("open");
+  toggle(open);
+  if (open) nav.querySelector("a").focus({ preventScroll: true });
+};
 nav.onclick = () => toggle(false);
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") toggle(false);
+  if (e.key === "Escape" && nav.classList.contains("open")) {
+    toggle(false);
+    menu.focus({ preventScroll: true });
+  }
 });
+for (const event of ["pointerdown", "focusin"])
+  document.addEventListener(event, (e) => {
+    if (
+      nav.classList.contains("open") &&
+      !nav.contains(e.target) &&
+      !menu.contains(e.target)
+    )
+      toggle(false);
+  });
+matchMedia("(max-width:740px)").addEventListener("change", () => toggle(false));
 if ($("copy"))
   $("copy").onclick = async () => {
     try {
@@ -39,11 +56,15 @@ if ($("premiere")) {
         item.setAttribute("aria-pressed", String(item === button));
       back.src = button.dataset.still;
       back.alt = button.getAttribute("aria-label");
-      $("source").textContent = i
+      const art = button.dataset.still === "eden-key.webp";
+      $("source").textContent = !art
         ? "EDEN  /  In-engine capture"
-        : "EDEN  /  Key art";
-      $("sceneTitle").textContent = back.alt;
-      hero.classList.toggle("capture", !!i);
+        : "EDEN  /  AI key art";
+      $("sceneTitle").textContent = button.dataset.name;
+      hero.classList.toggle("capture", !art);
+      hero.classList.toggle("grove", i === 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      start();
       if (!reduced)
         back.animate([{ opacity: 0.22 }, { opacity: 1 }], { duration: 550 });
     };
@@ -89,7 +110,7 @@ if ($("premiere")) {
     const w = canvas.width,
       h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    if (!current) {
+    if (current === 3) {
       ctx.globalCompositeOperation = "lighter";
       const sun = ctx.createRadialGradient(
         0.756 * w,
@@ -125,7 +146,14 @@ if ($("premiere")) {
   }
   function start() {
     hero.classList.toggle("playing", running && visible && !dialog.open);
-    if (!loop && running && visible && !document.hidden && !dialog.open)
+    if (
+      current === 3 &&
+      !loop &&
+      running &&
+      visible &&
+      !document.hidden &&
+      !dialog.open
+    )
       loop = requestAnimationFrame(render);
     motion
       .querySelector("path")
@@ -156,6 +184,7 @@ if ($("chart"))
     $("method").href =
       "https://github.com/aghilliotti/ag-plus-engine/tree/main/benchmarks";
     $("raw").hidden = true;
+    $("scene").closest(".toolbar").hidden = true;
   });
 async function loadBenchmarks() {
   const source =
@@ -168,7 +197,7 @@ async function loadBenchmarks() {
     if (!r.ok) throw Error();
     return r.json();
   };
-  const [duel, v3, old, meridian, ...cities] = await Promise.all(
+  const reports = await Promise.allSettled(
     [
       "duel.json",
       "duel-v3.json",
@@ -179,41 +208,59 @@ async function loadBenchmarks() {
       "city-65536.json",
     ].map(read),
   );
-  const comparisons = duel.scenes.map((scene) => ({
-    title: "4.0 · 2D · " + scene.label,
-    engines: scene.engines,
-    file: "duel.json",
-    method: "duel/README.md",
-    spec:
-      scene.objects.toLocaleString("en-US") +
-      " opaque quads · " +
-      duel.trials +
-      " trials × " +
-      duel.frames +
-      " frames · Chromium " +
-      duel.browser.split(".")[0],
-    notes:
-      "AG+ updates indices for visible rectangles. The other engines use one merged mesh each. Visibility filtering favors AG+ in sparse scenes. Six frames per trial were checked against a software reference. This measures one 2D workload, not overall game performance.",
-  }));
-  const current = [...comparisons];
-  for (const [label, prior, file] of [
+  const [duel, v3, old, meridian, ...cities] = reports.map((r) =>
+    r.status === "fulfilled" ? r.value : null,
+  );
+  const comparisons = [];
+  const valid = (entries) =>
+    Array.isArray(entries) &&
+    entries.length > 0 &&
+    entries.every(
+      (row) =>
+        typeof row?.name === "string" &&
+        Number.isFinite(row.meanMs) &&
+        Number.isFinite(row.p95Ms),
+    );
+  for (const [label, run, file] of [
+    ["4.0", duel, "duel.json"],
     ["3.0", v3, "duel-v3.json"],
     ["2.0", old, "duel-v2.json"],
   ]) {
-    comparisons.push(
-      ...current.map((s, i) => ({
-        ...s,
-        title: label + " · 2D · " + prior.scenes[i].label,
-        engines: prior.scenes[i].engines,
+    if (!Array.isArray(run?.scenes)) continue;
+    for (const scene of run.scenes) {
+      if (!valid(scene?.engines) || !Number.isFinite(scene.objects)) continue;
+      comparisons.push({
+        title: label + " · 2D · " + scene.label,
+        engines: scene.engines,
         file,
-        spec: "Historical · " + s.spec,
-      })),
-    );
+        method: "duel/README.md",
+        spec:
+          "Historical · " +
+          scene.objects.toLocaleString("en-US") +
+          " opaque quads · " +
+          run.trials +
+          " trials × " +
+          run.frames +
+          " frames · Chromium " +
+          String(run.browser).split(".")[0],
+        notes:
+          "AG+ updates indices for visible rectangles. The other engines use one merged mesh each. Visibility filtering favors AG+ in sparse scenes. Six frames per trial were checked against a software reference. Results apply only to this 2D workload.",
+      });
+    }
   }
   for (const [key, label] of [
     ["moving", "Moving camera"],
     ["anchored", "Fixed camera"],
   ]) {
+    if (
+      !meridian?.summary ||
+      !Object.values(meridian.summary).length ||
+      !Object.values(meridian.summary).every(
+        (r) =>
+          Number.isFinite(r?.[key]?.mean) && Number.isFinite(r?.[key]?.p95),
+      )
+    )
+      continue;
     comparisons.push({
       title: "3D · " + label,
       engines: Object.entries(meridian.summary).map(([key2, val]) => ({
@@ -234,7 +281,15 @@ async function loadBenchmarks() {
         "Shared terrain, shaders, water and reflection passes. Racing, dynamic lighting and particles were excluded. The moving trials varied widely and overlap. The fixed camera allows static image reuse.",
     });
   }
-  for (const c of cities)
+  for (const c of cities) {
+    if (
+      !Number.isFinite(c?.buildings) ||
+      !valid([
+        { ...c.full, name: "full" },
+        { ...c.paged, name: "paged" },
+      ])
+    )
+      continue;
     comparisons.push({
       title: "City · " + c.buildings.toLocaleString("en-US") + " buildings",
       engines: [
@@ -248,6 +303,14 @@ async function loadBenchmarks() {
       method: "CITY.md",
       city: true,
     });
+  }
+  if (!comparisons.length) throw Error("No valid benchmark reports");
+  if (comparisons.length < 14) {
+    const warning = document.createElement("p");
+    warning.textContent =
+      "Some archived measurements are unavailable. Showing the verified reports.";
+    chart.before(warning);
+  }
   comparisons.forEach((s, i) => select.add(new Option(s.title, i)));
   function metricButton(id, m) {
     $(id).onclick = () => {
@@ -433,7 +496,8 @@ if ($("stormMotion")) {
     control = $("stormMotion");
   let automatic =
     !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    !navigator.connection?.saveData;
+    !navigator.connection?.saveData &&
+    matchMedia("(min-width: 900px)").matches;
   control.onclick = () => {
     automatic = false;
     if (clip.paused)

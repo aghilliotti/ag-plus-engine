@@ -149,7 +149,7 @@ function gate(c, r, final) {
     }
   }
 }
-export function compat(canvas, pilotInput, audio) {
+export function compat(canvas, pilotInput, audio, advance) {
   const c = canvas.getContext("2d", { alpha: false });
   const title = document.querySelector("#edenHud h1");
   title.innerHTML =
@@ -237,15 +237,19 @@ export function compat(canvas, pilotInput, audio) {
     }
   });
   if (!pilotInput.state().flight) pilotInput.launch();
-  let last = performance.now(),
+  let last,
     time = 0;
+  document.addEventListener("visibilitychange", () => {
+    last = undefined;
+  });
   function frame(now) {
-    const dt = min(0.08, max(0, (now - last) / 1000));
+    const dt = last === undefined ? 0 : min(1, max(0, (now - last) / 1000));
     last = now;
     if (!pilotInput.state().flight) pilotInput.launch();
-    const s = pilotInput.tick(dt);
-    audio(s.mask, s.charge, s.won, s);
+    const s = advance(pilotInput, dt);
     if (!s.paused) time += dt;
+    s.weatherTime = time;
+    audio(s.mask, s.charge, s.qualified, s);
     const scale = min(
       devicePixelRatio,
       1.5,
