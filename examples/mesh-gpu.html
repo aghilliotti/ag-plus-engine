@@ -4,199 +4,587 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Iris • AG+ Engine</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       margin: 0;
-      color: #fff;
-      background: #070a14;
-      font: 16px system-ui;
+      background: #02070e;
+      color: white;
+      font: 15px system-ui;
     }
     canvas {
       display: block;
-      width: 100vw;
+      width: 100%;
       height: 100dvh;
+      touch-action: none;
+      cursor: grab;
     }
+    canvas:active {
+      cursor: grabbing;
+    }
+    header,
     footer {
       position: fixed;
-      bottom: 0;
       left: 0;
       right: 0;
-      padding: 60px 5vw 5vh;
       display: flex;
-      align-items: end;
-      gap: 12px;
-      background: linear-gradient(transparent, #070a14d9);
+      justify-content: space-between;
+      pointer-events: none;
     }
-    section {
-      margin-right: auto;
+    header {
+      top: 0;
+      padding: 4vh 4vw 10vh;
+      background: linear-gradient(#01070bcb, transparent);
+      align-items: center;
+    }
+    footer {
+      bottom: 0;
+      align-items: end;
+      padding: 14vh 4vw 5vh;
+      background: linear-gradient(transparent, #01070bde);
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: -0.07em;
+    }
+    small,
+    #stats {
+      font: 11px monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #a5f2ff;
     }
     h1 {
+      font-size: clamp(50px, 7vw, 102px);
       font-weight: 400;
-      font-size: clamp(54px, 7vw, 94px);
+      letter-spacing: -0.065em;
+      margin: 0 0 0.15em -0.04em;
       line-height: 1;
-      margin: 12px 0;
-      letter-spacing: -0.05em;
-    }
-    small {
-      font: 12px monospace;
-      letter-spacing: 2px;
-      color: #88e5ff;
     }
     button {
-      border: 1px solid #ffffff77;
+      pointer-events: auto;
+      cursor: pointer;
       border-radius: 40px;
-      background: #12192997;
+      padding: 13px 23px;
+      border: 1px solid #fff6;
+      background: #031119a8;
       color: white;
       font: inherit;
-      padding: 12px 18px;
+      min-width: 95px;
     }
     button:hover {
-      background: #254560;
+      border-color: white;
     }
-    p {
-      margin: 0;
+    button:focus-visible {
+      outline: 3px solid white;
+      outline-offset: 4px;
+    }
+    #pulse {
+      background: #b6f6ff;
+      color: #001118;
+    }
+    #pulse:hover {
+      background: white;
+    }
+    nav {
+      display: flex;
+      gap: 9px;
     }
     #message {
       position: fixed;
-      top: 12vh;
-      left: 8vw;
-      right: 8vw;
-      font-size: 20px;
+      top: 45%;
+      text-align: center;
+      width: 100%;
+      pointer-events: none;
+    }
+    @media (max-width: 580px) {
+      body {
+        font-size: 13px;
+      }
+      button {
+        min-width: 70px;
+        padding: 12px 14px;
+      }
+      small,
+      #stats {
+        font-size: 10px;
+      }
+      footer {
+        flex-wrap: wrap;
+        gap: 15px;
+      }
     }
   </style>
   <canvas
-    aria-label="Rotating corridor of interlocking cyan and orange mechanical irises"
+    aria-label="Rotating banks of metal vanes surround a glowing core and twelve bouncing satellites. Use the arrow keys to look around, P to pulse and Space to pause."
   ></canvas>
-  <div id="message" role="status">Starting WebGPU…</div>
+  <header><strong>AG+</strong><small id="stats"></small></header>
+  <div role="status" id="message">Starting Iris…</div>
   <footer>
     <section>
-      <small>AG+ / WEBGPU</small>
       <h1>Iris</h1>
-      <p id="stats"></p>
+      Drag or use arrow keys to look around
     </section>
-    <button disabled>Pause</button>
+    <nav>
+      <button
+        title="Push the spheres outwards (P)"
+        aria-keyshortcuts="P"
+        id="pulse"
+        disabled
+      >
+        Pulse</button
+      ><button aria-keyshortcuts="Space" id="pause" disabled>Pause</button>
+    </nav>
   </footer>
   <script src="../ag-plus.js"></script>
   <script>
-    const canvas = document.querySelector("canvas"),
-      button = document.querySelector("button"),
-      message = document.getElementById("message");
-    async function start() {
-      const draw = await AGPlus.createMeshRenderer(canvas);
-      const g = new AGPlus.Cluster();
-      function bar(x, y, z, w, h, d, mat) {
-        const k = g.v.length / 4;
-        for (const a of [z - d, z + d])
-          for (const [u, v] of [
-            [-w, -h],
-            [w, -h],
-            [w, h],
-            [-w, h],
-          ])
-            g.point(x + u, y + v, a, mat);
-        for (let i = 0; i < 4; i++)
-          g.quad(k + i, k + ((i + 1) % 4), k + ((i + 1) % 4) + 4, k + i + 4);
-        g.quad(k, k + 1, k + 2, k + 3);
-        g.quad(k + 4, k + 5, k + 6, k + 7);
-      }
-      bar(0, 0, 0, 0.68, 0.34, 0.43, 0);
-      bar(0.09, 0, -0.45, 0.39, 0.29, 0.06, 0);
-      bar(0.01, 0, -0.52, 0.028, 0.27, 0.028, 1);
-      bar(0.25, 0.16, -0.53, 0.15, 0.029, 0.029, 4);
-      bar(0.25, -0.16, -0.53, 0.15, 0.029, 0.029, 4);
-      bar(-0.28, 0, -0.52, 0.035, 0.22, 0.035, 4);
-      bar(-0.54, 0, 0, 0.055, 0.36, 0.34, 2);
-      bar(-0.47, 0, -0.48, 0.048, 0.245, 0.09, 2);
-      bar(0.21, 0, -0.515, 0.17, 0.018, 0.012, 2);
-      bar(0.36, 0.36, 0, 0.07, 0.05, 0.21, 1);
-      const batch = new AGPlus.Instances(g.finish(), 40 * 32);
-      let t = 0,
-        last = 0,
-        paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
-        stopped = false;
-      function label() {
-        button.textContent = paused ? "Play" : "Pause";
-      }
-      button.onclick = () => {
-        paused = !paused;
-        last = 0;
-        label();
-        frameIfPaused();
-      };
-      button.disabled = false;
-      label();
-      function resize() {
-        const scale = Math.min(
-          devicePixelRatio,
-          1.5,
-          Math.sqrt(1800000 / (innerWidth * innerHeight)),
-        );
-        canvas.width = Math.max(2, Math.round(innerWidth * scale));
-        canvas.height = Math.max(2, Math.round(innerHeight * scale));
-        frameIfPaused();
-      }
-      function frameIfPaused() {
-        if (paused && !stopped) render();
-      }
-      function render() {
-        batch.clear();
-        const offset = t * 2;
-        for (let row = 0; row < 40; row++) {
-          const z = row * 1.65 - (offset % 1.65);
-          const step = row + Math.floor(offset / 1.65);
-          const r = 4.5 + 0.77 * Math.sin(step * 0.58 + t * 0.68);
-          const angle = step * 0.09 + 0.15 * Math.sin(t * 0.8 + step * 0.33);
-          const tint =
-            step % 5 === 0 ? [1, 0.14, 0.012, 2.2] : [0.005, 0.48, 1, 1.65];
-          for (let i = 0; i < 32; i++) {
-            const a = angle + (i * Math.PI) / 16;
-            batch.add(
-              [r * Math.cos(a), r * Math.sin(a), z],
-              1,
-              [0, 0, Math.sin(a * 0.5), Math.cos(a * 0.5)],
-              tint,
-            );
-          }
-        }
-        const lights = [
-          { position: [0, 2, 4], radius: 13, color: [0.06, 1.5, 3] },
-          { position: [-2, -2, 9], radius: 11, color: [4, 0.4, 0.04] },
-          { position: [2, 0.5, 18], radius: 13, color: [0.1, 3, 7] },
-        ];
-        const result = draw({
-          eye: [Math.sin(t * 0.54) * 1.8, Math.cos(t * 0.43) * 1.25, -1],
-          yaw: 0.09 * Math.sin(t * 0.41),
-          pitch: -0.08 * Math.cos(t * 0.65),
-          fov: 1.26,
-          instances: [batch],
-          lights,
-        });
-        document.getElementById("stats").textContent =
-          result.submitted.toLocaleString() +
-          " instances · " +
-          result.calls +
-          " draw call";
-      }
-      function frame(now) {
-        if (stopped) return;
-        if (!paused) {
-          if (last) t += Math.min(0.1, (now - last) / 1000);
-          render();
-        }
-        last = now;
-        requestAnimationFrame(frame);
-      }
-      draw.lost.then(() => {
-        stopped = true;
-        button.disabled = true;
-        message.textContent = "WebGPU device lost. Reload to reconnect.";
-      });
-      addEventListener("resize", resize);
-      resize();
-      message.textContent = "";
-      requestAnimationFrame(frame);
+    const { sin, cos, PI } = Math,
+      tau = 2 * PI;
+    const scene = new AGPlus.Scene(),
+      lights = [],
+      rotors = [],
+      satellites = [];
+    const world = new AGPlus.RigidWorld({ gravity: [0, 0, 0], maxSteps: 12 });
+    const steel = { color: [0.25, 0.36, 0.42], metallic: 0.9, roughness: 0.23 },
+      graphite = {
+        color: [0.035, 0.065, 0.09],
+        metallic: 0.8,
+        roughness: 0.38,
+      },
+      bronze = { color: [0.9, 0.38, 0.13], metallic: 0.9, roughness: 0.22 },
+      chrome = { color: [0.81, 0.88, 0.92], metallic: 0.98, roughness: 0.13 },
+      ice = { emissive: [0.08, 3.5, 5.8] },
+      fire = { emissive: [8, 1, 0.06] };
+    const rotate = (a) => [0, 0, sin(a / 2), cos(a / 2)];
+    const polar = (r, a, z = 0) => [r * cos(a), r * sin(a), z];
+    const size = (s) => [s, s, s];
+    function node(
+      parent,
+      mesh,
+      material,
+      position = [0, 0, 0],
+      rotation = rotate(0),
+      scale = size(1),
+    ) {
+      const id = "part" + scene.size;
+      scene.add({ id, parent, mesh, material, position, rotation, scale });
+      return id;
     }
-    start().catch((e) => {
-      message.textContent = e.message;
+    // Sweep a cross-section along a curve. Duplicate the seam for closed loops.
+    function sweep(steps, profile, point) {
+      const positions = [],
+        indices = [],
+        normals = [];
+      // Each face has a smooth longitudinal tangent but keeps its crisp bevel.
+      const delta = (a, b) => a.map((v, i) => v - b[i]);
+      for (let f = 1; f < profile.length; f++) {
+        const face = profile.slice(f - 1, f + 1);
+        const n = face.length;
+        for (let i = 0; i <= steps; i++)
+          for (let j = 0; j < n; j++) {
+            const k = positions.length / 3;
+            const t = i / steps;
+            positions.push(...point(t, ...face[j]));
+            const [x, y, z] = delta(
+              point(t + 0.0001, ...face[j]),
+              point(t - 0.0001, ...face[j]),
+            );
+            const [a, b, c] = delta(point(t, ...face[1]), point(t, ...face[0]));
+            const normal = [y * c - z * b, z * a - x * c, x * b - y * a],
+              length = Math.hypot(...normal);
+            normals.push(...normal.map((v) => v / length));
+            if (i < steps && j < n - 1)
+              indices.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
+          }
+      }
+      return {
+        normals: new Float32Array(normals),
+        positions: new Float32Array(positions),
+        indices: new Uint16Array(indices),
+      };
+    }
+    function ring(radius, width, depth) {
+      const r = radius - width / 2,
+        R = radius + width / 2,
+        d = depth / 2;
+      return sweep(
+        128,
+        [
+          [R, -d],
+          [R, d],
+          [r, d],
+          [r, -d],
+          [R, -d],
+        ],
+        (t, r, z) => polar(r, t * tau, z),
+      );
+    }
+    // Fluted vanes overlap like shutter blades. The raised edges catch the travelling lights.
+    function vane(profile, start = 0, end = 1) {
+      return sweep(22, profile, (t, w, h) => {
+        const u = start + t * (end - start);
+        return polar(
+          3.26 + 4.6 * u,
+          0.74 * u - 0.17 * u * u + (w * tau) / 36,
+          2.7 * u + 0.35 * sin(PI * u) + h - 0.24 * w,
+        );
+      });
+    }
+    const shell = vane([
+        [0, -0.22],
+        [0, 0],
+        [0.07, 0.06],
+        [0.84, 0.06],
+        [0.91, 0],
+        [1.04, 0],
+        [1.04, -0.22],
+      ]),
+      channel = vane(
+        [
+          [0.16, 0.065],
+          [0.32, 0.065],
+        ],
+        0.04,
+        0.97,
+      ),
+      filament = vane(
+        [
+          [0.2, 0.072],
+          [0.27, 0.072],
+        ],
+        0.08,
+        0.82,
+      ),
+      tip = vane(
+        [
+          [0.05, 0.06],
+          [0.83, 0.06],
+        ],
+        0,
+        0.024,
+      ),
+      trim = vane(
+        [
+          [0.81, 0.065],
+          [0.84, 0.065],
+        ],
+        0.02,
+        0.98,
+      ),
+      hub = ring(3.29, 0.19, 0.26),
+      strip = ring(3.21, 0.036, 0.04);
+    for (let j = 0; j < 7; j++) {
+      const r = 0.87 ** j,
+        rotor = node(null, null, null, [0, 0, -j * 1.3], undefined, size(r));
+      rotors.push(scene.bindTransform(rotor));
+      const dim = j > 0;
+      const glow = dim
+        ? {
+            emissive: j % 3 === 1 ? [0.55, 0.065, 0.01] : [0.004, 0.12, 0.23],
+            color: [0, 0, 0],
+          }
+        : ice;
+      node(rotor, hub, dim ? graphite : steel);
+      node(rotor, strip, glow, [0, 0, 0.14]);
+      for (let i = 0; i < 36; i++) {
+        const blade = node(
+          rotor,
+          shell,
+          dim ? graphite : i % 6 === 0 ? bronze : i % 2 ? graphite : steel,
+          undefined,
+          rotate((i * tau) / 36),
+        );
+        node(blade, tip, dim ? glow : i % 3 === 0 ? fire : glow);
+        if (j < 2) {
+          node(blade, channel, graphite);
+          node(blade, filament, dim ? glow : i % 6 === 0 ? fire : glow);
+          node(blade, trim, dim ? steel : chrome);
+        }
+      }
+    }
+    const ball = AGPlus.sphereGeometry(1, 36);
+    const core = node(
+      null,
+      ball,
+      { emissive: [5, 1.2, 0.12] },
+      [0, 0, 0],
+      undefined,
+      size(0.83),
+    );
+    const belt = ring(1, 0.035, 0.08);
+    for (let i = -6; i <= 6; i++) {
+      const y = i * 0.13;
+      node(
+        core,
+        belt,
+        i === 0 ? fire : bronze,
+        [0, y, 0],
+        [0.70710678, 0, 0, 0.70710678],
+        size(Math.sqrt(1 - y * y)),
+      );
+    }
+    const spinCore = scene.bindTransform(core);
+    world.add({
+      id: core,
+      shape: "sphere",
+      radius: 0.83,
+      position: [0, 0, 0],
+      mass: 0,
+      restitution: 1,
     });
+    for (let i = 0; i < 48; i++) {
+      const a = (i * tau) / 48;
+      world.add({
+        id: "rim" + i,
+        shape: "box",
+        halfExtents: [0.1, 0.215, 0.5],
+        position: polar(3.29, a),
+        rotation: rotate(a),
+        mass: 0,
+        restitution: 1,
+        friction: 0,
+      });
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i * tau) / 12,
+        r = 0.12 + 0.047 * (i % 4),
+        position = polar(1.4 + (i % 3) * 0.63, a);
+      const id = node(
+        null,
+        ball,
+        i % 3 === 0 ? bronze : chrome,
+        position,
+        undefined,
+        size(r),
+      );
+      node(id, belt, i % 3 === 0 ? fire : ice);
+      satellites.push({ id, move: scene.bindTransform(id) });
+      world.add({
+        id,
+        shape: "sphere",
+        radius: r,
+        position,
+        velocity: polar(1.1 + i * 0.089, a + 1.1 + 0.9 * sin(i)),
+        angularVelocity: [0.9, i * 0.22, 1],
+        friction: 0,
+        restitution: 1,
+      });
+    }
+    lights.push({
+      type: "point",
+      color: [1, 0.22, 0.045],
+      intensity: 19,
+      range: 6,
+    });
+    for (let i = 0; i < 6; i++)
+      lights.push({
+        type: "point",
+        color: i % 2 ? [1, 0.27, 0.07] : [0.04, 0.63, 1],
+        range: 8,
+        intensity: i < 2 ? 23 : 3,
+      });
+    function studio() {
+      const data = new Float32Array(128 * 64 * 3);
+      for (let y = 0; y < 64; y++)
+        for (let x = 0; x < 128; x++) {
+          const a = cos(((tau * x) / 128) * 5),
+            b = sin((PI * y) / 64);
+          const cool = a > 0.84 && b > 0.46 ? 4 : 0.045,
+            warm = y > 42 && y < 47 ? 0.9 : 0;
+          data.set(
+            [cool * 0.42 + warm, cool * 0.82 + warm * 0.36, cool + warm * 0.1],
+            3 * (128 * y + x),
+          );
+        }
+      return AGPlus.bakeEnvironment(
+        { data, width: 128, height: 64 },
+        { size: 32, samples: 48 },
+      );
+    }
+    const options = {
+      lights,
+      sunIntensity: 0.03,
+      ambient: 0.29,
+      background: [0.001, 0.003, 0.007],
+      hdr: { bloom: 0.18 },
+      environment: studio(),
+    };
+    let canvas = document.querySelector("canvas"),
+      stage,
+      backend;
+    const pulse = document.querySelector("#pulse"),
+      pause = document.querySelector("#pause"),
+      message = document.querySelector("#message"),
+      stats = document.querySelector("#stats");
+    let animation;
+    let paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
+      time = 0,
+      last = 0,
+      x = 0,
+      y = 0,
+      kick = 0;
+    function render() {
+      const t = time;
+      for (const [i, move] of rotors.entries()) {
+        const angle =
+          0.22 * i + (i % 2 ? -0.12 : 0.095) * t + 0.09 * sin(t + i);
+        move(undefined, rotate(angle));
+        if (lights[i + 1])
+          lights[i + 1].position = polar(
+            2.65,
+            t * 0.44 + i * 2.4,
+            1.6 - i * 1.16,
+          );
+      }
+      lights[0].intensity = 19 + kick * 45;
+      spinCore(undefined, rotate(0.3 * t - 0.28));
+      for (const { id, move } of satellites) {
+        const body = world.get(id);
+        move(body.position, body.rotation);
+      }
+      const aspect = canvas.width / canvas.height;
+      const eye = [
+        1.22 * cos(0.29 * t) + x,
+        0.68 * sin(0.36 * t + 0.7) + y,
+        8.25 + 0.32 * sin(0.47 * t),
+      ];
+      stage.draw(scene, {
+        eye,
+        target: [-0.22 * eye[0], -0.22 * eye[1], 0],
+        fov: 2 * Math.atan(0.61 / Math.min(1, aspect)),
+        near: 0.1,
+        far: 42,
+      });
+    }
+    function resize() {
+      const ratio = Math.min(
+        devicePixelRatio,
+        2,
+        Math.sqrt(1800000 / (innerWidth * innerHeight)),
+      );
+      canvas.width = Math.max(2, Math.round(innerWidth * ratio));
+      canvas.height = Math.max(2, Math.round(innerHeight * ratio));
+      if (stage) render();
+    }
+    function frame(now) {
+      if (paused || !stage) return;
+      const dt = last ? Math.min(0.08, (now - last) / 1000) : 0;
+      last = now;
+      time += dt;
+      kick *= Math.exp(-4 * dt);
+      world.step(dt);
+      render();
+      animation = requestAnimationFrame(frame);
+    }
+    function toggle() {
+      cancelAnimationFrame(animation);
+      paused = !paused;
+      pause.textContent = paused ? "Play" : "Pause";
+      pulse.disabled = paused;
+      last = 0;
+      if (!paused) animation = requestAnimationFrame(frame);
+    }
+    pulse.onclick = () => {
+      for (const { id } of satellites) {
+        const {
+          position: [px, py],
+          velocity,
+        } = world.get(id);
+        const v = polar(4.5, Math.atan2(py, px) + 0.32);
+        world.applyImpulse(id, [
+          v[0] - velocity[0] * 0.7,
+          v[1] - velocity[1] * 0.7,
+          0,
+        ]);
+      }
+      kick = 1;
+    };
+    pause.onclick = toggle;
+    function look(dx, dy) {
+      const clamp = (v) => Math.max(-3, Math.min(3, v));
+      x = clamp(x + dx);
+      y = clamp(y + dy);
+      if (paused) render();
+    }
+    addEventListener("keydown", (e) => {
+      if (!stage || e.altKey || e.metaKey || e.ctrlKey) return;
+      if (e.key === " " && e.target.tagName !== "BUTTON") {
+        e.preventDefault();
+        if (!e.repeat) toggle();
+      }
+      if (e.key.toLowerCase() === "p" && !e.repeat) pulse.click();
+      const direction = {
+        ArrowUp: [0, 0.24],
+        ArrowDown: [0, -0.24],
+        ArrowLeft: [-0.24, 0],
+        ArrowRight: [0.24, 0],
+      }[e.key];
+      if (direction) {
+        e.preventDefault();
+        look(...direction);
+      }
+    });
+    function ready() {
+      stats.textContent = backend + " / 12 bodies";
+      message.textContent = "";
+      pause.disabled = false;
+      pause.textContent = paused ? "Play" : "Pause";
+      pulse.disabled = paused;
+      let dragX, dragY;
+      canvas.onpointerdown = (e) => {
+        if (!e.isPrimary) return;
+        canvas.setPointerCapture(e.pointerId);
+        dragX = e.clientX;
+        dragY = e.clientY;
+      };
+      canvas.onpointermove = (e) => {
+        if (!e.isPrimary || !canvas.hasPointerCapture(e.pointerId)) return;
+        look(
+          (6 * (dragX - e.clientX)) / innerWidth,
+          (6 * (e.clientY - dragY)) / innerHeight,
+        );
+        dragX = e.clientX;
+        dragY = e.clientY;
+      };
+      if (!paused) animation = requestAnimationFrame(frame);
+    }
+    function fallback() {
+      cancelAnimationFrame(animation);
+      stage?.dispose();
+      pause.disabled = pulse.disabled = true;
+      const fresh = canvas.cloneNode(false);
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+      stage = null;
+      try {
+        backend = "WebGL 2";
+        try {
+          stage = AGPlus.createStage(canvas, options);
+        } catch {
+          stage = AGPlus.createStage(canvas, { ...options, hdr: false });
+        }
+        resize();
+        ready();
+      } catch (error) {
+        stage = null;
+        message.textContent = "Iris needs WebGPU or WebGL 2. " + error.message;
+      }
+    }
+    async function start() {
+      resize();
+      try {
+        backend = "WebGPU";
+        stage = await AGPlus.createGPUStage(canvas, options);
+        resize();
+        stage.whenLost.then(fallback);
+        ready();
+      } catch (error) {
+        console.info("Switching to WebGL 2", error.message);
+        fallback();
+      }
+    }
+    addEventListener("resize", resize);
+    start();
   </script>
 </html>

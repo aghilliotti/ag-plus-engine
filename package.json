@@ -1,6 +1,6 @@
 {
   "name": "ag-plus-engine",
-  "version": "10.3.0",
+  "version": "10.4.0",
   "description": "AG+ browser game engine with a native scene graph, glTF assets, WebGL 2 rendering, deterministic input and 3D collision",
   "main": "./src/package.js",
   "scripts": {

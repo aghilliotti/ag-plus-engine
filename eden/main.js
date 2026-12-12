@@ -1,3 +1,4 @@
+import { lanternMesh, lanternCount } from "./lanterns.js";
 import { tideWorld } from "./tide-world.js";
 import { stormRenderer } from "./cells.js";
 import { performanceHud } from "./performance.js";
@@ -180,6 +181,8 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       "flip",
       "uTime",
       "uPearls",
+      "lights[0]",
+      "rotations[0]",
       "uCharge",
       "elapsed",
       "mask",
@@ -259,6 +262,9 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       );
       mesh = { clusters, ...indexMesh(data, true) };
     }
+    return upload(mesh);
+  }
+  function upload(mesh) {
     const { data, indices, clusters } = mesh;
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -410,7 +416,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       );
     return count;
   }
-  let main, mirror, reflectionScale, reflected, calls;
+  let lamps, main, mirror, reflectionScale, reflected, calls;
   function draw(state, time, w, h) {
     calls = reflected = 0;
     const tide = !!state.tide && !state.flight;
@@ -446,7 +452,9 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
     const flight = state.flight ? 1 : 0;
     const region = tide ? 2 : flight;
     const layer = (worlds[region] ??= geometry(region));
-    total = layer.count / 3;
+    if (tide) lamps ??= upload(indexMesh(lanternMesh(), true));
+    const extras = tide ? (lamps.count * lanternCount) / 3 : 0;
+    total = layer.count / 3 + extras;
     gl.bindVertexArray(layer.vao);
     if (
       active !== region ||
@@ -539,9 +547,25 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
               multi ? 48 : 576,
             ),
           ) / 3;
+        if (tide) {
+          gl.uniform4fv(u["lights[0]"], state.lights);
+          gl.uniform4fv(u["rotations[0]"], state.rotations);
+          gl.bindVertexArray(lamps.vao);
+          gl.drawElementsInstanced(
+            gl.TRIANGLES,
+            lamps.count,
+            gl.UNSIGNED_INT,
+            0,
+            lanternCount,
+          );
+          gl.bindVertexArray(layer.vao);
+          submitted += extras;
+          calls++;
+        }
         if (flip < 0) reflected = submitted;
         return;
       }
+      if (tide && p === water.p) gl.uniform4fv(u["lights[0]"], state.lights);
       gl.drawArrays(
         p === pollen.p || p === tidePollen?.p ? gl.POINTS : gl.TRIANGLES,
         0,
@@ -588,7 +612,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       triangles: total,
       submitted,
       reflected,
-      meshBytes: layer.bytes,
+      meshBytes: layer.bytes + (tide ? lamps.bytes : 0),
       meshCalls: calls,
     };
   }

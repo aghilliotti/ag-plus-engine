@@ -287,7 +287,7 @@ function mount(root) {
             const result = summarize(intervalsMs, uploads, windowMs);
             const report = {
               format: "ag-orbit-1",
-              sdk: "10.3.0",
+              sdk: "10.4.0",
               settings,
               device,
               finalVisible: visible,

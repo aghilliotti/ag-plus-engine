@@ -1,4 +1,4 @@
-# AG+ Engine 10.3.0
+# AG+ Engine 10.4.0
 MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-engine
 
 ## Native 3D projects
@@ -8,7 +8,7 @@ Prefer ag-plus-engine/native, or the standalone script https://ag-plus-engine.ag
 - Types in src/native.d.ts. One WebGL 2 stage per canvas. Share mesh and material identities. Dispose engine, controls and models on teardown.
 - Run node tools/native.mjs init scene.json, check with node tools/native.mjs check scene.json and export with node tools/native.mjs pack scene.json scene.html --script controls.js. The author script receives project, canvas, create and AGPlus in the browser. The script is optional.
 - Use compileScene for ag-scene-1 JSON, importGLB for untextured self-contained GLB and await loadModel for embedded material maps. Use SceneAnimator with model.animations for STEP, LINEAR and CUBICSPLINE clips. WebGL 2 uses GPU skinning for up to four influences per vertex. Imported OPAQUE, MASK, BLEND and KHR_lights_punctual are supported. Pass lights:model.lights or spread the loaded project into createEngine. Morph targets are unsupported.
-- fitCamera(scene,{aspect}) frames a visible pose. Use pick(scene,origin,direction) against current geometry. await createGPUEngine({canvas,scene}) is experimental. It handles GPU-selected LOD index lists, GPU skinning, dynamic lights, mipmaps and MASK. Use WebGL 2 for BLEND, shadow maps, baked environments, HDR, temporal AA or bloom. Keep createEngine as the default.
+- fitCamera(scene,{aspect}) frames a visible pose. Use pick(scene,origin,direction) against current geometry. await createGPUEngine({canvas,scene}) is experimental. It handles GPU-selected LOD index lists, GPU skinning, dynamic lights, mipmaps and MASK. Both paths support sun shadows, baked environments, HDR and bloom. Use WebGL 2 for BLEND or temporal AA. Use new RigidWorld({sleep:true}) for resting islands. See docs/rigid-world.md. Keep createEngine as the default.
 - For static terrain use TerrainCollision.fromScene(scene, include). WorldStream can mount static GLBs via loadWorldChunk(buffer,{signal}). Use CharacterMotor for capsule movement. Refresh the snapshot and call setTerrain on the motor and SphereWorld after stream.revision changes. Exclude moving bodies from the snapshot.
 - createEngine() works without a canvas in Node. Drive advance(seconds, actions), save runtime.recording() before disposal and verify playback against identical initial state.
 - For camera-driven geometry, use bakeHeightfield offline, then new GeometryPages(scene,{pages,load,maxBytes}) with createPageLoader. Call update(camera,width,height) each frame. Budget covers decoded mesh storage. See docs/geometry-pages.md.

@@ -22,6 +22,7 @@ const meridian = JSON.parse(readFileSync("benchmarks/meridian-current.json"));
 const series = JSON.parse(readFileSync("benchmarks/graph-series.json"));
 const detail = JSON.parse(readFileSync("benchmarks/native-detail.json"));
 const quality = JSON.parse(readFileSync("benchmarks/native-quality.json"));
+const islands = JSON.parse(readFileSync("benchmarks/rigid-islands.json"));
 const rigid = JSON.parse(readFileSync("benchmarks/rigid-world.json"));
 const addRows=(rows,read)=>rows.reduce((n,row)=>n+read(row),0);
 const triangles=k=>addRows(detail.captures,row=>row[k].triangles);
@@ -105,7 +106,7 @@ function page(file, title, body) {
 <body class="${file}"><a class="skip" href="#content">Skip to content</a><header><div class="wrap head">${brand}<nav id="navigation" aria-label="Main"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="Studio.html">Studio</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
 <div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
 <main id="content" tabindex="-1">${body}</main>
-<footer class="wrap">${brand}<small>AG+ Engine 10.3 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
+<footer class="wrap">${brand}<small>AG+ Engine 10.4 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
   );
 }
 const views = [
@@ -113,7 +114,7 @@ const views = [
     still: "tide.jpg",
     title: "Tidefall",
     alt: "A ringed moon above the flooded observatory in EDEN Tidefall",
-    copy: "Skim through a flooded observatory. Gather three golden lenses and race back to the altar as the sky changes.",
+    copy: "Dash through floating lanterns in a flooded observatory. Collect three golden lenses and race back to the altar.",
     href: "Eden.html#tide",
     action: "Play Tidefall",
   },
@@ -162,7 +163,7 @@ page(
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.3</small></div>
+<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.4</small></div>
 <h1 id="sceneTitle">${views[0].title}</h1>
 <p id="sceneIntro">${views[0].copy}</p>
 <div class="buttons"><a class="button hot" id="scenePlay" href="${views[0].href}">${play}<span>${views[0].action}</span></a><button class="button glass" id="trailer" aria-haspopup="dialog" aria-label="Watch EDEN film, grove and flight">EDEN film <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
@@ -196,10 +197,13 @@ ${views
 <div class="buttons"><a class="button hot" href="Lumen.html">${play}Play Lumen</a><a class="button glass" href="Play.html">Open Studio Play</a></div>
 </div><a href="Lumen.html"><img loading="lazy" decoding="async" width="1440" height="900" src="lumen.jpg" alt="Play Lumen, an overhead view of the moth among stone ruins and lily pads"></a>
 </div></section>
-<section class="wide beacon" id="beacon"><div class="wrap split"><div><div class="eyebrow">Built with the public SDK</div><h2>Beacon</h2><p>Jump between mechanical islands in this 3D platformer. Play a round, then open the source to see how a single HTML file uses the same SDK you can download here.</p><div class="buttons"><a href="Beacon.html" class="button hot">${play}Play Beacon</a><a href="${github}/blob/main/examples/Beacon.html" class="button glass">View source</a><a class="button glass" download href="Beacon-offline.html">Save game</a></div></div><a href="Beacon.html"><img loading="lazy" src="beacon.jpg" alt="Play Beacon, a platform game on mechanical islands"></a></div></section>
-<section><div class="wrap split"><div><div class="eyebrow">Create with 10.3</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
+<section class="wide beacon" id="beacon"><div class="wrap split"><div><div class="eyebrow">Built with the public SDK</div><h2>Beacon</h2><p>Hop across the archipelago and light all three rings. Watch the fragments scatter on landing as drones sweep the platforms. Open the source to see the lights, shadows and physics in a single HTML file.</p><div class="buttons"><a href="Beacon.html" class="button hot">${play}Play Beacon</a><a href="${github}/blob/main/examples/Beacon.html" class="button glass">View source</a><a class="button glass" download href="Beacon-offline.html">Save game</a></div></div><a href="Beacon.html"><img loading="lazy" src="beacon.jpg" alt="Play Beacon, a platform game on mechanical islands"></a></div></section>
+<section><div class="wrap split"><div><div class="eyebrow">Create with 10.4</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos" tabindex="-1"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
 <div class="features">
+<a href="Eden.html#tide" class="feature"><img loading="lazy" src="tide.jpg" alt="Floating lanterns on the water at the observatory"><small>10.4 · Water race</small><h3>EDEN Tidefall</h3><p>Dash past the first pair of lanterns. Watch their reflections move and the ripples spread.</p></a>
+<a href="Beacon.html" class="feature"><img loading="lazy" src="beacon.jpg" alt="Blue platforms over a violet sea"><small>10.4 · Platformer</small><h3>Beacon</h3><p>Time each jump between drone patrols. Land on a platform to send fragments bouncing across it.</p></a>
+<a href="mesh-gpu.html" class="feature"><img loading="lazy" src="iris.jpg" alt="Amber and blue blades around a luminous core"><small>10.4 · Interactive physics</small><h3>Iris</h3><p>Send a pulse through a chamber of mirrored spheres. Drag to follow the reflections.</p></a>
 <a href="Orbit.html" class="feature"><img loading="lazy" src="orbit.jpg" alt="A belt of asteroids in Orbit"><small>WebGPU · Indirect rendering</small><h3>Orbit</h3><p>Dive through 65,536 asteroids. The GPU decides which rocks to draw and how much detail each needs.</p></a>
 <a href="Atlas.html" class="feature"><img loading="lazy" src="atlas.jpg" alt="Atlas puzzle board"><small>Blueprint · Playable</small><h3>Atlas</h3><p>Collect stars, slide across ice and push blocks into place. Try three puzzles or request a hint from the solver.</p></a>
 <a href="Forge.html" class="feature"><img loading="lazy" src="forge.jpg" alt="Forge source editor and playable preview"><small>Game editor</small><h3>Forge</h3><p>Edit a puzzle, check that it can be solved and export a playable HTML file. All changes stay local.</p></a>
@@ -210,7 +214,7 @@ ${views
 <a href="Meridian.html" class="feature"><img loading="lazy" src="slipstream.jpg" alt="Slipstream flight challenge"><small>WebGL 2 · Playable</small><h3>Meridian</h3><p>Choose Race to fly through 11 gates. Watch your recorded inputs recreate the flight.</p></a>
 <a href="Afterlight.html" class="feature"><img loading="lazy" src="city.jpg" alt="A neon waterfront"><small>WebGL 2 · Stress test</small><h3>Afterlight</h3><p>Scale the city to 65,536 buildings. Compare two rendering paths and export your timings.</p></a>
 </div></section>
-<section class="iris"><div class="wrap"><div class="eyebrow">Native WebGPU</div><h2>Inside Iris.</h2><p>Travel through a tunnel built from 1,280 moving segments. One instanced draw submits 153,600 triangles under three point lights.</p><a class="button hot" href="mesh-gpu.html">${play} Launch Iris</a></div></section>
+<section class="iris"><div class="wrap"><div class="eyebrow">WebGPU &nbsp; / &nbsp; WebGL 2</div><h2>Inside Iris.</h2><p>Drag to look between 252 rotating vanes. Hit Pulse to scatter twelve spheres and watch the light skim across them as they collide.</p><a class="button hot" href="mesh-gpu.html">${play} Launch Iris</a></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">Developer kit</div><h2>Your first scene.</h2><p>Start with one script and a canvas. Explore the source for an animated field of 512 crystals.</p><div class="buttons"><a class="button hot" href="docs.html">Read the docs</a><a class="button glass" href="crystals.html">Run example</a></div></div><pre><code><em>const</em> draw = AGPlus.createRenderer(canvas)
 
 draw({
@@ -224,7 +228,7 @@ page(
   "benchmarks",
   "Benchmarks • AG+ Engine",
   `
-<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.3 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
+<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.4 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
 <p>Measure the cost of moving 10,000 objects in your browser. Compare the scene graph against Three.js or inspect every sample from our rendering tests.</p>
 <div class="buttons"><a class="button hot" href="#device-lab">Test this device</a><a class="button glass" href="#quality">Rendering quality</a><a class="button glass" href="#transforms">Compare engines</a><a class="button glass" href="#skinning">Test skinning</a><a class="button glass" href="#device">Game tests</a></div></section>
 <section id="device-lab"></section>
@@ -285,7 +289,13 @@ page(
 <p>One Node process simulated boxes separated in space and stacked five high. The table shows median milliseconds per tick. A 120 Hz tick allows 8.33 ms for all work. Large stacks still exceed that budget.</p>
 <table class="times native-times" aria-label="Rigid body compute time in milliseconds"><thead><tr><th>Boxes</th><th>Separated</th><th>Stacked</th><th>Ticks</th></tr></thead>
 <tbody>${rigid.rows.filter((_,i)=>i%2===0).map((r,i)=>`<tr><th scope="row">${number(r.dynamicBoxes)}</th><td>${r.medianMs.toFixed(2)}</td><td>${rigid.rows[2*i+1].medianMs.toFixed(2)}</td><td>${r.samples}</td></tr>`).join("")}</tbody></table>
-<div class="buttons"><a class="button glass" href="rigid-world.json">Simulation measurements</a><a class="button glass" href="${github}/blob/main/benchmarks/rigid-world.mjs">Test code</a></div></section>
+<div class="buttons"><a class="button glass" href="rigid-world.json">Simulation measurements</a><a class="button glass" href="${github}/blob/main/benchmarks/rigid-world.mjs">Test code</a></div>
+<h3 id="sleep">Wake one stack.</h3>
+<p>What happens once the boxes settle? We ran the same towers with sleep off and on. We then pushed one top box upward. Its five-box stack woke up. Every other stack stayed asleep.</p>
+<table class="times native-times" aria-label="Median physics time per tick in milliseconds"><thead><tr><th>Boxes</th><th>Sleep off</th><th>All asleep</th><th>After impact</th></tr></thead>
+<tbody>${islands.rows.map(r=>`<tr><th scope="row">${number(r.dynamicBoxes)}</th><td>${r.awake.medianMs.toFixed(2)}</td><td>${r.sleeping.medianMs < .001 ? "&lt;0.001" : r.sleeping.medianMs.toFixed(3)}</td><td>${r.afterHit.medianMs.toFixed(2)}</td></tr>`).join("")}</tbody></table>
+<p>Median CPU milliseconds per 120 Hz tick across ${islands.samples} steps after ${islands.warmup} warmup steps in Node ${islands.node}. The idle case skips the solver. The impact column covers the next ${islands.samples} ticks. No rendering is included. Sleep is optional and disabled by default.</p>
+<div class="buttons"><a class="button glass" href="rigid-islands.json">All tick timings</a><a class="button glass" href="${github}/blob/main/benchmarks/rigid-islands.mjs">Run the test</a></div></section>
 <section class="wrap block intro" id="meridian-current"><div class="eyebrow">Meridian / Three.js ${meridian.threeVersion}</div><h2>Matching every pixel.</h2>
 <p>Meridian uses AG+’s landscape renderer, separate from the native material pipeline. We compared it with two Three.js configurations using the same geometry, shaders and camera paths. All ${meridian.rows.length * 2 * meridian.methodology.framesPerScenario} measured frames passed image and geometry checks.</p>
 <table class="times native-times" aria-label="Meridian sample time in milliseconds, typical mean and p95"><thead><tr><th>Renderer</th><th>Moving</th><th>Fixed</th></tr></thead><tbody>${renderRows}</tbody></table>
@@ -298,12 +308,12 @@ page(
 <section class="wrap block intro" id="tidefall"><div class="eyebrow">EDEN / Visibility</div><h2>Fewer triangles. Same image.</h2>
 <p>The renderer skips geometry outside the camera and its reflection. All ${visibility.views.length} test views matched the full scene pixel for pixel in Chromium at ${visibility.viewport.join(" × ")}.</p>
 <table class="times" aria-label="Triangles submitted across all test views"><thead><tr><th>Scene</th><th>Reference</th><th>Current</th><th>Saved</th></tr></thead><tbody>${counts}</tbody></table>
-<div class="explain"><p>Totals include the main and reflection passes. For the grove and flight, we swapped in the previous visibility code and checked two views each. Tidefall is new, so its reference draws the entire scene in all nine views. These counts measure work sent to the GPU. Frame time depends on the rest of the renderer too.</p>
+<div class="explain"><p>Totals include the main and reflection passes. For the grove and flight, we swapped in the previous visibility code and checked two views each. The Tidefall reference draws the entire scene in all nine views. These counts measure work sent to the GPU. Frame time depends on the rest of the renderer too.</p>
 <div class="buttons"><a class="button glass" href="tide-cull.json">Counts and pixel hashes</a><a class="button glass" href="tide-check.json">Route tests</a><a class="button glass" href="${github}/blob/main/benchmarks/tide-cull.mjs">Method</a></div></div></section>
 <section class="wrap block intro"><div class="eyebrow">EDEN / Balanced</div><h2>Draw time.</h2>
-<p>We replayed ${current.pairsPerScene} camera positions per scene in the previous release and the Tidefall build. The table shows median draw time including a full pixel readback, using Chromium and SwiftShader software rendering at ${current.viewport.join(" × ")}. Lower times are better.</p>
+<p>We replayed ${current.pairsPerScene} camera positions per scene in the archived EDEN build and the current release. The table shows median draw time including a full pixel readback, using Chromium and SwiftShader software rendering at ${current.viewport.join(" × ")}. Lower times are better.</p>
 <table class="times" aria-label="EDEN paired draw time"><thead><tr><th>Scene</th><th>Prior</th><th>Current</th><th>Speedup</th></tr></thead><tbody>${timingTable([current])}</tbody></table>
-<div class="explain"><p>The observed differences are inconclusive. Resampling the same camera pairs 10,000 times gave a middle 95% range of ${ranges[0]} for the grove and ${ranges[1]} for flight. Both include 1×. This single software run excludes simulation and display scheduling. Tidefall has no prior version to compare.</p>
+<div class="explain"><p>Resampling the same camera pairs 10,000 times gave a middle 95% range of ${ranges[0]} for the grove and ${ranges[1]} for flight. A range spanning 1× leaves the direction uncertain. This single software run excludes simulation, display scheduling and the water race.</p>
 <div class="buttons"><a class="button glass" href="tide-balanced.json">Paired samples</a><a href="${github}/tree/${current.baselineCommit}" class="button glass">Prior source</a><a href="${github}/blob/main/benchmarks/eden-speed.py" class="button glass">Method</a><a href="${github}/blob/main/benchmarks/tide-analysis.py" class="button glass">Analysis</a></div></div>
 </section>
 <section class="wrap block intro"><div class="eyebrow">10.0 archive / EDEN</div><h2>Earlier results.</h2><p>These historical results compare the original 10.0 and 4.5 releases across ${speed.pairsPerScene} identical views per scene. They cover the grove and first half of the classic race. Storm Run and later fixes are excluded. Values below 1× indicate a slowdown. Fast uses each release’s Performance preset.</p>
@@ -376,13 +386,13 @@ app.draw()</code></pre>
 <p>Bake a heightfield into a hierarchy of binary pages. GeometryPages loads the detail the camera needs, keeps coarser geometry visible during refinement and limits decoded bytes. Use a stable collision mesh for gameplay.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/page-baker.md" class="button glass">Bake terrain</a><a href="${github}/blob/main/docs/geometry-pages.md" class="button glass">Stream pages</a><a href="benchmarks.html#quality" class="button glass">Quality tests</a></div>
 <h2>Simulate contact.</h2>
-<p>RigidWorld handles angular motion, friction, impulses and distance joints between spheres and boxes. Check the substep limit for fast-moving objects. The discrete solver can still miss contacts.</p>
+<p>RigidWorld handles angular motion, friction, impulses and distance joints between spheres and boxes. Enable <code>new AGPlus.RigidWorld({sleep:true})</code> to skip resting groups until disturbed. Check the substep limit for fast-moving objects. The discrete solver can still miss contacts.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/rigid-world.md" class="button glass">Rigid body guide</a></div>
 <h2>Stream scene chunks.</h2>
 <p>Load nearby static models under a memory budget. Move a character capsule up steps and across slopes, or simulate small groups of spheres with gravity, friction and bounce. Refresh the collision mesh when the set of loaded chunks changes.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/world-stream.md" class="button glass">World streaming</a><a href="${github}/blob/main/docs/terrain-collision.md" class="button glass">Terrain collision</a><a href="${github}/blob/main/docs/sphere-world.md" class="button glass">Dynamic spheres</a></div>
 <h2>Try WebGPU.</h2>
-<p>Use <code>await AGPlus.createGPUEngine({canvas, scene})</code> on a fresh canvas for compute culling and indirect drawing. This experimental path supports GPU skinning, up to 16 lights, mipmaps, alpha testing and GPU selection of alternate index lists. Choose WebGL 2 for shadows, environment maps, blended transparency, HDR and temporal antialiasing.</p>
+<p>Use <code>await AGPlus.createGPUEngine({canvas, scene})</code> on a fresh canvas for compute culling and indirect drawing. This experimental path supports GPU skinning, up to 16 lights, mipmaps, alpha testing and GPU selection of alternate index lists. Both paths support sun shadows, environment maps, HDR and bloom. Choose WebGL 2 for blended transparency and temporal antialiasing.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/gpu-stage.md" class="button glass">WebGPU guide</a><a href="benchmarks.html#native-gpu" class="button glass">Upload measurements</a></div>
 <h2>API reference.</h2>
 <div class="buttons"><a href="${github}/tree/main/docs" class="button glass">Module guides</a><a href="ag-plus.js" download class="button glass">Full SDK</a><a href="${github}/blob/main/SDK.md" class="button glass">Classic API</a></div>

@@ -110,7 +110,7 @@ scene.set("0", {
 stage.draw(scene);
 ```
 
-The stage rejects BLEND, shadows, environment maps and HDR options. Use [createStage](stage.md) for those scenes. There is no automatic fallback, multisampling, occlusion test or transparent pass. Atomic append order can vary for overlapping coplanar surfaces.
+Enable [sun shadows](gpu-shadows.md), [image-based lighting](gpu-environment.md) or [HDR and bloom](gpu-post.md) independently. These features are opt-in. Use [createStage](stage.md) for BLEND or temporal antialiasing. There is no automatic fallback, multisampling, occlusion test or transparent pass. Atomic append order can vary for overlapping coplanar surfaces.
 
 ## Statistics and limits
 

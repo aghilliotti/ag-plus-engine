@@ -23,6 +23,8 @@ VIEWS = [
       for yaw in (-1.2, -.6, 0, .6, 1.2)],
 ]
 DRAW = """([state,time,w,h])=>{
+    // Enter the race so both references start with the same lantern transforms.
+    if (state.tide && !eden.state().tide) eden.tide();
     const info=eden.draw(state,time,w,h);
     const gl=document.querySelector("canvas").getContext("webgl2");
     const data=new Uint8Array(w*h*4);

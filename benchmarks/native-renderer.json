@@ -1,7 +1,7 @@
 {
   "method": "Offline Chromium SwiftShader. WebGL 2 buffer payloads and RGBA8 readbacks. No hardware timing.",
   "sha256": {
-    "dist/ag-native.js": "4362cb688767aaa03b06fbeca6a84ff1685b1d785b3e7d499e351805f5e044de",
+    "dist/ag-native.js": "785224693bc68b01a129baf67cd9166680a7a173cb7411f143bb3633a711a52f",
     "benchmarks/native-renderer.py": "3894a750f4e721b9d180b04abd40acbe0d8555ccdd391af24d39814529595835"
   },
   "browser": "158.0.8127.0",

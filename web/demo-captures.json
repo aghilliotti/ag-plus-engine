@@ -1,0 +1,33 @@
+{
+  "tidefall": {
+    "sources": {
+      "dist/Eden.html": "7f30e379093fe921ea17ef30e37824f8fd4143aa9ae9872cead9b6112eef66be",
+      "tools/film/tide.py": "caa33df97566ac4198b2492de6670ccf2de2f4732cda70842c80cd709ad77131"
+    },
+    "assets": {
+      "tide.jpg": "24a633e4a0b5b5af2173fe834936078a6d17314039960279a2652765e402baef",
+      "thumb-tide.jpg": "270f353478daf913ccb812bd7011c6b203f7ba70a46b9575d711d595909b16af",
+      "tide.mp4": "3fbca66a64a7d219281e0a61ca6ba76f268680593806451d14e975ffa36b5623"
+    }
+  },
+  "beacon": {
+    "sources": {
+      "examples/Beacon.html": "c4eee3f64f24aefc74804c9adb42291fad5610dea05d6f42100e6bdc092df290",
+      "dist/ag-plus.js": "279b03c79d27961c0cd95c357f2845ef7fff534f403890c0447dec5006b8191b",
+      "tools/film/native-demos.py": "3f0fed5469124d3c1c62c530d5d9600e7d5d5810048cfd117f1e51f0612d475b"
+    },
+    "assets": {
+      "beacon.jpg": "a93fe16049fb2ad19b0678dfe320b4a90583f267d478a7b25ccc3d643479f309"
+    }
+  },
+  "iris": {
+    "sources": {
+      "examples/mesh-gpu.html": "d0b050ffc1956e41438ce0d61cdde7234372a80bbbe2b5991a6da0f3807669f5",
+      "dist/ag-plus.js": "279b03c79d27961c0cd95c357f2845ef7fff534f403890c0447dec5006b8191b",
+      "tools/film/native-demos.py": "3f0fed5469124d3c1c62c530d5d9600e7d5d5810048cfd117f1e51f0612d475b"
+    },
+    "assets": {
+      "iris.jpg": "9380e0adbdb467cc5d0de0b953dac4fed3175e55cc0eecdc030e366cefe5f864"
+    }
+  }
+}

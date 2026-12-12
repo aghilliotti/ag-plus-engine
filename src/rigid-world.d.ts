@@ -13,6 +13,17 @@ export interface RigidWorldOptions {
   substeps?: number;
   /** Opt in to speed-based subdivision, capped per tick at this value (1–256). */
   adaptiveSubsteps?: number;
+  /** Sleep resting dynamic islands. Disabled by default. */
+  sleep?:
+    | boolean
+    | {
+        /** Maximum linear speed in world units per second, default 0.05. */
+        linearThreshold?: number;
+        /** Maximum angular speed in radians per second, default 0.05. */
+        angularThreshold?: number;
+        /** Continuous quiet seconds before sleep, default 0.5. */
+        time?: number;
+      };
 }
 export type RigidBody = {
   id: string;
@@ -63,12 +74,12 @@ export interface RigidContact {
 }
 export interface RigidStep {
   steps: number;
-  /** Contact points across all substeps. */
+  /** Solved contact points across all substeps, excluding sleeping pairs. */
   contacts: number;
   /** Overlapping AABB pairs tested across all substeps. */
   broadPairs: number;
   droppedTime: number;
-  /** Total integrations across completed ticks. */
+  /** Total scheduled subdivisions across completed ticks, including idle ones. */
   substeps: number;
   /** A tick requested more subdivisions than the adaptive cap. */
   substepLimited: boolean;
@@ -78,7 +89,12 @@ export interface RigidStep {
 export class RigidWorld {
   constructor(options?: RigidWorldOptions);
   readonly size: number;
-  /** Snapshot of the last completed substep, before position correction. */
+  /** Number of sleeping dynamic bodies. */
+  readonly sleepingCount: number;
+  isSleeping(id: string): boolean;
+  /** Wake the sleeping island containing id. Static bodies are unaffected. */
+  wake(id: string): this;
+  /** Last solved contacts before position correction, retained during sleep. */
   readonly contacts: RigidContact[];
   add(body: RigidBody): this;
   get(id: string): RigidState;

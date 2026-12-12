@@ -372,7 +372,7 @@ function positionBounds(p, n, out) {
   }
   return out;
 }
-function projectBox(out, m, b) {
+export function projectBox(out, m, b) {
   for (let j = 0; j < 3; j++) {
     out[j] = finite(
       m[j] * b[0] + m[j + 4] * b[1] + m[j + 8] * b[2] + m[j + 12],
@@ -398,7 +398,7 @@ function mirrored(m) {
 
 // Fit the orthographic shadow pass to all scene-visible casters, including
 // those just outside the camera. This keeps shadows stable during camera pans.
-function lightMatrix(sun, groups) {
+export function lightMatrix(sun, groups) {
   const x = unit(
     cross(Math.abs(sun[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0], sun),
     "sun basis",

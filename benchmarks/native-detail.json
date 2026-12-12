@@ -173,7 +173,7 @@
   ],
   "browser": "158.0.8127.0",
   "sha256": {
-    "dist/ag-native.js": "4362cb688767aaa03b06fbeca6a84ff1685b1d785b3e7d499e351805f5e044de",
+    "dist/ag-native.js": "785224693bc68b01a129baf67cd9166680a7a173cb7411f143bb3633a711a52f",
     "benchmarks/native-detail.py": "091dc958eee65af595b09beb4402bddd5e14f5d1340d9141647261cc63c1b746"
   },
   "method": "Chromium SwiftShader WebGPU, 512 x 288. 304 spheres. Five camera positions, one light plus sun. Triangle counts use indirect commands after frustum culling. RGB error averages over the union of covered pixels, 0-255. No FPS inference."

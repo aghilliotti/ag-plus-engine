@@ -1,3 +1,4 @@
+import { verifyCaptures } from "./captures.mjs";
 import { createHash } from "node:crypto";
 import {
   copyFileSync as cp,
@@ -58,6 +59,7 @@ for (const name of [
   "native-detail.json",
   "graph-series.json",
   "rigid-world.json",
+  "rigid-islands.json",
   "native-device.js",
   "native-skin-device.js",
   "native-renderer.json",
@@ -81,7 +83,7 @@ for (const name of [
 ])
   out("benchmarks/" + name, name);
 // Source fingerprints keep the public data tied to the SDK build.
-for (const report of ["native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world"]) {
+for (const report of ["native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world", "rigid-islands"]) {
   const sample = JSON.parse(read("benchmarks/" + report + ".json"));
   for (const [source, hash] of Object.entries(sample.sha256)) {
     // The standalone Three test page is built only by npm run compare3d.
@@ -228,6 +230,7 @@ for (const name of media) {
 for (const name of media)
   if (digest(read(join(dir, name))) !== expected[name])
     throw Error("Wrong release asset " + name);
+verifyCaptures(dir);
 const beacon = read("examples/Beacon.html", "utf8").replace(
   '<script src="../ag-plus.js"></script>',
   () =>

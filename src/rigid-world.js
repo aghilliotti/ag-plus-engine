@@ -513,17 +513,132 @@ function warmStart(constraints, previous) {
     apply(v, v.lambda);
   }
 }
-function tick(map, joints, g, h, iterations, result, previous) {
-  const constraints = [];
+function sleepSettings(value, gravity) {
+  if (value === false) return;
+  if (
+    value !== true &&
+    (!value ||
+      typeof value !== "object" ||
+      Object.getPrototypeOf(value) !== Object.prototype)
+  )
+    throw TypeError("sleep must be a boolean or an options object");
+  const { linearThreshold = 0.05, angularThreshold = 0.05, time = 0.5 } = value;
+  return {
+    linear: number(linearThreshold, "linearThreshold", 0),
+    angular: number(angularThreshold, "angularThreshold", 0),
+    time: number(time, "sleep.time", 0),
+    needsSupport: length(gravity) > 0,
+  };
+}
+
+// A sleeping component shares immutable IDs, never mutable body references.
+// This lets a tentative step wake bodies without modifying the prior frame.
+function wakeIsland(map, body, impact = false) {
+  if (!body?.im) return 0;
+  body.quiet = 0;
+  const ids = body.asleep;
+  if (!ids) return 0;
+  for (const id of ids) {
+    const b = map.get(id);
+    b.asleep = null;
+    b.quiet = 0;
+    // Impact wakes happen after advance. Detach the pose before the
+    // position solver can write through to the last committed frame.
+    if (impact) {
+      b.start = b.position;
+      b.position = b.position.slice();
+    }
+  }
+  return ids.length;
+}
+
+// Rebuild components after every solve so separated bodies stop sharing a
+// timer. Static endpoints provide support but never bridge two components.
+function settle(map, constraints, sleep, h) {
+  const neighbors = new Map();
+  let count = 0;
   for (const b of map.values()) {
+    if (b.asleep) count++;
+    else if (b.im) neighbors.set(b, []);
+  }
+  for (const {
+    normal: { a, b, lambda },
+  } of constraints) {
+    // An unloaded static contact (e.g. a wall alongside a falling
+    // sphere) does not provide support against gravity.
+    if ((!a.im || !b.im) && !lambda) continue;
+    if (a.im) neighbors.get(a).push(b);
+    if (b.im) neighbors.get(b).push(a);
+  }
+  for (const first of neighbors.keys()) {
+    const group = [first];
+    first.visited = true;
+    let quiet = Infinity,
+      supported = !sleep.needsSupport;
+    for (let i = 0; i < group.length; i++) {
+      const b = group[i];
+      quiet = Math.min(quiet, b.quiet);
+      if (
+        length(b.velocity) > sleep.linear ||
+        length(b.angularVelocity) > sleep.angular ||
+        length(sub(b.position, b.start)) > sleep.linear * h ||
+        (b.correction &&
+          length(b.correction.angularVelocity) > sleep.angular * h)
+      )
+        quiet = -Infinity;
+      for (const other of neighbors.get(b)) {
+        if (!other.im) supported = true;
+        else if (!other.visited) {
+          other.visited = true;
+          group.push(other);
+        }
+      }
+      neighbors.delete(b);
+    }
+    quiet = supported && quiet >= 0 ? quiet + h : 0;
+    const ids =
+      quiet > 0 && quiet + 1e-12 >= sleep.time ? group.map((b) => b.id) : null;
+    for (const b of group) {
+      b.visited = false;
+      b.start = null;
+      b.quiet = quiet;
+      if (ids) {
+        count++;
+        b.asleep = ids;
+        b.velocity.fill(0);
+        b.angularVelocity.fill(0);
+        b.correction = null;
+      }
+    }
+  }
+  return count;
+}
+
+function tick(map, joints, g, h, iterations, result, previous, sleep) {
+  let constraints = [];
+  for (const b of map.values()) {
+    if (b.asleep) continue;
+    if (sleep && b.im) b.start = b.position;
     if (b.im) advance(b, g, h);
     if (b.correction) {
       b.correction.velocity.fill(0);
       b.correction.angularVelocity.fill(0);
     }
   }
-  for (const j of joints)
-    constraints.push(joint(map.get(j.a), map.get(j.b), j));
+  // Defer sleeping pairs until an impact. This also covers supports
+  // encountered before the impact in sweep order.
+  const deferred = [];
+  let woke = false;
+  function testPair(a, b) {
+    result.broadPairs++;
+    const hits = collide(a, b);
+    if (hits.length && (a.asleep || b.asleep)) {
+      wakeIsland(map, a, true);
+      wakeIsland(map, b, true);
+      woke = true;
+    }
+    for (const hit of hits) constraints.push(contact(a, b, hit));
+  }
   const spans = Array.from(map.values(), bounds).sort(
     (a, b) => a.x0 - b.x0 || compare(a.b, b.b),
   );
@@ -540,10 +655,35 @@ function tick(map, joints, g, h, iterations, result, previous) {
         v.z1 < u.z0
       )
         continue;
-      result.broadPairs++;
       const [a, b] = compare(u.b, v.b) < 0 ? [u.b, v.b] : [v.b, u.b];
-      for (const hit of collide(a, b)) constraints.push(contact(a, b, hit));
+      if ((!a.im || a.asleep) && (!b.im || b.asleep)) deferred.push(a, b);
+      else testPair(a, b);
     }
+  }
+  while (woke && deferred.length) {
+    woke = false;
+    let remaining = 0;
+    for (let i = 0; i < deferred.length; i += 2) {
+      const a = deferred[i],
+        b = deferred[i + 1];
+      if ((!a.im || a.asleep) && (!b.im || b.asleep)) {
+        deferred[remaining++] = a;
+        deferred[remaining++] = b;
+      } else testPair(a, b);
+    }
+    deferred.length = remaining;
+  }
+  result.contacts += constraints.length;
+  let jointCount = 0;
+  if (joints.length) {
+    const active = [];
+    for (const j of joints) {
+      const a = map.get(j.a),
+        b = map.get(j.b);
+      if (!a.asleep && !b.asleep) active.push(joint(a, b, j));
+    }
+    jointCount = active.length;
+    constraints = active.concat(constraints);
   }
   // Lazy scratch storage keeps unconstrained bodies on the free path.
   for (const {
@@ -552,12 +692,21 @@ function tick(map, joints, g, h, iterations, result, previous) {
     a.correction ??= { velocity: [0, 0, 0], angularVelocity: [0, 0, 0] };
     b.correction ??= { velocity: [0, 0, 0], angularVelocity: [0, 0, 0] };
   }
+  const retained = [];
+  if (sleep?.count) {
+    const active = [];
+    for (const c of previous) {
+      if (map.get(c.a).asleep || map.get(c.b).asleep) retained.push(c);
+      else active.push(c);
+    }
+    previous = active;
+  }
   if (constraints.length) warmStart(constraints, previous);
   for (let i = 0; i < iterations; i++) for (const c of constraints) solve(c);
   // Position correction is solved independently to avoid adding bounce
   // energy to separating or resting contacts.
   for (const b of map.values()) {
-    if (b.im) {
+    if (b.im && !b.asleep) {
       if (b.correction) {
         accumulate(b.position, b.correction.velocity, 1);
         if (length(b.correction.angularVelocity)) {
@@ -570,16 +719,19 @@ function tick(map, joints, g, h, iterations, result, previous) {
       check(b.angularVelocity, "angularVelocity");
     }
   }
-  result.contacts += constraints.length - joints.length;
-  return constraints.slice(joints.length).map(({ normal, p, depth, t, v }) => ({
-    tangent: add(scale(t.n, t.lambda), v.n, v.lambda),
-    a: normal.a.id,
-    b: normal.b.id,
-    point: p,
-    normal: normal.n,
-    depth,
-    impulse: normal.lambda,
-  }));
+  if (sleep) sleep.count = settle(map, constraints, sleep, h);
+  const contacts = constraints
+    .slice(jointCount)
+    .map(({ normal, p, depth, t, v }) => ({
+      tangent: add(scale(t.n, t.lambda), v.n, v.lambda),
+      a: normal.a.id,
+      b: normal.b.id,
+      point: p,
+      normal: normal.n,
+      depth,
+      impulse: normal.lambda,
+    }));
+  return retained.length ? contacts.concat(retained) : contacts;
 }
 
 // Estimate point travel from linear speed, gravity and box corner speed.
@@ -590,7 +742,7 @@ function divisions(bodies, gravity, dt, minimum, limit, result) {
   const fall = length(gravity) * dt;
   let needed = minimum;
   for (const b of bodies.values()) {
-    if (!b.im) continue;
+    if (!b.im || b.asleep) continue;
     const extent = b.radius ?? Math.min(...b.halfExtents);
     const spin = b.radius
       ? 0
@@ -619,6 +771,9 @@ export class RigidWorld {
   #substeps;
   #adaptive;
   #carry = 0;
+  #sleep;
+  #sleeping = 0;
+  #dynamic = 0;
   constructor({
     gravity = [0, -9.81, 0],
     fixedStep = 1 / 120,
@@ -626,8 +781,10 @@ export class RigidWorld {
     iterations = 12,
     substeps = 1,
     adaptiveSubsteps,
+    sleep = false,
   } = {}) {
     this.#gravity = vector(gravity, "gravity");
+    this.#sleep = sleepSettings(sleep, this.#gravity);
     this.#dt = number(fixedStep, "fixedStep", 1 / 10000, 1);
     this.#max = count(maxSteps, "maxSteps", 64);
     this.#iterations = count(iterations, "iterations", 64);
@@ -640,6 +797,17 @@ export class RigidWorld {
   }
   get size() {
     return this.#bodies.size;
+  }
+  get sleepingCount() {
+    return this.#sleeping;
+  }
+  isSleeping(id) {
+    return !!this.#lookup(id).asleep;
+  }
+  wake(id) {
+    const b = this.#lookup(id);
+    if (this.#sleep) this.#sleeping -= wakeIsland(this.#bodies, b);
+    return this;
   }
   get contacts() {
     return this.#contacts.map((c) => ({
@@ -658,7 +826,17 @@ export class RigidWorld {
   }
   add(body) {
     unique(body.id, this.#bodies);
-    this.#bodies.set(body.id, create(body));
+    const b = create(body);
+    if (this.#sleep) {
+      b.quiet = 0;
+      b.asleep = null;
+      if (b.im) this.#dynamic++;
+      else if (this.#sleeping) {
+        for (const other of this.#bodies.values())
+          if (other.asleep && collide(b, other).length) this.wake(other.id);
+      }
+    }
+    this.#bodies.set(body.id, b);
     return this;
   }
   get(id) {
@@ -681,7 +859,7 @@ export class RigidWorld {
   setVelocity(id, v, w) {
     const b = this.#lookup(id);
     velocity(b, v, w === undefined ? b.angularVelocity : w);
-    return this;
+    return this.wake(id);
   }
   applyImpulse(id, impulse, worldPoint) {
     const b = this.#lookup(id),
@@ -695,7 +873,7 @@ export class RigidWorld {
       add(b.velocity, j, b.im),
       add(b.angularVelocity, inverse(b, cross(r, j))),
     );
-    return this;
+    return this.wake(id);
   }
   addJoint({ id, a, b, anchorA = zero, anchorB = zero, length: rest }) {
     unique(id, this.#joints);
@@ -722,19 +900,33 @@ export class RigidWorld {
       anchorB: s,
       length: number(rest, "length", 1e-6),
     });
-    return this;
+    return this.wake(a).wake(b);
   }
   removeJoint(id) {
+    const j = this.#joints.get(id);
+    if (!j) return false;
+    this.wake(j.a).wake(j.b);
     return this.#joints.delete(id);
   }
   remove(id) {
-    if (!this.#bodies.delete(id)) return false;
+    const b = this.#bodies.get(id);
+    if (!b) return false;
+    if (this.#sleep) {
+      this.wake(id);
+      if (b.im) this.#dynamic--;
+      for (const c of this.#contacts) {
+        if (c.a === id) this.wake(c.b);
+        if (c.b === id) this.wake(c.a);
+      }
+    }
     for (const j of this.#joints.values())
       if (j.a === id || j.b === id) this.removeJoint(j.id);
+    this.#bodies.delete(id);
     this.#contacts = this.#contacts.filter((c) => c.a !== id && c.b !== id);
     return true;
   }
   clear() {
+    this.#sleeping = this.#dynamic = 0;
     this.#bodies.clear();
     this.#joints.clear();
     this.#contacts = [];
@@ -753,7 +945,10 @@ export class RigidWorld {
       droppedTime: (pending - steps) * this.#dt,
       limited: pending > steps,
     };
-    if (steps) {
+    if (this.#sleep && this.#sleeping === this.#dynamic) {
+      result.substeps = steps * this.#substeps;
+    } else if (steps) {
+      const sleep = this.#sleep && { ...this.#sleep, count: this.#sleeping };
       // Preserve the previous frame on failure. Pose arrays are replaced, but
       // the constraint solver updates velocities in place.
       const bodies = new Map();
@@ -776,7 +971,8 @@ export class RigidWorld {
           result,
         );
         result.substeps += n;
-        for (let j = 0; j < n; j++)
+        for (let j = 0; j < n; j++) {
+          if (sleep?.count === this.#dynamic) break;
           contacts = tick(
             bodies,
             joints,
@@ -785,8 +981,11 @@ export class RigidWorld {
             this.#iterations,
             result,
             contacts,
+            sleep,
           );
+        }
       }
+      if (sleep) this.#sleeping = sleep.count;
       this.#contacts = contacts;
       this.#bodies = bodies;
     }

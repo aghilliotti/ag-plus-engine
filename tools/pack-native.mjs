@@ -64,6 +64,8 @@ try {
   for (const file of [
     "src/radiance.js",
     "src/post.js",
+    "src/gpu-post.js",
+    "src/gpu-environment.js",
     "LICENSE",
     "tools/native.mjs",
     "ag-native.js",

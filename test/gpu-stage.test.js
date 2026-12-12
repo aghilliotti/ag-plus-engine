@@ -16,7 +16,7 @@ test("GPU stage rejects invalid settings before reserving a canvas", async () =>
     { sun: [0, 0, 0] },
     { background: [0, 1, -1] },
     { maxBytes: 0 },
-    { shadows: true },
+    { shadows: "yes" },
     { lights: [{ type: "invalid" }] },
     { sunIntensity: -1 },
     { environment: {} },

@@ -1,4 +1,5 @@
-import { tideVertex, tideMaterial, tideBed } from "./tide-glsl.js";
+import { lanternCount } from "./lanterns.js";
+import { tideVertex, tideMaterial, tideBed, tideRipples } from "./tide-glsl.js";
 import { weather, stormSky, rain } from "./weather.js";
 import { biomeGLSL } from "../src/biome.js";
 import { ocean } from "./ocean.js";
@@ -11,6 +12,8 @@ uniform float uTime,uCharge,flip,elapsed;
 uniform int mask,uPearls;
 #ifdef AG_TIDE
 const float uTide=1.;
+const int lampCount=${lanternCount};
+uniform vec4 lights[lampCount],rotations[lampCount];
 #else
 const float uTide=0.;
 #endif
@@ -116,7 +119,12 @@ vec3 haze(vec3 c,float dist,vec3 rd){
  return mix(c,air,1.-exp(-.0050*max(0.,dist-8.))*(1.-smoothstep(155.,255.,dist)));
  }
  vec3 fog=mix(vec3(.09,.26,.3)+vec3(.40,.23,.085)*s,vec3(.17,.11,.36),uCharge);
+ #ifdef AG_TIDE
+ fog=mix(vec3(.044,.164,.19)+vec3(.43,.232,.067)*s,vec3(.13,.081,.34),uCharge);
+ return mix(c,fog,1.-exp(-.010*max(0.,dist-5.)));
+ #else
  return mix(c,fog,1.-exp(-.012*max(0.,dist-2.)));
+ #endif
 }`;
 export const material =
   base +
@@ -254,8 +262,10 @@ void main(){
  // A light breeze crosses the current. Fade short waves with distance.
  vec2 wind=vec2(.008,-.0021)*uTime;
  vec2 ripples=(texture(noiseMap,p.xz*vec2(.027,.093)+wind).xy-.5);
- w=.60*w+(.67-.37*smoothstep(2.,18.,t))*ripples;
- w.y+=.19*sin(1.9*p.x+4.4*p.z+uTime*1.4);
+ w=.49*w+(.53-.35*smoothstep(2.,18.,t))*ripples;
+ ${tideRipples}
+ w.y+=.16*sin(1.9*p.x+4.4*p.z+uTime*1.4);
+ w+=vec2(.05,.13)*sin(2.3*p.x-5.4*p.z+uTime*2.1+w.y);
  #endif
  vec3 n=normalize(vec3(.055*w.x,1,.078*w.y));
  float f=.07+.93*pow(1.-clamp(dot(-d,n),0.,1.),3.2);
@@ -267,7 +277,9 @@ void main(){
  ${tideBed}
  }
  float ndl=max(0.,dot(reflect(d,n),light));
- vec3 c=mix(bed,refl*vec3(.82,.97,1.),min(.96,.14+f));
+ bed*=vec3(.54,.84,.94);
+ vec3 c=mix(bed,refl*vec3(.92,1.,1.04),min(.97,.19+f));
+ c+=vec3(1.42,.39,.038)*scatter+vec3(.52,1.25,1.4)*foam;
  c+=vec3(6.4,3.72,1.43)*s*pow(ndl,412.)*(1.-uCharge);
  c=mix(c,vec3(.055,.17,.19),smoothstep(32.,84.,t)*.34);
  #else
@@ -306,6 +318,9 @@ void main(){
  if(uStorm>0.)c=gradeStorm(c);
  #ifdef AG_TIDE
  // Filmic split toning. Retain warm highlights against cool water shadows.
+ // Increase local contrast around the sunlit arch and blue-hour reflections.
+ c=max(vec3(0.),c-vec3(.018,.024,.021));
+ c*=mix(vec3(.71,.80,.88),vec3(1.09,1.053,1.),smoothstep(.025,.6,c.g));
  float luma=dot(c,vec3(.2126,.7152,.0722));
  c*=mix(vec3(.87,.974,1.035),vec3(1.10,1.015,.91),smoothstep(.045,.48,luma)*(1.-uCharge));
  c=mix(vec3(luma),c,1.09);

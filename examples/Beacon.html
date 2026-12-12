@@ -42,7 +42,7 @@
     header {
       top: 0;
       padding: max(20px, env(safe-area-inset-top)) 4vw 55px;
-      background: linear-gradient(#031025e6, transparent);
+      background: linear-gradient(#03102585, transparent);
       justify-content: space-between;
     }
     b {
@@ -228,97 +228,118 @@
     "use strict";
     const $ = (s) => document.querySelector(s),
       canvas = $("canvas"),
-      { Cluster, Instances, createRenderer, sweepSphere } = AGPlus;
+      {
+        Scene,
+        createStage,
+        RigidWorld,
+        boxGeometry,
+        sphereGeometry,
+        sweepSphere,
+      } = AGPlus;
     const test =
       location.hash === "#test" ||
       new URLSearchParams(location.search).has("test");
     const Q = [0, 0, 0, 1],
       PI = Math.PI,
       turn = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
-    const teal = [0.02, 0.89, 1, 1.4],
-      gold = [1, 0.46, 0.045, 2.4],
-      red = [1, 0.025, 0.015, 2.4],
-      steel = [0.1, 0.26, 0.4, 1],
-      white = [0.64, 0.95, 1, 1];
-    const batches = [];
-    function shape(mesh, n = 256) {
-      const b = new Instances(mesh.finish(), n);
-      batches.push(b);
-      return b;
+    const scene = new Scene(),
+      box = boxGeometry(),
+      sphere = sphereGeometry(1, 24);
+    const surface = (color, metallic = 0.3, roughness = 0.34) => ({
+      color,
+      metallic,
+      roughness,
+    });
+    const glow = (emissive) => ({ color: [0, 0, 0], emissive });
+    const teal = glow([0.005, 1.85, 2.7]),
+      gold = glow([5, 1.6, 0.055]),
+      red = glow([5, 0.012, 0.018]),
+      steel = surface([0.075, 0.185, 0.285], 0.58),
+      navy = surface([0.009, 0.022, 0.066], 0.45),
+      porcelain = surface([0.76, 0.94, 1], 0.15, 0.22),
+      glass = surface([0.006, 0.014, 0.038], 0.6, 0.16),
+      ruby = surface([0.66, 0.012, 0.027]),
+      brass = surface([0.88, 0.38, 0.045], 0.65);
+    let serial = 0;
+    function add(
+      mesh,
+      material,
+      position,
+      size = 1,
+      parent,
+      rotation = Q,
+      id = "part" + serial++,
+    ) {
+      scene.add({
+        id,
+        parent: parent ?? null,
+        mesh,
+        material,
+        position,
+        scale: typeof size === "number" ? [size, size, size] : size,
+        rotation,
+      });
+      return id;
     }
-    function lathe(rings, n, mat, capacity) {
-      const m = new Cluster();
+    function group(id, position) {
+      scene.add({ id, position });
+      return id;
+    }
+    // Sweep an open profile around Y. Shared flat-shaded meshes batch all pads.
+    function lathe(rings, n = 8) {
+      const vertices = [],
+        indices = [];
       for (const [y, r] of rings)
         for (let i = 0; i < n; i++) {
-          const a = (i * 2 * PI) / n + PI / n;
-          m.point(r * Math.sin(a), y, r * Math.cos(a), mat);
+          const a = ((2 * i + 1) * PI) / n;
+          vertices.push(r * Math.sin(a), y, r * Math.cos(a));
         }
       for (let j = 0; j < rings.length - 1; j++)
         for (let i = 0; i < n; i++) {
           const a = j * n + i,
             b = j * n + ((i + 1) % n);
-          m.i.push(a, b, a + n, b, b + n, a + n);
+          indices.push(a, b, a + n, b, b + n, a + n);
         }
-      return shape(m, capacity);
+      return {
+        positions: new Float32Array(vertices),
+        indices: new Uint16Array(indices),
+      };
     }
-    const slab = lathe(
+    const deck = lathe([
+      [-0.52, 0],
+      [-0.52, 0.83],
+      [-0.24, 1.09],
+      [-0.05, 1.09],
+      [0, 1.04],
+      [0, 0],
+    ]);
+    const band = lathe([
+      [-0.08, 1.105],
+      [0, 1.105],
+      [0, 1.045],
+    ]);
+    const trim = lathe([
+      [-0.02, 1],
+      [0, 1],
+      [0, 0.963],
+      [-0.02, 0.963],
+    ]);
+    const gem = lathe(
       [
-        [-1, 0.01],
-        [-0.32, 0.84],
-        [-0.14, 1],
-        [0, 1],
-        [0, 0],
+        [-1, 0],
+        [0, 0.68],
+        [1, 0],
       ],
-      8,
-      5,
+      6,
     );
-    const rim = lathe(
+    const prism = lathe(
       [
-        [-0.06, 1],
-        [0, 1],
-        [0, 0.936],
-      ],
-      8,
-      2,
-    );
-    const light = lathe(
-      [
-        [-0.5, 0],
-        [0, 0.48],
+        [-0.5, 1],
+        [0.43, 1],
+        [0.5, 0.81],
         [0.5, 0],
       ],
       6,
-      2,
-      512,
-    );
-    const orb = lathe(
-      Array.from({ length: 13 }, (_, i) => [
-        -Math.cos((PI * i) / 12),
-        Math.sin((PI * i) / 12),
-      ]),
-      18,
-      5,
-    );
-    const spire = lathe(
-      [
-        [-1, 0],
-        [-0.88, 0.45],
-        [0.5, 0.38],
-        [0.87, 0.35],
-        [1, 0],
-      ],
-      6,
-      5,
-    );
-    const chip = lathe(
-      [
-        [0, 0],
-        [0.1, 0.4],
-        [0.88, 0.36],
-        [1, 0],
-      ],
-      6,
-      2,
     );
     const rows = [
       ".o.",
@@ -342,7 +363,7 @@
     const X = 2.38,
       Z = 2.66,
       base = 2.7;
-    const tower = (i) => base + i * Z;
+    const tower = (i) => -base - i * Z;
     const spot = (row, lane) => rows[row]?.[lane + 1] === "o";
     const bot = (r, t) => [
       2.55 * Math.sin(t * (1.25 + 0.04 * r) + r * 1.3),
@@ -355,22 +376,325 @@
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
     }
-    for (let i = 0; i < 156; i++) {
-      const side = i % 2 ? 1 : -1,
-        x = side * (7 + 19 * rnd()),
-        z = 4 + 54 * rnd(),
-        h = 1.3 + 4.5 * rnd();
-      spire.add([x, -0.25, z], h, turn(rnd()), [
-        0.09,
-        0.18 + 0.26 * rnd(),
-        0.46,
-        1,
-      ]);
-      if (i % 4 === 0)
-        chip.add([x, h * 0.73, z], h * 0.34, Q, i % 3 ? teal : gold);
+    // Generate a dusk horizon and a sea atlas from the same seed on every load.
+    function texture(w, h) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      return c.getContext("2d");
     }
-    spire.seal(24);
-    chip.seal(16);
+    const plane = {
+      positions: new Float32Array([
+        -0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0,
+      ]),
+      indices: new Uint16Array([0, 1, 2, 0, 2, 3]),
+      uvs: new Float32Array([0, 0, 0, 1, 1, 1, 1, 0]),
+    };
+    function horizon() {
+      const ctx = texture(2048, 512);
+      const sky = ctx.createLinearGradient(0, 120, 0, 415);
+      for (const [h, c] of [
+        [0, "#070c32"],
+        [0.48, "#232561"],
+        [0.77, "#79569c"],
+        [0.94, "#fd987f"],
+        [1, "#ffcf9b"],
+      ])
+        sky.addColorStop(h, c);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 2048, 512);
+      ctx.fillStyle = "white";
+      for (let i = 0; i < 1400; i++)
+        ctx.fillRect(rnd() * 2048, rnd() * 362, rnd() * 2, 1);
+      ctx.shadowColor = "#ff986a";
+      ctx.shadowBlur = 50;
+      ctx.fillStyle = "#fff4ba";
+      ctx.beginPath();
+      ctx.arc(1191, 349, 40, 0, 2 * PI);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      for (let j = 0; j < 3; j++) {
+        ctx.fillStyle = ["#7e5183", "#453875", "#191b46"][j];
+        ctx.beginPath();
+        ctx.moveTo(0, 512);
+        for (let i = 0; i <= 2080; i += 16)
+          ctx.lineTo(
+            i,
+            391 + 18 * j + 9 * Math.sin(i * 0.033 + j * 3) - rnd() * 18,
+          );
+        ctx.lineTo(2064, 512);
+        ctx.fill();
+      }
+      return ctx.canvas;
+    }
+    add(
+      plane,
+      {
+        ...glow([0.87, 0.853, 1]),
+        emissiveTexture: horizon(),
+        alphaMode: "BLEND",
+      },
+      [0, 0, 0],
+      [176, 44, 1],
+      undefined,
+      Q,
+      "sky",
+    );
+    const sea = texture(1536, 2048);
+    sea.fillStyle = "#041232";
+    sea.fillRect(0, 0, 1536, 2048);
+    function reflection(x, z, color, w, h) {
+      sea.save();
+      sea.translate(768 + x * 32, 2048 - (6 - z) * 32);
+      sea.scale(w, h);
+      const aura = sea.createRadialGradient(0, 0, 0, 0, 0, 1);
+      aura.addColorStop(0, color);
+      aura.addColorStop(1, color + "00");
+      sea.fillStyle = aura;
+      sea.fillRect(-1, -1, 2, 2);
+      sea.restore();
+    }
+    const basalt = ["#192347", "#11284d", "#172342", "#27204a"].map((hex) =>
+      surface(
+        [1, 3, 5].map((i) =>
+          Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2),
+        ),
+        0.28,
+      ),
+    );
+    for (let i = 0; i < 156; i++) {
+      const x = (i % 2 ? 1 : -1) * (5.6 + rnd() * 13),
+        z = 1 - rnd() * 57,
+        h = 0.55 + (Math.abs(x) - 4) * rnd() * 0.55,
+        r = 0.52 + rnd() * 1.14,
+        angle = turn(rnd());
+      add(
+        prism,
+        basalt[Math.floor(rnd() * 4)],
+        [x, h / 2 - 0.15, z],
+        [r, h, r],
+        undefined,
+        angle,
+      );
+      const amber = i % 5 === 0;
+      if (i % 3 === 0) {
+        add(
+          trim,
+          amber ? gold : teal,
+          [x, h - 0.142, z],
+          r * 0.77,
+          undefined,
+          angle,
+        );
+        add(gem, amber ? gold : teal, [x, h + 0.32, z], [0.22, 0.45, 0.22]);
+      }
+      reflection(x, z, amber ? "#703963" : "#144894", 50, 130);
+    }
+    const lights = [];
+    function point(node, position, color, intensity, range) {
+      lights.push({ node, position, color, intensity, range, type: "point" });
+    }
+    const portals = [];
+    for (let r = 0; r < rows.length; r++)
+      for (let j = -1; j <= 1; j++)
+        if (spot(r, j)) {
+          const x = j * X,
+            z = tower(r),
+            signal = r > 0 && r % 5 === 0,
+            c = signal ? gold : teal;
+          reflection(x, z, signal ? "#db6326" : "#0787bc", 68, 90);
+          const pad = group("pad" + r + "/" + j, [x, 1.55, z]);
+          add(prism, navy, [0, -0.95, 0], [0.57, 1.6, 0.57], pad);
+          add(deck, navy, [0, -0.14, 0], 0.92, pad);
+          add(deck, steel, [0, 0, 0], 1, pad);
+          add(band, c, [0, -0.105, 0], 1, pad);
+          add(trim, c, [0, 0.008, 0], 1.012, pad);
+          add(trim, navy, [0, 0.009, 0], 0.88, pad);
+          add(deck, navy, [0, 0.016, 0], [0.45, 0.2, 0.45], pad);
+          add(trim, c, [0, 0.024, 0], 0.39, pad);
+          for (const side of [-1, 1]) {
+            add(
+              box,
+              c,
+              [side * 0.078, 0.025, 0],
+              [0.215, 0.022, 0.055],
+              pad,
+              turn(-side * 0.72),
+            );
+            add(box, brass, [side * 0.868, 0.014, 0], [0.12, 0.032, 0.27], pad);
+          }
+          if (signal) {
+            const id = group("portal" + r, [x, 2.8, z]);
+            portals.push({ id, r });
+            add(trim, gold, [0, 0, 0], 1.1, id, [
+              Math.SQRT1_2,
+              0,
+              0,
+              Math.SQRT1_2,
+            ]);
+            for (let i = 0; i < 16; i++) {
+              const a = (PI * i) / 8;
+              add(
+                gem,
+                gold,
+                [1.2 * Math.sin(a), 1.2 * Math.cos(a), 0],
+                i % 4 ? 0.068 : 0.145,
+                id,
+              );
+            }
+            add(gem, gold, [0, 0, 0], 0.42, id);
+            point(id, [0, 0, 0.15], [1, 0.34, 0.02], 7, 4);
+          }
+        }
+    // Stretch the reflected light into small broken wavelets.
+    function waves() {
+      const normals = texture(768, 1024);
+      const map = normals.createImageData(768, 1024);
+      const pixels = sea.getImageData(0, 0, 1536, 2048),
+        data = pixels.data;
+      for (let y = 0; y < 2048; y++) {
+        const row = data.slice(y * 6144, (y + 1) * 6144);
+        let shift = 0,
+          value = 1;
+        for (let x = 0; x < 1536; x++) {
+          if (rnd() < 0.13) {
+            shift = Math.floor((rnd() - 0.5) * 29);
+            value = 0.35 + rnd() ** 3 * 1.4;
+          }
+          if (!(x % 2 || y % 2)) {
+            const j = (y * 384 + x / 2) * 4;
+            map.data[j] = 128 + shift;
+            map.data[j + 1] = 128 + (value - 0.68) * 88;
+            map.data[j + 2] = map.data[j + 3] = 255;
+          }
+          const src = ((x + shift + 1536) % 1536) * 4;
+          for (let c = 0; c < 3; c++)
+            data[y * 6144 + x * 4 + c] = row[src + c] * value;
+        }
+      }
+      sea.putImageData(pixels, 0, 0);
+      normals.putImageData(map, 0, 0);
+      return normals.canvas;
+    }
+    add(
+      plane,
+      {
+        ...surface([0.001, 0.011, 0.038], 0.86, 0.46),
+        emissive: [0.63, 0.66, 0.8],
+        emissiveTexture: sea.canvas,
+        normalTexture: waves(),
+      },
+      [0, 0, -26],
+      [48, 64, 1],
+      undefined,
+      [-Math.SQRT1_2, 0, 0, Math.SQRT1_2],
+    );
+    const movePlayer = scene.bindTransform(group("pilot", [0, 0, 0]));
+    point("pilot", [0, 0.24, 0.86], [0.17, 0.7, 1], 2.1, 3);
+    add(sphere, porcelain, [0, 0, 0], [0.47, 0.46, 0.438], "pilot");
+    add(sphere, glass, [0, 0.121, 0.21], [0.408, 0.347, 0.33], "pilot");
+    for (const side of [-1, 1]) {
+      add(sphere, steel, [side * 0.43, 0, 0], 0.14, "pilot");
+      add(sphere, teal, [side * 0.45, 0.033, 0.076], 0.075, "pilot");
+      add(
+        sphere,
+        gold,
+        [side * 0.13, 0.235, 0.493],
+        [0.043, 0.078, 0.036],
+        "pilot",
+      );
+      add(
+        sphere,
+        porcelain,
+        [side * 0.2, 0.418, 0],
+        [0.091, 0.134, 0.095],
+        "pilot",
+      );
+    }
+    add(trim, gold, [0, 0.69, 0], [0.3, 1, 0.3], "pilot");
+    const patrols = sentries.map((r) => {
+      const id = group("guard" + r, bot(r, 0));
+      add(sphere, ruby, [0, 0, 0], 0.37, id);
+      add(sphere, glass, [0, 0.065, 0.173], [0.344, 0.205, 0.254], id);
+      add(sphere, red, [0, 0.108, 0.41], [0.167, 0.047, 0.057], id);
+      for (const side of [-1, 1]) {
+        add(box, ruby, [side * 0.354, 0.075, 0], [0.193, 0.115, 0.18], id);
+        add(gem, red, [side * 0.43, 0.152, 0], [0.096, 0.194, 0.096], id);
+      }
+      point(id, [0, 0.19, 0.4], [1, 0.013, 0.027], 3.2, 2.65);
+      return scene.bindTransform(id);
+    });
+    const sparks = Array.from({ length: 122 }, (_, i) =>
+      scene.bindTransform(
+        add(gem, i % 4 ? teal : gold, [0, 0, 0], 0.015 + 0.024 * rnd()),
+      ),
+    );
+    // The rigid solver owns the loose pad fasteners. Two overlapping strips
+    // approximate each octagonal landing surface without a convex hull.
+    const world = new RigidWorld({ gravity: [0, -15, 0], adaptiveSubsteps: 4 });
+    const loose = new Map();
+    let contacts = 0;
+    function clearParts() {
+      for (const id of loose.keys()) {
+        scene.remove(id);
+        world.remove(id);
+      }
+      loose.clear();
+      contacts = 0;
+    }
+    for (let r = 0; r < rows.length; r++)
+      for (let j = -1; j <= 1; j++)
+        if (spot(r, j)) {
+          for (const a of [0, 1])
+            world.add({
+              id: "collider" + r + "/" + j + "/" + a,
+              shape: "box",
+              mass: 0,
+              position: [X * j, 1.31, tower(r)],
+              halfExtents: a ? [0.72, 0.25, 1] : [1, 0.25, 0.72],
+            });
+        }
+    function eject(x, z, signal) {
+      for (let i = 0; i < 8; i++) {
+        const a = (i * PI) / 4 + 0.18,
+          dx = Math.sin(a),
+          dz = Math.cos(a),
+          v = i % 2 ? 1.7 : 0.43;
+        const position = [x + dx * 0.51, 1.669, z + dz * 0.51];
+        const id = add(
+          box,
+          signal ? gold : i % 2 ? teal : brass,
+          position,
+          [0.127, 0.096, 0.177],
+        );
+        world.add({
+          id,
+          shape: "box",
+          halfExtents: [0.0635, 0.048, 0.0885],
+          position,
+          restitution: 0.48,
+          friction: 0.4,
+        });
+        world.applyImpulse(
+          id,
+          [dx * v, 2.8 + (i % 3) * 0.52, dz * v],
+          [position[0] + 0.013, position[1], position[2] + 0.012],
+        );
+        loose.set(id, t);
+      }
+    }
+    function simulate(dt) {
+      if (!loose.size) return;
+      contacts += world.step(dt).contacts;
+      for (const [id, birth] of loose) {
+        const { position, rotation } = world.get(id);
+        if (position[1] < 0 || t - birth > 2) {
+          world.remove(id);
+          scene.remove(id);
+          loose.delete(id);
+        } else scene.set(id, { position, rotation });
+      }
+    }
     let row,
       lane,
       checkpoint,
@@ -382,7 +706,6 @@
       paused,
       done,
       stun,
-      burst,
       record,
       lost = false,
       draw;
@@ -400,7 +723,9 @@
     function reset() {
       row = lane = checkpoint = misses = elapsed = stun = t = 0;
       started = paused = done = false;
-      jump = burst = null;
+      jump = null;
+      clearParts();
+      draw?.resetHistory();
       $("#result").hidden = true;
       message("Hop to the gold rings. Avoid water and red drones.");
       hud();
@@ -428,12 +753,6 @@
       stun = 0.84;
       jump = null;
       message(why + " · Returning to signal " + checkpoint / 5);
-      burst = {
-        point: [lane * X, 0.15, tower(row)],
-        normal: [0, 1, 0],
-        start: t,
-        kind: 0,
-      };
     }
     function finish() {
       done = true;
@@ -463,17 +782,19 @@
         2.08 +
           5.8 * k * (1 - k) -
           (stun > 0 ? Math.min(2.4, (0.84 - stun) * 6) : 0),
-        tower(row) + Z * k,
+        tower(row) - Z * k,
       ];
     }
     function step(dt) {
       if (paused || done || lost) return;
       const before = position();
       t += dt;
+      simulate(dt);
       if (started) elapsed += dt;
       if (stun > 0) {
         stun -= dt;
         if (stun <= 0) {
+          draw?.resetHistory();
           row = checkpoint;
           lane = 0;
           message("Signal restored · Try again");
@@ -491,14 +812,9 @@
             fail("Splash");
             return;
           }
+          eject(lane * X, tower(row), row % 5 === 0);
           if (row % 5 === 0) {
             checkpoint = row;
-            burst = {
-              point: [0, 2, tower(row)],
-              normal: [0, 1, 0],
-              start: t,
-              kind: 2,
-            };
             message("Signal " + row / 5 + " online");
             if (row === 15) finish();
           }
@@ -526,98 +842,58 @@
       for (let n = Math.round(seconds * 120); n > 0; n--) step(1 / 120);
       hud();
     }
+    const spray = group("spray", [0, 0, 0]);
+    const drops = Array.from({ length: 24 }, (_, i) =>
+      scene.bindTransform(
+        add(
+          gem,
+          i % 3 ? teal : porcelain,
+          [0, 0, 0],
+          [0.04, 0.13, 0.04],
+          spray,
+        ),
+      ),
+    );
+    let stats;
     function paint() {
-      for (const b of [slab, rim, light, orb]) b.clear();
       const [x, y, z] = position(),
-        aspect = canvas.width / canvas.height;
-      for (let r = Math.max(0, row - 4); r <= 15; r++)
-        for (let j = -1; j <= 1; j++)
-          if (spot(r, j)) {
-            const beacon = r > 0 && r % 5 === 0,
-              c = beacon && r > checkpoint ? gold : teal;
-            slab.add([j * X, 1.55, tower(r)], 1.1, Q, steel);
-            rim.add([j * X, 1.575, tower(r)], 1.105, Q, c);
-            rim.add([j * X, 1.585, tower(r)], 0.29, Q, c);
-            if (beacon && r > checkpoint) {
-              for (let i = 0; i < 40; i++) {
-                const a = (i * PI) / 20 + t * 0.35;
-                light.add(
-                  [Math.cos(a) * 1.1, 2.73 + Math.sin(a) * 1.1, tower(r)],
-                  i % 5 ? 0.145 : 0.25,
-                  Q,
-                  gold,
-                );
-              }
-              light.add(
-                [0, 2.75 + 0.16 * Math.cos(t * 3), tower(r)],
-                0.75,
-                turn(t),
-                gold,
-              );
-            }
-          }
-      for (let r of sentries) {
-        const [a, b, d] = bot(r, t);
-        orb.add([a, b, d], 0.37, Q, [0.75, 0.04, 0.02, 1]);
-        for (let j = 0; j < 8; j++) {
-          const u = t * 4 + (j * PI) / 4;
-          light.add(
-            [a + 0.4 * Math.cos(u), b + 0.4 * Math.sin(u), d],
-            0.22,
-            Q,
-            red,
-          );
-        }
-        light.add([a, b, d - 0.34], 0.32, Q, red);
-      }
-      // Porcelain drone, dark visor and two luminous navigation eyes.
-      orb.add([x, y, z], 0.45, Q, white);
-      orb.add([x, y + 0.06, z - 0.13], 0.39, Q, [0.025, 0.08, 0.2, 1]);
-      for (let side of [-1, 1]) {
-        orb.add([x + side * 0.39, y + 0.02, z], 0.145, Q, steel);
-        light.add([x + side * 0.39, y + 0.02, z - 0.12], 0.14, Q, teal);
-        light.add([x + side * 0.125, y + 0.19, z - 0.477], 0.145, Q, gold);
-        orb.add([x + side * 0.19, y + 0.42, z], 0.1, Q, white);
-      }
-      rim.add([x, y + 0.64 + 0.04 * Math.sin(t * 4), z], 0.23, Q, gold);
-      for (let i = 0; i < 105; i++) {
-        const j = 2.4 * i + t * 0.03;
-        const radius = 4 + (i % 11) * 0.62;
-        light.add(
-          [
-            Math.sin(j) * radius,
-            1.3 + Math.sin(i * 3.7 + t * 0.6) * 1.14,
-            ((i * 0.375 + t * 0.08) % 46) - 1,
-          ],
-          0.038 + 0.012 * Math.cos(i + t),
-          Q,
-          i % 5 === 0 ? gold : teal,
-        );
-      }
-      const camZ = tower(row) + (jump ? (Z * jump.age) / 0.52 : 0);
-      draw({
-        eye: [
-          x * 0.48,
-          aspect < 0.85 ? 8.3 : 6,
-          camZ - (aspect < 0.85 ? 7.2 : 5.5),
-        ],
-        yaw: 0,
-        pitch: aspect < 0.85 ? -0.54 : -0.44,
-        fov:
-          aspect < 0.85 ? Math.max(1.13, 2 * Math.atan(0.31 / aspect)) : 1.05,
-        time: t,
-        night: 0.92,
-        instances: batches,
-        lights: [
-          { position: [x, 3.2, z - 1], radius: 4, color: [0.1, 0.35, 0.62] },
-          {
-            position: [0, 3.8, tower(Math.min(15, checkpoint + 5))],
-            radius: 4,
-            color: [1.4, 0.64, 0.1],
-          },
-        ],
-        effects: !!burst && t - burst.start < 2.6,
-        impacts: burst && t - burst.start < 2.6 ? [burst] : [],
+        aspect = canvas.width / canvas.height,
+        portrait = aspect < 0.85;
+      const age = 0.84 - stun - 0.25;
+      scene.set(spray, { visible: stun > 0 && age >= 0, position: [x, 0, z] });
+      if (stun > 0 && age >= 0)
+        drops.forEach((move, i) => {
+          const a = (i * PI) / 12,
+            distance = 0.18 + age * (1 + (i % 5) * 0.46);
+          move([
+            distance * Math.sin(a),
+            age * (3 + (i % 4) * 0.64 - 9 * age),
+            distance * Math.cos(a),
+          ]);
+        });
+      movePlayer([x, y + 0.035 * Math.sin(4 * t), z]);
+      patrols.forEach((move, i) => move(bot(sentries[i], t)));
+      for (const { id, r } of portals)
+        scene.set(id, {
+          visible: r > checkpoint,
+          position: [0, 2.8 + 0.08 * Math.sin(t * 3), tower(r)],
+        });
+      sparks.forEach((move, i) => {
+        const a = i * 2.4 + t * 0.07;
+        move([
+          Math.sin(a) * (4 + (i % 11) * 0.63),
+          1.64 + Math.sin(i * 3.7 + t * 0.6) * 1.4,
+          1 - i * 0.38,
+        ]);
+      });
+      const eye = [x * 0.48, portrait ? 8.3 : 6, z + (portrait ? 7.2 : 5.5)],
+        pitch = portrait ? 0.54 : 0.42;
+      scene.set("sky", { position: [eye[0], eye[1] + 10, eye[2] - 66] });
+      stats = draw.draw(scene, {
+        eye,
+        target: [eye[0], eye[1] - Math.tan(pitch), eye[2] - 1],
+        fov: portrait ? Math.max(1.13, 2 * Math.atan(0.31 / aspect)) : 1.05,
+        far: 160,
       });
     }
     function resize() {
@@ -651,7 +927,7 @@
     });
     addEventListener("resize", () => {
       resize();
-      if (draw && !lost && (paused || done)) paint();
+      if (draw && !lost && (paused || done || test)) paint();
     });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && !paused && started) pause();
@@ -663,16 +939,28 @@
       message("Restoring graphics…");
     });
     canvas.addEventListener("webglcontextrestored", () => {
-      draw = createRenderer(canvas);
       lost = false;
       message("Tap Play to continue");
       hud();
-      paint();
+      requestAnimationFrame(paint);
     });
     resize();
     reset();
     try {
-      draw = createRenderer(canvas);
+      const gl = canvas.getContext("webgl2", { alpha: false, antialias: true });
+      const hdr = !!(
+        gl?.getExtension("EXT_color_buffer_float") ||
+        gl?.getExtension("EXT_color_buffer_half_float")
+      );
+      draw = createStage(canvas, {
+        shadows: true,
+        sun: [0.52, 0.84, -0.58],
+        ambient: 0.14,
+        sunIntensity: 0.71,
+        lights,
+        background: [0.018, 0.028, 0.12],
+        hdr: hdr && { bloom: 0.28, threshold: 0.77, levels: 4, taa: !test },
+      });
       paint();
     } catch (error) {
       message("Beacon requires WebGL 2 · " + error.message);
@@ -708,6 +996,9 @@
           done,
           t,
           stun,
+          stats,
+          parts: loose.size,
+          contacts,
         }),
       };
     else requestAnimationFrame(frame);

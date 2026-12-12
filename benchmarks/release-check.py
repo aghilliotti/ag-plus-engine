@@ -5,7 +5,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 os.chdir(root)
 report = []
-for check in ["native-check", "native-pipeline", "native-renderer", "native-quality", "native-detail", "device-lab", "verify-projects", "test/sprite-state", "eden/recovery", "eden/flight-qa", "eden/verify", "eden/tide-qa", "scene-app/check", "play/verify"]:
+for check in ["native-check", "native-pipeline", "native-renderer", "native-quality", "native-detail", "device-lab", "verify-projects", "beacon-native", "iris-native", "test/sprite-state", "eden/recovery", "eden/flight-qa", "eden/verify", "eden/tide-qa", "scene-app/check", "play/verify"]:
     script = ("benchmarks/" if "/" not in check else "") + check + ".py"
     start = time.monotonic()
     print("Running", script, flush=True)

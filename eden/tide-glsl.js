@@ -1,7 +1,12 @@
 // Inserted in the common EDEN programs only for the flooded observatory.
 // Lens bobbing and visibility use the same mask as the grove.
 export const tideVertex = `
-if(m==20) {
+if(m==29) {
+  vec4 q=rotations[gl_InstanceID];
+  p+=2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
+  n+=2.*cross(q.xyz,cross(q.xyz,n)+q.w*n);
+  p+=lights[gl_InstanceID].xyz;
+} else if(m==20) {
   float a=.037*uTime;
   mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a));
   p.xy=turn*(p.xy-vec2(0.,11.))+vec2(0.,11.);
@@ -22,7 +27,24 @@ if(m==20) {
 
 export const tideMaterial = `
 float edge=pow(1.-clamp(dot(N,v),0.,1.),3.);
-if(m==19) {
+if(m==29) {
+  float spokes=cos(8.*atan(local.x,local.z+.00001));
+  if(b.r>.95) {
+    float wick=1.-smoothstep(.01,.14,abs(local.y-.235));
+    float ribs=smoothstep(.82,.98,spokes);
+    float scallop=abs(local.y-.25)+.04*spokes;
+    float lattice=1.-smoothstep(.003,.016,abs(scallop-.12));
+    c=mix(vec3(2.9,.31,.022),vec3(8.,3.04,.57),wick)
+      * (1.-.96*max(ribs,lattice))*(.94+.06*sin(6.4*uTime+3.*p.x));
+  } else {
+    float gilding=smoothstep(.965,1.,abs(spokes));
+    vec3 enamel=mix(b,vec3(.75,.31,.056),gilding);
+    c=enamel*(.23+.82*edge+.53*max(0.,N.y))
+      + agDirect(enamel,.87,.25,N,v,light)*lit*shadow;
+    c+=enamel*max(0.,dot(reflect(-v,N),normalize(vec3(-.6,.35,.5))))*1.3;
+    c+=vec3(.24,.062,.006)*(1.-smoothstep(.12,.24,abs(local.y-.25)));
+  }
+} else if(m==19) {
   // Two speeds of stretched noise and a turbulent collision zone at the foot.
   vec2 fall=vec2(p.x+p.z,p.y+uTime*4.7);
   float ribbons=noiseAt(fall*vec2(.051,.0027));
@@ -105,4 +127,23 @@ for(int j=0;j<3;j++) {
   bed+=vec3(1.36,.61,.07)/(.8+dot(delta,delta)*2.2);
 }
 if(mask==7)bed+=vec3(.25,1.,.81)/(1.+chart*chart*.6);
+`;
+
+// Evaluate expensive wave terms only inside the local pool of each lamp.
+// The same solved positions drive the hulls, the reflected pass and water.
+export const tideRipples = `
+float scatter=0., foam=0.;
+for(int j=0;j<lampCount;j++){
+  vec2 delta=p.xz-lights[j].xz;
+  float d2=dot(delta,delta);
+  if(d2<5.76) {
+    float radius=sqrt(d2);
+    float speed=lights[j].w;
+    float edge=1.-smoothstep(.42,2.4,radius);
+    float wave=sin(18.*radius-4.7*uTime+float(j));
+    w+=delta/max(radius,.02)*edge*(.18+speed*.8)*wave;
+    scatter+=edge*(.47+.19*wave)/(.36+d2*2.9);
+    foam+=speed*edge*max(0.,wave-.42);
+  }
+}
 `;

@@ -1,6 +1,12 @@
 import { gpuPose } from "./scene.js";
 import { prepareLightData } from "./lights.js";
-import { view } from "./stage.js";
+import { view, lightMatrix, projectBox } from "./stage.js";
+import {
+  environmentWGSL,
+  gpuEnvironmentBytes,
+  createGPUEnvironment,
+} from "./gpu-environment.js";
+import { createGPUPost, gpuHDRSettings } from "./gpu-post.js";
 
 // Transpose the combined matrix to get clip half-spaces in local coordinates.
 // The support function of the local box works even under reflection and shear.
@@ -269,7 +275,22 @@ const extraLights = `
   }
 `;
 
-function render(mapped, skinned, lighting) {
+const shadowSize = 1024;
+const shadowCost = shadowSize * shadowSize * 4 + 64;
+const visibility = `
+@group(0) @binding(10) var shadowMap:texture_depth_2d;
+@group(0) @binding(11) var shadowSampler:sampler_comparison;
+fn visibility(p:vec3f,n:vec3f)->f32 {
+  let q=(lightVP*vec4f(p,1.)).xyz*vec3f(.5,-.5,.5)+.5;
+  let z=q.z-.00018-.0011*(1.-saturate(dot(n,frame.sun)));
+  let h=.55/vec2f(textureDimensions(shadowMap));
+  let e=vec2f(h.x,-h.y);
+  return .25*(textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+h,z)
+    +textureSampleCompareLevel(shadowMap,shadowSampler,q.xy-h,z)
+    +textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+e,z)
+    +textureSampleCompareLevel(shadowMap,shadowSampler,q.xy-e,z));
+}`;
+function render(mapped, skinned, lighting, hdr, env, shadows, caster) {
   return (
     shared(
       lighting
@@ -286,6 +307,9 @@ struct Surface {
   @location(4) flags:vec4f
   ${mapped ? ", @location(5) uv:vec2f, @location(6) tangent:vec4f" : ""}
 }
+${shadows ? "@group(0) @binding(9) var<uniform> lightVP:mat4x4f;" : ""}
+${shadows && !caster ? visibility : ""}
+${env ? environmentWGSL : ""}
 ${mapped ? mapping : ""}
 ${skinned ? "@group(1) @binding(7) var<storage,read> palette:array<mat4x4f>;" : ""}
 @vertex fn vertex(@location(0) position:vec3f,@location(1) direction:vec3f,@location(2) id:u32
@@ -299,7 +323,7 @@ ${skinned ? "@group(1) @binding(7) var<storage,read> palette:array<mat4x4f>;" : 
   let item=items[id];
   let model=models[id];
   let world=model*vec4f(p,1.);
-  let clip=frame.camera*world;
+  let clip=${caster ? "lightVP" : "frame.camera"}*world;
   let a=model[0].xyz;
   let b=model[1].xyz;
   let c=model[2].xyz;
@@ -309,6 +333,19 @@ ${skinned ? "@group(1) @binding(7) var<storage,read> palette:array<mat4x4f>;" : 
     vec4f(item.sign,item.flatNormal,item.twoSided,item.masked)
     ${mapped ? ", uv, vec4f(mat3x3f(a,b,c)*tangent.xyz,tangent.w*item.sign)" : ""});
 }
+` +
+    (caster
+      ? `
+@fragment fn fragment(s:Surface,@builtin(front_facing) front:bool) {
+  ${
+    mapped
+      ? `let alpha=textureSample(baseMap,linearRepeat,s.uv).a;
+  if((maps.mask&1u)!=0u && alpha*maps.opacity<maps.cutoff){discard;}`
+      : ""
+  }
+  if((front==(s.flags.x<0.) && s.flags.z==0.) || s.flags.w>0.){discard;}
+}`
+      : `
 fn brdf(base:vec3f,metal:f32,rough:f32,n:vec3f,v:vec3f,l:vec3f)->vec3f {
   let h=normalize(v+l+vec3f(.000001));
   let nl=max(dot(n,l),0.);
@@ -340,14 +377,20 @@ fn brdf(base:vec3f,metal:f32,rough:f32,n:vec3f,v:vec3f,l:vec3f)->vec3f {
   let nv=max(dot(n,v),.0001);
   let f0=mix(vec3f(.04),base,metal);
   var direct=brdf(base,metal,rough,n,v,frame.sun)*vec3f(3.9,3.75,3.55);
+  ${shadows && !caster ? "direct*=visibility(s.pos,n);" : ""}
   ${lighting ? "direct*=frame.sunIntensity;" + extraLights : ""}
   let sky=mix(vec3f(.32,.28,.26),vec3f(.89,.95,1.),.5+.5*n.y);
   let spec=mix(f0,vec3f(1.),pow(1.-saturate(nv),5.))*(1.-.53*rough)*(.81+.48*reflect(-v,n).y);
   let c=clamp(emission+direct+
-      frame.ambient*ao*(sky*base*(1.-metal)+spec),vec3f(0.),vec3f(16384.));
+      frame.ambient*ao*${env ? "agEnvironment(n,v,base,metal,rough)" : "(sky*base*(1.-metal)+spec)"},vec3f(0.),vec3f(16384.));
+  ${
+    hdr
+      ? "return vec4f(c,1.);"
+      : `
   let x=saturate(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14));
-  return vec4f(select(12.92*x,1.055*pow(x,vec3f(1./2.4))-.055,x>=vec3f(.0031308)),1.);
-}`
+  return vec4f(select(12.92*x,1.055*pow(x,vec3f(1./2.4))-.055,x>=vec3f(.0031308)),1.);`
+  }
+}`)
   );
 }
 const stride = 144,
@@ -467,19 +510,30 @@ export async function createGPUStage(
 ) {
   if (typeof canvas?.getContext !== "function")
     throw TypeError("Expected canvas");
-  if (environment !== undefined || hdr !== undefined)
-    throw RangeError("WebGPU stage does not support environment or HDR");
+  if (environment != null) {
+    const { size, levels, data } = environment;
+    environment = { size, levels, data };
+  }
+  const probe = gpuEnvironmentBytes(environment);
+  const highRange = gpuHDRSettings(hdr);
   if (skinning !== "gpu" && skinning !== "cpu")
     throw RangeError("Expected gpu or cpu skinning");
   if (finite(sunIntensity) < 0) throw RangeError("Negative sunIntensity");
   const lods = prepareLODs(detailLevels);
   const lighting = lights !== undefined || sunIntensity !== 1;
   const collect = lighting ? prepareLightData(lights) : null;
-  if (shadows !== false)
-    throw RangeError("WebGPU stage does not support shadows");
+  if (typeof shadows !== "boolean") throw RangeError("Invalid shadows");
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
     throw RangeError("Invalid maxBytes");
-  const clearValue = [...triple(background, "background").map(display), 1];
+  if (probe + (shadows ? shadowCost : 0) > maxBytes)
+    throw RangeError("WebGPU stage maxBytes exceeded");
+  const clearValue = [
+    ...triple(background, "background").map((x) => {
+      if (x < 0) throw RangeError("Negative background");
+      return highRange ? Math.min(x, 16384) : display(x);
+    }),
+    1,
+  ];
   const direction = triple(sun, "sun"),
     length = Math.hypot(...direction);
   if (!length || finite(ambient) < 0)
@@ -490,11 +544,19 @@ export async function createGPUStage(
   const device = await adapter.requestDevice();
   try {
     const format = gpu.getPreferredCanvasFormat();
-    function renderPipeline(mapped, skinned) {
+    function renderPipeline(mapped, skinned, caster = false) {
       const locations = mapped ? [0, 1, 2, 3, 4] : [0, 1, 2];
       if (skinned) locations.push(5, 6);
       const module = device.createShaderModule({
-        code: render(mapped, skinned, lighting),
+        code: render(
+          mapped,
+          skinned,
+          lighting,
+          highRange,
+          probe,
+          shadows,
+          caster,
+        ),
       });
       return device.createRenderPipelineAsync({
         layout: "auto",
@@ -521,7 +583,13 @@ export async function createGPUStage(
             ],
           })),
         },
-        fragment: { module, entryPoint: "fragment", targets: [{ format }] },
+        fragment: {
+          module,
+          entryPoint: "fragment",
+          targets: caster
+            ? []
+            : [{ format: highRange ? "rgba16float" : format }],
+        },
         depthStencil: {
           format: "depth24plus",
           depthWriteEnabled: true,
@@ -529,7 +597,8 @@ export async function createGPUStage(
         },
       });
     }
-    const [mips, patch, filter, ...pipelines] = await Promise.all([
+    const [post, mips, patch, filter, ...pipelines] = await Promise.all([
+      createGPUPost(device, format, highRange ?? false),
       mipPipelines(device),
       device.createComputePipelineAsync({
         layout: "auto",
@@ -550,7 +619,23 @@ export async function createGPUStage(
       ...(skinning === "gpu"
         ? [renderPipeline(false, true), renderPipeline(true, true)]
         : []),
+      ...(shadows
+        ? [
+            renderPipeline(false, false, true),
+            renderPipeline(true, false, true),
+            ...(skinning === "gpu"
+              ? [
+                  renderPipeline(false, true, true),
+                  renderPipeline(true, true, true),
+                ]
+              : []),
+          ]
+        : []),
     ]);
+    const casters = shadows ? pipelines.splice(pipelines.length / 2) : null;
+    const env = probe ? createGPUEnvironment(device, environment) : null;
+    if ((env?.bytes ?? 0) !== probe)
+      throw RangeError("Environment changed during setup");
     const context = canvas.getContext("webgpu");
     if (!context) throw Error("WebGPU canvas unavailable");
     context.configure({ device, format, alphaMode: "opaque" });
@@ -575,6 +660,9 @@ export async function createGPUStage(
       frame,
       clearValue,
       maxBytes,
+      post,
+      env,
+      casters,
     );
   } catch (error) {
     device.destroy();
@@ -596,15 +684,43 @@ function stage(
   frame,
   clearValue,
   maxBytes,
+  post,
+  env,
+  casters,
 ) {
   const { limits, queue } = device,
     U = GPUBufferUsage;
   const buffer = (size, usage) =>
     device.createBuffer({ size, usage: usage | U.COPY_DST });
   const uniform = buffer(frame.byteLength, U.UNIFORM);
+  const shadowMap =
+    casters &&
+    device.createTexture({
+      size: [shadowSize, shadowSize],
+      format: "depth24plus",
+      usage:
+        GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+  const shadowView = shadowMap?.createView();
+  const light = casters && buffer(64, U.UNIFORM);
+  const extras = [...(env?.entries ?? [])];
+  if (casters)
+    extras.push(
+      { binding: 9, resource: { buffer: light } },
+      { binding: 10, resource: shadowView },
+      {
+        binding: 11,
+        resource: device.createSampler({
+          compare: "less-equal",
+          minFilter: "linear",
+          magFilter: "linear",
+        }),
+      },
+    );
   const whenLost = device.lost.then(() => {
     lost = true;
   });
+  let initial = env?.payloadBytes ?? 0;
   let lost = false,
     dead = false,
     pendingBytes = 0,
@@ -677,6 +793,11 @@ function stage(
     }
     if (geometry.skin)
       entries.push({ binding: 7, resource: { buffer: geometry.palette } });
+    if (casters)
+      batch.casterGroup = device.createBindGroup({
+        layout: casters[variant].getBindGroupLayout(1),
+        entries: entries.filter((e) => e.binding <= 2 || e.binding === 7),
+      });
     batch.group = device.createBindGroup({
       layout: pipelines[variant].getBindGroupLayout(1),
       entries,
@@ -744,6 +865,7 @@ function stage(
     storage?.details?.destroy();
     storage?.models.destroy();
     storage?.objects.destroy();
+    storage?.casterIDs?.destroy();
     storage?.ids.destroy();
     storage?.args.destroy();
     storage = null;
@@ -753,13 +875,16 @@ function stage(
     const ids = buffer(capacity * 4, U.STORAGE | U.VERTEX);
     const args = buffer(n * 20, U.STORAGE | U.INDIRECT | U.COPY_SRC);
     const details = lods ? buffer(n * 16, U.STORAGE) : null;
-    function bind(pass, buffers) {
+    function bind(pass, buffers, extras = []) {
       return device.createBindGroup({
         layout: pass.getBindGroupLayout(0),
-        entries: buffers.map(([binding, buffer]) => ({
-          binding,
-          resource: { buffer },
-        })),
+        entries: [
+          ...extras,
+          ...buffers.map(([binding, buffer]) => ({
+            binding,
+            resource: { buffer },
+          })),
+        ],
       });
     }
     storage = {
@@ -791,12 +916,24 @@ function stage(
         [4, models],
         ...(details ? [[5, details]] : []),
       ]),
-      renderGroups: pipelines.map((pipeline) =>
+      casterIDs: casters && buffer(count * 4, U.VERTEX),
+      casterGroups: casters?.map((pipeline) =>
         bind(pipeline, [
-          [0, uniform],
           [1, objects],
           [4, models],
+          [9, light],
         ]),
+      ),
+      renderGroups: pipelines.map((pipeline) =>
+        bind(
+          pipeline,
+          [
+            [0, uniform],
+            [1, objects],
+            [4, models],
+          ],
+          extras,
+        ),
       ),
     };
   }
@@ -823,7 +960,7 @@ function stage(
       Math.ceil(count / 64) > limits.maxComputeWorkgroupsPerDimension
     )
       throw RangeError("WebGPU instance limit exceeded");
-    let bytes = base + count * (stride + 4);
+    let bytes = base + count * (stride + (casters ? 8 : 4));
     check(bytes);
     const next = new Map(),
       groups = [],
@@ -976,6 +1113,7 @@ function stage(
           count: 0,
           params: prior?.params,
           group: prior?.group,
+          casterGroup: prior?.casterGroup,
         };
         geometry.groups.set(key, batch);
         groups.push(batch);
@@ -984,11 +1122,15 @@ function stage(
       batch.count++;
       slots.push(batch);
     }
+    let casterOffset = 0;
     let start = 0,
       draws = 0;
     for (const batch of groups) {
       batch.index = draws;
       batch.start = start;
+      batch.casterStart = casterOffset;
+      casterOffset += batch.count;
+      batch.cursor = batch.casterStart;
       draws += batch.geometry.levels.length;
       start += batch.count * batch.geometry.levels.length;
     }
@@ -1008,6 +1150,18 @@ function stage(
         edited,
         changed,
       } = storage;
+      if (casters) {
+        // Full-detail IDs are independent of the camera survivor ranges.
+        const boxes = items.map((item, i) => {
+          const batch = slots[i];
+          edited[batch.cursor++] = i;
+          const box = new Float32Array(6);
+          projectBox(box, item.matrix, batch.geometry.box);
+          return { box };
+        });
+        write(light, lightMatrix(frame.subarray(20, 23), [{ items: boxes }]));
+        write(storage.casterIDs, edited);
+      }
       const words = new Uint32Array(data.buffer);
       // A record retains its identity until a transform or material edit.
       // Batch offsets and geometry bounds can change independently.
@@ -1155,7 +1309,51 @@ function stage(
     batches = groups;
     return bytes - base;
   }
-  let resident = 0;
+  function submit(pass, shadow) {
+    let active;
+    for (const batch of batches) {
+      const geometry = batch.geometry;
+      const selected = (shadow ? casters : pipelines)[batch.variant];
+      if (active !== selected) {
+        pass.setPipeline(selected);
+        pass.setBindGroup(
+          0,
+          (shadow ? storage.casterGroups : storage.renderGroups)[batch.variant],
+        );
+        active = selected;
+      }
+      if (batch.group)
+        pass.setBindGroup(1, shadow ? batch.casterGroup : batch.group);
+      if (geometry.skin) {
+        const slot = batch.maps ? 5 : 3;
+        pass.setVertexBuffer(slot, geometry.joints);
+        pass.setVertexBuffer(slot + 1, geometry.weights);
+      }
+      if (batch.maps) {
+        pass.setVertexBuffer(3, geometry.uv);
+        pass.setVertexBuffer(4, geometry.tangent);
+      }
+      pass.setVertexBuffer(0, geometry.position);
+      pass.setVertexBuffer(1, geometry.normal ?? geometry.position);
+      for (let j = 0; j < (shadow ? 1 : geometry.levels.length); j++) {
+        const level = geometry.levels[j];
+        pass.setVertexBuffer(
+          2,
+          shadow ? storage.casterIDs : storage.ids,
+          (shadow ? batch.casterStart : batch.start + j * batch.count) * 4,
+          batch.count * 4,
+        );
+        pass.setIndexBuffer(
+          level.buffer,
+          level.indices instanceof Uint16Array ? "uint16" : "uint32",
+        );
+        if (shadow) pass.drawIndexed(level.indices.length, batch.count);
+        else pass.drawIndexedIndirect(storage.args, (batch.index + j) * 20);
+      }
+    }
+  }
+  let resident = 0,
+    shadowDirty = false;
   function draw(scene, camera = {}) {
     ready();
     const { width, height } = canvas;
@@ -1166,7 +1364,13 @@ function stage(
       )
     )
       throw RangeError("Invalid canvas dimensions");
-    const base = width * height * 4 + frame.byteLength;
+    const colorBytes = post?.bytes(width, height) ?? 0;
+    const base =
+      (casters ? shadowCost : 0) +
+      width * height * 4 +
+      frame.byteLength +
+      colorBytes +
+      (env?.bytes ?? 0);
     check(base);
     const { m, eye } = view(camera, width / height);
     const items = skinning === "gpu" ? scene[gpuPose]() : scene.update();
@@ -1186,6 +1390,7 @@ function stage(
     if (refresh) {
       try {
         resident = prepare(items, base);
+        shadowDirty = !!casters;
       } catch (error) {
         if (storage) storage.records.fill(undefined);
         previous = null;
@@ -1230,10 +1435,25 @@ function stage(
       pass.dispatchWorkgroups(Math.ceil(items.length / 64));
       pass.end();
     }
+    const updateShadow = storage && shadowDirty;
+    if (updateShadow) {
+      const shadowPass = encoder.beginRenderPass({
+        colorAttachments: [],
+        depthStencilAttachment: {
+          view: shadowView,
+          depthLoadOp: "clear",
+          depthClearValue: 1,
+          depthStoreOp: "store",
+        },
+      });
+      submit(shadowPass, true);
+      shadowPass.end();
+    }
+    const output = context.getCurrentTexture().createView();
     const pass = encoder.beginRenderPass({
       colorAttachments: [
         {
-          view: context.getCurrentTexture().createView(),
+          view: post?.begin(width, height) ?? output,
           loadOp: "clear",
           clearValue,
           storeOp: "store",
@@ -1246,46 +1466,13 @@ function stage(
         depthStoreOp: "discard",
       },
     });
-    if (storage) {
-      let active;
-      for (const batch of batches) {
-        const geometry = batch.geometry;
-        const selected = pipelines[batch.variant];
-        if (active !== selected) {
-          pass.setPipeline(selected);
-          pass.setBindGroup(0, storage.renderGroups[batch.variant]);
-          active = selected;
-        }
-        if (batch.group) pass.setBindGroup(1, batch.group);
-        if (geometry.skin) {
-          const slot = batch.maps ? 5 : 3;
-          pass.setVertexBuffer(slot, geometry.joints);
-          pass.setVertexBuffer(slot + 1, geometry.weights);
-        }
-        if (batch.maps) {
-          pass.setVertexBuffer(3, geometry.uv);
-          pass.setVertexBuffer(4, geometry.tangent);
-        }
-        pass.setVertexBuffer(0, geometry.position);
-        pass.setVertexBuffer(1, geometry.normal ?? geometry.position);
-        for (let j = 0; j < geometry.levels.length; j++) {
-          const level = geometry.levels[j];
-          pass.setVertexBuffer(
-            2,
-            storage.ids,
-            (batch.start + j * batch.count) * 4,
-            batch.count * 4,
-          );
-          pass.setIndexBuffer(
-            level.buffer,
-            level.indices instanceof Uint16Array ? "uint16" : "uint32",
-          );
-          pass.drawIndexedIndirect(storage.args, (batch.index + j) * 20);
-        }
-      }
-    }
+    if (storage) submit(pass, false);
     pass.end();
+    const postDrawCalls = post?.end(encoder, output) ?? 0;
     queue.submit([encoder.finish()]);
+    shadowDirty = false;
+    uploaded += initial;
+    initial = 0;
     frameReady = true;
     return {
       instances: items.length,
@@ -1293,6 +1480,17 @@ function stage(
       meshes: meshes.size,
       textures: images.size,
       uploadedBytes: uploaded,
+      shadowBytes: casters ? shadowCost + items.length * 4 : 0,
+      shadowDrawCalls: updateShadow ? batches.length : 0,
+      shadowTriangles: updateShadow
+        ? batches.reduce(
+            (n, b) => n + (b.geometry.levels[0].indices.length * b.count) / 3,
+            0,
+          )
+        : 0,
+      environmentBytes: env?.bytes ?? 0,
+      hdrBytes: post ? width * height * 4 + colorBytes : 0,
+      postDrawCalls,
       gpuSkins,
       paletteBytes,
     };
@@ -1341,6 +1539,10 @@ function stage(
       meshes.clear();
       images.clear();
       storage = null;
+      shadowMap?.destroy();
+      light?.destroy();
+      env?.dispose();
+      post?.dispose();
       context.unconfigure();
       device.destroy();
     },

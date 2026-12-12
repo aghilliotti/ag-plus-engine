@@ -1,5 +1,5 @@
 {
-  "sha256": "68560bbfcbada47eeba0f9fb24de7fa824091378de5e70f4ff9400356359b04f",
+  "sha256": "7f30e379093fe921ea17ef30e37824f8fd4143aa9ae9872cead9b6112eef66be",
   "method": "Offline Chromium WebGL2. Two scripted routes at 60 simulation ticks/s. Timings are in-game seconds. Touch input is emulated.",
   "routes": {
     "time": {
@@ -137,11 +137,11 @@
         640,
         360
       ],
-      "triangles": 127735,
-      "submitted": 90223,
-      "reflected": 82619,
-      "meshBytes": 10153828,
-      "meshCalls": 2,
+      "triangles": 131383,
+      "submitted": 93871,
+      "reflected": 86267,
+      "meshBytes": 10184932,
+      "meshCalls": 4,
       "error": 0
     },
     {
@@ -149,11 +149,11 @@
         400,
         225
       ],
-      "triangles": 127735,
-      "submitted": 36380,
-      "reflected": 31810,
-      "meshBytes": 10153828,
-      "meshCalls": 2,
+      "triangles": 131383,
+      "submitted": 40028,
+      "reflected": 35458,
+      "meshBytes": 10184932,
+      "meshCalls": 4,
       "error": 0
     },
     {
@@ -161,11 +161,11 @@
         400,
         225
       ],
-      "triangles": 127735,
-      "submitted": 37218,
-      "reflected": 32214,
-      "meshBytes": 10153828,
-      "meshCalls": 2,
+      "triangles": 131383,
+      "submitted": 40866,
+      "reflected": 35862,
+      "meshBytes": 10184932,
+      "meshCalls": 4,
       "error": 0
     },
     {
@@ -173,11 +173,11 @@
         390,
         844
       ],
-      "triangles": 127735,
-      "submitted": 62741,
-      "reflected": 61778,
-      "meshBytes": 10153828,
-      "meshCalls": 2,
+      "triangles": 131383,
+      "submitted": 66389,
+      "reflected": 65426,
+      "meshBytes": 10184932,
+      "meshCalls": 4,
       "error": 0
     },
     {
@@ -185,11 +185,11 @@
         844,
         390
       ],
-      "triangles": 127735,
-      "submitted": 68092,
-      "reflected": 62994,
-      "meshBytes": 10153828,
-      "meshCalls": 2,
+      "triangles": 131383,
+      "submitted": 71740,
+      "reflected": 66642,
+      "meshBytes": 10184932,
+      "meshCalls": 4,
       "error": 0
     }
   ],

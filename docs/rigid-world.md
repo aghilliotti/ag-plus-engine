@@ -59,6 +59,22 @@ pendulum
   .addJoint({ id: "rod", a: "pin", b: "bob" });
 ```
 
+## Sleeping resting bodies
+
+Sleeping is off by default. Enable it with `new RigidWorld({ sleep: true })`, or set the thresholds explicitly. The following values match the defaults.
+
+```js
+const world = new RigidWorld({
+  sleep: { linearThreshold: 0.05, angularThreshold: 0.05, time: 0.5 },
+});
+```
+
+Dynamic bodies connected by contacts or distance joints form an island. A fixed floor or anchor can support several independent islands. An island sleeps together once every member has stayed within both thresholds for the specified number of simulated seconds. The solver checks linear speed in world units per second and angular speed in radians per second. It also checks net translation and rotational correction each subdivision to avoid freezing a large position adjustment. In gravity, an island needs a loaded contact or joint with a fixed body. All three settings accept finite nonnegative values up to 1e9. Zero time allows sleep on the first qualifying subdivision.
+
+Sleeping zeros both velocities and holds the pose. Use `world.sleepingCount` for the number of sleeping dynamic bodies, `world.isSleeping(id)` for an individual body and `world.wake(id)` to resume its island. Static bodies never sleep. Applying an impulse, setting velocity, adding or removing a joint, removing a support or adding an overlapping fixed collider wakes the affected sleeping islands. A moving body that makes contact wakes the island for the same constraint solve. In a fully idle world, stepping advances the clock without copying bodies, testing collisions or solving constraints. Mixed scenes still sweep the bounds of sleeping bodies to detect impacts.
+
+Use lower thresholds or disable sleep for slow motion that should persist, such as gradual rolling in low gravity. Sleeping can change the trajectory because it discards residual motion.
+
 ## Time and contact reporting
 
 | Option             | Default         | Meaning                                       |
@@ -70,11 +86,11 @@ pendulum
 | `substeps`         | 1               | Minimum integrations per tick, 1 to 64        |
 | `adaptiveSubsteps` | disabled        | Optional cap per tick, from `substeps` to 256 |
 
-Call `step(elapsedSeconds)` with a nonnegative interval. The accumulator retains fractional time and discards whole ticks beyond the budget. The report gives completed ticks in `steps`, actual integrations in `substeps` and discarded seconds in `droppedTime`. The flag `limited` indicates dropped time or an exceeded adaptive budget. A range error during simulation leaves the previous frame intact.
+Call `step(elapsedSeconds)` with a nonnegative interval. The accumulator retains fractional time and discards whole ticks beyond the budget. The report gives completed ticks in `steps`, scheduled subdivisions (including idle intervals) in `substeps` and discarded seconds in `droppedTime`. The flag `limited` indicates dropped time or an exceeded adaptive budget. A range error during simulation leaves the previous frame intact.
 
-`broadPairs` counts AABB overlaps passed to shape tests. `contacts` in the report counts contact **points** across all integrations, including repeated points. `world.contacts` returns a detached snapshot of the last completed integration. A call with no completed tick preserves it. Each entry includes IDs `a`, `b` in string order, the world contact `point`, unit `normal` pointing from A toward B, penetration `depth` before position correction and scalar normal `impulse`. A bounce earlier in the frame can be absent from this snapshot.
+`broadPairs` counts AABB overlaps passed to shape tests. `contacts` in the report counts contact **points** across all integrations, including repeated points. Sleeping pairs skipped by the solver contribute zero to both counters. `world.contacts` returns a detached snapshot of the last completed integration and retains the most recent points and impulses for sleeping islands. A call with no completed tick preserves it. Each entry includes IDs `a`, `b` in string order, the world contact `point`, unit `normal` pointing from A toward B, penetration `depth` before position correction and scalar normal `impulse`. A bounce earlier in the frame can be absent from this snapshot.
 
-For reproducible runs, keep the same JS runtime, IDs, inputs at tick boundaries and solver settings. The regression suite checks reversed insertion order and different render cadences without dropped ticks. Snapshots omit cached impulses and the time accumulator. Rebuilding a world from body states alone can therefore change the next tick.
+For reproducible runs, keep the same JS runtime, IDs, inputs at tick boundaries and solver settings. The regression suite checks reversed insertion order and different render cadences without dropped ticks. Body snapshots omit cached impulses, sleep timers, island membership and the time accumulator. Rebuilding a world from body states alone can therefore change the next tick.
 
 ## Collision accuracy and cost
 
@@ -84,12 +100,12 @@ Collision detection samples discrete poses. A radius 0.1 sphere moving at 240 un
 
 Once per tick the adaptive mode estimates travel from linear speed, gravity and the corner speed of spinning boxes. It targets at most half a radius or half the smallest box half-extent per integration. The fastest relative-to-size body sets the count for the entire world. `substepLimited` indicates that this estimate exceeded the cap. The full tick still runs. Glancing contacts, acceleration from new impulses, extreme spin and small features can still cause missed collisions even below the cap. Use `SphereWorld` for swept sphere motion where its shape set fits.
 
-Large mass ratios, deep initial overlaps, long joint chains and tall stacks can produce drift or jitter. Increase solver iterations for heavily loaded contacts. Choose smaller ticks for rapid changes. The penetration allowance is 0.0001 world units. There is no sleeping, mesh or terrain collision, trigger system or continuous time-of-impact solver in this class.
+Large mass ratios, deep initial overlaps, long joint chains and tall stacks can produce drift or jitter. Increase solver iterations for heavily loaded contacts. Choose smaller ticks for rapid changes. The penetration allowance is 0.0001 world units. This class does not implement mesh or terrain collision, triggers or a continuous time-of-impact solver.
 
 ## Offline verification
 
 ```sh
-node --test test/rigid-world.test.js
+node --test test/rigid-world.test.js test/rigid-sleep.test.js
 node benchmarks/rigid-world.mjs
 node benchmarks/rigid-world.mjs 100 1000
 ```

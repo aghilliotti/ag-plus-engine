@@ -1,9 +1,16 @@
 // Alternate complete 10.2 and current executions. Run from a Git checkout.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { resolve } from "node:path";
 import { strict as assert } from "node:assert";
 const baseline = "8c45fd17a292f82ce968ceac69a1b95a7fc9d4b7";
+const version = JSON.parse(readFileSync("package.json", "utf8")).version;
 const temp = mkdtempSync(resolve(".graph-baseline-"));
 const runs = [];
 const workloads = ["sparse", "mixed", "dense"];
@@ -38,7 +45,7 @@ try {
       if (!pinned) pinned = sha256;
       for (const key of Object.keys(pinned))
         if (key !== "src/scene.js") assert.equal(sha256[key], pinned[key]);
-      assert.equal(versions.native, candidate ? "10.3.0" : "10.2.0");
+      assert.equal(versions.native, candidate ? version : "10.2.0");
       const stats = Object.fromEntries(
         workloads.map((w) => [
           w,
@@ -62,7 +69,7 @@ try {
 const summary = {};
 for (const w of workloads) {
   const before = runs.filter((r) => r.versions.native === "10.2.0");
-  const after = runs.filter((r) => r.versions.native === "10.3.0");
+  const after = runs.filter((r) => r.versions.native === version);
   const summarize = (records) =>
     Object.fromEntries(
       variants.map((k) => [

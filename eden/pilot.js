@@ -1,3 +1,4 @@
+import { createLanterns } from "./lanterns.js";
 import { createTide } from "./tide.js";
 import { tideDisplay, tideUI } from "./tide-hud.js";
 import { stormCells, encounter, stormRun } from "./challenge.js";
@@ -158,7 +159,7 @@ export function pilot(canvas, height) {
     drag,
     previous;
   const tideHUD = tideDisplay(find);
-  let lagoon, dashQueued;
+  let lagoon, lanterns, dashQueued;
   function clear() {
     dashQueued = false;
     keys.clear();
@@ -168,7 +169,7 @@ export function pilot(canvas, height) {
     vx = vz = 0;
   }
   function leaveTide() {
-    lagoon = null;
+    lagoon = lanterns = null;
     find(".top").inert = false;
     find(".retry").textContent = "Retry flight";
     find(".replay").textContent = "Play again";
@@ -305,6 +306,7 @@ export function pilot(canvas, height) {
   function tide() {
     reset();
     lagoon = createTide();
+    lanterns = createLanterns();
     pitch = 0.045;
     hud.className = "tidal";
     canvas.setAttribute(
@@ -687,7 +689,7 @@ export function pilot(canvas, height) {
       return state();
     }
     if (lagoon && (paused || won)) {
-      if (won) lagoon.step(dt);
+      if (won && !paused) lanterns.advance(dt, lagoon.step(dt));
       return state();
     }
     yaw += dt * 1.8 * (key("ArrowRight") - key("ArrowLeft") + (look?.u || 0));
@@ -707,6 +709,7 @@ export function pilot(canvas, height) {
         yaw: heading,
         power: input?.power ?? dashQueued,
       });
+      lanterns.advance(dt, next);
       if (dt > 0) dashQueued = false;
       yaw = heading;
       stride += next.speed * dt * 1.55;
@@ -767,6 +770,8 @@ export function pilot(canvas, height) {
         pitch,
         flight: false,
         tide: true,
+        lights: lanterns.lights,
+        rotations: lanterns.rotations,
         bank: 0,
         next: 0,
         paused,

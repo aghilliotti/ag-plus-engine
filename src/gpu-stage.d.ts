@@ -1,18 +1,16 @@
 import type { Geometry, Scene } from "./scene.js";
-import type { Camera, StageOptions } from "./stage.js";
+import type { Camera, StageOptions, HDROptions } from "./stage.js";
 export interface GPULOD {
   /** Maximum projected box dimension, in drawing-buffer pixels. */
   maxPixels: number;
   /** Triangle indices into the original vertex streams. */
   indices: Uint16Array | Uint32Array;
 }
-export interface GPUStageOptions extends Omit<
-  StageOptions,
-  "shadows" | "environment" | "hdr"
-> {
+export interface GPUStageOptions extends Omit<StageOptions, "hdr"> {
   /** Stage-owned GPU buffer, material image and depth allocation budget. Defaults to 256 MiB. */
   maxBytes?: number;
-  shadows?: false;
+  shadows?: boolean;
+  hdr?: boolean | (Omit<HDROptions, "taa"> & { taa?: false });
   /** One or two alternate triangle lists per source geometry in descending threshold order. */
   lods?: ReadonlyMap<Geometry, readonly GPULOD[]>;
 }
@@ -22,6 +20,12 @@ export interface GPUStageStats {
   meshes: number;
   textures: number;
   uploadedBytes: number;
+  environmentBytes: number;
+  hdrBytes: number;
+  shadowBytes: number;
+  shadowDrawCalls: number;
+  shadowTriangles: number;
+  postDrawCalls: number;
   /** Joint matrix uploads included in uploadedBytes. */
   paletteBytes: number;
   /** GPU-skinned render items before frustum culling. */

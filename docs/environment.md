@@ -42,6 +42,8 @@ Provide a decoded equirectangular image with positive integer dimensions and exa
 
 Baking runs synchronously on the CPU. For mobile, try `{ size: 16, levels: 5, samples: 64 }` or bake offline in Node. Doubling size quadruples the texel count. The default bake occupies 168 KiB in JavaScript and requests 84 KiB of RGB16F texture data. Drivers may use additional storage.
 
+See [WebGPU environment lighting](gpu-environment.md) for texture formats, memory use and an example.
+
 ## Reuse a bake
 
 Keep the returned `{ size, levels, data }` together. A worker can transfer `data.buffer` to the main thread. For offline assets, store the two integers alongside the raw Float32 bytes and restore the array using matching byte order. Pass the restored object directly as `environment`. Treat the data as immutable for the stage lifetime, including context restoration.

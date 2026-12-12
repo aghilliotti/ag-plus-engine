@@ -1,6 +1,6 @@
 # AG+ native 3D SDK
 
-Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports GPU-selected detail levels, GPU skinning, dynamic lights, mipmaps and masked materials.
+Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports GPU-selected detail levels, GPU skinning, dynamic lights, mipmaps, masked materials, [shadows](gpu-shadows.md), [HDR and bloom](gpu-post.md) and [environment lighting](gpu-environment.md).
 
 ## Start in a browser
 
@@ -27,7 +27,7 @@ Use one classic script per page. The larger ag-plus.js distribution includes all
 From a source checkout with Node 22 or 24, run `npm ci`, `npm run build` and `npm run pack:native`. The last command creates a local npm archive in dist. The commands below assume you copied the archive into a separate, empty project. No registry publication is required.
 
 ```sh
-npm install --offline ./ag-plus-native-10.3.0.tgz
+npm install --offline ./ag-plus-native-10.4.0.tgz
 npx --offline ag-scene init scene.json
 npx --offline ag-scene check scene.json
 npx --offline ag-scene pack scene.json scene.html

@@ -1,5 +1,38 @@
 # AG+ Engine | Release reviews
 
+## Native SDK 10.4 · December 12, 2026
+
+**Release decision** Ready for public evaluation. Three playable demos use the updated systems. The checks below establish correctness on this build. Physical GPU performance, long mobile sessions and comparisons of full game workloads remain open.
+
+### What players can verify
+
+- [Tidefall](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#tide) runs twelve buoyant lanterns on spring moorings. Dash through the channel to move them. They collide with each other and the piers. The player pushes them without losing speed. The time and treasure routes finished in 11.3 and 14.8 seconds in the [scripted race](eden/tide-check.json).
+- [Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) uses the native WebGL 2 stage for shadows and local lighting. Its water uses a procedural texture. HDR bloom and temporal smoothing depend on floating-point target support. The player still follows timed jumps. Landing debris uses the rigid-body solver. Both [the template and offline export](benchmarks/verify-projects.py) passed the 15-hop route.
+- [Iris](https://ag-plus-engine.aghilliotti.chatgpt.site/mesh-gpu.html) uses the native WebGPU stage with [HDR and bloom](docs/gpu-post.md), [a baked lighting environment](docs/gpu-environment.md) and twelve dynamic spheres. The [browser check](benchmarks/iris-native.py) ran 1,440 steps per renderer, detected core, rim and sphere contacts and forced a switch to WebGL 2 after device loss.
+
+### Rendering
+
+All thirteen [EDEN visibility views](benchmarks/tide-cull.json) matched their full-scene reference pixels at 480 × 270. Across the nine Tidefall views the two passes submitted 841,255 of 2,364,894 triangles, a 64.4% reduction in submitted geometry. This test measures geometry work only.
+
+The [WebGPU sun shadow](docs/gpu-shadows.md) is opt-in and uses one 1024 × 1024 map. Its [test](test/gpu-shadows.test.js) covers camera-only reuse, offscreen geometry, masking and skinning. Large worlds can lose fine shadow detail. Blended transparency and temporal antialiasing remain WebGL 2 features.
+
+The [Meridian comparison](benchmarks/meridian-current.json) checked 864 frames against Three.js at 512 × 288 including blocking pixel readback. For the moving camera, the median of six trial means was 81.37 ms for AG+, 83.53 ms for Three.js with batching and 79.44 ms for Three.js with separate meshes. For the fixed view the corresponding times were 8.00, 8.13 and 8.58 ms. This comparison covers the landscape renderer on SwiftShader. It cannot rank the updated native WebGPU pipeline.
+
+### Contact cost
+
+The [sleep experiment](benchmarks/rigid-islands.json) alternated 80 pairs of 120 Hz solver steps following 120 warmups. The numbers are median / p95 CPU milliseconds per tick. The final column covers the next 80 steps after an upward impulse to the top box in one stack.
+
+| Boxes | Sleep off | All asleep | After one impact |
+| ---: | ---: | ---: | ---: |
+| 100 | 1.96 / 2.90 | <0.001 / <0.001 | 0.25 / 0.54 |
+| 1,000 | 29.27 / 37.71 | <0.001 / <0.001 | 0.91 / 2.91 |
+
+In both scenes five bodies woke and the rest stayed asleep. The hit box rose 0.196 units. Before impact the largest position difference from the continuously simulated reference was 0.00166 units or less. Fully sleeping steps skip the solver. The default keeps sleep off. In the separate [active solver check](benchmarks/rigid-world.json), 1,000 stacked boxes took 23.74 ms per median tick. Dense active contacts still exceed an 8.33 ms frame budget.
+
+### Verification
+
+The release passed 362 automated tests, 16 Chromium checks, 100,000 headless adventure cases and an offline install with strict TypeScript. The rendering tests used Chromium software graphics. The scene graph comparison below is historical. See [current measurements](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) for individual workloads and their limits.
+
 ## Native SDK 10.3 · December 12, 2026
 
 **Release decision** Use this build for evaluation. The 10.2 scene update regression improved in five alternating pairs. Physical GPU and mobile performance, browser compatibility, large contact stacks and independent production use still need evidence.
@@ -14,14 +47,14 @@ On a single Node host we alternated the 10.2 and 10.3 runtimes against the same 
 | 105 mixed | 0.211 / 0.391 | 0.144 / 0.253 | 1.031 / 1.444 | 0.191 / 0.367 |
 | 10,240 leaves | 4.284 / 6.659 | 2.751 / 4.108 | 4.880 / 7.129 | 8.269 / 10.842 |
 
-The selective Three.js path has the lower sparse p95. The dense median was 35.8% lower than in 10.2. [Five pairs](benchmarks/graph-series.json) include the measurements by string ID. [First candidate run](benchmarks/graph.json) includes individual frame times. Reproduce with `node benchmarks/graph-series.mjs` in a Git clone containing the 10.2 commit.
+The selective Three.js path has the lower sparse p95. The dense median was 35.8% lower than in 10.2. [Five pairs](https://github.com/aghilliotti/ag-plus-engine/blob/0c14225dabc0163a74e150fb1596ce1bf5cc2958/benchmarks/graph-series.json) include the measurements by string ID. [First candidate run](https://github.com/aghilliotti/ag-plus-engine/blob/0c14225dabc0163a74e150fb1596ce1bf5cc2958/benchmarks/graph.json) includes individual frame times. Reproduce with `node benchmarks/graph-series.mjs` in a Git clone containing the 10.2 commit.
 
-The separate [Meridian comparison](benchmarks/meridian-current.json) covered 864 matching frames with blocking readback at 512 × 288. The median trial mean for the moving view was 78.97 ms on AG+, 81.08 ms on batched Three.js and 81.00 ms with individual Three.js meshes. The fixed camera results were 8.21, 8.21 and 8.18 ms respectively. Fixed p95 favored Three.js. This software-rendered landscape benchmark cannot predict hardware FPS.
+The separate [Meridian comparison](https://github.com/aghilliotti/ag-plus-engine/blob/0c14225dabc0163a74e150fb1596ce1bf5cc2958/benchmarks/meridian-current.json) covered 864 matching frames with blocking readback at 512 × 288. The median trial mean for the moving view was 78.97 ms on AG+, 81.08 ms on batched Three.js and 81.00 ms with individual Three.js meshes. The fixed camera results were 8.21, 8.21 and 8.18 ms respectively. Fixed p95 favored Three.js. This software-rendered landscape benchmark cannot predict hardware FPS.
 
 ### Rendering and streaming
 
-- [WebGPU](benchmarks/native-detail.json) selected among 2,208, 528 and 336 triangles per sphere. Across five views of 304 spheres, indirect commands submitted 742,032 triangles instead of 3,265,632. Counts of visible instances matched after culling. The largest mean absolute channel error was 4.18 on a 0–255 scale across pixels covered by either image. Coarser grids changed silhouettes. We selected the final grids after a lower-detail version exceeded the desired image error. This is a development fixture.
-- [WebGL 2](benchmarks/native-quality.json) accumulated eight frames of HDR color. Summed absolute red-channel error against 256 analytical subsamples per pixel dropped from 59,934 to 14,689 across 1,052 partially covered pixels at six angles. This is a static edge test. [Moving rig and instance tests](test/stage-temporal.test.js) check reprojection, sorting, transparent overlays, context loss and allocation failures. Fast motion and translucency can still produce artifacts. TAA adds three full-resolution half-float buffers and needs previous transforms and palettes.
+- [WebGPU](https://github.com/aghilliotti/ag-plus-engine/blob/0c14225dabc0163a74e150fb1596ce1bf5cc2958/benchmarks/native-detail.json) selected among 2,208, 528 and 336 triangles per sphere. Across five views of 304 spheres, indirect commands submitted 742,032 triangles instead of 3,265,632. Counts of visible instances matched after culling. The largest mean absolute channel error was 4.18 on a 0–255 scale across pixels covered by either image. Coarser grids changed silhouettes. We selected the final grids after a lower-detail version exceeded the desired image error. This is a development fixture.
+- [WebGL 2](https://github.com/aghilliotti/ag-plus-engine/blob/0c14225dabc0163a74e150fb1596ce1bf5cc2958/benchmarks/native-quality.json) accumulated eight frames of HDR color. Summed absolute red-channel error against 256 analytical subsamples per pixel dropped from 59,934 to 14,689 across 1,052 partially covered pixels at six angles. This is a static edge test. [Moving rig and instance tests](test/stage-temporal.test.js) check reprojection, sorting, transparent overlays, context loss and allocation failures. Fast motion and translucency can still produce artifacts. TAA adds three full-resolution half-float buffers and needs previous transforms and palettes.
 - A camera visited 17 positions over 341 [baked terrain pages](docs/page-baker.md). The [streamer](docs/geometry-pages.md) stayed within 268,656 decoded mesh bytes out of 3,159,024. The run admitted 111 pages and evicted 82. The source corpus was held in memory for an offline test. The byte cap excludes compressed files, transient work, textures and renderer storage. The first root must load before it can cover a view.
 - [WebGPU](docs/gpu-stage.md) now handles GPU skinning, dynamic lights and color-aware mipmaps. It still lacks the WebGL 2 shadow, environment, HDR, temporal and blended transparency passes. The standalone browser script grew from 150,176 to 190,356 bytes before compression. The full classic script exceeds the 250 KB target.
 
@@ -29,7 +62,7 @@ The separate [Meridian comparison](benchmarks/meridian-current.json) covered 864
 
 [Box and sphere dynamics](docs/rigid-world.md) include angular impulses, warm-started contacts, friction, distance constraints and optional adaptive substeps. Check `substepLimited` and `droppedTime`. The solver is discrete. A fast object can still cross a thin surface during one substep. There is no arbitrary mesh rigid-body solver.
 
-In [one Node process](benchmarks/rigid-world.json), separated boxes took 0.073, 0.298 and 4.501 ms per median tick for 100, 1,000 and 10,000 dynamic bodies. In five-high stacks, medians rose to 2.302, 25.348 and 311.784 ms. Only six measured ticks were taken at 10,000. The larger stacks exceed the 8.33 ms allowance for 120 Hz. Rerun with `node benchmarks/rigid-world.mjs --report`.
+In [one Node process](https://github.com/aghilliotti/ag-plus-engine/blob/0c14225dabc0163a74e150fb1596ce1bf5cc2958/benchmarks/rigid-world.json), separated boxes took 0.073, 0.298 and 4.501 ms per median tick for 100, 1,000 and 10,000 dynamic bodies. In five-high stacks, medians rose to 2.302, 25.348 and 311.784 ms. Only six measured ticks were taken at 10,000. The larger stacks exceed the 8.33 ms allowance for 120 Hz. Rerun with `node benchmarks/rigid-world.mjs --report`.
 
 The [device lab](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#device-lab) offers a short orbit and a 20-minute run on each supported backend. Results stay in the browser until exported. Automated checks use Chromium SwiftShader. We have no verified physical-device results or independently reproduced ranking.
 

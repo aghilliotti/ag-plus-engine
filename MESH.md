@@ -1,6 +1,6 @@
 # Native WebGPU meshes
 
-Open [Iris](examples/mesh-gpu.html) on localhost or HTTPS with a WebGPU-capable browser. The example animates 1,280 tunnel segments with three point lights. Each segment has 120 triangles. One indexed instanced draw submits all 153,600 triangles. The example honors reduced motion and includes a pause control.
+This guide covers the original Cluster and Instances renderer. [Iris](examples/mesh-gpu.html) now uses the [native Scene and WebGPU stage](docs/gpu-stage.md) and falls back to WebGL 2. The example below still uses the lower-level mesh API.
 
 ## Minimal scene
 
