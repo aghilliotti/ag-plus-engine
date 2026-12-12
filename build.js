@@ -42,3 +42,12 @@ writeFileSync(
     read("LICENSE", "utf8") +
     "-->",
 );
+await build({
+  entryPoints: ["src/index.js"],
+  bundle: true,
+  format: "iife",
+  globalName: "AGPlus",
+  minify: true,
+  outfile: "dist/ag-plus.js",
+  banner: { js: "/*!" + read("LICENSE", "utf8") + "*/" },
+});

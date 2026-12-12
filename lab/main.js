@@ -180,7 +180,7 @@ async function boot() {
           " · " +
           state.objects.toLocaleString() +
           " objects\nSame camera, geometry and resolution.";
-        report = { version: "0.6.0", drawCallReductionPercent: percent, runs };
+        report = { version: "1.0.0", drawCallReductionPercent: percent, runs };
       } else {
         scene.reset();
         scene.pause(false);

@@ -10,11 +10,34 @@ button,select{pointer-events:auto;font:inherit;border:1px solid #fff4;cursor:poi
 @media(max-width:720px){#track{width:88vw}aside{max-height:calc(100dvh - 160px);overflow:auto}nav button{padding:0 11px}}
 @media(max-width:365px){nav button{padding:0 7px}header{padding-left:8px;padding-right:8px}nav{gap:4px}}
 @media(max-height:480px){#track{top:60px;width:52vw;height:32px}aside{top:96px;max-height:calc(100dvh - 108px)}}
+
+#race,#retry{background:#9ffff1;color:#06212b;font-weight:bold}
+#racehud{position:absolute;inset:0;pointer-events:none;background:linear-gradient(#020d1ada,transparent 22%,transparent 75%,#020d1abe)}
+#racehud button{pointer-events:auto}
+#racehead,#racefoot{position:absolute;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#racehead{top:max(18px,env(safe-area-inset-top))}
+#racefoot{bottom:max(20px,env(safe-area-inset-bottom));font-variant-numeric:tabular-nums}
+#points{display:block;color:#99fff3;font-size:clamp(25px,4vw,44px);font-weight:bold;letter-spacing:-1px}
+#counter{font:14px monospace;white-space:nowrap}
+#feedback{position:absolute;top:23%;left:0;right:0;text-align:center;font-weight:600;font-size:clamp(16px,2.5vw,28px);text-shadow:0 2px 8px #000}
+#progress{position:absolute;bottom:0;height:4px;background:#9ffff1}
+#finish{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#061524ed;border:1px solid #bef9ff55;padding:26px;border-radius:18px;text-align:center;width:min(78vw,355px);backdrop-filter:blur(18px)}
+#finish h1{font-size:40px}
+#finish p{line-height:1.6;color:#b6cbd9}
+#steer{font-size:13px;text-shadow:0 1px 4px #000}
+@media(max-width:540px){#racehead button,#controls button{padding:0 10px}#racehead small{font-size:9px;letter-spacing:1px}#counter{font-size:12px}#racehead{gap:4px}#steer{font-size:12px}#racehead nav{gap:4px}}
+@media(max-width:370px){#controls button,#racehead button{padding:0 6px}#racehead small{letter-spacing:0}}
 </style>
 <canvas aria-label="Meridian basin. Tap to interact. Drag to look around. Move with W A S D or the arrow keys."></canvas>
-<div id=hud><header><div><b>AG<i>+</i></b> <small> &nbsp; ENGINE &nbsp; / &nbsp; 0.6</small></div><nav><button id=audio aria-pressed=false>Sound</button><button id=mode>Night</button><button id=stats aria-pressed=false>Stats</button><button id=hide title="Hide controls (H)">Hide</button></nav></header>
+<div id=hud><header><div><b>AG<i>+</i></b> <small> &nbsp; ENGINE &nbsp; / &nbsp; 1.0</small></div><nav><button id=audio aria-pressed=false>Sound</button><button id=mode>Night</button><button id=stats aria-pressed=false>Stats</button><button id=hide title="Hide controls (H)">Hide</button></nav></header>
 <footer><div><small>REALTIME &nbsp; / &nbsp; 01</small><h1>Meridian</h1><div id=hint>Drag to look · Scroll to move · WASD to fly · Click to interact</div></div>
-<div id=controls><button id=home>Reset</button><button id=pause>Pause</button><button id=fly>&#9654;&#65038; &nbsp; Fly through</button></div></footer>
+<div id=controls><button id=race>Race</button><button id=home>Reset</button><button id=pause>Pause</button><button id=fly>&#9654;&#65038; &nbsp; Fly through</button></div></footer>
 <aside id=panel hidden><small>WEBGL 2 &nbsp; / &nbsp; LIVE</small><p id=data>Sampling…</p><select id=quality aria-label="Render resolution"><option value="0">Auto resolution</option><option value=".55">55% resolution</option><option value="1">Full resolution</option></select><p><button id=culling>Culling on</button> <button id=effects aria-pressed=true>Effects on</button></p><button id=save>Export samples ↓</button></aside>
 <div id=track hidden><input aria-label="Flight time" type=range min=0 max=36 value=0 step=0.01 id=seek><output id=clock>0.0 s</output></div></div><button id=show hidden>Show controls</button><div id=error role=alert></div>
+<section id=racehud hidden>
+<div id=racehead><div><small id=runlabel>SLIPSTREAM</small><span id=points>0</span></div><span id=counter></span><nav><button id=hold>Pause</button><button id=exit>Exit</button></nav></div>
+<div id=feedback aria-live=polite></div>
+<div id=racefoot><span id=steer></span><span id=remaining></span></div><div id=progress></div>
+<div id=finish hidden><small>SLIPSTREAM &nbsp; / &nbsp; FINISH</small><h1 id=total></h1><p id=summary></p><button id=retry>Race again</button> <button id=replay>Replay</button> <button id=leave>Exit</button></div>
+</section>
 <script>CODEHERE</script></html>

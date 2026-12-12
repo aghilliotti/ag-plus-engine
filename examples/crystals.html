@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>AG+ • Crystal tide</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body {
+      margin: 0;
+      background: #001422;
+      color: white;
+      font: 15px system-ui;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100dvh;
+    }
+    button {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      background: #081726bd;
+      color: inherit;
+      border: 1px solid #ffffff77;
+      border-radius: 24px;
+      padding: 13px 20px;
+      cursor: pointer;
+    }
+  </style>
+  <canvas
+    aria-label="Crystal tide, rotating geometric sculptures over a reflective sea"
+  ></canvas>
+  <button>Pause</button>
+  <script src="../ag-plus.js"></script>
+  <script>
+    const canvas = document.querySelector("canvas");
+    const draw = AGPlus.createRenderer(canvas);
+    const mesh = new AGPlus.Cluster();
+    mesh.point(0, 1, 0, 5);
+    mesh.point(0, -1, 0, 5);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      mesh.point(0.35 * Math.cos(a), 0, 0.35 * Math.sin(a), 5);
+    }
+    for (let i = 0; i < 6; i++) {
+      const j = 2 + i,
+        k = 2 + ((i + 1) % 6);
+      mesh.i.push(0, j, k, 1, k, j);
+    }
+    const crystals = new AGPlus.Instances(mesh.finish(), 512);
+    let paused = false,
+      previous = 0,
+      time = 0;
+    const button = document.querySelector("button");
+    button.onclick = () => {
+      paused = !paused;
+      button.textContent = paused ? "Play" : "Pause";
+    };
+    function resize() {
+      const scale = Math.min(
+        devicePixelRatio,
+        1.5,
+        Math.sqrt(1500000 / (innerWidth * innerHeight)),
+      );
+      canvas.width = Math.max(2, Math.round(innerWidth * scale));
+      canvas.height = Math.max(2, Math.round(innerHeight * scale));
+    }
+    resize();
+    addEventListener("resize", resize);
+    function frame(now) {
+      if (!paused) time += Math.min(0.1, (now - previous) / 1000);
+      previous = now;
+      crystals.clear();
+      for (let i = 0; i < 512; i++) {
+        const a = i * 2.39996 + time * 0.16,
+          r = 1.3 + 0.53 * Math.sqrt(i);
+        const wave = Math.sin(r * 1.55 - time * 1.9);
+        crystals.add(
+          [r * Math.cos(a), 1.6 + wave * 0.85, 16 + r * Math.sin(a)],
+          0.26 + 0.15 * wave,
+          [0, Math.sin(a), 0, Math.cos(a)],
+          i % 5 ? [0.08, 0.68, 1, 0.75 + wave * 0.23] : [1, 0.48, 0.12, 1],
+        );
+      }
+      draw({
+        eye: [0, 4, 0],
+        yaw: 0,
+        pitch: -0.08,
+        fov: 1,
+        time,
+        night: 1,
+        instances: [crystals],
+      });
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</html>

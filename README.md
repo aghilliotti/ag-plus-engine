@@ -1,10 +1,16 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v0.6.0
+Browser game runtime and rendering lab · MIT · v1.0.0
 
-![Three simultaneous impacts in Meridian, rendered with AG+](demo/impact.jpg)
+![Slipstream in Meridian, rendered with AG+](demo/slipstream.jpg)
 
 **[Download Meridian](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Meridian.html)** and open the saved HTML file in a WebGL2 browser. The single file generates the world at startup. It needs no network connection, external assets or installation. If the link displays source, save the page as HTML.
+
+Choose **Race** to play Slipstream. Steer with A/D, the arrow keys, a horizontal drag or the first gamepad's left stick. Line up the glider's center with the cyan gate. The orange gates preview the course. Hit all 11 in the center for 3,025 points. Each run lasts 20 simulation seconds. P pauses and Escape exits. Replay runs the recorded inputs, and Race again starts fresh. The best score is saved locally when browser storage is available.
+
+**Build a scene** with the [standalone JavaScript runtime](ag-plus.js), [SDK guide](SDK.md) and [512-instance starter](examples/crystals.html). The [1.0 evaluation](benchmarks/V1.md) includes comparison data, limits and reproduction steps.
+
+## Explore Meridian
 
 Tap the water for a ripple, the rocks for sparks or the portal for a pulse. **Stats → Effects** toggles the particle and impact passes.
 
@@ -15,11 +21,13 @@ Select **Fly through** for a 36-second camera route through the ring and back. D
 - **Meridian** uses a custom WebGL2 rasterizer, procedural mountains, a half-resolution reflection pass, animated water and a post-processing pass. The geometry is partitioned into clusters with conservative visibility checks. The renderer combines consecutive visible ranges and uses WEBGL_multi_draw when available.
 - **Caldera and Trefoil** use the PlayCanvas 3D runtime. **Mosaic** exercises a dedicated flat-color WebGL2 renderer. All three are in the separate lab build.
 
+![Three simultaneous impacts in Meridian, rendered with AG+](demo/impact.jpg)
+
 ## Inside the renderer
 
 Meridian tests each camera ray against a tilted circular opening to select the sky and lighting on the other side. The ringed planet is shaded procedurally. The water reflects both views. This technique uses one shared landscape with two lighting environments.
 
-The engine simplifies distant mountain tiles while matching their edges to neighboring tiles. It clips triangles at the waterline before upload. With a stationary camera it reuses the reflected view and static landscape. Only the changing water and the part of the final composite it can affect need to be shaded again.
+The engine simplifies distant mountain tiles while matching their edges to neighboring tiles. It clips triangles at the waterline before upload. With a stationary camera it reuses the reflected view and static landscape. With no dynamic geometry or point lights, the water, lower composite and particles can update independently. In a race, AG+ uploads each instance batch once and draws it into both the reflected and primary views. The engine shades the terrain, glider and water with up to four point lights.
 
 A normalized screen ray passes through chunk bounds and triangles to locate a tap. The particle shader generates 3,072 ambient points plus 1,024 per burst in one draw. It evaluates motion from age, rejects fragments behind the landscape using the depth texture and adds light after compositing. Only water impacts enter the ripple calculation. Six simultaneous bursts fit in the uniform arrays. The oldest expires first. Particles follow analytic paths with gravity and disappear below the waterline. They don't bounce off geometry or appear in reflections.
 
@@ -41,7 +49,7 @@ npm test
 npm run build
 ```
 
-The build produces `dist/Meridian.html` and `dist/AG-Plus-Engine.html`. Open the latter locally in a graphics-enabled browser. The build embeds scripts, font and notices. For deployment serve the file over HTTPS. WebGPU is requested first, with WebGL2 fallback. Add `#webgl2` to the URL before loading to force WebGL2.
+The build produces `dist/ag-plus.js`, `dist/Meridian.html` and `dist/AG-Plus-Engine.html`. Open the latter locally in a graphics-enabled browser. The build embeds scripts, font and notices. For deployment serve the file over HTTPS. WebGPU is requested first, with WebGL2 fallback. Add `#webgl2` to the URL before loading to force WebGL2.
 
 Select Trefoil from the scene menu. Drag to rotate the trefoil. Change the mesh density in Settings to select 59,904, 119,808 or 239,616 triangles. Wireframe switches primitives. Pause stops scene motion while rendering continues.
 

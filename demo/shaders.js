@@ -1,6 +1,19 @@
 export const header = `#version 300 es
 precision highp float;
 uniform vec3 eye;
+uniform vec4 lamps[4];
+uniform vec3 radiance[4];
+uniform highp int lampCount;
+vec3 localLight(vec3 p,vec3 N){
+ vec3 c=vec3(0.);
+ for(int i=0;i<lampCount;i++){
+  vec3 d=lamps[i].xyz-p;
+  float r2=dot(d,d);
+  float falloff=max(0.,1.-r2*lamps[i].w);
+  c+=radiance[i]*falloff*falloff*max(0.,dot(d,N))*inversesqrt(max(.0001,r2));
+ }
+ return c;
+}
 uniform mat3 basis;
 uniform vec2 lens;
 uniform float flip,time,phase;
@@ -130,6 +143,7 @@ void main(){
  if(material==4.)c+=vec3(.12,.116,.099)*(.6+.55*normal.y);
  if(material==3.)c=mix(vec3(1.6,.86,.28),vec3(.24,1.15,1.6),night);
  }
+ c+=localLight(pos,normal);
  float haze=1.-exp(-max(0.,d-19.)*.0105);
  if(night>.01 && material<1.5){
  vec3 crystal=vec3(.08,.6,.86)*smoothstep(.68,.94,grit)*smoothstep(.21,.76,coarse);
@@ -192,6 +206,7 @@ void main(){
  vec3 c=mix(vec3(.016,.126,.168)*(1.-night*.53),r,.32+.64*fresnel);
  vec3 R=normalize(vec3(rd.x+rip.x*.12,-rd.y+rip.y*.79,rd.z));
  c+=lightColor()*pow(max(0.,dot(R,sunDir())),1250.)*1.8;
+ c+=.34*localLight(p,normalize(vec3(rip.x,1.,rip.y)));
  c+=foam*vec3(.33,.86,1.);
  c+=lightColor()*.2*exp(-abs(p.x)*.35-abs(p.z-44.)*.14);
  result=vec4(c,1.);

@@ -1,6 +1,6 @@
 {
   "name": "ag-plus-engine",
-  "version": "0.6.0",
+  "version": "1.0.0",
   "description": "Browser rendering engine with a procedural WebGL2 portal demo, 2D batching and PlayCanvas labs",
   "main": "src/engine.js",
   "scripts": {
@@ -22,5 +22,10 @@
     "@babylonjs/core": "^9.39.0",
     "prettier": "^3.10.2",
     "three": "^0.187.0"
+  },
+  "exports": {
+    ".": "./src/engine.js",
+    "./core": "./src/index.js",
+    "./ag-plus.js": "./ag-plus.js"
   }
 }

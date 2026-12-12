@@ -1,3 +1,4 @@
+import * as instancing from "./instances.js";
 import { random, planes, visibleBox, basis } from "./landscape.js";
 export function renderer(canvas, chunks, s) {
   const gl = canvas.getContext("webgl2", {
@@ -6,6 +7,8 @@ export function renderer(canvas, chunks, s) {
     preserveDrawingBuffer: false,
   });
   if (!gl) throw Error("WebGL2 unavailable");
+  const buffers = [];
+  let disposed = false;
   function program(v, f) {
     const p = gl.createProgram();
     for (const [type, src] of [
@@ -37,6 +40,9 @@ export function renderer(canvas, chunks, s) {
       "sources",
       "normals",
       "impactCount",
+      "lampCount",
+      "lamps",
+      "radiance",
       "viewportHeight",
       "surfaceDepth",
     ])
@@ -45,6 +51,8 @@ export function renderer(canvas, chunks, s) {
   }
   const particles =
     s.particleVertex && program(s.particleVertex, s.particleFragment);
+  const lamps = new Float32Array(16),
+    radiance = new Float32Array(12);
   const sources = new Float32Array(24),
     waterSources = new Float32Array(24),
     normals = new Float32Array(24);
@@ -85,6 +93,12 @@ export function renderer(canvas, chunks, s) {
       t,
       fb,
       depth,
+      dispose() {
+        gl.deleteTexture(t);
+        gl.deleteFramebuffer(fb);
+        if (readable) gl.deleteTexture(depth);
+        else if (withDepth) gl.deleteRenderbuffer(depth);
+      },
       size(w, h) {
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(
@@ -175,6 +189,7 @@ export function renderer(canvas, chunks, s) {
   }
   function upload(type, data) {
     const b = gl.createBuffer();
+    buffers.push(b);
     gl.bindBuffer(type, b);
     gl.bufferData(type, data, gl.STATIC_DRAW);
   }
@@ -193,7 +208,9 @@ export function renderer(canvas, chunks, s) {
     bandH = 0,
     ready = false;
 
-  return function draw({
+  const streams = new Map();
+  let modelProgram;
+  function draw({
     eye,
     yaw,
     pitch,
@@ -204,7 +221,10 @@ export function renderer(canvas, chunks, s) {
     cache = true,
     effects = false,
     impacts = [],
+    instances = [],
+    lights = [],
   }) {
+    if (disposed) throw Error("Renderer disposed");
     const w = canvas.width,
       h = canvas.height,
       m = basis(yaw, pitch),
@@ -219,6 +239,22 @@ export function renderer(canvas, chunks, s) {
     let triangles = 0,
       batches = 0,
       visible = 0;
+    if (lights.length > 4) throw RangeError("At most four point lights");
+    for (let i = 0; i < lights.length; i++) {
+      const { position, radius, color } = lights[i];
+      if (
+        !(radius > 0) ||
+        !Number.isFinite(radius) ||
+        position.length !== 3 ||
+        color.length !== 3 ||
+        !position.every(Number.isFinite) ||
+        !color.every(Number.isFinite)
+      )
+        throw RangeError("Invalid point light");
+      lamps.set(position, 4 * i);
+      lamps[4 * i + 3] = 1 / (radius * radius);
+      radiance.set(color, 3 * i);
+    }
     let splashes = 0;
     const active = effects && particles ? Math.min(6, impacts.length) : 0;
     for (let i = 0; i < active; i++) {
@@ -235,6 +271,13 @@ export function renderer(canvas, chunks, s) {
     }
     function use(p, flip) {
       gl.useProgram(p.p);
+      if (p.lampCount) {
+        gl.uniform1i(p.lampCount, lights.length);
+        if (lights.length) {
+          gl.uniform4fv(p.lamps, lamps);
+          gl.uniform3fv(p.radiance, radiance);
+        }
+      }
       if (p === sea) {
         gl.uniform1i(p.impactCount, splashes);
         if (splashes) gl.uniform4fv(p.sources, waterSources);
@@ -262,8 +305,24 @@ export function renderer(canvas, chunks, s) {
     // The terrain and reflected sky are time independent. Water overwrites
     // the same covered pixels with depth writes disabled on every frame.
     const key = [...eye, yaw, pitch, fov, night, w, h, cull].join(",");
-    const cached = cache && lastKey === key;
-    lastKey = key;
+    for (const [batch, stream] of streams) {
+      if (!instances.includes(batch)) {
+        stream.dispose();
+        streams.delete(batch);
+      }
+    }
+    let dynamicTriangles = 0;
+    for (const batch of instances) {
+      if (!batch.count) continue;
+      modelProgram ??= program(instancing.vertex, instancing.fragment);
+      if (!streams.has(batch))
+        streams.set(batch, instancing.instanceBuffer(gl, batch));
+      streams.get(batch).upload();
+      dynamicTriangles += (batch.mesh.indices.length / 3) * batch.count;
+    }
+    const cached =
+      !dynamicTriangles && !lights.length && cache && lastKey === key;
+    lastKey = dynamicTriangles || lights.length ? null : key;
     const clipping = planes(m, tx, ty);
     // A water sample moves at most 0.132 UV units plus the bilinear footprint.
     const reflectionRows = Math.max(
@@ -333,6 +392,14 @@ export function renderer(canvas, chunks, s) {
             batches++;
           }
         gl.disable(gl.CULL_FACE);
+        if (dynamicTriangles) {
+          use(modelProgram, flip);
+          for (const batch of instances)
+            if (batch.count) {
+              streams.get(batch).draw();
+              batches++;
+            }
+        }
         gl.depthFunc(gl.LEQUAL);
         full(sky, flip);
         gl.depthFunc(gl.LESS);
@@ -410,6 +477,7 @@ export function renderer(canvas, chunks, s) {
       points,
       active,
       cached,
+      dynamicTriangles: 2 * dynamicTriangles,
       triangles,
       batches,
       visible,
@@ -417,5 +485,23 @@ export function renderer(canvas, chunks, s) {
       fullTriangles: (count * 2) / 3,
       multidraw: !!multi,
     };
+  }
+  draw.releaseInstances = () => {
+    for (const stream of streams.values()) stream.dispose();
+    streams.clear();
   };
+  draw.dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    draw.releaseInstances();
+    gl.useProgram(null);
+    gl.bindVertexArray(null);
+    gl.deleteVertexArray(vao);
+    for (const b of buffers) gl.deleteBuffer(b);
+    for (const t of [main, mirror, band]) t?.dispose();
+    for (const p of [particles, modelProgram, rock, sea, sky, post])
+      if (p) gl.deleteProgram(p.p);
+    gl.deleteTexture(noise);
+  };
+  return draw;
 }
