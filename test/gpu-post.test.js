@@ -4,11 +4,12 @@ import { spawnSync } from "node:child_process";
 import { build } from "esbuild";
 import { createGPUPost, gpuHDRSettings } from "../src/gpu-post.js";
 
-test("WebGPU HDR accepts the spatial WebGL controls and rejects temporal history", () => {
+test("WebGPU HDR accepts the WebGL controls including optional temporal history", () => {
   assert.equal(gpuHDRSettings(false), null);
+  assert.equal(gpuHDRSettings({ taa: true }).taa, true);
   assert.deepEqual(gpuHDRSettings(true), gpuHDRSettings({}));
   for (const hdr of [
-    { taa: true },
+    { taa: 1 },
     { exposure: 0 },
     { bloom: 5 },
     { levels: 1.5 },

@@ -162,9 +162,8 @@ test(
    scene.add({id:"b",mesh,material:mask,position:[100,0,0]}).add({id:"c",mesh,material:{...mask,color:[0,0,1]},position:[100,0,0]}).add({id:"d",mesh,position:[100,0,0]});
    const stats=stage.draw(scene,camera);
    out.push(stats.batches,stats.meshes,stats.textures,await stage.visibleCount());
-   for(const material of [{alphaMode:"BLEND"},{normalTexture:new ImageData(128,128)}]){
-     try{draw(material)}catch(e){out.push(e.message)}
-   }
+   out.push(draw({...mask,alphaMode:"BLEND",opacity:.5}));
+   try{draw({normalTexture:new ImageData(128,128)})}catch(e){out.push(e.message)}
    out.push(stage.draw(new Scene()).textures);
    stage.dispose();
    stage=await createGPUStage(canvas,{ambient:1,sun:[0,0,-1],background:[0,0,0]});
@@ -220,7 +219,7 @@ test(
         ambient[0] < 131,
       run.stdout,
     );
-    assert.match(blend, /BLEND/);
+    assert.ok(Math.abs(blend[0] - (red[0] * 0.5 * 128) / 255) <= 1, run.stdout);
     assert.match(budget, /maxBytes/);
   },
 );

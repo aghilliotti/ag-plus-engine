@@ -9,7 +9,7 @@
     "play/lumen.json": "cb493cc9aac329800b42624d02cc0006099e2f8e84c08362332e1781880f1552",
     "src/adventure.js": "1fc6fedd949b0a5c2e2b79a6f73cb0cd54bba89d6c074ae2129a9eedbc6c5a66",
     "src/motion.js": "c6f187a8c6da175d36230aaf39b653899c5f9e42d7a440a277ada7bd049f4bc5",
-    "package.json": "95e9882e92b8e46e3de374448f3abbb93fdc589fdc9fb8e996b4204f7494a0f1"
+    "package.json": "ebf491040469fbe263f81060b7e15da2cee34f07a1f86c51f8d06332b0a753c5"
   },
   "seeds": "Inclusive integer ranges below. Each case starts with an independent 32-bit LCG, multiplier 1664525 and increment 1013904223.",
   "hashMethod": "SHA-256 of newline-separated case hashes in seed order, including a final LF. Case hashes cover JSON inputs. Result hashes cover JSON observations or rejection paths.",
@@ -111,5 +111,5 @@
   },
   "total": 100000,
   "failed": 0,
-  "elapsedMs": 16668
+  "elapsedMs": 17663
 }

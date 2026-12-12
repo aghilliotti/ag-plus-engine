@@ -17,11 +17,26 @@ export interface ModelLight {
   innerConeAngle?: number;
   outerConeAngle?: number;
 }
+/** Imported nodes with morph targets expose a local weight vector. */
+export interface ModelScene extends Scene {
+  get(id: string): ReturnType<Scene["get"]> & { weights?: Float32Array };
+  set(
+    id: string,
+    partial: Parameters<Scene["set"]>[1] &
+      (
+        | { weights?: never }
+        | {
+            mesh?: never;
+            weights: readonly number[] | Float32Array | Float64Array;
+          }
+      ),
+  ): this;
+}
 export interface ImportedModel {
   /** Scene traversal order, including repeated instances. */
   lights: ModelLight[];
   /** Selected scene with any skins already bound to their primitive nodes. */
-  scene: Scene;
+  scene: ModelScene;
   /** Node and joint tracks targeting this scene, in file order. */
   animations: SceneClip[];
   /** glTF node index to Scene id, null for nodes outside the selection. */

@@ -60,6 +60,9 @@ for (const name of [
   "graph-series.json",
   "rigid-world.json",
   "rigid-islands.json",
+  "rigid-series.json",
+  "pick-series.json",
+  "rigid-device.js",
   "native-device.js",
   "native-skin-device.js",
   "native-renderer.json",
@@ -83,7 +86,7 @@ for (const name of [
 ])
   out("benchmarks/" + name, name);
 // Source fingerprints keep the public data tied to the SDK build.
-for (const report of ["native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world", "rigid-islands"]) {
+for (const report of ["native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world", "rigid-islands", "rigid-series"]) {
   const sample = JSON.parse(read("benchmarks/" + report + ".json"));
   for (const [source, hash] of Object.entries(sample.sha256)) {
     // The standalone Three test page is built only by npm run compare3d.
@@ -94,6 +97,12 @@ for (const report of ["native-check", "native-pipeline", "native-renderer", "mer
     if (createHash("sha256").update(read(input)).digest("hex") !== hash)
       throw Error("Stale " + report + " measurements for " + source);
   }
+}
+const picks = JSON.parse(read("benchmarks/pick-series.json"));
+const pickSources = Object.entries(picks.sources).map(([f, hashes]) => [f, hashes.current]);
+for (const [name, hash] of [...pickSources, ["benchmarks/pick-series.mjs", picks.scriptSHA256]]) {
+  if (createHash("sha256").update(read(name)).digest("hex") !== hash)
+    throw Error("Stale pick measurements for " + name);
 }
 const report = JSON.parse(read("benchmarks/duel/results.json"));
 if (
@@ -140,7 +149,8 @@ if (
   );
 out("eden/tide-check.json", "tide-check.json");
 out("blueprints/vaults.json", "vaults.json");
-out("summit/check.json", "summit10.json");
+out("benchmarks/summit-10.0.json", "summit10.json");
+out("summit/check.json", "summit-current.json");
 out("indirect/check.json", "orbit-check.json");
 out("blueprints/schema.json", "blueprint-schema.json");
 out("play/lumen.json", "lumen.json");

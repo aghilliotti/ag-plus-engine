@@ -1,7 +1,7 @@
 {
   "method": "Offline Chromium, SwiftShader Vulkan and WebGL 2. Work counters and pixels only. No hardware timings.",
   "sha256": {
-    "dist/ag-native.js": "785224693bc68b01a129baf67cd9166680a7a173cb7411f143bb3633a711a52f",
+    "dist/ag-native.js": "1cac9c414ba43b20e5e8c4c3504f468d141cb9f8f56ce699871e72acb1f01e68",
     "tools/native.mjs": "dccab54e67a052fa189d489077b3c1223a8a29ce02a567df5fc9a24e730991a5",
     "benchmarks/native-pipeline.py": "11efd3144c7d69abd1e853fad74dc4408714535a9b984fbf9385b2e263ada615"
   },
@@ -173,6 +173,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 2030588,
@@ -182,6 +183,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -194,6 +196,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 116,
@@ -203,6 +206,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -215,6 +219,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 180,
@@ -224,6 +229,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -236,6 +242,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 260,
@@ -245,6 +252,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -257,6 +265,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 196,
@@ -266,6 +275,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -278,6 +288,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 180,
@@ -287,6 +298,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -299,6 +311,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 2,
+        "transparentDrawCalls": 0,
         "meshes": 2,
         "textures": 0,
         "uploadedBytes": 2030608,
@@ -308,6 +321,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -320,6 +334,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 2029940,
@@ -329,6 +344,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -341,6 +357,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 6920,
@@ -350,6 +367,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -362,6 +380,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 116,
@@ -371,6 +390,7 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
@@ -383,6 +403,7 @@
       "gpu": {
         "instances": 14096,
         "batches": 1,
+        "transparentDrawCalls": 0,
         "meshes": 1,
         "textures": 0,
         "uploadedBytes": 640116,
@@ -392,12 +413,13 @@
         "environmentBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "gpuSkins": 0,
         "paletteBytes": 0
       },
       "visible": 10000,
       "glVisible": 10000,
-      "hash": 3237621852,
+      "hash": 888434690,
       "nonblank": 96942
     },
     "paused": true,

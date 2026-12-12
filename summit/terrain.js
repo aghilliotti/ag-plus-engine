@@ -24,7 +24,7 @@ function height(x, z, octaves = 8) {
   let u = x + 240 * (noise(x * 0.002, z * 0.002) - 0.5),
     v = z + 230 * (noise(x * 0.002 + 37, z * 0.002) - 0.5);
   const side = Math.abs(u - river(z));
-  const valley = Math.max(0, Math.min(1, (side - 150) / 1100));
+  const valley = Math.max(0, Math.min(1, (side - 235) / 1330));
   let a = u * 0.0011 + 51.23,
     b = v * 0.0011 + 85.04;
   let r = 0,
@@ -45,10 +45,10 @@ function height(x, z, octaves = 8) {
     1 - Math.hypot((u + 580) * 0.00056, (v - 720) * 0.00055),
   );
   const edge = Math.min(1, Math.max(0, (z + 400) / 1800));
-  const profile = Math.min(1, Math.max(valley, edge));
+  const profile = Math.min(1, Math.max(valley ** 1.6, edge));
   const low =
     80 * noise(x * 0.005, z * 0.005) + 92 * noise(x * 0.001, z * 0.001) - 84;
-  return -84 + low + (profile * (240 + 665 * r) + massif * 875);
+  return -84 + low + (profile * (240 + 665 * r) + massif * 1080);
 }
 export const n = 32;
 export function indices() {
@@ -150,5 +150,47 @@ export function surface(page) {
           h[k] * 0.043,
         );
     }
-  return { ...mesh, pixels };
+  return { ...mesh, pixels, trees: forest(page, mesh.vertices) };
+}
+
+// Stable world grid. Interpolate the same diagonal as the terrain indices,
+// so roots stay attached when a finer page replaces its parent.
+function forest({ left, top, span }, vertices) {
+  const trees = [],
+    w = n + 1;
+  if (span <= 1024 && top < 0) {
+    const spacing = 16;
+    for (let i = left / spacing; i < (left + span) / spacing; i++)
+      for (let j = top / spacing; j < (top + span) / spacing; j++) {
+        const x = (i + 0.08 + 0.84 * hash(i, j)) * spacing,
+          z = (j + 0.08 + 0.84 * hash(j + 32, i)) * spacing,
+          u = ((x - left) * n) / span,
+          v = ((z - top) * n) / span,
+          a = Math.floor(u),
+          b = Math.floor(v),
+          k = (a + b * w) * 7,
+          s = u - a,
+          t = v - b;
+        const at = (idx) =>
+          s + t <= 1
+            ? vertices[k + idx] * (1 - s - t) +
+              vertices[k + idx + 7] * s +
+              vertices[k + idx + 7 * w] * t
+            : vertices[k + idx + 7 * w + 7] * (s + t - 1) +
+              vertices[k + idx + 7] * (1 - t) +
+              vertices[k + idx + 7 * w] * (1 - s);
+        const y = at(1);
+        if (y < 2 || y > 485 || at(3) ** 2 + at(5) ** 2 > 1.65) continue;
+        const grove = noise(x * 0.008, z * 0.008);
+        if (grove + 0.25 * hash(i + 8, j) < 0.26 + y * 0.0012) continue;
+        trees.push(
+          x,
+          y,
+          z,
+          (15 + 21 * hash(i, j + 347)) * (1 - y * 0.001),
+          at(6),
+        );
+      }
+  }
+  return new Float32Array(trees);
 }

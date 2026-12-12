@@ -1513,6 +1513,11 @@ html {
   opacity: 0.68;
   font-size: 0.8em;
 }
+#physics-test,
+#sleep,
+#contacts,
+#picking,
+#meridian-current,
 #quality,
 #skinning,
 #native-gpu,
@@ -1526,3 +1531,7 @@ html {
 #skinning h3 {margin-top: 2.5rem;}
 #skinView {max-width: 512px;margin-top: 1rem;}
 #skinning .buttons button:disabled, #native-device button:disabled {opacity:.45;cursor:default;}
+
+#physics-test h3 { margin-top: 2.5rem; }
+#rigidInfo { font-size: 1rem; line-height: 1.6; }
+#rigidResult td:first-child { text-align: left; }

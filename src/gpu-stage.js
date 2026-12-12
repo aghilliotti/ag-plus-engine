@@ -17,7 +17,7 @@ struct Frame {
 struct Item {
   color:vec4f, emission:vec4f,
   center:vec3f, batch:u32, extent:vec3f, start:u32,
-  sign:f32, flatNormal:f32, twoSided:f32, masked:f32
+  sign:f32, flatNormal:f32, twoSided:f32, coverage:f32
 }
 @group(0) @binding(0) var<uniform> frame:Frame;
 @group(0) @binding(1) var<storage,read> items:array<Item>;
@@ -209,11 +209,11 @@ fn mappedNormal(s:Surface,n:vec3f,back:bool)->vec3f {
   let world=t*m.x+cross(n,t)*hand*m.y+n*m.z;
   return normalize(select(world,-world,back));
 }`;
-const sampleMaps = `
+const sampleMaps = (blend) => `
   if((maps.mask&1u)!=0u){
     let rgba=textureSampleGrad(baseMap,linearRepeat,s.uv,uvX,uvY);
     base*=rgba.rgb;
-    if(rgba.a*maps.opacity<maps.cutoff){discard;}
+    ${blend ? "opacity*=rgba.a;" : "if(rgba.a*maps.opacity<maps.cutoff){discard;}"}
   }
   if((maps.mask&2u)!=0u){
     let mr=textureSampleGrad(mrMap,linearRepeat,s.uv,uvX,uvY);
@@ -290,7 +290,8 @@ fn visibility(p:vec3f,n:vec3f)->f32 {
     +textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+e,z)
     +textureSampleCompareLevel(shadowMap,shadowSampler,q.xy-e,z));
 }`;
-function render(mapped, skinned, lighting, hdr, env, shadows, caster) {
+function render(mapped, skinned, lighting, hdr, env, shadows, caster, blend) {
+  const motion = hdr?.taa && !caster;
   return (
     shared(
       lighting
@@ -298,6 +299,16 @@ function render(mapped, skinned, lighting, hdr, env, shadows, caster) {
         : "",
     ) +
     `
+${
+  motion
+    ? `
+struct History { camera:mat4x4f, pixel:vec2f, jitter:vec2f }
+@group(0) @binding(12) var<uniform> history:History;
+@group(0) @binding(13) var<storage,read> priorModels:array<mat4x4f>;
+${skinned ? "@group(1) @binding(8) var<storage,read> priorPalette:array<mat4x4f>;" : ""}
+`
+    : ""
+}
 struct Surface {
   @builtin(position) clip:vec4f,
   @location(0) pos:vec3f,
@@ -305,6 +316,7 @@ struct Surface {
   @location(2) color:vec4f,
   @location(3) emission:vec4f,
   @location(4) flags:vec4f
+  ${motion ? ", @location(7) prior:vec4f" : ""}
   ${mapped ? ", @location(5) uv:vec2f, @location(6) tangent:vec4f" : ""}
 }
 ${shadows ? "@group(0) @binding(9) var<uniform> lightVP:mat4x4f;" : ""}
@@ -323,6 +335,23 @@ ${skinned ? "@group(1) @binding(7) var<storage,read> palette:array<mat4x4f>;" : 
   let item=items[id];
   let model=models[id];
   let world=model*vec4f(p,1.);
+  ${
+    motion
+      ? `
+  var oldPosition=vec4f(position,1.);
+  ${
+    skinned
+      ? `
+  var oldBlend=mat4x4f();
+  for(var i=0;i<4;i++){
+    if(weight[i]>0.){oldBlend+=weight[i]*priorPalette[joint[i]];}
+  }
+  oldPosition=oldBlend*oldPosition;`
+      : ""
+  }
+  let prior=history.camera*(priorModels[id]*oldPosition);`
+      : ""
+  }
   let clip=${caster ? "lightVP" : "frame.camera"}*world;
   let a=model[0].xyz;
   let b=model[1].xyz;
@@ -330,7 +359,8 @@ ${skinned ? "@group(1) @binding(7) var<storage,read> palette:array<mat4x4f>;" : 
   let cofactor=mat3x3f(cross(b,c),cross(c,a),cross(a,b));
   return Surface(vec4f(clip.xy,.5*(clip.z+clip.w),clip.w),world.xyz,
     item.sign*(cofactor*normal),item.color,item.emission,
-    vec4f(item.sign,item.flatNormal,item.twoSided,item.masked)
+    vec4f(item.sign,item.flatNormal,item.twoSided,item.coverage)
+    ${motion ? ", prior" : ""}
     ${mapped ? ", uv, vec4f(mat3x3f(a,b,c)*tangent.xyz,tangent.w*item.sign)" : ""});
 }
 ` +
@@ -360,7 +390,7 @@ fn brdf(base:vec3f,metal:f32,rough:f32,n:vec3f,v:vec3f,l:vec3f)->vec3f {
   let f=mix(f0,vec3f(1.),pow(1.-vh,5.));
   return nl*((1.-f)*(1.-metal)*base*.318309886+f*distribution*g);
 }
-@fragment fn fragment(s:Surface,@builtin(front_facing) front:bool)->@location(0) vec4f {
+fn shade(s:Surface,front:bool)->vec4f {
   ${mapped ? "let uvX=dpdx(s.uv); let uvY=dpdy(s.uv);" : ""}
   let face=cross(dpdy(s.pos),dpdx(s.pos));
   let back=front==(s.flags.x<0.);
@@ -373,7 +403,8 @@ fn brdf(base:vec3f,metal:f32,rough:f32,n:vec3f,v:vec3f,l:vec3f)->vec3f {
   var rough=s.emission.a;
   var emission=s.emission.rgb;
   var ao=1.;
-  ${mapped ? sampleMaps : ""}
+  var opacity=${blend ? "-s.flags.w" : "1."};
+  ${mapped ? sampleMaps(blend) : ""}
   let nv=max(dot(n,v),.0001);
   let f0=mix(vec3f(.04),base,metal);
   var direct=brdf(base,metal,rough,n,v,frame.sun)*vec3f(3.9,3.75,3.55);
@@ -385,11 +416,28 @@ fn brdf(base:vec3f,metal:f32,rough:f32,n:vec3f,v:vec3f,l:vec3f)->vec3f {
       frame.ambient*ao*${env ? "agEnvironment(n,v,base,metal,rough)" : "(sky*base*(1.-metal)+spec)"},vec3f(0.),vec3f(16384.));
   ${
     hdr
-      ? "return vec4f(c,1.);"
+      ? "return vec4f(c,opacity);"
       : `
   let x=saturate(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14));
-  return vec4f(select(12.92*x,1.055*pow(x,vec3f(1./2.4))-.055,x>=vec3f(.0031308)),1.);`
+  return vec4f(select(12.92*x,1.055*pow(x,vec3f(1./2.4))-.055,x>=vec3f(.0031308)),opacity);`
   }
+}
+${
+  motion
+    ? `
+struct Output { @location(0) color:vec4f, @location(1) velocity:vec4f }
+@fragment fn fragment(s:Surface,@builtin(front_facing) front:bool)->Output {
+  let color=shade(s,front);
+  let depth=min(65504.,1./s.clip.w);
+  if(${!!blend} || s.prior.w<=0.) { return Output(color,vec4f(0,0,-1,${blend ? "-1." : "depth"})); }
+  let prev=s.prior.xy/s.prior.w*vec2f(.5,-.5)+.5;
+  let delta=s.clip.xy*history.pixel-history.jitter-prev;
+  return Output(color,vec4f(clamp(delta,vec2f(-2),vec2f(2)),min(65504.,s.prior.w),depth));
+}`
+    : `
+@fragment fn fragment(s:Surface,@builtin(front_facing) front:bool)->@location(0) vec4f {
+  return shade(s,front);
+}`
 }`)
   );
 }
@@ -449,11 +497,14 @@ function pack(data, words, index, { matrix: m, material, mesh }, batch) {
   data[i + 16] = Math.sign(d);
   data[i + 17] = mesh.normals ? 0 : 1;
   data[i + 18] = material.doubleSided ? 1 : 0;
+  // Positive coverage marks rejected masks. BLEND stores negated opacity.
   data[i + 19] =
-    material.alphaMode === "MASK" &&
-    (material.opacity ?? 1) < (material.alphaCutoff ?? 0.5)
-      ? 1
-      : 0;
+    material.alphaMode === "BLEND"
+      ? -(material.opacity ?? 1)
+      : material.alphaMode === "MASK" &&
+          (material.opacity ?? 1) < (material.alphaCutoff ?? 0.5)
+        ? 1
+        : 0;
 }
 
 function prepareLODs(input) {
@@ -544,7 +595,7 @@ export async function createGPUStage(
   const device = await adapter.requestDevice();
   try {
     const format = gpu.getPreferredCanvasFormat();
-    function renderPipeline(mapped, skinned, caster = false) {
+    function renderPipeline(mapped, skinned, caster = false, blend = false) {
       const locations = mapped ? [0, 1, 2, 3, 4] : [0, 1, 2];
       if (skinned) locations.push(5, 6);
       const module = device.createShaderModule({
@@ -556,9 +607,10 @@ export async function createGPUStage(
           probe,
           shadows,
           caster,
+          blend,
         ),
       });
-      return device.createRenderPipelineAsync({
+      const descriptor = {
         layout: "auto",
         vertex: {
           module,
@@ -588,14 +640,34 @@ export async function createGPUStage(
           entryPoint: "fragment",
           targets: caster
             ? []
-            : [{ format: highRange ? "rgba16float" : format }],
+            : [
+                {
+                  format: highRange ? "rgba16float" : format,
+                  blend: blend
+                    ? {
+                        color: {
+                          srcFactor: "src-alpha",
+                          dstFactor: "one-minus-src-alpha",
+                        },
+                        alpha: {
+                          srcFactor: "one",
+                          dstFactor: "one-minus-src-alpha",
+                        },
+                      }
+                    : undefined,
+                },
+                ...(highRange?.taa ? [{ format: "rgba16float" }] : []),
+              ],
         },
         depthStencil: {
           format: "depth24plus",
-          depthWriteEnabled: true,
+          depthWriteEnabled: !blend,
           depthCompare: "less",
         },
-      });
+      };
+      return blend
+        ? device.createRenderPipeline(descriptor)
+        : device.createRenderPipelineAsync(descriptor);
     }
     const [post, mips, patch, filter, ...pipelines] = await Promise.all([
       createGPUPost(device, format, highRange ?? false),
@@ -653,6 +725,7 @@ export async function createGPUStage(
       patch,
       filter,
       pipelines,
+      renderPipeline,
       mips,
       lods,
       skinning,
@@ -677,6 +750,7 @@ function stage(
   patch,
   filter,
   pipelines,
+  renderPipeline,
   mips,
   lods,
   skinning,
@@ -693,6 +767,7 @@ function stage(
   const buffer = (size, usage) =>
     device.createBuffer({ size, usage: usage | U.COPY_DST });
   const uniform = buffer(frame.byteLength, U.UNIFORM);
+  const temporal = post?.taa && buffer(80, U.UNIFORM);
   const shadowMap =
     casters &&
     device.createTexture({
@@ -734,6 +809,8 @@ function stage(
     frameReady = false;
   let meshes = new Map(),
     batches = [],
+    transparent = [],
+    transparentDrawCalls = 0,
     images = new Map();
   const sampler = device.createSampler({
     addressModeU: "repeat",
@@ -791,9 +868,15 @@ function stage(
         })),
       );
     }
-    if (geometry.skin)
+    if (geometry.skin) {
       entries.push({ binding: 7, resource: { buffer: geometry.palette } });
-    if (casters)
+      if (temporal)
+        entries.push({
+          binding: 8,
+          resource: { buffer: geometry.priorPalette },
+        });
+    }
+    if (casters && !batch.blend)
       batch.casterGroup = device.createBindGroup({
         layout: casters[variant].getBindGroupLayout(1),
         entries: entries.filter((e) => e.binding <= 2 || e.binding === 7),
@@ -811,7 +894,11 @@ function stage(
       const weights = new Float32Array(skin.weights);
       geometry.joints = buffer(joints.byteLength, U.VERTEX);
       geometry.weights = buffer(weights.byteLength, U.VERTEX);
-      geometry.palette = buffer(pose.byteLength, U.STORAGE);
+      geometry.palette = buffer(
+        pose.byteLength,
+        U.STORAGE | (temporal ? U.COPY_SRC : 0),
+      );
+      if (temporal) geometry.priorPalette = buffer(pose.byteLength, U.STORAGE);
       geometry.lastPose = new Float32Array(pose.length);
       write(geometry.joints, joints);
       write(geometry.weights, weights);
@@ -847,6 +934,7 @@ function stage(
   }
   function destroy(mesh) {
     mesh.palette?.destroy();
+    mesh.priorPalette?.destroy();
     mesh.joints?.destroy();
     mesh.weights?.destroy();
     mesh.position.destroy();
@@ -862,8 +950,10 @@ function stage(
       storage.capacity === capacity
     )
       return;
+    post?.reset();
     storage?.details?.destroy();
     storage?.models.destroy();
+    storage?.priorModels?.destroy();
     storage?.objects.destroy();
     storage?.casterIDs?.destroy();
     storage?.ids.destroy();
@@ -871,7 +961,8 @@ function stage(
     storage = null;
     if (!count) return;
     const objects = buffer(count * attributes, U.STORAGE);
-    const models = buffer(count * 64, U.STORAGE);
+    const models = buffer(count * 64, U.STORAGE | (temporal ? U.COPY_SRC : 0));
+    const priorModels = temporal ? buffer(count * 64, U.STORAGE) : null;
     const ids = buffer(capacity * 4, U.STORAGE | U.VERTEX);
     const args = buffer(n * 20, U.STORAGE | U.INDIRECT | U.COPY_SRC);
     const details = lods ? buffer(n * 16, U.STORAGE) : null;
@@ -887,6 +978,22 @@ function stage(
         ],
       });
     }
+    const bindRender = (pipeline) =>
+      bind(
+        pipeline,
+        [
+          [0, uniform],
+          [1, objects],
+          [4, models],
+          ...(temporal
+            ? [
+                [12, temporal],
+                [13, priorModels],
+              ]
+            : []),
+        ],
+        extras,
+      );
     storage = {
       objects,
       details,
@@ -897,6 +1004,7 @@ function stage(
       count,
       n,
       models,
+      priorModels,
       matrices: new Float32Array(count * 16),
       patches: new Uint32Array(count),
       edited: new Uint32Array(count),
@@ -924,17 +1032,8 @@ function stage(
           [9, light],
         ]),
       ),
-      renderGroups: pipelines.map((pipeline) =>
-        bind(
-          pipeline,
-          [
-            [0, uniform],
-            [1, objects],
-            [4, models],
-          ],
-          extras,
-        ),
-      ),
+      bindRender,
+      renderGroups: pipelines.map(bindRender),
     };
   }
   function uploadRanges(target, data, bytes, slots, count) {
@@ -960,10 +1059,12 @@ function stage(
       Math.ceil(count / 64) > limits.maxComputeWorkgroupsPerDimension
     )
       throw RangeError("WebGPU instance limit exceeded");
-    let bytes = base + count * (stride + (casters ? 8 : 4));
+    let bytes =
+      base + count * (stride + (temporal ? 64 : 0) + (casters ? 8 : 4));
     check(bytes);
     const next = new Map(),
       groups = [],
+      sorted = [],
       sources = new Map(),
       layouts = new Map(),
       slots = [];
@@ -1010,8 +1111,7 @@ function stage(
           );
         skins++;
       }
-      if (material.alphaMode === "BLEND")
-        throw TypeError("WebGPU stage does not support BLEND");
+      const blend = material.alphaMode === "BLEND";
       let geometry = next.get(identity);
       const old = meshes.get(identity);
       if (!geometry) {
@@ -1037,7 +1137,9 @@ function stage(
             skin.gpuPalette.byteLength > limits.maxStorageBufferBindingSize
           )
             throw RangeError("WebGPU skin buffer limit exceeded");
-          bytes += skin.vertices * 24 + skin.gpuPalette.byteLength;
+          bytes +=
+            skin.vertices * 24 +
+            skin.gpuPalette.byteLength * (temporal ? 2 : 1);
           check(bytes);
         }
         const version = skin?.gpuRevision ?? mesh.revision;
@@ -1082,7 +1184,7 @@ function stage(
             0,
             material.normalScale ?? 1,
             material.occlusionStrength ?? 1,
-            material.opacity ?? 1,
+            blend ? 1 : (material.opacity ?? 1),
             material.alphaMode === "MASK" ? (material.alphaCutoff ?? 0.5) : 0,
           ]);
           new Uint32Array(settings.buffer)[0] = maps.reduce(
@@ -1097,18 +1199,18 @@ function stage(
           layouts.set(material, layout);
         } else ({ key, maps, settings } = layout);
       }
+      if (blend) key = "blend/" + key;
       let batch = geometry.groups.get(key);
       if (!batch) {
-        bytes +=
-          geometry.levels.length * (lods ? 56 : 40) +
-          (settings?.byteLength ?? 0);
+        bytes += settings?.byteLength ?? 0;
         check(bytes);
         const prior = old?.groups.get(key);
         batch = {
           geometry,
           maps,
           settings,
-          variant: (maps ? 1 : 0) + (skin ? 2 : 0),
+          blend,
+          variant: (maps ? 1 : 0) + (skin ? 2 : 0) + (blend ? 4 : 0),
           index: 0,
           count: 0,
           params: prior?.params,
@@ -1116,6 +1218,25 @@ function stage(
           casterGroup: prior?.casterGroup,
         };
         geometry.groups.set(key, batch);
+      }
+      // Atomic append order cannot preserve depth order. Give each blended
+      // instance its own indirect commands but share geometry and bindings.
+      if (blend) {
+        const box = new Float32Array(6);
+        projectBox(box, item.matrix, geometry.box);
+        batch = {
+          geometry,
+          maps,
+          variant: batch.variant,
+          binding: batch,
+          box,
+          count: 0,
+        };
+        sorted.push(batch);
+      }
+      if (!batch.count) {
+        bytes += geometry.levels.length * (lods ? 56 : 40);
+        check(bytes);
         groups.push(batch);
       }
       bytes += (geometry.levels.length - 1) * 4;
@@ -1155,6 +1276,7 @@ function stage(
         const boxes = items.map((item, i) => {
           const batch = slots[i];
           edited[batch.cursor++] = i;
+          if (batch.box) return batch;
           const box = new Float32Array(6);
           projectBox(box, item.matrix, batch.geometry.box);
           return { box };
@@ -1178,6 +1300,16 @@ function stage(
           words[offset + 15] === batch.start &&
           words[offset + 11] === batch.index;
         if (stable && old === item) continue;
+        // Previous GPU matrices are indexed by render slot. Reject topology
+        // changes and CPU deformations with no previous vertex stream.
+        if (
+          temporal &&
+          (old?.id !== item.id ||
+            old?.mesh !== item.mesh ||
+            old?.material !== item.material ||
+            (batch.geometry.changed && !batch.geometry.skin))
+        )
+          post.reset();
         const sign = data[i * (attributes / 4) + 16];
         pack(data, words, i, item, batch);
         if (
@@ -1302,16 +1434,39 @@ function stage(
         if (normals) write(batch.normal, normals);
       }
     }
-    for (const batch of groups)
-      if (batch.variant && !batch.group) bindMaterial(batch);
+    let blended = 0;
+    for (const batch of groups) {
+      const binding = batch.binding ?? batch;
+      const variant = binding.variant;
+      if (binding.blend) {
+        blended += batch.geometry.levels.length;
+        // Compile on first use so opaque scenes retain their startup cost.
+        if (!pipelines[variant]) {
+          pipelines[variant] = renderPipeline(
+            !!batch.maps,
+            !!batch.geometry.skin,
+            false,
+            true,
+          );
+          storage.renderGroups[variant] = storage.bindRender(
+            pipelines[variant],
+          );
+        }
+      }
+      if ((binding.maps || binding.geometry.skin) && !binding.group)
+        bindMaterial(binding);
+      if (batch.binding) batch.group = binding.group;
+    }
+    transparent = sorted;
+    transparentDrawCalls = blended;
     gpuSkins = skins;
     meshes = next;
-    batches = groups;
+    batches = sorted.length ? groups.filter((batch) => !batch.binding) : groups;
     return bytes - base;
   }
-  function submit(pass, shadow) {
+  function submit(pass, shadow, list = batches) {
     let active;
-    for (const batch of batches) {
+    for (const batch of list) {
       const geometry = batch.geometry;
       const selected = (shadow ? casters : pipelines)[batch.variant];
       if (active !== selected) {
@@ -1369,6 +1524,7 @@ function stage(
       (casters ? shadowCost : 0) +
       width * height * 4 +
       frame.byteLength +
+      (temporal ? 80 : 0) +
       colorBytes +
       (env?.bytes ?? 0);
     check(base);
@@ -1380,6 +1536,7 @@ function stage(
       new Uint32Array(frame.buffer)[25] = packed.length / 12;
     }
     uploaded = scattered = paletteBytes = 0;
+    if (previous !== scene) post?.reset();
     let refresh = previous !== scene || revision !== scene.revision;
     if (!refresh)
       for (const [mesh, batch] of meshes)
@@ -1415,7 +1572,8 @@ function stage(
       frame[26] = width;
       frame[27] = height;
     }
-    frame.set(m);
+    const sceneView = post?.begin(width, height);
+    frame.set(temporal ? post.project(m, width, height, write, temporal) : m);
     frame.set(eye, 16);
     new Uint32Array(frame.buffer)[19] = items.length;
     write(uniform, frame);
@@ -1453,11 +1611,14 @@ function stage(
     const pass = encoder.beginRenderPass({
       colorAttachments: [
         {
-          view: post?.begin(width, height) ?? output,
+          view: sceneView ?? output,
           loadOp: "clear",
           clearValue,
           storeOp: "store",
         },
+        ...(temporal
+          ? [{ view: post.motion, loadOp: "clear", storeOp: "store" }]
+          : []),
       ],
       depthStencilAttachment: {
         view: depth.createView(),
@@ -1467,7 +1628,35 @@ function stage(
       },
     });
     if (storage) submit(pass, false);
+    if (transparent.length) {
+      for (const batch of transparent) {
+        const b = batch.box;
+        batch.depth = m[3] * b[0] + m[7] * b[1] + m[11] * b[2] + m[15];
+      }
+      transparent.sort((a, b) => b.depth - a.depth || a.index - b.index);
+      submit(pass, false, transparent);
+    }
     pass.end();
+    if (temporal && storage) {
+      // Copy after scatter and rasterization so edits before the next draw
+      // cannot overwrite the previous pose.
+      encoder.copyBufferToBuffer(
+        storage.models,
+        0,
+        storage.priorModels,
+        0,
+        storage.models.size,
+      );
+      for (const mesh of meshes.values())
+        if (mesh.palette)
+          encoder.copyBufferToBuffer(
+            mesh.palette,
+            0,
+            mesh.priorPalette,
+            0,
+            mesh.palette.size,
+          );
+    }
     const postDrawCalls = post?.end(encoder, output) ?? 0;
     queue.submit([encoder.finish()]);
     shadowDirty = false;
@@ -1477,6 +1666,7 @@ function stage(
     return {
       instances: items.length,
       batches: storage?.n ?? 0,
+      transparentDrawCalls,
       meshes: meshes.size,
       textures: images.size,
       uploadedBytes: uploaded,
@@ -1491,6 +1681,7 @@ function stage(
       environmentBytes: env?.bytes ?? 0,
       hdrBytes: post ? width * height * 4 + colorBytes : 0,
       postDrawCalls,
+      temporalSamples: post?.commit(m) ?? 0,
       gpuSkins,
       paletteBytes,
     };
@@ -1525,6 +1716,7 @@ function stage(
   }
   return {
     draw,
+    resetHistory: () => post?.reset(),
     visibleCount: () => readCounts(false),
     visibleCounts: () => readCounts(true),
     whenLost,
@@ -1536,6 +1728,7 @@ function stage(
       dead = true;
       previous = null;
       batches = [];
+      transparent = [];
       meshes.clear();
       images.clear();
       storage = null;

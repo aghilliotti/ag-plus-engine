@@ -1,22 +1,23 @@
 import type { Geometry, Scene } from "./scene.js";
-import type { Camera, StageOptions, HDROptions } from "./stage.js";
+import type { Camera, StageOptions } from "./stage.js";
 export interface GPULOD {
   /** Maximum projected box dimension, in drawing-buffer pixels. */
   maxPixels: number;
   /** Triangle indices into the original vertex streams. */
   indices: Uint16Array | Uint32Array;
 }
-export interface GPUStageOptions extends Omit<StageOptions, "hdr"> {
+export interface GPUStageOptions extends StageOptions {
   /** Stage-owned GPU buffer, material image and depth allocation budget. Defaults to 256 MiB. */
   maxBytes?: number;
   shadows?: boolean;
-  hdr?: boolean | (Omit<HDROptions, "taa"> & { taa?: false });
   /** One or two alternate triangle lists per source geometry in descending threshold order. */
   lods?: ReadonlyMap<Geometry, readonly GPULOD[]>;
 }
 export interface GPUStageStats {
   instances: number;
   batches: number;
+  /** BLEND indirect draws included in batches, including empty detail levels. */
+  transparentDrawCalls: number;
   meshes: number;
   textures: number;
   uploadedBytes: number;
@@ -26,6 +27,7 @@ export interface GPUStageStats {
   shadowDrawCalls: number;
   shadowTriangles: number;
   postDrawCalls: number;
+  temporalSamples: number;
   /** Joint matrix uploads included in uploadedBytes. */
   paletteBytes: number;
   /** GPU-skinned render items before frustum culling. */
@@ -34,10 +36,12 @@ export interface GPUStageStats {
 export interface GPUStage {
   draw(scene: Scene, camera?: Camera): GPUStageStats;
   visibleCount(): Promise<number>;
-  /** Survivor counts in indirect draw order, finest level first per batch. */
+  /** Survivor counts in scene group order, finest level first per batch. */
   visibleCounts(): Promise<number[]>;
   readonly lost: boolean;
   readonly whenLost: Promise<void>;
+  /** Discard temporal history after a cut or teleport. */
+  resetHistory(): void;
   dispose(): void;
 }
 export function createGPUStage(

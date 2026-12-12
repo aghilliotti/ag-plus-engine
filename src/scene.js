@@ -278,6 +278,7 @@ function compose(n, parent) {
 export class Scene {
   #nodes = new Map();
   #pendingSkins = new Set();
+  #dynamicSkins = new Set();
   #pendingCPU = new Set();
   #skinVertices = 0;
   #skinJoints = 0;
@@ -516,6 +517,12 @@ export class Scene {
       throw RangeError("Scene skin vertex or joint limit exceeded");
     const binding = new SkinBinding(n.mesh, skin, (id) => this.#lookup(id));
     this.#unbind(n);
+    // GPU skin palettes assume immutable source vertices and influence boxes.
+    // Dynamic inputs (including GLB morphs) publish the combined pose on CPU.
+    if (n.mesh.revision !== undefined) {
+      binding.boxes = null;
+      this.#dynamicSkins.add(n);
+    }
     n.skin = binding;
     this.#skinVertices = vertices;
     this.#skinJoints = joints;
@@ -531,6 +538,7 @@ export class Scene {
     this.#skinVertices -= n.skin.vertices;
     this.#skinJoints -= n.skin.joints.length;
     for (const joint of n.skin.joints) joint.dependents.delete(n);
+    this.#dynamicSkins.delete(n);
     this.#pendingSkins.delete(n);
     this.#pendingCPU.delete(n);
     n.skin = null;
@@ -612,6 +620,12 @@ export class Scene {
 
   [gpuPose]() {
     this.#visited = this.#recomputed = 0;
+    // A shared source may be animated by another node or another scene.
+    // Its revision can advance even when no local transform was queued.
+    if (this.#dynamicSkins.size)
+      for (const owner of this.#dynamicSkins)
+        if (owner.shown && owner.mesh.revision !== owner.skin.sourceRevision)
+          this.#pendingSkins.add(owner);
     if (!this.#dirty.length && !this.#pendingSkins.size) return this.#items;
     const stack = [];
     const dirty = this.#dirty;
@@ -665,7 +679,7 @@ export class Scene {
                 material: n.material,
               };
               // Keep the binding's graph of joint references out of public snapshots.
-              if (n.skin)
+              if (n.skin && n.mesh.revision === undefined)
                 Object.defineProperty(this.#items[n.index], "skin", {
                   value: n.skin,
                 });
@@ -684,10 +698,14 @@ export class Scene {
         if (owner.shown) {
           const skin = owner.skin;
           skin.update(owner.matrix);
-          if (skin.cpuRevision !== skin.gpuRevision) {
+          if (
+            skin.cpuRevision !== skin.gpuRevision ||
+            skin.sourceRevision !== skin.source.revision
+          ) {
             if (skin.gpuReady) this.#pendingCPU.add(owner);
             else {
               skin.deform();
+              skin.sourceRevision = skin.source.revision;
               this.#pendingCPU.delete(owner);
             }
           }

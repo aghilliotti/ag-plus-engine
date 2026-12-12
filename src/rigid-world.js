@@ -136,6 +136,7 @@ function create({
   } else throw TypeError("Expected sphere or box");
   b.inverseInertia = b.inertia.map((x) => (mass ? 1 / x : 0));
   b.extent = b.radius ?? Math.min(...b.halfExtents);
+  b.offset = 0;
   b.correction = null;
   return b;
 }
@@ -222,22 +223,35 @@ function edgePoint(a, b, i, j, n) {
     0.5,
   );
 }
+function separation(point, center, axis) {
+  return (
+    (point[0] - center[0]) * axis[0] +
+    (point[1] - center[1]) * axis[1] +
+    (point[2] - center[2]) * axis[2]
+  );
+}
 function clip(poly, center, axis, r) {
-  const result = [];
-  let prev = poly.at(-1);
-  for (const p of poly) {
-    const d = dot(sub(p, center), axis) - r,
-      last = dot(sub(prev, center), axis) - r;
+  if (!poly.length) return poly;
+  let result,
+    prev = poly[poly.length - 1],
+    last = separation(prev, center, axis) - r;
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i],
+      d = separation(p, center, axis) - r;
+    if (d > 0 || d * last < 0) result ??= poly.slice(0, i);
     if (d * last < 0) result.push(add(prev, sub(p, prev), last / (last - d)));
-    if (d <= 0) result.push(p);
+    if (result && d <= 0) result.push(p);
     prev = p;
+    last = d;
   }
-  return result;
+  return result ?? poly;
 }
 // Clip the most opposed incident face against four reference side planes.
 function faceContacts(ref, inc, i, out, n) {
-  const weights = inc.frame.map((v) => Math.abs(dot(v, out))),
-    j = weights.indexOf(Math.max(...weights));
+  const x0 = Math.abs(dot(inc.frame[0], out)),
+    x1 = Math.abs(dot(inc.frame[1], out)),
+    x2 = Math.abs(dot(inc.frame[2], out));
+  const j = x0 >= x1 && x0 >= x2 ? 0 : x1 >= x2 ? 1 : 2;
   const center = add(ref.position, out, ref.halfExtents[i]);
   const face = add(
     inc.position,
@@ -265,7 +279,7 @@ function faceContacts(ref, inc, i, out, n) {
     }
   const hits = [];
   for (const point of poly) {
-    const depth = dot(sub(center, point), out);
+    const depth = separation(center, point, out);
     if (depth >= -1e-10)
       hits.push({
         p: add(point, out, depth / 2),
@@ -319,96 +333,85 @@ function collide(a, b) {
   return boxes(a, b);
 }
 
-// Store Jacobian and inverse-inertia products contiguously on each row.
-// Offsets U,V are the angular axes and X,Y their unit impulse responses.
-const U = 0,
-  V = 3,
-  X = 6,
-  Y = 9;
+// Reuse one contiguous Float64 workspace per world. A row stores a linear
+// axis, angular axes for both bodies, both inverse-inertia responses, the
+// effective inverse mass and accumulated impulse. Three rows follow a header.
+// Keep arithmetic order identical to the scalar implementation for replays.
+const U = 3,
+  V = 6,
+  X = 9,
+  Y = 12,
+  K = 15,
+  L = 16;
+const N = 10,
+  T = N + 17,
+  F = T + 17,
+  STRIDE = F + 17;
+const A = 0,
+  B = 1,
+  IM_A = 2,
+  IM_B = 3,
+  TARGET = 4,
+  BIAS = 5,
+  MU = 6,
+  COUPLE = 7,
+  DET = 8,
+  SPLIT = 9;
 function project(data, i, v) {
   return data[i] * v[0] + data[i + 1] * v[1] + data[i + 2] * v[2];
 }
-function row(a, b, r, s, n) {
-  const u = cross(r, n),
-    v = cross(s, n),
-    x = inverse(a, u),
-    y = inverse(b, v);
-  return {
-    a,
-    b,
-    n,
-    data: [
-      u[0],
-      u[1],
-      u[2],
-      v[0],
-      v[1],
-      v[2],
-      x[0],
-      x[1],
-      x[2],
-      y[0],
-      y[1],
-      y[2],
-    ],
-    k: a.im + b.im + dot(u, x) + dot(v, y),
-    lambda: 0,
-    split: 0,
-  };
+function axisResponse(d, i, j, b, r, n) {
+  const a = b.frame[0],
+    e = b.frame[1],
+    c = b.frame[2],
+    inertia = b.inverseInertia;
+  d[i] = r[1] * n[2] - r[2] * n[1];
+  d[i + 1] = r[2] * n[0] - r[0] * n[2];
+  d[i + 2] = r[0] * n[1] - r[1] * n[0];
+  const x = project(d, i, a) * inertia[0],
+    y = project(d, i, e) * inertia[1],
+    z = project(d, i, c) * inertia[2];
+  d[j] = a[0] * x + e[0] * y + c[0] * z;
+  d[j + 1] = a[1] * x + e[1] * y + c[1] * z;
+  d[j + 2] = a[2] * x + e[2] * y + c[2] * z;
 }
-function relative({ a, b, n, data }, split = false) {
-  const A = split ? a.correction : a,
-    B = split ? b.correction : b;
+function row(d, i, a, b, r, s, n) {
+  d[i] = n[0];
+  d[i + 1] = n[1];
+  d[i + 2] = n[2];
+  axisResponse(d, i + U, i + X, a, r, n);
+  axisResponse(d, i + V, i + Y, b, s, n);
+  d[i + K] =
+    a.im + b.im + readAxis(d, i + U, d, i + X) + readAxis(d, i + V, d, i + Y);
+  d[i + L] = 0;
+}
+function readAxis(d, i, v, j) {
+  return d[i] * v[j] + d[i + 1] * v[j + 1] + d[i + 2] * v[j + 2];
+}
+function relative(d, i, v, a, b) {
   return (
-    dot(n, B.velocity) -
-    dot(n, A.velocity) +
-    project(data, V, B.angularVelocity) -
-    project(data, U, A.angularVelocity)
+    readAxis(d, i, v, b) -
+    readAxis(d, i, v, a) +
+    readAxis(d, i + V, v, b + 3) -
+    readAxis(d, i + U, v, a + 3)
   );
 }
-function accumulate(dst, v, s, i = 0) {
-  dst[0] += v[i] * s;
-  dst[1] += v[i + 1] * s;
-  dst[2] += v[i + 2] * s;
+function accumulate(dst, v, s) {
+  dst[0] += v[0] * s;
+  dst[1] += v[1] * s;
+  dst[2] += v[2] * s;
 }
-function apply({ a, b, n, data }, amount, split = false) {
+function pushAxis(v, j, d, i, s) {
+  v[j] += d[i] * s;
+  v[j + 1] += d[i + 1] * s;
+  v[j + 2] += d[i + 2] * s;
+}
+function apply(d, i, v, a, b, amount, imA, imB) {
   if (!amount) return;
-  const A = split ? a.correction : a,
-    B = split ? b.correction : b;
-  accumulate(A.velocity, n, -amount * a.im);
-  accumulate(B.velocity, n, amount * b.im);
-  accumulate(A.angularVelocity, data, -amount, X);
-  accumulate(B.angularVelocity, data, amount, Y);
-}
-function coupled(t, v, i, j) {
-  return (
-    t.data[i] * v.data[j] +
-    t.data[i + 1] * v.data[j + 1] +
-    t.data[i + 2] * v.data[j + 2]
-  );
-}
-function contact(a, b, { n, p, depth }) {
-  const r = sub(p, a.position),
-    s = sub(p, b.position),
-    normal = row(a, b, r, s, n);
-  const tangent = cross(n, Math.abs(n[0]) < 0.8 ? basis[0] : basis[1]),
-    u = scale(tangent, 1 / length(tangent));
-  const t = row(a, b, r, s, u),
-    v = row(a, b, r, s, cross(n, u));
-  const coupling = coupled(t, v, U, X) + coupled(t, v, V, Y);
-  const speed = relative(normal);
-  return {
-    normal,
-    t,
-    v,
-    coupling,
-    det: t.k * v.k - coupling * coupling,
-    mu: Math.sqrt(a.friction * b.friction),
-    target: speed < -0.5 ? -speed * Math.max(a.restitution, b.restitution) : 0,
-    bias: 0.65 * Math.max(0, depth - 0.0001),
-    p,
-    depth,
-  };
+  pushAxis(v, a, d, i, -amount * imA);
+  pushAxis(v, b, d, i, amount * imB);
+  pushAxis(v, a + 3, d, i + X, -amount);
+  pushAxis(v, b + 3, d, i + Y, amount);
 }
 function joint(a, b, j) {
   const r = world(a.frame, j.anchorA),
@@ -416,36 +419,135 @@ function joint(a, b, j) {
   const delta = sub(add(b.position, s), add(a.position, r)),
     l = length(delta);
   const n = l ? scale(delta, 1 / l) : basis[0];
-  return { normal: row(a, b, r, s, n), bias: 0.65 * (j.length - l), target: 0 };
+  return { a, b, r, s, n, bias: 0.65 * (j.length - l) };
 }
-function solve({ normal, t, v, coupling, det, mu, target, bias }) {
-  const old = normal.lambda,
-    split = normal.split;
-  normal.lambda += (target - relative(normal)) / normal.k;
-  normal.split += (bias - relative(normal, true)) / normal.k;
-  if (t) {
-    normal.lambda = Math.max(0, normal.lambda);
-    normal.split = Math.max(0, normal.split);
+function loadConstraint(d, i, v, c) {
+  const { a, b, n, p } = c;
+  d[i + A] = a.offset;
+  d[i + B] = b.offset;
+  d[i + IM_A] = a.im;
+  d[i + IM_B] = b.im;
+  d[i + SPLIT] = 0;
+  if (!p) {
+    row(d, i + N, a, b, c.r, c.s, n);
+    d[i + TARGET] = 0;
+    d[i + BIAS] = c.bias;
+    return;
   }
-  apply(normal, normal.lambda - old);
-  apply(normal, normal.split - split, true);
+  const r = sub(p, a.position),
+    s = sub(p, b.position);
+  row(d, i + N, a, b, r, s, n);
+  const tangent = cross(n, Math.abs(n[0]) < 0.8 ? basis[0] : basis[1]),
+    u = scale(tangent, 1 / length(tangent));
+  row(d, i + T, a, b, r, s, u);
+  row(d, i + F, a, b, r, s, cross(n, u));
+  const coupling =
+    readAxis(d, i + T + U, d, i + F + X) + readAxis(d, i + T + V, d, i + F + Y);
+  const speed = relative(d, i + N, v, a.offset, b.offset);
+  d[i + COUPLE] = coupling;
+  d[i + DET] = d[i + T + K] * d[i + F + K] - coupling * coupling;
+  d[i + MU] = Math.sqrt(a.friction * b.friction);
+  d[i + TARGET] =
+    speed < -0.5 ? -speed * Math.max(a.restitution, b.restitution) : 0;
+  d[i + BIAS] = 0.65 * Math.max(0, c.depth - 0.0001);
+}
+function solve(d, i, v, contact) {
+  const a = d[i + A] | 0,
+    b = d[i + B] | 0,
+    imA = d[i + IM_A],
+    imB = d[i + IM_B];
+  const normal = i + N,
+    old = d[normal + L],
+    split = d[i + SPLIT];
+  let impulse =
+    old + (d[i + TARGET] - relative(d, normal, v, a, b)) / d[normal + K];
+  let correction =
+    split +
+    (d[i + BIAS] - relative(d, normal, v, a + 6, b + 6)) / d[normal + K];
+  if (contact) {
+    impulse = Math.max(0, impulse);
+    correction = Math.max(0, correction);
+  }
+  d[normal + L] = impulse;
+  d[i + SPLIT] = correction;
+  apply(d, normal, v, a, b, impulse - old, imA, imB);
+  apply(d, normal, v, a + 6, b + 6, correction - split, imA, imB);
+  if (!contact || !d[i + MU] || d[i + DET] <= 0) return;
   // Project the accumulated two-axis impulse onto a Coulomb disk.
-  if (!t || !mu || det <= 0) return;
-  const a = relative(t),
-    b = relative(v),
-    limit = mu * normal.lambda;
-  let x = t.lambda + (coupling * b - v.k * a) / det,
-    y = v.lambda + (coupling * a - t.k * b) / det;
+  const t = i + T,
+    f = i + F,
+    coupling = d[i + COUPLE],
+    det = d[i + DET];
+  const u = relative(d, t, v, a, b),
+    w = relative(d, f, v, a, b),
+    limit = d[i + MU] * impulse;
+  let x = d[t + L] + (coupling * w - d[f + K] * u) / det,
+    y = d[f + L] + (coupling * u - d[t + K] * w) / det;
   const square = x * x + y * y;
   if (square > limit * limit) {
     const magnitude = Math.sqrt(square);
     x *= limit / magnitude;
     y *= limit / magnitude;
   }
-  apply(t, x - t.lambda);
-  apply(v, y - v.lambda);
-  t.lambda = x;
-  v.lambda = y;
+  apply(d, t, v, a, b, x - d[t + L], imA, imB);
+  apply(d, f, v, a, b, y - d[f + L], imA, imB);
+  d[t + L] = x;
+  d[f + L] = y;
+}
+function reserve(previous, size) {
+  return previous?.length >= size
+    ? previous
+    : new Float64Array(Math.max(size, 2 * (previous?.length ?? 0)));
+}
+function unpack(v, i, x) {
+  x[0] = v[i];
+  x[1] = v[i + 1];
+  x[2] = v[i + 2];
+}
+function solveBatch(
+  map,
+  constraints,
+  jointCount,
+  previous,
+  iterations,
+  scratch,
+) {
+  const d = (scratch.data = reserve(scratch.data, STRIDE * constraints.length));
+  const v = (scratch.velocities = reserve(scratch.velocities, map.size * 12));
+  let used = 0;
+  for (const b of map.values()) {
+    if (!b.correction) continue;
+    b.offset = used;
+    v[used] = b.velocity[0];
+    v[used + 1] = b.velocity[1];
+    v[used + 2] = b.velocity[2];
+    v[used + 3] = b.angularVelocity[0];
+    v[used + 4] = b.angularVelocity[1];
+    v[used + 5] = b.angularVelocity[2];
+    v[used + 6] =
+      v[used + 7] =
+      v[used + 8] =
+      v[used + 9] =
+      v[used + 10] =
+      v[used + 11] =
+        0;
+    used += 12;
+  }
+  for (let k = 0; k < constraints.length; k++)
+    loadConstraint(d, k * STRIDE, v, constraints[k]);
+  if (previous.length) warmStart(constraints, previous, d, v, jointCount);
+  for (let pass = 0; pass < iterations; pass++) {
+    for (let i = 0; i < constraints.length * STRIDE; i += STRIDE)
+      solve(d, i, v, i >= jointCount * STRIDE);
+  }
+  for (const b of map.values()) {
+    if (!b.correction) continue;
+    const i = b.offset;
+    unpack(v, i, b.velocity);
+    unpack(v, i + 3, b.angularVelocity);
+    unpack(v, i + 6, b.correction.velocity);
+    unpack(v, i + 9, b.correction.angularVelocity);
+  }
 }
 function bounds(b) {
   const p = b.position,
@@ -479,7 +581,7 @@ function bounds(b) {
 
 // Match each persistent point at most once. Retain impulses in world
 // coordinates so changing the tangent basis doesn't swap friction axes.
-function warmStart(constraints, previous) {
+function warmStart(constraints, previous, d, vel, jointCount) {
   const cache = new Map();
   for (const c of previous) {
     if (!cache.has(c.a)) cache.set(c.a, new Map());
@@ -487,15 +589,20 @@ function warmStart(constraints, previous) {
     if (!pairs.has(c.b)) pairs.set(c.b, []);
     pairs.get(c.b).push(c);
   }
-  for (const { normal, t, v, p, target } of constraints) {
-    if (!t || target) continue;
-    const { a, b, n } = normal;
+  for (let k = jointCount; k < constraints.length; k++) {
+    const i = k * STRIDE;
+    if (d[i + TARGET]) continue;
+    const { a, b, n, p } = constraints[k];
     const points = cache.get(a.id)?.get(b.id);
     if (!points?.length) continue;
     let nearest = -1,
       distance = 0.2 * Math.min(a.extent, b.extent);
     for (let k = 0; k < points.length; k++) {
-      const d = length(sub(points[k].point, p));
+      const q = points[k].point,
+        dx = q[0] - p[0],
+        dy = q[1] - p[1],
+        dz = q[2] - p[2],
+        d = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (d < distance && dot(n, points[k].normal) > 0.98) {
         nearest = k;
         distance = d;
@@ -505,12 +612,11 @@ function warmStart(constraints, previous) {
     const c = points[nearest];
     for (let k = nearest + 1; k < points.length; k++) points[k - 1] = points[k];
     points.pop();
-    normal.lambda = c.impulse;
-    t.lambda = dot(c.tangent, t.n);
-    v.lambda = dot(c.tangent, v.n);
-    apply(normal, normal.lambda);
-    apply(t, t.lambda);
-    apply(v, v.lambda);
+    d[i + N + L] = c.impulse;
+    d[i + T + L] = project(d, i + T, c.tangent);
+    d[i + F + L] = project(d, i + F, c.tangent);
+    for (let j = i + N; j <= i + F; j += 17)
+      apply(d, j, vel, a.offset, b.offset, d[j + L], a.im, b.im);
   }
 }
 function sleepSettings(value, gravity) {
@@ -561,9 +667,7 @@ function settle(map, constraints, sleep, h) {
     if (b.asleep) count++;
     else if (b.im) neighbors.set(b, []);
   }
-  for (const {
-    normal: { a, b, lambda },
-  } of constraints) {
+  for (const { a, b, lambda } of constraints) {
     // An unloaded static contact (e.g. a wall alongside a falling
     // sphere) does not provide support against gravity.
     if ((!a.im || !b.im) && !lambda) continue;
@@ -614,12 +718,14 @@ function settle(map, constraints, sleep, h) {
   return count;
 }
 
-function tick(map, joints, g, h, iterations, result, previous, sleep) {
+function tick(map, joints, g, h, iterations, result, previous, sleep, scratch) {
   let constraints = [];
   for (const b of map.values()) {
     if (b.asleep) continue;
     if (sleep && b.im) b.start = b.position;
     if (b.im) advance(b, g, h);
+    // A body that loses all contacts during a substep must not keep
+    // its last position correction. Active rows overwrite both vectors.
     if (b.correction) {
       b.correction.velocity.fill(0);
       b.correction.angularVelocity.fill(0);
@@ -637,11 +743,12 @@ function tick(map, joints, g, h, iterations, result, previous, sleep) {
       wakeIsland(map, b, true);
       woke = true;
     }
-    for (const hit of hits) constraints.push(contact(a, b, hit));
+    for (const { n, p, depth } of hits)
+      constraints.push({ a, b, n, p, depth, lambda: 0 });
   }
-  const spans = Array.from(map.values(), bounds).sort(
-    (a, b) => a.x0 - b.x0 || compare(a.b, b.b),
-  );
+  const spans = [];
+  for (const b of map.values()) spans.push(bounds(b));
+  spans.sort((a, b) => a.x0 - b.x0 || compare(a.b, b.b));
   for (let i = 0; i < spans.length; i++) {
     const u = spans[i];
     for (let k = i + 1; k < spans.length; k++) {
@@ -655,7 +762,9 @@ function tick(map, joints, g, h, iterations, result, previous, sleep) {
         v.z1 < u.z0
       )
         continue;
-      const [a, b] = compare(u.b, v.b) < 0 ? [u.b, v.b] : [v.b, u.b];
+      const reversed = compare(u.b, v.b) >= 0,
+        a = reversed ? v.b : u.b,
+        b = reversed ? u.b : v.b;
       if ((!a.im || a.asleep) && (!b.im || b.asleep)) deferred.push(a, b);
       else testPair(a, b);
     }
@@ -686,9 +795,7 @@ function tick(map, joints, g, h, iterations, result, previous, sleep) {
     constraints = active.concat(constraints);
   }
   // Lazy scratch storage keeps unconstrained bodies on the free path.
-  for (const {
-    normal: { a, b },
-  } of constraints) {
+  for (const { a, b } of constraints) {
     a.correction ??= { velocity: [0, 0, 0], angularVelocity: [0, 0, 0] };
     b.correction ??= { velocity: [0, 0, 0], angularVelocity: [0, 0, 0] };
   }
@@ -701,8 +808,8 @@ function tick(map, joints, g, h, iterations, result, previous, sleep) {
     }
     previous = active;
   }
-  if (constraints.length) warmStart(constraints, previous);
-  for (let i = 0; i < iterations; i++) for (const c of constraints) solve(c);
+  if (constraints.length)
+    solveBatch(map, constraints, jointCount, previous, iterations, scratch);
   // Position correction is solved independently to avoid adding bounce
   // energy to separating or resting contacts.
   for (const b of map.values()) {
@@ -719,18 +826,32 @@ function tick(map, joints, g, h, iterations, result, previous, sleep) {
       check(b.angularVelocity, "angularVelocity");
     }
   }
+  const d = scratch.data;
+  const contacts = [];
+  for (let k = 0; k < constraints.length; k++) {
+    const c = constraints[k],
+      i = k * STRIDE;
+    c.lambda = d[i + N + L];
+    if (k < jointCount) continue;
+    const t = i + T,
+      f = i + F,
+      x = d[t + L],
+      y = d[f + L];
+    contacts.push({
+      tangent: [
+        d[t] * x + d[f] * y,
+        d[t + 1] * x + d[f + 1] * y,
+        d[t + 2] * x + d[f + 2] * y,
+      ],
+      a: c.a.id,
+      b: c.b.id,
+      point: c.p,
+      normal: c.n,
+      depth: c.depth,
+      impulse: c.lambda,
+    });
+  }
   if (sleep) sleep.count = settle(map, constraints, sleep, h);
-  const contacts = constraints
-    .slice(jointCount)
-    .map(({ normal, p, depth, t, v }) => ({
-      tangent: add(scale(t.n, t.lambda), v.n, v.lambda),
-      a: normal.a.id,
-      b: normal.b.id,
-      point: p,
-      normal: normal.n,
-      depth,
-      impulse: normal.lambda,
-    }));
   return retained.length ? contacts.concat(retained) : contacts;
 }
 
@@ -774,6 +895,7 @@ export class RigidWorld {
   #sleep;
   #sleeping = 0;
   #dynamic = 0;
+  #scratch = {};
   constructor({
     gravity = [0, -9.81, 0],
     fixedStep = 1 / 120,
@@ -928,6 +1050,7 @@ export class RigidWorld {
   clear() {
     this.#sleeping = this.#dynamic = 0;
     this.#bodies.clear();
+    this.#scratch = {};
     this.#joints.clear();
     this.#contacts = [];
     this.#carry = 0;
@@ -982,6 +1105,7 @@ export class RigidWorld {
             result,
             contacts,
             sleep,
+            this.#scratch,
           );
         }
       }

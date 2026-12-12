@@ -2,17 +2,18 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#02101e;color:#f1fbff;font:16px system-ui}canvas{width:100vw;height:100dvh;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:0;right:0;display:flex;pointer-events:none;justify-content:space-between;align-items:center;padding:24px 4vw;gap:18px}header{top:0;background:linear-gradient(#01152670,transparent)}footer{bottom:0;align-items:flex-end;padding-top:78px;background:linear-gradient(transparent,#00101cb8)}b{letter-spacing:-2px;font:bold italic 27px Arial,sans-serif}i{color:#ff744d}h1{font-size:clamp(36px,6vw,78px);font-weight:400;line-height:1;letter-spacing:-.06em;margin:6px 0 14px}small,output{font:13px/1.45 monospace;letter-spacing:.05em;text-transform:uppercase}p{margin:0;color:#c4e8ec;font-size:14px}nav{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap}button{font:inherit;background:#042338a1;color:inherit;border:1px solid #ffffff68;border-radius:24px;cursor:pointer;padding:12px 20px;min-height:44px;pointer-events:auto}button:hover,button[aria-pressed=true]{background:#a7f4ee;color:#031d27}#show{position:fixed;right:12px;bottom:15px;opacity:.42}#error{position:fixed;inset:40% 10% auto;text-align:center}#error:not(:empty){background:#081219;padding:20px}[hidden]{display:none!important}
 @media(max-width:650px){footer{align-items:start;flex-direction:column;padding-bottom:max(24px,env(safe-area-inset-bottom))}button{font-size:14px;padding:10px 14px}small,output{font-size:12px}header small{display:none}nav{gap:6px}}
-@media(max-height:480px){footer{flex-direction:row;align-items:end;padding-bottom:12px}h1{font-size:30px;margin:0}footer p,footer small{display:none}header{padding-top:10px}button{font-size:14px;padding:10px 13px}}
+@media(max-height:480px){footer{flex-direction:row;align-items:end;padding-bottom:12px}h1{font-size:30px;margin:0}footer small{display:none}footer p{font-size:11px;max-width:185px}header{padding-top:10px}button{font-size:14px;padding:10px 13px}}
 </style></head><body>
-<canvas aria-label="A swimming manta ray. Drag to orbit, pinch or scroll to zoom."></canvas>
+<canvas aria-label="A swimming manta ray. Tap to steer. Drag to orbit, pinch or scroll to zoom."></canvas>
 <div id=hud><header><div><b>AG<i>+</i></b><small> &nbsp; ENGINE 3.0</small></div><button id=hide>Hide</button></header>
-<footer><div><small id=info>WebGL 2</small><h1>Manta</h1><p id=hint>Drag to orbit · Scroll to zoom</p></div><nav><button id=glide aria-pressed=false>Glide</button><button id=rig aria-pressed=false>Skeleton</button><button id=pause>Pause</button></nav></footer></div><button id=show hidden>Show</button><div id=error role=alert></div><script>(()=>{var Z=(t,i)=>t&&t.length===i&&Array.from(t).every(Number.isFinite);function U(t){for(let i=0;i<t.length;i++)if(!Number.isFinite(t[i]))throw RangeError("Pose exceeds numeric range");return t}function et(t){if(!Z(t,4))throw TypeError("Expected XYZW rotation");let i=Math.hypot(...t);if(!(i>0&&Number.isFinite(i)))throw RangeError("Invalid rotation");return Array.from(t,e=>e/i)}function ot(t,i,e,n,a,s,c){let l=0;for(let w=0;w<4;w++)l+=e[n+w]*a[s+w];let x=l<0?-1:1;l=Math.abs(l);let p=1-c,g=c;if(l<.9995){let w=Math.acos(l),I=Math.sin(w);p=Math.sin((1-c)*w)/I,g=Math.sin(c*w)/I}let m=0;for(let w=0;w<4;w++){let I=p*e[n+w]+x*g*a[s+w];t[i+w]=I,m+=I*I}if(!(m>0))throw RangeError("Invalid quaternion");let v=1/Math.sqrt(m);for(let w=0;w<4;w++)t[i+w]*=v}function nt(t,i,e,n=new Float32Array(t.length)){if(t.length!==i.length||t.length%7||n.length!==t.length||!Number.isFinite(e)||e<0||e>1)throw RangeError("Incompatible poses or blend weight");for(let a=0;a<t.length;a+=7){for(let s=a;s<a+3;s++)n[s]=t[s]*(1-e)+i[s]*e;ot(n,a+3,t,a+3,i,a+3,e)}return U(n)}function yt(t,i,e){let n=i[e+3],a=i[e+4],s=i[e+5],c=i[e+6],l=2/(n*n+a*a+s*s+c*c);if(!Number.isFinite(l)||l<=0)throw RangeError("Invalid joint rotation");t[0]=1-(a*a+s*s)*l,t[1]=(n*a+c*s)*l,t[2]=(n*s-c*a)*l,t[4]=(n*a-c*s)*l,t[5]=1-(n*n+s*s)*l,t[6]=(a*s+c*n)*l,t[8]=(n*s+c*a)*l,t[9]=(a*s-c*n)*l,t[10]=1-(n*n+a*a)*l,t[12]=i[e],t[13]=i[e+1],t[14]=i[e+2],t[15]=1}function tt(t,i,e,n,a,s){for(let c=0;c<16;c+=4){let l=a[s+c],x=a[s+c+1],p=a[s+c+2],g=a[s+c+3];for(let m=0;m<4;m++)t[i+c+m]=e[n+m]*l+e[n+m+4]*x+e[n+m+8]*p+e[n+m+12]*g}}function Mt(t,i,e){for(let n=0;n<3;n++)for(let a=0;a<3;a++)t[e+4*n+a]=i[e+4*a+n];for(let n=0;n<3;n++)t[e+12+n]=-(t[e+n]*i[e+12]+t[e+n+4]*i[e+13]+t[e+n+8]*i[e+14]);t[e+15]=1}var H=class{constructor(i){if(!Array.isArray(i)||!i.length)throw TypeError("Empty skeleton");this.count=i.length,this.parents=new Int32Array(this.count),this.bindPose=new Float32Array(this.count*7),this.world=new Float32Array(this.count*16),this.inverseBind=new Float32Array(this.world.length),this.palette=new Float32Array(this.world.length),this.local=new Float32Array(16),i.forEach(({parent:e=-1,translation:n=[0,0,0],rotation:a=[0,0,0,1]},s)=>{if(!Number.isInteger(e)||e<-1||e>=s)throw RangeError("Parents must precede children");if(!Z(n,3))throw TypeError("Invalid translation");this.parents[s]=e,this.bindPose.set(n,7*s),this.bindPose.set(et(a),7*s+3)}),this.update(U(this.bindPose));for(let e=0;e<this.world.length;e+=16)Mt(this.inverseBind,this.world,e);this.update(this.bindPose)}update(i){if(i.length!==this.count*7)throw RangeError("Pose size");let{parents:e,world:n,local:a,palette:s,inverseBind:c}=this;for(let l=0;l<e.length;l++){yt(a,i,7*l);let x=16*l;e[l]===-1?n.set(a,x):tt(n,x,n,e[l]*16,a,0),tt(s,x,n,x,c,x)}return U(s)}},O=class{constructor(i,e,{loop:n=!0}={}){this.loop=n,this.bind=i.bindPose.slice(),this.duration=0;let a=new Set;this.tracks=e.map(({joint:s,times:c,translations:l,rotations:x})=>{if(!Number.isInteger(s)||s<0||s>=i.count||a.has(s))throw RangeError("Invalid or duplicate joint");if(a.add(s),!c?.length||!l&&!x)throw TypeError("Empty track");let p=c.length,g=l?new Float32Array(p*3):null,m=x?new Float32Array(p*4):null;if(g&&l.length!==p||m&&x.length!==p)throw RangeError("Key count");for(let v=0;v<p;v++){if(!Number.isFinite(c[v])||c[v]<0||v&&c[v]<=c[v-1])throw RangeError("Key times must increase");if(g){if(!Z(l[v],3))throw TypeError("Invalid translation");g.set(l[v],v*3)}m&&m.set(et(x[v]),v*4)}return g&&U(g),this.duration=Math.max(this.duration,c[p-1]),{offset:7*s,times:Float64Array.from(c),p:g,q:m}})}sample(i,e=new Float32Array(this.bind.length)){if(!Number.isFinite(i)||e.length!==this.bind.length)throw RangeError("Sample arguments");let n=this.duration,a=this.loop&&n?(i%n+n)%n:i;e.set(this.bind);for(let{offset:s,times:c,p:l,q:x}of this.tracks){let p=0,g=c.length-1;for(;g-p>1;){let v=p+g>>1;a<c[v]?g=v:p=v}let m=p===g?0:Math.max(0,Math.min(1,(a-c[p])/(c[g]-c[p])));if(l)for(let v=0;v<3;v++)e[s+v]=(1-m)*l[3*p+v]+m*l[3*g+v];x&&ot(e,s+3,x,4*p,x,4*g,m)}return e}};var z=2*Math.PI,bt=t=>Math.max(0,Math.min(1,t)),W=(t,i)=>{let e=[0,0,0,Math.cos(t*.5)];return e[i]=Math.sin(t*.5),e};function rt(){let t=[{}],i=[],e=[],n=[],a=(r,o,f,d,y=1)=>{let A=t.push({parent:r,translation:o})-1;return i.push({joint:A,kind:f,i:d,s:y}),A},s=[[],[]],c=[];for(let r of[-1,1]){let o=s[r===1?1:0];for(let f=0;f<9;f++)o.push(a(o.at(-1)??0,[r*(f?.33:.43),0,0],"wing",f,r))}for(let r=0;r<8;r++)c.push(a(c.at(-1)??0,[0,0,r?-.38:-1.12],"tail",r));let l=[-1,1].map(r=>a(0,[r*.44,0,.89],"horn",0,r));function x(r,o){let f=Math.floor(o),d=o-f;return[r[f]??(f<0?0:r.at(-1)),r[f+1]??r.at(-1),d]}function p(r,o,f){let d=e.length/10;for(let y=0;y<=r;y++)for(let A=0;A<=o;A++){let[k,T,P,N=0,L=1,S=0,h=0,M=[0,0,0]]=f(y/r,A/o);if(e.push(k,T,P,N,L,S,h,...M),y&&A){let u=d+y*(o+1)+A;n.push(u-o-2,u-1,u,u-o-2,u,u-o-1)}}}function g(r,o,f,d,y,A,k){p(22,32,(T,P)=>{let N=T*Math.PI,L=P*z;return[r+d*Math.sin(N)*Math.cos(L),o+y*Math.cos(N),f+A*Math.sin(N)*Math.sin(L),k]})}for(let r of[-1,1])p(112,96,(o,f)=>{let d=3.28*o,y=Math.pow(1-o,.72),A=1.08-.24*o-1.42*o**1.6-.12*Math.exp(-d*d*8),k=y*(1.57+.57*Math.exp(-d*d*1.8)+.18*Math.exp(-((d-.65)**2)*8)),T=z*f,P=(1-Math.cos(T))*.5,N=A-P*k,S=(.07+.19*Math.exp(-d*d*2.3)+.066*(1-o))*Math.pow(1-o,.36)*Math.sin(T)*(1.16-.54*P)+.074*(1-P)*Math.sin(o*Math.PI)-.06*o;return[r*d,S,N,0,Math.sin(T),o,P,x(s[r>0?1:0],Math.max(-1,(d-.43)/.33-.42))]}),p(40,32,(o,f)=>{let d=f*z,y=(.185-.09*o)*Math.pow(1-o,.24);return[r*(.46+.11*Math.sin(o*Math.PI)+y*Math.cos(d)),-.044+.19*o*o+y*.77*Math.sin(d),.77+o*.81,1,Math.sin(d),o,f,[0,l[r>0?1:0],bt(o*2)]]}),g(.573*r,.03,.862,.13,.125,.139,2),g(.625*r,.056,.963,.076,.074,.065,3),g(.638*r,.065,.989,.056,.057,.05,2),g(.65*r,.09,1.03,.017,.015,.009,4);g(0,-.036,.943,.439,.093,.059,2),p(42,10,(r,o)=>{let f=r*2-1;return[f*.43,-.105+.052*f*f+.023*Math.sin(z*o),.955+.035*Math.cos(z*o),1,-1]}),p(84,14,(r,o)=>{let f=.108*(1-r)**3+.014*(1-r);return[f*Math.sin(o*z),.03+f*Math.cos(o*z),-.99-r*3,1,1,r,o,x(c,Math.max(-1,(3*r-.13)/.38-.5))]}),p(24,24,(r,o)=>{let f=.33*Math.sin(r*Math.PI)*o;return[.057*Math.sin(o*z)*(1-o),.078+f,-.53-.59*r-.36*f,1,1]});let m=new H(t);function v(r){let o=Array.from({length:25},(d,y)=>y/24*5.5),f=i.map(({joint:d,kind:y,i:A,s:k})=>({joint:d,times:o,rotations:o.map(T=>{let P=T/5.5*z;return y==="wing"?W(k*((r?.09:.21)*Math.sin(P-A*.51)+(r?.026:.031)*(A-3)/4),2):y==="tail"?W((r?.064:.118)*Math.sin(P-A*.61),1):W(.16*Math.sin(P+k*.21),0)})}));return f.push({joint:0,times:o,translations:o.map(d=>[.08*Math.sin(d*z/5.5),.17*Math.cos(d*z/5.5),0]),rotations:o.map(d=>W(.052*Math.sin(d*z/5.5),0))}),new O(m,f)}let w=v(0),I=v(1),_=m.bindPose.slice(),B=_.slice();return{vertices:new Float32Array(e),indices:new Uint32Array(n),skeleton:m,animate(r,o){return w.sample(r,_),I.sample(r,B),m.update(nt(_,B,o,_))}}}var it=`#version 300 es
+<footer><div><small id=info>WebGL 2</small><h1>Manta</h1><p id=hint>Click to steer · Drag to orbit · Scroll to zoom</p></div><nav><button id=glide aria-pressed=false>Glide</button><button id=rig aria-pressed=false>Skeleton</button><button id=pause>Pause</button></nav></footer></div><button id=show hidden>Show</button><div id=error role=alert></div><script>(()=>{var ne=(e,a)=>e&&e.length===a&&Array.from(e).every(Number.isFinite);function K(e){for(let a=0;a<e.length;a++)if(!Number.isFinite(e[a]))throw RangeError("Pose exceeds numeric range");return e}function he(e){if(!ne(e,4))throw TypeError("Expected XYZW rotation");let a=Math.hypot(...e);if(!(a>0&&Number.isFinite(a)))throw RangeError("Invalid rotation");return Array.from(e,o=>o/a)}function de(e,a,o,r,s,c,f){let l=0;for(let b=0;b<4;b++)l+=o[r+b]*s[c+b];let w=l<0?-1:1;l=Math.abs(l);let p=1-f,x=f;if(l<.9995){let b=Math.acos(l),F=Math.sin(b);p=Math.sin((1-f)*b)/F,x=Math.sin(f*b)/F}let y=0;for(let b=0;b<4;b++){let F=p*o[r+b]+w*x*s[c+b];e[a+b]=F,y+=F*F}if(!(y>0))throw RangeError("Invalid quaternion");let v=1/Math.sqrt(y);for(let b=0;b<4;b++)e[a+b]*=v}function ue(e,a,o,r=new Float32Array(e.length)){if(e.length!==a.length||e.length%7||r.length!==e.length||!Number.isFinite(o)||o<0||o>1)throw RangeError("Incompatible poses or blend weight");for(let s=0;s<e.length;s+=7){for(let c=s;c<s+3;c++)r[c]=e[c]*(1-o)+a[c]*o;de(r,s+3,e,s+3,a,s+3,o)}return K(r)}function Te(e,a,o){let r=a[o+3],s=a[o+4],c=a[o+5],f=a[o+6],l=2/(r*r+s*s+c*c+f*f);if(!Number.isFinite(l)||l<=0)throw RangeError("Invalid joint rotation");e[0]=1-(s*s+c*c)*l,e[1]=(r*s+f*c)*l,e[2]=(r*c-f*s)*l,e[4]=(r*s-f*c)*l,e[5]=1-(r*r+c*c)*l,e[6]=(s*c+f*r)*l,e[8]=(r*c+f*s)*l,e[9]=(s*c-f*r)*l,e[10]=1-(r*r+s*s)*l,e[12]=a[o],e[13]=a[o+1],e[14]=a[o+2],e[15]=1}function fe(e,a,o,r,s,c){for(let f=0;f<16;f+=4){let l=s[c+f],w=s[c+f+1],p=s[c+f+2],x=s[c+f+3];for(let y=0;y<4;y++)e[a+f+y]=o[r+y]*l+o[r+y+4]*w+o[r+y+8]*p+o[r+y+12]*x}}function Se(e,a,o){for(let r=0;r<3;r++)for(let s=0;s<3;s++)e[o+4*r+s]=a[o+4*s+r];for(let r=0;r<3;r++)e[o+12+r]=-(e[o+r]*a[o+12]+e[o+r+4]*a[o+13]+e[o+r+8]*a[o+14]);e[o+15]=1}var j=class{constructor(a){if(!Array.isArray(a)||!a.length)throw TypeError("Empty skeleton");this.count=a.length,this.parents=new Int32Array(this.count),this.bindPose=new Float32Array(this.count*7),this.world=new Float32Array(this.count*16),this.inverseBind=new Float32Array(this.world.length),this.palette=new Float32Array(this.world.length),this.local=new Float32Array(16),a.forEach(({parent:o=-1,translation:r=[0,0,0],rotation:s=[0,0,0,1]},c)=>{if(!Number.isInteger(o)||o<-1||o>=c)throw RangeError("Parents must precede children");if(!ne(r,3))throw TypeError("Invalid translation");this.parents[c]=o,this.bindPose.set(r,7*c),this.bindPose.set(he(s),7*c+3)}),this.update(K(this.bindPose));for(let o=0;o<this.world.length;o+=16)Se(this.inverseBind,this.world,o);this.update(this.bindPose)}update(a){if(a.length!==this.count*7)throw RangeError("Pose size");let{parents:o,world:r,local:s,palette:c,inverseBind:f}=this;for(let l=0;l<o.length;l++){Te(s,a,7*l);let w=16*l;o[l]===-1?r.set(s,w):fe(r,w,r,o[l]*16,s,0),fe(c,w,r,w,f,w)}return K(c)}},Z=class{constructor(a,o,{loop:r=!0}={}){this.loop=r,this.bind=a.bindPose.slice(),this.duration=0;let s=new Set;this.tracks=o.map(({joint:c,times:f,translations:l,rotations:w})=>{if(!Number.isInteger(c)||c<0||c>=a.count||s.has(c))throw RangeError("Invalid or duplicate joint");if(s.add(c),!f?.length||!l&&!w)throw TypeError("Empty track");let p=f.length,x=l?new Float32Array(p*3):null,y=w?new Float32Array(p*4):null;if(x&&l.length!==p||y&&w.length!==p)throw RangeError("Key count");for(let v=0;v<p;v++){if(!Number.isFinite(f[v])||f[v]<0||v&&f[v]<=f[v-1])throw RangeError("Key times must increase");if(x){if(!ne(l[v],3))throw TypeError("Invalid translation");x.set(l[v],v*3)}y&&y.set(he(w[v]),v*4)}return x&&K(x),this.duration=Math.max(this.duration,f[p-1]),{offset:7*c,times:Float64Array.from(f),p:x,q:y}})}sample(a,o=new Float32Array(this.bind.length)){if(!Number.isFinite(a)||o.length!==this.bind.length)throw RangeError("Sample arguments");let r=this.duration,s=this.loop&&r?(a%r+r)%r:a;o.set(this.bind);for(let{offset:c,times:f,p:l,q:w}of this.tracks){let p=0,x=f.length-1;for(;x-p>1;){let v=p+x>>1;s<f[v]?x=v:p=v}let y=p===x?0:Math.max(0,Math.min(1,(s-f[p])/(f[x]-f[p])));if(l)for(let v=0;v<3;v++)o[c+v]=(1-y)*l[3*p+v]+y*l[3*x+v];w&&de(o,c+3,w,4*p,w,4*x,y)}return o}};var S=2*Math.PI,Ne=e=>Math.max(0,Math.min(1,e)),$=(e,a)=>{let o=[0,0,0,Math.cos(e*.5)];return o[a]=Math.sin(e*.5),o};function ve(){let e=[{}],a=[],o=[],r=[],s=(i,n,h,d,m=1)=>{let M=e.push({parent:i,translation:n})-1;return a.push({joint:M,kind:h,i:d,s:m}),M},c=[[],[]],f=[];for(let i of[-1,1]){let n=c[i===1?1:0];for(let h=0;h<9;h++)n.push(s(n.at(-1)??0,[i*(h?.33:.43),0,0],"wing",h,i))}for(let i=0;i<8;i++)f.push(s(f.at(-1)??0,[0,0,i?-.38:-1.12],"tail",i));let l=[-1,1].map(i=>s(0,[i*.44,0,.89],"horn",0,i));function w(i,n){let h=Math.floor(n),d=n-h;return[i[h]??(h<0?0:i.at(-1)),i[h+1]??i.at(-1),d]}function p(i,n,h){let d=o.length/10;for(let m=0;m<=i;m++)for(let M=0;M<=n;M++){let[k,I,E,D=0,V=1,L=0,H=0,X=[0,0,0]]=h(m/i,M/n);if(o.push(k,I,E,D,V,L,H,...X),m&&M){let N=d+m*(n+1)+M;r.push(N-n-2,N-1,N,N-n-2,N,N-n-1)}}}function x(i,n,h,d,m,M,k){p(22,32,(I,E)=>{let D=I*Math.PI,V=E*S;return[i+d*Math.sin(D)*Math.cos(V),n+m*Math.cos(D),h+M*Math.sin(D)*Math.sin(V),k]})}for(let i of[-1,1])p(112,96,(n,h)=>{let d=3.28*n,m=Math.pow(1-n,.72),M=1.08-.24*n-1.42*n**1.6-.12*Math.exp(-d*d*8),k=m*(1.57+.57*Math.exp(-d*d*1.8)+.18*Math.exp(-((d-.65)**2)*8)),I=S*h,E=(1-Math.cos(I))*.5,D=M-E*k,L=(.07+.19*Math.exp(-d*d*2.3)+.066*(1-n))*Math.pow(1-n,.36)*Math.sin(I)*(1.16-.54*E)+.074*(1-E)*Math.sin(n*Math.PI)-.06*n;return[i*d,L,D,0,Math.sin(I),n,E,w(c[i>0?1:0],Math.max(-1,(d-.43)/.33-.42))]}),p(40,32,(n,h)=>{let d=h*S,m=(.185-.09*n)*Math.pow(1-n,.24);return[i*(.46+.11*Math.sin(n*Math.PI)+m*Math.cos(d)),-.044+.19*n*n+m*.77*Math.sin(d),.77+n*.81,1,Math.sin(d),n,h,[0,l[i>0?1:0],Ne(n*2)]]}),x(.573*i,.03,.862,.13,.125,.139,2),x(.625*i,.056,.963,.076,.074,.065,3),x(.638*i,.065,.989,.056,.057,.05,2),x(.65*i,.09,1.03,.017,.015,.009,4);x(0,-.036,.943,.439,.093,.059,2),p(42,10,(i,n)=>{let h=i*2-1;return[h*.43,-.105+.052*h*h+.023*Math.sin(S*n),.955+.035*Math.cos(S*n),1,-1]}),p(84,14,(i,n)=>{let h=.108*(1-i)**3+.014*(1-i);return[h*Math.sin(n*S),.03+h*Math.cos(n*S),-.99-i*3,1,1,i,n,w(f,Math.max(-1,(3*i-.13)/.38-.5))]}),p(24,24,(i,n)=>{let h=.33*Math.sin(i*Math.PI)*n;return[.057*Math.sin(n*S)*(1-n),.078+h,-.53-.59*i-.36*h,1,1]});let y=new j(e);function v(i){let n=Array.from({length:25},(d,m)=>m/24*5.5),h=a.map(({joint:d,kind:m,i:M,s:k})=>({joint:d,times:n,rotations:n.map(I=>{let E=I/5.5*S;return m==="wing"?$(k*((i?.09:.21)*Math.sin(E-M*.51)+(i?.026:.031)*(M-3)/4),2):m==="tail"?$((i?.064:.118)*Math.sin(E-M*.61),1):$(.16*Math.sin(E+k*.21),0)})}));return h.push({joint:0,times:n,translations:n.map(d=>[.08*Math.sin(d*S/5.5),.17*Math.cos(d*S/5.5),0]),rotations:n.map(d=>$(.052*Math.sin(d*S/5.5),0))}),new Z(y,h)}let b=v(0),F=v(1),_=y.bindPose.slice(),U=_.slice();return{vertices:new Float32Array(o),indices:new Uint32Array(r),skeleton:y,animate(i,n,h=[0,0,0],d=0){b.sample(i,_),F.sample(i,U),ue(_,U,n,_);for(let E=0;E<3;E++)_[E]+=h[E];let m=_[3],M=_[6],k=Math.sin(d/2),I=Math.cos(d/2);return _.set([m*I,m*k,M*k,M*I],3),y.update(_)}}}var pe=`#version 300 es
 precision highp float;
 uniform mat3 camera;
 uniform vec3 eye;
 uniform vec2 lens;
 uniform float time;
 uniform float wire,offset;
+uniform vec3 pulse;
 vec4 project(vec3 p){
  vec3 q=transpose(camera)*(p-eye);
  return vec4(q.xy/lens+vec2(2.*offset*q.z,0.),q.z*1.002-.2,q.z);
@@ -34,42 +35,64 @@ float caustic(vec2 p,float t){
  float a=sin(p.x*2.+t*.78)+cos(p.y*2.-t*.47)+.63*sin(p.x+p.y*2.9-t*.39);
  return pow(max(.0,1.-abs(a)*.78),4.);
 }
-`,at=`void main(){
+`,me=`void main(){
  vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
  gl_Position=vec4(p*2.-1.,1.,1.);
-}`,st=`
+}`,xe=`
 uniform vec2 size;
 out vec4 outColor;
+float beams(float a,float t) {
+ float v=noise(vec2(12.*a+t*.17,t*.13));
+ float w=noise(vec2(52.*a-t*.16,t*.26));
+ return v*v*v+.53*w*w+.18*noise(vec2(170.*a+t,t*.47));
+}
 void main(){
  vec2 uv=gl_FragCoord.xy/size;
  vec2 p=(uv-.5)*2.;
  vec2 q=vec2(p.x*lens.x/lens.y,p.y);
- vec2 sun=vec2(.46,1.36);
+ float t=time*.26+eye.x*.38;
+ vec2 sun=vec2(.46,1.33);
  float d=distance(q,sun);
- vec3 c=mix(vec3(.003,.022,.065),vec3(.016,.395,.495),pow(uv.y,1.56));
- float t=time*.23+eye.x*.4;
- vec2 water=vec2(q.x/(2.32-q.y),3./(2.32-q.y));
- float w=noise(water*vec2(8.,37.)+t*.4)+.5*noise(water*vec2(14.,95.)-t*.56);
- float surface=smoothstep(.46,1.25,q.y+.12*w);
- c+=vec3(.12,.64,.61)*surface*w;
- float a=atan(q.x-sun.x,sun.y-q.y);
- float shaft=pow(noise(vec2(a*16.+t*.16,t*.13)),3.)+.36*pow(noise(vec2(a*51.-t*.2,t*.4)),3.);
- shaft+=.14*noise(vec2(a*176.+t,t*.47));
- c+=vec3(.32,.95,.92)*shaft*exp(-d*1.36);
- c+=vec3(.25,.59,.51)*exp(-d*1.46);
- c+=vec3(.78,.85,.74)*exp(-d*d*3.);
- // Distant reef ridges in several depth bands.
- for(int k=0;k<3;k++){
- float f=float(k);
- float x=q.x+f*44.+eye.x*.09*f;
- float reef=.54*noise(vec2(x*2.,f))+.19*noise(vec2(x*7.,f))+.11*noise(vec2(x*30.,f))+.045*noise(vec2(x*90.,f));
- float edge=-1.38-f*.22+reef+.28*abs(q.x);
- c=mix(c,vec3(.005,.11,.18)*(1.-.39*f),.63*(1.-smoothstep(edge-.014,edge+.015,q.y)));
+ float shaft=beams(atan(q.x-sun.x,sun.y-q.y),t);
+ vec3 c=mix(vec3(.008,.042,.135),vec3(.01,.46,.61),pow(uv.y,1.25));
+ vec2 water=vec2(q.x,2.8)/(1.7-q.y);
+ float w=noise(water*vec2(5.,12.)+t*.4);
+ water+=.035*w;
+ w+=.53*noise(water*vec2(13.,34.)-t*.56)+.19*noise(water*vec2(32.,69.)+t);
+ float surface=smoothstep(.48,1.23,q.y+.12*w);
+ c+=vec3(.23,.69,.62)*surface*(w*w*.68-.16);
+ c+=vec3(.21,.55,.44)*exp(-d*1.59);
+ c+=vec3(1.,.84,.69)*exp(-d*d*3.);
+ // Receding sand waves. Horizon sinks as the camera dives under the animal.
+ float h=-q.y-.58-.95*camera[2].y;
+ if(h>.0) {
+   vec2 floorUV=vec2(q.x,1.8)/(h+.35)+vec2(eye.x*.23,time*.32);
+   float dunes=noise(floorUV*1.5);
+   float ridges=sin(54.*floorUV.y+3.*floorUV.x+dunes*9.);
+   float light=caustic(floorUV*1.72,time)+.4*caustic(floorUV*2.95,-time*.7);
+   float shade=exp(-4.*dot(q*vec2(.73,1.9)+vec2(-offset*2.,1.24),q*vec2(.73,1.9)+vec2(-offset*2.,1.24)));
+   vec3 sand=vec3(.035,.38,.45)*(.54+.39*dunes+.043*ridges)+vec3(.27,.61,.51)*light*.62;
+   sand*=.68+.6*shaft-.52*shade;
+   c=mix(c,sand,smoothstep(.02,.68,h));
  }
- c*=1.-.20*dot(p,p);
- c+=vec3((rand(gl_FragCoord.xy)-.5)/190.);
+ // Staggered canyon walls catch a rim of sunlight.
+ for(int k=0;k<3;k++){
+   float f=float(k);
+   float x=q.x+f*44.+eye.x*(.025+.025*f);
+   float rough=noise(vec2(x*27.,f))+.52*noise(vec2(x*90.,f))+.28*noise(vec2(x*192.,f));
+   float reef=.43*noise(vec2(x*2.,f))+.17*noise(vec2(x*7.,f))+.119*rough;
+   float edge=-1.17-f*.23+reef+.48*abs(q.x)/min(1.,lens.x/lens.y)+.58*(camera[2].y+.5);
+   float depth=edge-q.y;
+   float rock=noise(vec2(x*13.,q.y*9.))+.34*noise(vec2(x*55.,q.y*39.));
+   vec3 wall=mix(vec3(.003,.16,.25),vec3(.003,.016,.063),f*.5);
+   wall+=vec3(.023,.163,.143)*exp(-max(depth,0.)*6.)*rock*(.4+rough);
+   c=mix(c,wall,(.72+.13*f)*smoothstep(-.009,.009,depth));
+ }
+ c+=vec3(.44,1.,.94)*shaft*exp(-d*1.27);
+ c*=1.-.23*dot(p,p);
+ c+=vec3((rand(gl_FragCoord.xy)-.5)/146.);
  outColor=vec4(c,1.);
-}`,ct=`
+}`,ge=`
 layout(location=0)in vec3 aPosition;
 layout(location=1)in vec4 aData;
 layout(location=2)in vec3 aRig;
@@ -83,7 +106,7 @@ void main(){
  rest=aPosition;
  data=aData;
  gl_Position=project(pos);
-}`,lt=`
+}`,we=`
 in vec3 pos;
 in vec3 rest;
 in vec4 data;
@@ -108,34 +131,42 @@ void main(){
  float dorsal=smoothstep(-.14,.02,data.y);
  float s=caustic(pos.xz*1.9,time);
  float cloud=noise(q*4.8)+.56*noise(q*12.)+.14*noise(q*47.);
- vec3 c=mix(vec3(.012,.052,.143),vec3(.024,.31,.41),cloud*.78);
- c+=vec3(.125,.06,.26)*smoothstep(.65,1.,u);
+ vec3 c=mix(vec3(.008,.014,.094),vec3(.044,.215,.405),cloud*.72);
+ c+=vec3(.185,.05,.29)*smoothstep(.65,1.,u);
  if(data.x<.5){
  float ribs=abs(sin(54.*q.x+4.*q.y+3.*q.y*q.y+cloud));
  c*=.78+.22*ribs;
  float mark=abs(f-.14-.24*sin(u*5.4+.36)+.05*cloud);
  float shoulder=(1.-smoothstep(.02,.16,mark))*smoothstep(.16,.71,q.x)*(1.-smoothstep(.43,.79,u));
  float mantle=exp(-abs(f-.27-.37*pow(u,1.21))*11.)*smoothstep(.2,.64,q.x);
- c+=shoulder*vec3(.14,.31,.37)+mantle*vec3(.048,.135,.21);
+ c+=shoulder*vec3(.24,.52,.58)+mantle*vec3(.048,.135,.21);
  float waves=exp(-abs(f-.65-.14*sin(u*12.+cloud)) *18.);
  c+=waves*vec3(.012,.068,.15);
  float stars=spots(q,8.5,.135,.54)+.48*spots(q,22.,.086,.66);
  float glow=spots(q,5.,.15,.29)*mantle;
- c+=(stars*(.26+.78*mantle)+glow)*vec3(.5,1.,1.);
+ float flash=exp(-abs(q.x-4.*pulse.z)*5.)*step(.001,pulse.z);
+ float flecks=stars*(.31+.78*mantle)+glow;
+ c+=flecks*vec3(.59,1.,1.)*(1.+flash*2.);
+ c+=vec3(.07,.59,.72)*flash*(.45+mantle);
+ // Amber photophores follow the leading edge.
+ float line=f-.056-.035*sin(u*11.+cloud);
+ float beads=pow(.5+.5*cos(72.*q.x+cloud),3.);
+ c+=vec3(1.,.49,.115)*exp(-abs(line)*49.)*(.24+1.65*beads)*smoothstep(.46,.96,q.x);
  c+=vec3(.07,.65,.87)*(.35+.65*cloud)*(exp(-f*70.)+.65*exp((f-1.)*58.));
  c+=vec3(.27,.62,.88)*smoothstep(.88,1.,u);
  }
  c=mix(vec3(.29,.59,.6),c,dorsal);
  c*=.56+.67*diff;
- c+=diff*vec3(.14,.36,.4)*s;
- c+=vec3(.047,.245,.32)*rim+.16*spec*vec3(.31,.83,1.);
+ c+=diff*vec3(.19,.45,.5)*s;
+ c+=vec3(.24,.56,.59)*pow(max(0.,dot(n,normalize(vec3(.16,.36,-.92)))),4.)*diff;
+ c+=vec3(.104,.54,.62)*rim+.54*spec*vec3(.54,.91,1.);
  if(data.x>1.5)c=vec3(.003,.013,.036)+rim*vec3(.03,.19,.29)+spec*.1;
  if(data.x>2.5)c=vec3(.91,.64,.21);
  if(data.x>3.5)c=vec3(.9,1.,1.);
  c=mix(c,vec3(.028,.19,.27),smoothstep(7.,14.,distance(pos,eye))*.6);
  c=mix(c,c*.32,wire);
  color=vec4(c,1.);
-}`,ht=`
+}`,ye=`
 out float shine;
 void main(){
  float i=float(gl_VertexID);
@@ -143,19 +174,51 @@ void main(){
  vec3 p=vec3(a*19.-9.5,mod(b*14.+time*(.025+.06*c),14.)-7.,c*18.-10.);
  p.x+=.14*sin(time*.45+i);
  gl_Position=project(p);
- gl_PointSize=clamp(10./max(.1,gl_Position.w),1.,6.);
+ gl_PointSize=clamp(19./max(.1,gl_Position.w),1.,16.);
  shine=(.06+.36*rand(vec2(i,4.)))*(.65+.35*sin(time*1.44+i));
-}`,ft=`
+}`,Me=`
 in float shine;
 out vec4 color;
 void main(){
  float r=length(2.*gl_PointCoord-1.);
  color=vec4(vec3(.64,1.,1.)*max(0.,1.-r)*shine,0.);
-}`,dt=`
+}`,be=`
 layout(location=0) in vec3 p;
-void main(){gl_Position=project(p);gl_PointSize=8.;}`,ut=`
+void main(){gl_Position=project(p);gl_PointSize=8.;}`,Ae=`
 out vec4 color;
-void main(){color=vec4(1.,.76,.35,1.);}`;var E=t=>document.getElementById(t),b=document.querySelector("canvas");function Et(){let t=b.getContext("webgl2",{alpha:!1,antialias:!0});if(!t)throw Error("This scene requires WebGL 2.");function i(h,M){let u=t.createProgram();for(let[R,V]of[[t.VERTEX_SHADER,h],[t.FRAGMENT_SHADER,M]]){let D=t.createShader(R);if(t.shaderSource(D,it+V),t.compileShader(D),!t.getShaderParameter(D,t.COMPILE_STATUS))throw Error(t.getShaderInfoLog(D));t.attachShader(u,D),t.deleteShader(D)}if(t.linkProgram(u),!t.getProgramParameter(u,t.LINK_STATUS))throw Error(t.getProgramInfoLog(u));let q={};for(let R of["eye","camera","lens","time","skin","size","wire","offset"])q[R]=t.getUniformLocation(u,R);return{p:u,...q}}let e=i(at,st),n=i(ct,lt),a=i(ht,ft),s=i(dt,ut),c=rt(),l=c.skeleton,x=t.createVertexArray();t.bindVertexArray(x);function p(h,M,u=t.STATIC_DRAW){let q=t.createBuffer();return t.bindBuffer(h,q),t.bufferData(h,M,u),q}p(t.ARRAY_BUFFER,c.vertices),p(t.ELEMENT_ARRAY_BUFFER,c.indices);for(let[h,M,u]of[[0,3,0],[1,4,12],[2,3,28]])t.enableVertexAttribArray(h),t.vertexAttribPointer(h,M,t.FLOAT,!1,40,u);let g=t.createVertexArray();t.bindVertexArray(g);let m=new Float32Array(6*(l.count-1)),v=p(t.ARRAY_BUFFER,m,t.DYNAMIC_DRAW);t.enableVertexAttribArray(0),t.vertexAttribPointer(0,3,t.FLOAT,!1,12,0),t.bindVertexArray(null);let w=.46,I=.49,_=7.65,B=!0,r=!1,o=!1,f=!1,d=0,y=.32,A=0,k=(h,M,u)=>Math.max(M,Math.min(u,h)),T=location.hash==="#test";function P(){let h=Math.min(2,devicePixelRatio,Math.sqrt(2304e3/(innerWidth*innerHeight)));b.width=Math.max(2,Math.round(b.clientWidth*h)),b.height=Math.max(2,Math.round(b.clientHeight*h)),t.viewport(0,0,b.width,b.height),B=!0}P(),window.addEventListener("resize",P);function N(h,M,u=h,q=0){let R=w+.15*Math.sin(u*.35),V=I+.075*Math.cos(u*.42),D=Math.sin(R),G=Math.cos(R),X=Math.sin(V),j=Math.cos(V),pt=[G,0,-D],mt=[-D*X,j,-G*X],$=[-D*j,-X,-G*j],vt=$.map((F,C)=>-F*_+(C===2?-.12:0)),gt=[...pt,...mt,...$],J=b.width/b.height,Q=Math.max(.321,.5/J),xt=Q*J;function Y(F){t.useProgram(F.p),t.uniform1f(F.offset,q),t.uniform3fv(F.eye,vt),t.uniform2f(F.lens,xt,Q),t.uniformMatrix3fv(F.camera,!1,gt),t.uniform1f(F.time,u),t.uniform1f(F.wire,r?1:0)}if(Y(e),t.clear(t.DEPTH_BUFFER_BIT),t.uniform2f(e.size,b.width,b.height),t.drawArrays(t.TRIANGLES,0,3),t.enable(t.DEPTH_TEST),Y(n),t.uniformMatrix4fv(n.skin,!1,c.animate(h,M)),t.bindVertexArray(x),t.drawElements(t.TRIANGLES,c.indices.length,t.UNSIGNED_INT,0),t.bindVertexArray(null),Y(a),t.enable(t.BLEND),t.blendFunc(t.ONE,t.ONE),t.drawArrays(t.POINTS,0,2304),t.disable(t.BLEND),t.disable(t.DEPTH_TEST),r){Y(s);let F=0;for(let C=1;C<l.count;C++)for(let wt of[l.parents[C],C])for(let K=0;K<3;K++)m[F++]=l.world[wt*16+12+K];t.bindVertexArray(g),t.bindBuffer(t.ARRAY_BUFFER,v),t.bufferSubData(t.ARRAY_BUFFER,0,m),t.drawArrays(t.LINES,0,F/3),t.drawArrays(t.POINTS,0,F/3),t.bindVertexArray(null)}}function L(h){let M=Math.min(.1,(h-A)*.001);A=h;let u=Number(f);o||(y+=M*(1-d*.42)),(!o||B||d!==u)&&(d+=Math.sign(u-d)*Math.min(Math.abs(u-d),M*1.25),N(y,d),B=!1),requestAnimationFrame(L)}let S=new Map;b.onpointerdown=h=>{b.setPointerCapture(h.pointerId),S.set(h.pointerId,h)},b.onlostpointercapture=b.onpointercancel=b.onpointerup=h=>S.delete(h.pointerId),b.onpointermove=h=>{let M=S.get(h.pointerId);if(M){if(S.size===1)w-=(h.clientX-M.clientX)*.006,I=k(I+(h.clientY-M.clientY)*.006,-1.28,1.28);else{let u=[...S.values()].find(R=>R.pointerId!==h.pointerId),q=R=>Math.hypot(R.clientX-u.clientX,R.clientY-u.clientY);_=k(_*q(M)/Math.max(1,q(h)),4.95,11.5)}S.set(h.pointerId,h),B=!0}},b.onwheel=h=>{_=k(_*Math.exp(h.deltaY*.001),4.95,11.5),B=!0},E("pause").onclick=()=>{o=!o,E("pause").textContent=o?"Resume":"Pause"},E("glide").onclick=()=>{f=!f,E("glide").setAttribute("aria-pressed",f)},E("rig").onclick=()=>{r=!r,E("rig").setAttribute("aria-pressed",r),B=!0},E("hide").onclick=E("show").onclick=()=>{E("hud").hidden=!E("hud").hidden,E("show").hidden=!E("hud").hidden},E("info").textContent="WebGL 2 \xB7 "+l.count+" joints",matchMedia("(pointer:coarse)").matches&&(E("hint").textContent="Drag to orbit \xB7 Pinch to zoom"),b.onwebglcontextlost=h=>{h.preventDefault(),E("error").textContent="Restoring graphics\u2026"},b.onwebglcontextrestored=()=>location.reload(),window.manta={inspect:()=>({time:y,blend:d,yaw:w,dist:_,wire:r,paused:o,joints:l.count,triangles:c.indices.length/3})},T?(E("hud").hidden=!0,window.manta.sample=(h,M=0,u=!1,q=h,R=0)=>{r=u,N(h,M,q,R)},N(y,0)):requestAnimationFrame(L)}try{Et()}catch(t){throw E("error").textContent=t.message,t}})();
+void main(){color=vec4(1.,.76,.35,1.);}`,Ee=`
+uniform float cycle;
+out vec3 tint;
+void main(){
+ const vec2 fish[15]=vec2[](
+ vec2(.62,0),vec2(-.02,.21),vec2(-.42,0),
+ vec2(.62,0),vec2(-.02,-.17),vec2(-.42,0),
+ vec2(-.35,0),vec2(-.68,.18),vec2(-.68,-.18),
+ vec2(.07,.11),vec2(-.18,.28),vec2(-.14,.1),
+ vec2(.05,-.12),vec2(-.19,-.24),vec2(-.17,-.08));
+ float id=float(gl_InstanceID);
+ float a=rand(vec2(id,5.)),b=rand(vec2(id,8.)),z=rand(vec2(id,1.));
+ float side=id<43.?-1.:1.;
+ vec2 center=vec2(side*(1.13+.82*(a-.5)),side*.24+.14+(b-.5)*.35);
+ center+=vec2(.18*cos(cycle+a),.087*sin(cycle+2.*a))+vec2(eye.x*.045,0.);
+ float aspect=lens.x/lens.y;
+ float portrait=1.-smoothstep(.55,1.45,aspect);
+ center.x*=min(1.,aspect*.59);
+ center.y+=portrait*side*.31;
+ vec2 delta=center-pulse.xy;
+ center+=delta/max(.1,length(delta))*pulse.z*exp(-pulse.z*2.-length(delta)*1.1)*2.;
+ vec2 v=fish[gl_VertexID];
+ v.x+=min(v.x,0.)*.24*sin(6.*cycle+31.*z);
+ v.x*=-side;
+ v.y+=v.x*(.38*sin(cycle+2.*a)+.09*cos(z*56.));
+ center+=v*(.024+.06*z*z)*(1.-.48*portrait);
+ gl_Position=vec4(center.x*lens.y/lens.x,center.y,.996,1.);
+ tint=mix(vec3(.058,.36,.43),vec3(.002,.066,.142),z)*(.9+.22*side);
+ tint+=vec3(.24,.46,.36)*max(0.,v.y)*(.5+.5*sin(cycle*3.+a*38.));
+}`,Ie=`
+in vec3 tint;
+out vec4 color;
+void main(){color=vec4(tint,1.);}`;var R=e=>document.getElementById(e),A=document.querySelector("canvas");function Ve(){let e=A.getContext("webgl2",{alpha:!1,antialias:!0});if(!e)throw Error("This scene requires WebGL 2.");function a(t,g){let u=e.createProgram();for(let[P,Y]of[[e.VERTEX_SHADER,t],[e.FRAGMENT_SHADER,g]]){let T=e.createShader(P);if(e.shaderSource(T,pe+Y),e.compileShader(T),!e.getShaderParameter(T,e.COMPILE_STATUS))throw Error(e.getShaderInfoLog(T));e.attachShader(u,T),e.deleteShader(T)}if(e.linkProgram(u),!e.getProgramParameter(u,e.LINK_STATUS))throw Error(e.getProgramInfoLog(u));let q={};for(let P of["eye","camera","lens","time","skin","size","wire","offset","pulse","cycle"])q[P]=e.getUniformLocation(u,P);return{p:u,...q}}let o=a(me,xe),r=a(ge,we),s=a(Ee,Ie),c=a(ye,Me),f=a(be,Ae),l=ve(),w=l.skeleton,p=e.createVertexArray();e.bindVertexArray(p);function x(t,g,u=e.STATIC_DRAW){let q=e.createBuffer();return e.bindBuffer(t,q),e.bufferData(t,g,u),q}x(e.ARRAY_BUFFER,l.vertices),x(e.ELEMENT_ARRAY_BUFFER,l.indices);for(let[t,g,u]of[[0,3,0],[1,4,12],[2,3,28]])e.enableVertexAttribArray(t),e.vertexAttribPointer(t,g,e.FLOAT,!1,40,u);let y=e.createVertexArray();e.bindVertexArray(y);let v=new Float32Array(6*(w.count-1)),b=x(e.ARRAY_BUFFER,v,e.DYNAMIC_DRAW);e.enableVertexAttribArray(0),e.vertexAttribPointer(0,3,e.FLOAT,!1,12,0),e.bindVertexArray(null);let F=.46,_=.49,U=7.65,i=!0,n=!1,h=!1,d=!1,m=0,M=.32,k=0,I=(t,g,u)=>Math.max(g,Math.min(u,t)),E=location.hash==="#test";function D(){let t=Math.min(2,devicePixelRatio,Math.sqrt((matchMedia("(pointer:coarse)").matches?105e4:2304e3)/(innerWidth*innerHeight)));A.width=Math.max(2,Math.round(A.clientWidth*t)),A.height=Math.max(2,Math.round(A.clientHeight*t)),e.viewport(0,0,A.width,A.height),i=!0}D(),window.addEventListener("resize",D);let V=[0,0,0],L=[0,0,0],H=[0,0,0],X=0,N=0,O=1/0,B;function re(t,g){if(h||E)return;let u=F+.15*Math.sin(M*.35),q=Math.sin(u),P=Math.cos(u),Y=ae(t),T=ae(g);L[0]=P*Y,L[1]=T*.73,L[2]=-q*Y,N=-P*Y*.49,H[0]=t*A.width/A.height,H[1]=g,O=0}function ae(t){return I(t*7,-3,3)}function Pe(t){O+=t,H[2]=Math.min(8,O);let g=Math.exp(-4.5*t);for(let u=0;u<3;u++)L[u]=(L[u]-13*V[u]*t)*g,V[u]+=L[u]*t;N=(N-20*X*t)*g,X+=N*t}function J(t,g,u=t,q=0){let P=F+.15*Math.sin(u*.35),Y=_+.075*Math.cos(u*.42),T=Math.sin(P),Q=Math.cos(P),ee=Math.sin(Y),te=Math.cos(Y),Re=[Q,0,-T],ke=[-T*ee,te,-Q*ee],se=[-T*te,-ee,-Q*te],qe=se.map((z,W)=>-z*U+(W===2?-.12:0)),ze=[...Re,...ke,...se],ce=A.width/A.height,le=Math.max(.321,.5/ce),Fe=le*ce;function G(z){e.useProgram(z.p),e.uniform1f(z.offset,q),e.uniform3fv(z.pulse,H),e.uniform3fv(z.eye,qe),e.uniform2f(z.lens,Fe,le),e.uniformMatrix3fv(z.camera,!1,ze),e.uniform1f(z.time,u),e.uniform1f(z.wire,n?1:0)}if(G(o),e.clear(e.DEPTH_BUFFER_BIT),e.uniform2f(o.size,A.width,A.height),e.drawArrays(e.TRIANGLES,0,3),G(s),e.uniform1f(s.cycle,t%5.5*(2*Math.PI/5.5)),e.drawArraysInstanced(e.TRIANGLES,0,15,78),e.enable(e.DEPTH_TEST),G(r),e.uniformMatrix4fv(r.skin,!1,l.animate(t,g,V,X)),e.bindVertexArray(p),e.drawElements(e.TRIANGLES,l.indices.length,e.UNSIGNED_INT,0),e.bindVertexArray(null),G(c),e.enable(e.BLEND),e.blendFunc(e.ONE,e.ONE),e.drawArrays(e.POINTS,0,2304),e.disable(e.BLEND),e.disable(e.DEPTH_TEST),n){G(f);let z=0;for(let W=1;W<w.count;W++)for(let _e of[w.parents[W],W])for(let oe=0;oe<3;oe++)v[z++]=w.world[_e*16+12+oe];e.bindVertexArray(y),e.bindBuffer(e.ARRAY_BUFFER,b),e.bufferSubData(e.ARRAY_BUFFER,0,v),e.drawArrays(e.LINES,0,z/3),e.drawArrays(e.POINTS,0,z/3),e.bindVertexArray(null)}}function ie(t){let g=Math.min(.1,(t-k)*.001);k=t;let u=Number(d);h||(Pe(g),M+=g*(1-m*.42+1.65*Math.exp(-O*2.4))),(!h||i||m!==u)&&(m+=Math.sign(u-m)*Math.min(Math.abs(u-m),g*1.25),J(M,m),i=!1),requestAnimationFrame(ie)}let C=new Map;A.onpointerdown=t=>{A.setPointerCapture(t.pointerId),C.set(t.pointerId,t),B=C.size===1?t:null},A.onlostpointercapture=A.onpointercancel=t=>{C.delete(t.pointerId),B=null},A.onpointerup=t=>{B&&B.pointerId===t.pointerId&&re(2*t.clientX/innerWidth-1,1-2*t.clientY/innerHeight),C.delete(t.pointerId),B=null},A.onpointermove=t=>{let g=C.get(t.pointerId);if(g&&!(B&&Math.hypot(t.clientX-B.clientX,t.clientY-B.clientY)<6)){if(B=null,C.size===1)F-=(t.clientX-g.clientX)*.006,_=I(_+(t.clientY-g.clientY)*.006,-1.28,1.28);else{let u=[...C.values()].find(P=>P.pointerId!==t.pointerId),q=P=>Math.hypot(P.clientX-u.clientX,P.clientY-u.clientY);U=I(U*q(g)/Math.max(1,q(t)),4.95,11.5)}C.set(t.pointerId,t),i=!0}},window.addEventListener("keydown",t=>{if(t.altKey||t.ctrlKey||t.metaKey||t.repeat)return;let g={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[t.key];g&&(re(...g),t.preventDefault())}),A.onwheel=t=>{U=I(U*Math.exp(t.deltaY*.001),4.95,11.5),i=!0},R("pause").onclick=()=>{h=!h,R("pause").textContent=h?"Resume":"Pause"},R("glide").onclick=()=>{d=!d,R("glide").setAttribute("aria-pressed",d)},R("rig").onclick=()=>{n=!n,R("rig").setAttribute("aria-pressed",n),i=!0},R("hide").onclick=R("show").onclick=()=>{R("hud").hidden=!R("hud").hidden,R("show").hidden=!R("hud").hidden},R("info").textContent="WebGL 2 \xB7 "+w.count+" joints",matchMedia("(pointer:coarse)").matches&&(R("hint").textContent="Tap to steer \xB7 Drag to orbit \xB7 Pinch to zoom"),A.onwebglcontextlost=t=>{t.preventDefault(),R("error").textContent="Restoring graphics\u2026"},A.onwebglcontextrestored=()=>location.reload(),window.manta={inspect:()=>({time:M,blend:m,yaw:F,dist:U,wire:n,paused:h,bank:X,drift:[...V],joints:w.count,triangles:l.indices.length/3})},E?(R("hud").hidden=!0,window.manta.sample=(t,g=0,u=!1,q=t,P=0)=>{n=u,J(t,g,q,P)},J(M,0)):requestAnimationFrame(ie)}try{Ve()}catch(e){throw R("error").textContent=e.message,e}})();
 </script></body></html>
 <!--MIT License
 

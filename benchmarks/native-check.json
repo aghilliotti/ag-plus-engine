@@ -1,8 +1,8 @@
 {
   "method": "Offline WebGL 2. Work counters and correctness, not FPS. 10,000 visible boxes share one mesh and one material. 4,096 extra instances lie outside the view. No shadow pass in this workload.",
   "sha256": {
-    "dist/ag-native.js": "785224693bc68b01a129baf67cd9166680a7a173cb7411f143bb3633a711a52f",
-    "dist/ag-plus.js": "279b03c79d27961c0cd95c357f2845ef7fff534f403890c0447dec5006b8191b",
+    "dist/ag-native.js": "1cac9c414ba43b20e5e8c4c3504f468d141cb9f8f56ce699871e72acb1f01e68",
+    "dist/ag-plus.js": "d4476120110ddaab1df0bfb7be55a3b6bb386056a7bfe39eeffdb82018fb8678",
     "tools/native.mjs": "dccab54e67a052fa189d489077b3c1223a8a29ce02a567df5fc9a24e730991a5",
     "benchmarks/native-check.py": "4e371c499b9aa8108f917f3960150d3de412920012148a0e3bc13bfa8e6adf63"
   },

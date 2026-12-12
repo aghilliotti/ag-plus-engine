@@ -1,6 +1,6 @@
 # AG+ native 3D SDK
 
-Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports GPU-selected detail levels, GPU skinning, dynamic lights, mipmaps, masked materials, [shadows](gpu-shadows.md), [HDR and bloom](gpu-post.md) and [environment lighting](gpu-environment.md).
+Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports GPU-selected detail levels, GPU skinning, dynamic lights, mipmaps, masked and blended materials, temporal antialiasing, [shadows](gpu-shadows.md), [HDR and bloom](gpu-post.md) and [environment lighting](gpu-environment.md).
 
 ## Start in a browser
 
@@ -27,7 +27,7 @@ Use one classic script per page. The larger ag-plus.js distribution includes all
 From a source checkout with Node 22 or 24, run `npm ci`, `npm run build` and `npm run pack:native`. The last command creates a local npm archive in dist. The commands below assume you copied the archive into a separate, empty project. No registry publication is required.
 
 ```sh
-npm install --offline ./ag-plus-native-10.4.0.tgz
+npm install --offline ./ag-plus-native-10.5.0.tgz
 npx --offline ag-scene init scene.json
 npx --offline ag-scene check scene.json
 npx --offline ag-scene pack scene.json scene.html
@@ -101,7 +101,7 @@ app.start()
 function destroy() { app.dispose(); model.dispose() }
 ```
 
-See the [model subset](model.md) and [keyframe guide](animation.md). The importer handles authored tangents, four [joint influences](skin.md) per vertex, cubic splines, punctual lights and all three glTF alpha modes. WebGL 2 supports base color, metallic-roughness, normal, occlusion and emissive maps on the first UV set. Morph targets remain unsupported. The WebGL 2 path defaults to GPU joint matrices. Use the [lighting guide](lights.md) to move lights with scene nodes and [environment baking](environment.md) to light a scene from a panorama. Enable linear blending and bloom with `graphics: {hdr:{bloom:.12}}`. See [stage settings and limits](stage.md) for device requirements and transparency sorting.
+See the [model subset](model.md) and [keyframe guide](animation.md). The importer handles authored tangents, four [joint influences](skin.md) per vertex, cubic splines, punctual lights and all three glTF alpha modes. WebGL 2 supports base color, metallic-roughness, normal, occlusion and emissive maps on the first UV set. Up to 64 dense morph targets per mesh can animate positions, normals and tangents. Combined morph and joint deformation uses the CPU. The WebGL 2 path defaults to GPU joint matrices. Use the [lighting guide](lights.md) to move lights with scene nodes and [environment baking](environment.md) to light a scene from a panorama. Enable linear blending and bloom with `graphics: {hdr:{bloom:.12}}`. See [stage settings and limits](stage.md) for device requirements and transparency sorting.
 
 ## Choose detail and simulation by workload
 

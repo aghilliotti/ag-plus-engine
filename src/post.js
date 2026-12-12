@@ -14,7 +14,7 @@ uniform highp sampler2D source;
 `;
 // Rotated eight-sample pattern. Both axes have a zero mean and every
 // eighth-pixel stratum is visited exactly once.
-const jitter = [
+export const jitter = [
   [1, -3],
   [-1, 3],
   [5, 1],

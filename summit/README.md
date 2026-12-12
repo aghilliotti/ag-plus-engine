@@ -2,7 +2,9 @@
 
 Run `node summit/build.js` from the project root. Open `dist/Summit.html` in a WebGL 2 browser. This offline flight generates all the terrain in three blob workers. If workers are blocked, generation falls back to the main thread and may cause stalls.
 
-Drag to look around. **Pause** freezes time while tiles finish loading. **Reset** returns to the lake entrance. **Tiles** toggles telemetry. **Hide** and **Show** switch the interface off and on.
+Drag to look around. Scroll or pinch to zoom. Scrub the 68-second flight with the slider, including while paused. **Pause** freezes time while tiles finish loading. **Reset** returns to the lake entrance. **Tiles** toggles telemetry. **Hide** and **Show** switch the interface off and on.
+
+For a clean 1600×900 JPEG of the opening frame, run `python summit/capture.py summit.jpg` after building. Set `CHROME` to the browser executable, `TIME` to a different second, or `NIGHT=1` for moonlight.
 
 ## Use the stream in your own renderer
 
@@ -40,9 +42,9 @@ Inspect `stream.stats` for current residency, active jobs, queue length, failed 
 
 Run `node --test test/streaming.test.js`. With Python Playwright and Chromium installed, run `python summit/verify.py`. Set CHROME to override the Chromium executable. The smoke test visits 0, 13, 28 and 0 seconds, checks repeatability, cache pressure, GL errors, and live controls.
 
-Open `Summit.html#test` and call `await summit.sample(13, 0)` to settle streaming and submit one frame at a specified time and yaw offset in radians. Await each call before the next. Read back pixels in the same task for a synchronized measurement. `summit.inspect()` gives the latest frame counters. Pages count selected tiles before frustum culling. Calls and triangles include reflected and main terrain passes and skirts, excluding the fullscreen sky and water passes. Buffer bytes include resident terrain vertices only, excluding shared indices, textures, driver overhead and temporary allocations.
+Open `Summit.html#test` and call `await summit.sample(13, 0)` to settle streaming and submit one frame at a specified time and yaw offset in radians. Await each call before the next. Read back pixels in the same task for a synchronized measurement. `summit.inspect()` gives the latest frame counters. Pages count selected tiles before frustum culling. Calls and triangles include reflected and main terrain passes and skirts, excluding vegetation and fullscreen sky and water passes. The trees counter tracks conifers submitted in the main view. The treeBytes counter reports resident foliage vertex bytes. Buffer bytes include resident terrain vertices only, excluding shared indices, textures, driver overhead and temporary allocations.
 
-The scene uses 32×32 cells per page with conservative edge skirts. Level changes can pop. Shadows approximate the sun using sparse height samples. Lake reflections use a half-resolution planar pass. This is a specialized terrain renderer for a square height field.
+The scene uses 32×32 cells per page with conservative edge skirts. Level changes can pop. Shadows approximate the sun using sparse height samples. The worker scatters conifers on a 16 m grid and samples the mesh triangles to anchor each camera-facing tree. The reflected groves follow the same wind animation. Lake reflections use a half-resolution planar pass. This is a specialized terrain renderer for a square height field.
 
 ## Virtual surfaces in 10.0
 

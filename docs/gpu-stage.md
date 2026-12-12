@@ -1,6 +1,6 @@
 # Experimental WebGPU stage
 
-Use `createGPUStage` for opaque and alpha-tested native scenes. A compute pass culls instances against the camera frustum. Indexed indirect draws consume the results on the GPU without waiting for the CPU to read a counter.
+Use `createGPUStage` for opaque, alpha-tested and transparent native scenes. A compute pass culls instances against the camera frustum. Indexed indirect draws consume the results on the GPU without waiting for the CPU to read a counter.
 
 Give the stage its own canvas in a secure context with WebGPU support. Set drawing-buffer dimensions before drawing. The stage shares the WebGL 2 [camera](stage.md), background, sun direction and ambient intensity settings.
 
@@ -30,7 +30,7 @@ For an application loop use `const app = await createGPUEngine({ canvas, scene, 
 
 ## What a frame does
 
-The stage updates the scene hierarchy and groups render items by geometry identity, image bindings, normal scale, occlusion strength and mapped alpha settings. Instances can vary their color, emission, metallic and roughness within a group. Untextured instances use a separate pipeline with one draw per geometry and detail level. A thread tests each local bounding box against all six clip planes transformed into local coordinates. This handles nonuniform scale and shear. Surviving threads append their instance indices to the batch's reserved range and increment its indirect instance count. Each draw uses its own vertex-buffer offset, so no optional indirect first-instance feature is needed.
+The stage updates the scene hierarchy and groups render items by geometry identity, image bindings, normal scale, occlusion strength and mapped alpha settings. Instances can vary their color, emission, metallic and roughness within a group. Untextured opaque and masked instances use a separate pipeline with one draw per geometry and detail level. A thread tests each local bounding box against all six clip planes transformed into local coordinates. This handles nonuniform scale and shear. Surviving threads append their instance indices to the batch's reserved range and increment its indirect instance count. Each draw uses its own vertex-buffer offset, so no optional indirect first-instance feature is needed.
 
 The stage accepts indexed triangles with 16-bit or 32-bit indices. It uses smooth normals when supplied and face derivatives otherwise. It supports reflected transforms, double-sided surfaces, linear color, metallic, roughness and emissive factors. For unskinned and CPU-skinned meshes, a changed geometry revision refreshes bounds, positions, normals and supplied tangents while retaining the index buffer. Treat source geometry as immutable.
 
@@ -86,13 +86,13 @@ const stage = await createGPUStage(canvas, {
 
 All five maps require `mesh.uvs` (UV0). The stage uses a top-left origin, repeat wrapping, bilinear magnification and trilinear minification. GPU render passes build mipmaps down to 1×1, weighting partial texels at odd dimensions. Color maps are averaged in linear light and encoded back into sRGB. Alpha and data channels stay linear. Provide decoded, origin-clean image sources supported by WebGPU or RGBA8 `ImageData`. Treat images as immutable snapshots. Use a new source object and replace the material to change a map.
 
-| Material property          | Interpretation                                                       |
-| -------------------------- | -------------------------------------------------------------------- |
-| `baseColorTexture`         | sRGB color multiplied by linear `color`, linear alpha for MASK       |
-| `emissiveTexture`          | sRGB color multiplied by linear `emissive` (defaults to black)       |
-| `metallicRoughnessTexture` | Linear blue multiplies metallic, green multiplies roughness          |
-| `occlusionTexture`         | Linear red attenuates ambient light according to `occlusionStrength` |
-| `normalTexture`            | Linear tangent-space XYZ with `normalScale` on XY                    |
+| Material property          | Interpretation                                                           |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `baseColorTexture`         | sRGB color multiplied by linear `color`, linear alpha for MASK and BLEND |
+| `emissiveTexture`          | sRGB color multiplied by linear `emissive` (defaults to black)           |
+| `metallicRoughnessTexture` | Linear blue multiplies metallic, green multiplies roughness              |
+| `occlusionTexture`         | Linear red attenuates ambient light according to `occlusionStrength`     |
+| `normalTexture`            | Linear tangent-space XYZ with `normalScale` on XY                        |
 
 The shader transforms supplied XYZW tangents with the model and adjusts handedness under reflection. Without tangents it derives the basis from position and UV derivatives. Degenerate UVs in this path leave the surface normal unchanged.
 
@@ -110,7 +110,15 @@ scene.set("0", {
 stage.draw(scene);
 ```
 
-Enable [sun shadows](gpu-shadows.md), [image-based lighting](gpu-environment.md) or [HDR and bloom](gpu-post.md) independently. These features are opt-in. Use [createStage](stage.md) for BLEND or temporal antialiasing. There is no automatic fallback, multisampling, occlusion test or transparent pass. Atomic append order can vary for overlapping coplanar surfaces.
+Enable [sun shadows](gpu-shadows.md), [image-based lighting](gpu-environment.md) or [HDR and bloom](gpu-post.md) independently. These features are opt-in. There is no automatic fallback, multisampling or occlusion test. Atomic append order can vary for overlapping coplanar surfaces.
+
+## Transparency
+
+Set `material: { alphaMode: "BLEND", opacity: 0.5, doubleSided: true }` for a translucent sheet visible from both sides. Base color texture alpha multiplies opacity. The stage draws blended objects after opaque and masked surfaces, tests their depth and leaves the depth buffer unchanged. They receive sun shadows without casting them. The default path blends in display space. With HDR enabled, blending happens in linear light before bloom and tone mapping.
+
+The CPU sorts blended instances back to front by the camera depth of their transformed bounding-box centers every frame. Equal depths retain scene order. Intersecting objects and triangles within one mesh can still composite in the wrong order. Split a mesh into separate layers when order matters, or use MASK for cutouts.
+
+Each blended instance reserves one indirect command per detail level, even when culled. The GPU still handles culling and detail selection. `transparentDrawCalls` counts these commands within `batches`. The order of `visibleCounts()` follows scene groups, with each blended instance treated as a separate group, so moving the camera never reorders the counters. The first use of a blended pipeline can incur synchronous compilation.
 
 ## Statistics and limits
 

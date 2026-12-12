@@ -9,6 +9,14 @@ const groups = {
     sources: ["dist/Eden.html", "tools/film/tide.py"],
     assets: ["tide.jpg", "thumb-tide.jpg", "tide.mp4"],
   },
+  summit: {
+    sources: ["dist/Summit.html", "summit/capture.py"],
+    assets: ["summit.jpg"],
+  },
+  manta: {
+    sources: ["dist/Manta.html", "tools/film/manta.py"],
+    assets: ["manta.jpg", "manta.mp4"],
+  },
   beacon: {
     sources: [
       "examples/Beacon.html",

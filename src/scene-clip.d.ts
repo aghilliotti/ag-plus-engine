@@ -2,9 +2,9 @@ import type { Scene } from "./scene.js";
 type Keys = readonly number[] | Float32Array | Float64Array;
 export interface SceneTrack {
   node: string;
-  path: "position" | "scale" | "rotation";
+  path: "position" | "scale" | "rotation" | "weights";
   times: Keys;
-  /** Flat XYZ or XYZW keys. Cubic keys each store in-tangent, value, out-tangent. */
+  /** Flat XYZ, XYZW or 1–64 morph weights per key. Cubic keys each store in-tangent, value, out-tangent. */
   values: Keys;
   interpolation?: "LINEAR" | "STEP" | "CUBICSPLINE";
 }

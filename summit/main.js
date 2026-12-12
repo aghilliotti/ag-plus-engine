@@ -13,7 +13,8 @@ let draw,
   prev = 0,
   yaw = 0,
   pitch = 0,
-  drag,
+  zoom = 1,
+  targetZoom = 1,
   focus = "",
   info;
 const capacity = 160;
@@ -61,13 +62,14 @@ function camera(time) {
   const z = -3420 + 1190 * (1 - Math.cos(f));
   return {
     eye: [
-      river(z) * 0.41 + 78 * Math.sin(2 * f),
-      314 + 189 * (1 - Math.cos(f)) + 0.04 * (z + 3420),
+      river(z) * 0.78 + 78 * Math.sin(2 * f),
+      140 + 295 * (1 - Math.cos(f)) + 0.04 * (z + 3420),
       z,
     ],
     yaw: yaw + 0.07 * Math.sin(f),
-    pitch: pitch - 0.04 - 0.095 * (1 - Math.cos(f)),
+    pitch: pitch + 0.063 - 0.061 * (1 - Math.cos(f)),
     time,
+    zoom,
     night: Number(night),
   };
 }
@@ -85,7 +87,10 @@ function selection({ eye }) {
       maxLevel: 8,
       height: canvas.height,
       fovY:
-        2 * Math.atan(Math.max(0.45, (0.415 * canvas.height) / canvas.width)),
+        2 *
+        Math.atan(
+          Math.max(0.45, (0.415 * canvas.height) / canvas.width) / zoom,
+        ),
       pixels: 4.5,
     }),
   );
@@ -104,6 +109,11 @@ function paint(cam) {
     level: Math.max(...tiles.map((t) => t.page.level)),
     textureBytes: stream.textureBytes,
     maxPixelError: Math.max(...tiles.map((t) => t.page.pixelError)),
+    zoom,
+    treeBytes: [...stream.cache.values()].reduce(
+      (sum, b) => sum + b.mesh.treeBytes,
+      0,
+    ),
     bufferBytes: [...stream.cache.values()].reduce(
       (sum, b) => sum + b.mesh.bytes,
       0,
@@ -116,7 +126,8 @@ function paint(cam) {
       " px",
     info.pages + " terrain tiles · LOD " + info.level,
     info.resident + " / " + capacity + " cached",
-    info.triangles.toLocaleString() + " triangles",
+    info.triangles.toLocaleString() + " terrain triangles",
+    info.trees.toLocaleString() + " conifers",
     info.loaded + " loaded · " + info.evicted + " evicted",
   ].join("\n");
   $("loading").hidden = true;
@@ -126,7 +137,13 @@ function paint(cam) {
 function frame(ms) {
   const dt = prev ? Math.min(0.15, (ms - prev) / 1000) : 0;
   prev = ms;
-  if (!paused && info) elapsed += dt;
+  if (!paused && info && !seeking) elapsed += dt;
+  if (!seeking) $("flight").value = elapsed % 68;
+  if (zoom !== targetZoom) {
+    zoom += (targetZoom - zoom) * (1 - Math.exp(-dt * 14));
+    if (Math.abs(targetZoom - zoom) < 0.001) zoom = targetZoom;
+    dirty = true;
+  }
   const cam = camera(elapsed);
   selection(cam);
   if (!paused || dirty) paint(cam);
@@ -142,23 +159,52 @@ function resize() {
   canvas.height = Math.max(2, Math.round(canvas.clientHeight * scale));
   dirty = true;
 }
+const pointers = new Map();
+const distance = () => {
+  const [a, b] = pointers.values();
+  return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+};
+function magnify(factor) {
+  targetZoom = Math.min(2.4, Math.max(0.85, targetZoom * factor));
+}
+canvas.onwheel = (e) => {
+  e.preventDefault();
+  magnify(Math.exp(-0.0015 * e.deltaY * (e.deltaMode ? 16 : 1)));
+};
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
-  drag = e;
+  pointers.set(e.pointerId, e);
 };
-canvas.onlostpointercapture = () => (drag = null);
+canvas.onlostpointercapture = (e) => pointers.delete(e.pointerId);
 canvas.onpointermove = (e) => {
+  const drag = pointers.get(e.pointerId);
   if (!drag) return;
+  if (pointers.size === 2) {
+    const before = distance();
+    pointers.set(e.pointerId, e);
+    if (before > 1) magnify(distance() / before);
+    return;
+  }
+  pointers.set(e.pointerId, e);
   yaw = Math.max(
     -0.68,
-    Math.min(0.68, yaw + (drag.clientX - e.clientX) * 0.003),
+    Math.min(0.68, yaw + ((drag.clientX - e.clientX) * 0.003) / zoom),
   );
   pitch = Math.max(
     -0.26,
-    Math.min(0.32, pitch + (e.clientY - drag.clientY) * 0.003),
+    Math.min(0.32, pitch + ((e.clientY - drag.clientY) * 0.003) / zoom),
   );
   dirty = true;
-  drag = e;
+};
+let seeking = false;
+$("flight").onpointerdown = (e) => {
+  e.target.setPointerCapture(e.pointerId);
+  seeking = true;
+};
+$("flight").onlostpointercapture = () => (seeking = false);
+$("flight").oninput = (e) => {
+  elapsed = Number(e.target.value);
+  dirty = true;
 };
 $("night").onclick = () => {
   night = !night;
@@ -171,6 +217,7 @@ $("pause").onclick = () => {
 };
 $("home").onclick = () => {
   yaw = pitch = elapsed = 0;
+  zoom = targetZoom = 1;
   dirty = true;
 };
 $("stats").onclick = () => {

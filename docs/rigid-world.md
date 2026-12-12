@@ -110,14 +110,20 @@ node benchmarks/rigid-world.mjs
 node benchmarks/rigid-world.mjs 100 1000
 ```
 
+The solver reuses two float64 buffers for contact rows and body velocities. A busier tick can grow them. A quieter tick retains that capacity. Calling `clear()` releases the buffers and removes bodies and joints.
+
 The benchmark times one default tick per sample, including allocations, with rendering and construction excluded. It compares boxes separated along X against five-high stacks spaced 1.05 units apart on a shared static floor. The stacked case exercises persistent contacts, with roughly four contact points per dynamic box. It does not cover the worst case of all bodies intersecting.
 
 Example run on Node 24.24.0 in the development container. Times are milliseconds per tick and depend on hardware, competing processes and garbage collection.
 
 | Dynamic boxes | Warmup / samples | Separated median / p95 | Stacks median / p95 |
 | ------------: | ---------------: | ---------------------: | ------------------: |
-|           100 |          10 / 60 |          0.095 / 0.394 |      2.039 / 10.168 |
-|         1,000 |          10 / 16 |          0.351 / 1.960 |     23.841 / 27.942 |
-|        10,000 |            2 / 6 |         4.323 / 21.056 |   335.382 / 415.777 |
+|           100 |          10 / 60 |          0.094 / 0.259 |       2.881 / 8.413 |
+|         1,000 |          10 / 16 |          0.805 / 1.460 |     18.804 / 52.379 |
+|        10,000 |            2 / 6 |         3.812 / 14.299 |   213.400 / 295.097 |
 
 The 10,000-body run is a short stress check where nearest-rank p95 is the maximum sample. At 120 Hz a tick has 8.33 ms before accounting for any other work. The larger stacked scenes exceed that budget on this machine.
+
+For an [active stack comparison](../benchmarks/rigid-series.json) run `node benchmarks/rigid-series.mjs` from a checkout with 10.4 commit `4da7c99`. Each of three process pairs alternates launch order and measures 48 ticks after 24 warmups, with sleeping disabled. The script compares the final state of each stack and separately checks step results, contacts, joints, sleep and rollback in 40 seeded worlds.
+
+The [browser test](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#physics-test) enables sleep so you can measure settling, rest and a single impact on the same device. It excludes graphics and runs in a worker.

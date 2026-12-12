@@ -11,7 +11,7 @@ For repeatable comparisons, record the device model, browser version, screen ref
 
 ## Workload
 
-One shared mesh and material form a 100 × 100 field of boxes. Every frame updates all 10,000 positions with two waves. The camera circles once per 20 seconds and changes altitude twice. Motion follows elapsed time, so a slower display samples the same path less often. Frustum culling varies the visible count. Shadows are off. The drawing buffer stays at 960 × 540 even on high-density displays. The export records antialiasing and lighting settings. Renderer defaults can differ.
+One shared mesh and material form a 100 × 100 field of boxes. Every frame updates all 10,000 positions with two waves. The camera circles once per 20 seconds and changes altitude twice. Motion follows elapsed time, so a slower display samples the same path less often. Frustum culling varies the visible count. The Basic setting disables shadows and post-processing. The second setting adds a directional shadow map, HDR, four bloom levels and temporal antialiasing. Check `settings.effects` and `finalPasses` in the export to confirm the active passes. Compare like settings only. Unsupported configurations stop without silently switching presets. The drawing buffer stays at 960 × 540 even on high-density displays. The export records antialiasing and lighting settings. Renderer defaults can differ.
 
 ## Read an ag-orbit-1 export
 
@@ -22,3 +22,10 @@ One shared mesh and material form a 100 × 100 field of boxes. Every frame updat
 ## Verify the harness
 
 Run `node --test test/device-lab.test.js` and `python benchmarks/device-lab.py` with Playwright and Chromium installed. Set `CHROME` to a Chromium executable if needed. The browser check loads the checkout's public SDK, runs both software renderers with synthetic animation timestamps, checks cancellation and downloads both reports. Its timings have no hardware performance meaning.
+
+
+## Physics on this device
+
+Open [Test physics](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#physics-test) and select 100 or 1,000 boxes. A dedicated worker simulates five-high stacks on a single floor, waits for every stack to sleep and pushes one box straight up. The export separates the initial settling, idle and post-impact phases and records each tick. This is a CPU timing test. No renderer is involved. Low precision clocks can report zero for idle work.
+
+Run `CHROME=/path/to/chromium python benchmarks/rigid-device.py` after building. The test exercises both sizes, cancellation, the selective wake invariant and the exported percentiles.

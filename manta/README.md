@@ -1,8 +1,8 @@
 # Manta
 
-Run `node manta/build.js` from the project root and open `dist/Manta.html` in a WebGL 2 browser. Everything runs offline. Drag to orbit and scroll or pinch to zoom. Pause at a wing beat, toggle Glide to crossfade poses, then enable Skeleton to see the parent-child chains.
+Run `node manta/build.js` from the project root and open `dist/Manta.html` in a WebGL 2 browser. Everything runs offline. Tap the water or press an arrow key to make the manta dart and bank. The wings flash, nearby fish scatter and a damped spring brings the ray back to center. Drag to orbit and scroll or pinch to zoom. Pause at a wing beat, toggle Glide to crossfade poses, then enable Skeleton to see the parent-child chains.
 
-The original procedural mesh has 65,144 triangles and 29 joints. Nine joints on each wing, eight in the tail and two in the cephalic fins descend from the body. The two 5.5-second clips each have 25 key poses. The CPU interpolates and blends the joint rotations. The vertex shader uses the resulting matrix palette and two influences per vertex. The shader generates the water, lighting and suspended particles.
+The original procedural mesh has 65,144 triangles and 29 joints. Nine joints on each wing, eight in the tail and two in the cephalic fins descend from the body. The two 5.5-second clips each have 25 key poses. The CPU interpolates and blends the joint rotations. The vertex shader uses the resulting matrix palette and two influences per vertex. The shaders generate the water, shafts of light, sand ripples, reef and suspended particles. Two schools of instanced fish swim on paths that repeat with the 5.5-second pose loop.
 
 ## Reuse the animation module
 

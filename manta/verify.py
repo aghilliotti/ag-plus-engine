@@ -44,6 +44,11 @@ with sync_playwright() as p:
     final = page.evaluate("manta.inspect()")
     assert final["wire"] and final["time"] == initial["time"]
     assert final["yaw"] != initial["yaw"]
+    page.click("#pause")
+    page.mouse.click(430, 130)
+    page.wait_for_function("manta.inspect().drift[0] > 0.02 && manta.inspect().bank < 0")
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_function("manta.inspect().drift[0] < -0.02")
     assert not errors, errors
     print("Manta WebGL 2 loop, clips, projection and controls passed", final)
     browser.close()

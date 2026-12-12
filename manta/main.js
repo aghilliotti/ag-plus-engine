@@ -32,12 +32,15 @@ function run() {
       "size",
       "wire",
       "offset",
+      "pulse",
+      "cycle",
     ])
       locations[name] = gl.getUniformLocation(p, name);
     return { p, ...locations };
   }
   const sea = program(s.screen, s.sea),
     body = program(s.body, s.skin),
+    fish = program(s.shoal, s.silhouette),
     motes = program(s.mote, s.sparkle),
     rig = program(s.joint, s.bone);
   const model = manta(),
@@ -83,7 +86,10 @@ function run() {
     const ratio = Math.min(
       2,
       devicePixelRatio,
-      Math.sqrt(2304000 / (innerWidth * innerHeight)),
+      Math.sqrt(
+        (matchMedia("(pointer:coarse)").matches ? 1050000 : 2304000) /
+          (innerWidth * innerHeight),
+      ),
     );
     canvas.width = Math.max(2, Math.round(canvas.clientWidth * ratio));
     canvas.height = Math.max(2, Math.round(canvas.clientHeight * ratio));
@@ -92,6 +98,42 @@ function run() {
   }
   resize();
   window.addEventListener("resize", resize);
+  const drift = [0, 0, 0],
+    velocity = [0, 0, 0],
+    pulse = [0, 0, 0];
+  let roll = 0,
+    spin = 0,
+    age = Infinity,
+    tap;
+  function steer(x, y) {
+    if (paused || manual) return;
+    const r = yaw + 0.15 * Math.sin(now * 0.35);
+    const sn = Math.sin(r),
+      cs = Math.cos(r);
+    const vx = clampedImpulse(x),
+      vy = clampedImpulse(y);
+    velocity[0] = cs * vx;
+    velocity[1] = vy * 0.73;
+    velocity[2] = -sn * vx;
+    spin = -cs * vx * 0.49;
+    pulse[0] = (x * canvas.width) / canvas.height;
+    pulse[1] = y;
+    age = 0;
+  }
+  function clampedImpulse(v) {
+    return clamp(v * 7, -3, 3);
+  }
+  function integrate(dt) {
+    age += dt;
+    pulse[2] = Math.min(8, age);
+    const damping = Math.exp(-4.5 * dt);
+    for (let i = 0; i < 3; i++) {
+      velocity[i] = (velocity[i] - 13 * drift[i] * dt) * damping;
+      drift[i] += velocity[i] * dt;
+    }
+    spin = (spin - 20 * roll * dt) * damping;
+    roll += spin * dt;
+  }
   function draw(t, blend, time = t, offset = 0) {
     const r = yaw + 0.15 * Math.sin(time * 0.35),
       a = pitch + 0.075 * Math.cos(time * 0.42);
@@ -110,6 +152,7 @@ function run() {
     function use(p) {
       gl.useProgram(p.p);
       gl.uniform1f(p.offset, offset);
+      gl.uniform3fv(p.pulse, pulse);
       gl.uniform3fv(p.eye, eye);
       gl.uniform2f(p.lens, tx, ty);
       gl.uniformMatrix3fv(p.camera, false, m);
@@ -120,9 +163,12 @@ function run() {
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.uniform2f(sea.size, canvas.width, canvas.height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    use(fish);
+    gl.uniform1f(fish.cycle, (t % 5.5) * ((2 * Math.PI) / 5.5));
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 15, 78);
     gl.enable(gl.DEPTH_TEST);
     use(body);
-    gl.uniformMatrix4fv(body.skin, false, model.animate(t, blend));
+    gl.uniformMatrix4fv(body.skin, false, model.animate(t, blend, drift, roll));
     gl.bindVertexArray(mesh);
     gl.drawElements(gl.TRIANGLES, model.indices.length, gl.UNSIGNED_INT, 0);
     gl.bindVertexArray(null);
@@ -151,7 +197,10 @@ function run() {
     const dt = Math.min(0.1, (t - last) * 0.001);
     last = t;
     const target = Number(glide);
-    if (!paused) now += dt * (1 - mix * 0.42);
+    if (!paused) {
+      integrate(dt);
+      now += dt * (1 - mix * 0.42 + 1.65 * Math.exp(-age * 2.4));
+    }
     if (!paused || dirty || mix !== target) {
       mix +=
         Math.sign(target - mix) * Math.min(Math.abs(target - mix), dt * 1.25);
@@ -164,14 +213,27 @@ function run() {
   canvas.onpointerdown = (e) => {
     canvas.setPointerCapture(e.pointerId);
     touches.set(e.pointerId, e);
+    tap = touches.size === 1 ? e : null;
   };
-  canvas.onlostpointercapture =
-    canvas.onpointercancel =
-    canvas.onpointerup =
-      (e) => touches.delete(e.pointerId);
+  canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+    touches.delete(e.pointerId);
+    tap = null;
+  };
+  canvas.onpointerup = (e) => {
+    if (tap && tap.pointerId === e.pointerId)
+      steer(
+        (2 * e.clientX) / innerWidth - 1,
+        1 - (2 * e.clientY) / innerHeight,
+      );
+    touches.delete(e.pointerId);
+    tap = null;
+  };
   canvas.onpointermove = (e) => {
     const p = touches.get(e.pointerId);
     if (!p) return;
+    if (tap && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 6)
+      return;
+    tap = null;
     if (touches.size === 1) {
       yaw -= (e.clientX - p.clientX) * 0.006;
       pitch = clamp(pitch + (e.clientY - p.clientY) * 0.006, -1.28, 1.28);
@@ -186,6 +248,19 @@ function run() {
     touches.set(e.pointerId, e);
     dirty = true;
   };
+  window.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    const arrow = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, 1],
+      ArrowDown: [0, -1],
+    }[e.key];
+    if (arrow) {
+      steer(...arrow);
+      e.preventDefault();
+    }
+  });
   canvas.onwheel = (e) => {
     dist = clamp(dist * Math.exp(e.deltaY * 0.001), 4.95, 11.5);
     dirty = true;
@@ -209,7 +284,7 @@ function run() {
   };
   $("info").textContent = "WebGL 2 · " + skeleton.count + " joints";
   if (matchMedia("(pointer:coarse)").matches)
-    $("hint").textContent = "Drag to orbit · Pinch to zoom";
+    $("hint").textContent = "Tap to steer · Drag to orbit · Pinch to zoom";
   canvas.onwebglcontextlost = (e) => {
     e.preventDefault();
     $("error").textContent = "Restoring graphics…";
@@ -223,6 +298,8 @@ function run() {
       dist,
       wire,
       paused,
+      bank: roll,
+      drift: [...drift],
       joints: skeleton.count,
       triangles: model.indices.length / 3,
     }),

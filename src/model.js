@@ -1,5 +1,5 @@
 import { validateInverseBinds } from "./skin.js";
-import { SceneClip } from "./scene-clip.js";
+import { SceneClip, prepareWeights } from "./scene-clip.js";
 import { Scene } from "./scene.js";
 
 const MiB = 1024 * 1024;
@@ -295,7 +295,7 @@ function geometry(doc, views, materials, bindings) {
     };
   function primitive(p, path) {
     record(p, path);
-    reject(p, ["targets"], path);
+
     check(
       optional(p.mode, 4) === 4,
       path + ".mode",
@@ -493,11 +493,39 @@ function geometry(doc, views, materials, bindings) {
       check(resident >= 0, path, "distinct mesh layouts exceed 384 MiB");
       meshes.set(key, mesh);
     }
-    return { mesh, material, influences };
+    const targets = array(optional(p.targets, []), path + ".targets");
+    check(
+      targets.length <= 64 && (p.targets === undefined || targets.length),
+      path + ".targets",
+      "expected 1 to 64 morph targets",
+    );
+    const deltas = targets.map((target, i) => {
+      const key = path + ".targets[" + i + "]";
+      const names = Object.keys(record(target, key));
+      check(names.length, key, "empty morph target");
+      const delta = {};
+      for (const name of names) {
+        check(
+          ["POSITION", "NORMAL", "TANGENT"].includes(name) &&
+            attrs[name] !== undefined,
+          key,
+          "unsupported or missing base attribute " + name,
+        );
+        const a = at(accessors, target[name], key + "." + name);
+        check(
+          a.type === "VEC3" && a.count === pos.count,
+          key,
+          "expected a VEC3 morph delta per vertex",
+        );
+        delta[name.toLowerCase() + "s"] = a.out;
+      }
+      return delta;
+    });
+    return { mesh, material, influences, deltas };
   }
   const layouts = array(doc.meshes, "meshes").map((mesh, i) => {
     const path = "meshes[" + i + "]";
-    reject(record(mesh, path), ["weights"], path);
+    record(mesh, path);
     const entries = array(mesh.primitives, path + ".primitives");
     check(entries.length, path, "empty mesh");
     const parts = entries.map((p, j) =>
@@ -512,7 +540,17 @@ function geometry(doc, views, materials, bindings) {
       }
       maxJoint = Math.max(maxJoint, part.influences.max);
     }
-    return { parts, maxJoint };
+    const width = parts[0].deltas.length;
+    check(
+      parts.every((part) => part.deltas.length === width),
+      path,
+      "inconsistent morph target count",
+    );
+    if (mesh.weights !== undefined) {
+      check(width, path + ".weights", "missing morph targets");
+      vector(mesh.weights, width, path + ".weights");
+    }
+    return { parts, maxJoint, width, weights: mesh.weights };
   });
   return { layouts, accessors };
 }
@@ -919,13 +957,17 @@ function hierarchy(doc, meshes, accessors, sceneIndex, definitions) {
   const parents = new Int32Array(list.length).fill(-1);
   const nodes = list.map((node, i) => {
     const path = "nodes[" + i + "]";
-    reject(object(node, path), ["weights", "camera"], path);
+    reject(object(node, path), ["camera"], path);
     const ext = lightExtension(node, path);
     const light =
       ext &&
       at(definitions, ext.light, path + ".extensions." + punctual + ".light");
     const layout =
       node.mesh === undefined ? null : at(meshes, node.mesh, path + ".mesh");
+    if (node.weights !== undefined) {
+      check(layout?.width, path + ".weights", "missing morph targets");
+      vector(node.weights, layout.width, path + ".weights");
+    }
     const children = array(optional(node.children, []), path + ".children");
     for (const child of children) {
       uint(child, path + ".children", list.length - 1);
@@ -1020,12 +1062,35 @@ function hierarchy(doc, meshes, accessors, sceneIndex, definitions) {
   const stack = selected.slice().reverse();
   const specs = [],
     bindings = [];
+  const morphs = new Map();
+  let morphVertices = 1000000,
+    morphWork = 16000000,
+    morphBytes = 384 * MiB;
   let vertices = 1000000,
     jointRefs = 65536,
     resident = 384 * MiB;
-  function addPrimitive(id, parent, trs, part, skin) {
+  function addPrimitive(id, parent, trs, part, skin, morph) {
     const { mesh, material, influences } = part;
-    specs.push({ id, parent, ...trs, mesh, material });
+    const spec = { id, parent, ...trs, mesh, material };
+    specs.push(spec);
+    if (morph) {
+      const count = mesh.positions.length / 3;
+      morphVertices -= count;
+      morphWork -= count * part.deltas.length;
+      morphBytes -=
+        mesh.indices.byteLength +
+        (mesh.uvs?.byteLength ?? 0) +
+        2 *
+          (mesh.positions.byteLength +
+            (mesh.normals?.byteLength ?? 0) +
+            (mesh.tangents?.byteLength ?? 0));
+      check(
+        morphVertices >= 0 && morphWork >= 0 && morphBytes >= 0,
+        id,
+        "expanded morph exceeds scene limits",
+      );
+      morph.parts.push({ spec, deltas: part.deltas });
+    }
     if (!skin) return;
     // Each bound primitive gets a distinct deformed geometry and GPU buffers,
     // even if all the static accessors are shared by many instances.
@@ -1057,16 +1122,26 @@ function hierarchy(doc, meshes, accessors, sceneIndex, definitions) {
       "nodes",
       "expanded scene exceeds 100000 nodes",
     );
-    if (parts.length === 1) addPrimitive(id, parent, trs, parts[0], skin);
+    let morph;
+    if (layout?.width) {
+      morph = {
+        parts: [],
+        weights: doc.nodes[i].weights ?? layout.weights,
+        width: layout.width,
+      };
+      morphs.set(id, morph);
+    }
+    if (parts.length === 1)
+      addPrimitive(id, parent, trs, parts[0], skin, morph);
     else {
       specs.push({ id, parent, ...trs });
       parts.forEach((part, j) =>
-        addPrimitive(id + "_primitive_" + j, id, {}, part, skin),
+        addPrimitive(id + "_primitive_" + j, id, {}, part, skin, morph),
       );
     }
     for (let j = children.length - 1; j >= 0; j--) stack.push(children[j]);
   }
-  return { specs, nodeIds, lights, skinBindings: bindings };
+  return { specs, nodeIds, lights, skinBindings: bindings, morphs };
 }
 function parse(buffer, options, asyncImages) {
   const { sceneIndex } = record(options, "options");
@@ -1076,15 +1151,162 @@ function parse(buffer, options, asyncImages) {
   const graph = hierarchy(doc, layouts, accessors, sceneIndex, definitions);
   return {
     ...graph,
-    animations: clips(doc, accessors, graph.nodeIds),
+    animations: clips(doc, accessors, graph.nodeIds, layouts),
     bindings,
   };
 }
+// Blend from immutable accessors, never from the previous frame. Stage a
+// complete primitive so overflow cannot leave a half-published borrowed mesh.
+function morphPart({ spec, deltas }) {
+  const base = spec.mesh;
+  const mesh = (spec.mesh = { ...base, revision: 0 });
+  const streams = [];
+  for (const name of ["positions", "normals", "tangents"]) {
+    const source = base[name];
+    if (!source || !deltas.some((delta) => delta[name])) continue;
+    const output = (mesh[name] = source.slice());
+    streams.push({
+      name,
+      source,
+      output,
+      next: source.slice(),
+      offsets: deltas.map((d) => d[name]),
+    });
+  }
+  return { id: spec.id, mesh, streams };
+}
+function stageMorph(part, weights) {
+  part.changed = false;
+  for (const { name, source, output, next, offsets } of part.streams) {
+    const stride = name === "tangents" ? 4 : 3;
+    for (let i = 0, v = 0; i < source.length; i += stride, v += 3) {
+      let x = source[i],
+        y = source[i + 1],
+        z = source[i + 2];
+      for (let j = 0; j < weights.length; j++) {
+        const delta = offsets[j],
+          w = weights[j];
+        if (!delta || !w) continue;
+        x += delta[v] * w;
+        y += delta[v + 1] * w;
+        z += delta[v + 2] * w;
+      }
+      if (name !== "positions") {
+        const length = Math.hypot(x, y, z);
+        if (length) {
+          x /= length;
+          y /= length;
+          z /= length;
+        } else {
+          x = source[i];
+          y = source[i + 1];
+          z = source[i + 2];
+        }
+      }
+      next[i] = x;
+      next[i + 1] = y;
+      next[i + 2] = z;
+      for (let k = i; k < i + 3; k++) {
+        if (!Number.isFinite(next[k]))
+          throw RangeError("Morph outside float32 range");
+        if (next[k] !== output[k]) part.changed = true;
+      }
+    }
+  }
+}
+function publishMorph(binding) {
+  binding.weights.set(binding.next);
+  for (const part of binding.parts) {
+    if (!part.changed) continue;
+    for (const stream of part.streams) stream.output.set(stream.next);
+    part.mesh.revision++;
+    part.changed = false;
+  }
+}
+class ModelScene extends Scene {
+  #morphs = new Map();
+  constructor(morphs) {
+    super();
+    for (const [id, { parts, width, weights }] of morphs) {
+      const binding = {
+        parts: parts.map(morphPart),
+        weights: new Float32Array(width),
+        next: new Float32Array(width),
+      };
+      if (weights) {
+        binding.next.set(weights);
+        for (const part of binding.parts) stageMorph(part, binding.next);
+        publishMorph(binding);
+      }
+      this.#morphs.set(id, binding);
+    }
+  }
+  get(id) {
+    const spec = super.get(id);
+    const binding = this.#morphs.get(id);
+    if (binding) spec.weights = binding.weights.slice();
+    return spec;
+  }
+  [prepareWeights](id, values) {
+    const binding = this.#morphs.get(id);
+    if (
+      !binding ||
+      !(
+        Array.isArray(values) ||
+        values instanceof Float32Array ||
+        values instanceof Float64Array
+      ) ||
+      values.length !== binding.weights.length
+    )
+      throw RangeError("Invalid morph weights for " + id);
+    let same = binding.ready;
+    for (let i = 0; i < values.length; i++) {
+      const w = values[i];
+      if (!Number.isFinite(w) || !Number.isFinite(Math.fround(w)))
+        throw RangeError("Invalid morph weight");
+      if (binding.next[i] !== Math.fround(w)) same = false;
+    }
+    for (const part of binding.parts)
+      if (!this.has(part.id) || super.get(part.id).mesh !== part.mesh)
+        throw RangeError("Missing morph primitive " + part.id);
+    if (!same) {
+      binding.ready = false;
+      binding.next.set(values);
+      if (binding.weights.every((w, i) => w === binding.next[i])) {
+        for (const part of binding.parts) part.changed = false;
+      } else {
+        for (const part of binding.parts) stageMorph(part, binding.next);
+      }
+      binding.ready = true;
+    }
+    return binding;
+  }
+  set(id, partial) {
+    if (!partial || !Object.hasOwn(partial, "weights"))
+      return super.set(id, partial);
+    const { weights, ...patch } = partial;
+    if (Object.hasOwn(patch, "mesh"))
+      throw TypeError("Cannot replace mesh and morph weights together");
+    const binding = this[prepareWeights](id, weights);
+    super.set(id, patch);
+    for (const part of binding.parts)
+      if (part.changed) super.set(part.id, { mesh: part.mesh });
+    publishMorph(binding);
+    return this;
+  }
+  remove(id) {
+    super.remove(id);
+    for (const key of this.#morphs.keys())
+      if (!this.has(key)) this.#morphs.delete(key);
+    return this;
+  }
+}
+
 function instantiate(
-  { specs, nodeIds, lights, animations, skinBindings },
+  { specs, nodeIds, lights, animations, skinBindings, morphs },
   dispose,
 ) {
-  const scene = new Scene();
+  const scene = morphs.size ? new ModelScene(morphs) : new Scene();
   for (const spec of specs) scene.add(spec);
   for (const { id, skin, jointIndices, weights } of skinBindings) {
     scene.attachSkin(id, {
@@ -1160,7 +1382,7 @@ export function inspectGLB(buffer, options = {}) {
 
 // Limit copied keys by channel, since many channels can share a sampler.
 // Validate every channel even when its target lives in a different scene.
-function clips(doc, accessors, nodeIds) {
+function clips(doc, accessors, nodeIds, layouts) {
   const result = [];
   let budget = 1000000,
     channelsLeft = 16384;
@@ -1196,16 +1418,26 @@ function clips(doc, accessors, nodeIds) {
         "expected tightly packed float times",
       );
       check(
-        (b.type === "VEC3" || b.type === "VEC4") &&
+        (b.type === "VEC3" || b.type === "VEC4" || b.type === "SCALAR") &&
+          !b.index &&
           !b.joint &&
           !b.normalized &&
           b.target === undefined &&
           b.byteStride === undefined &&
-          a.count * (interpolation === "CUBICSPLINE" ? 3 : 1) === b.count,
+          (b.type === "SCALAR"
+            ? b.count %
+                (a.count * (interpolation === "CUBICSPLINE" ? 3 : 1)) ===
+              0
+            : a.count * (interpolation === "CUBICSPLINE" ? 3 : 1) === b.count),
         key,
         "invalid animation output type or count for interpolation",
       );
-      return { times: a.out, values: b.out, interpolation };
+      return {
+        times: a.out,
+        values: b.out,
+        interpolation,
+        scalar: b.type === "SCALAR",
+      };
     });
     const selected = [],
       skipped = [];
@@ -1221,18 +1453,29 @@ function clips(doc, accessors, nodeIds) {
         "animated node must use TRS",
       );
       check(
-        ["translation", "rotation", "scale"].includes(property),
+        ["translation", "rotation", "scale", "weights"].includes(property),
         key + ".target.path",
         "unsupported animation path",
       );
       const samples =
         pair.times.length * (pair.interpolation === "CUBICSPLINE" ? 3 : 1);
+      const weights = property === "weights";
+      const width = weights
+        ? layouts[destination.mesh]?.width
+        : property === "rotation"
+          ? 4
+          : 3;
+      check(!weights || width, key + ".target.path", "missing morph targets");
       check(
-        pair.values.length === samples * (property === "rotation" ? 4 : 3),
+        weights === pair.scalar && pair.values.length === samples * width,
         key,
         "wrong output width",
       );
-      check((budget -= samples) >= 0, key, "animation exceeds 1000000 keys");
+      check(
+        (budget -= weights ? pair.values.length : samples) >= 0,
+        key,
+        "animation exceeds 1000000 keys",
+      );
       const group = nodeIds[node] === null ? skipped : selected;
       group.push({
         ...pair,

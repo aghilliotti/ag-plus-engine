@@ -191,10 +191,18 @@ export function manta() {
     vertices: new Float32Array(vertices),
     indices: new Uint32Array(indices),
     skeleton,
-    animate(t, mix) {
+    animate(t, mix, drift = [0, 0, 0], roll = 0) {
       cruise.sample(t, a);
       glide.sample(t, b);
-      return skeleton.update(blendPoses(a, b, mix, a));
+      blendPoses(a, b, mix, a);
+      // Pre-multiply the animated pitch by a bank around the swimming axis.
+      for (let i = 0; i < 3; i++) a[i] += drift[i];
+      const x = a[3],
+        w = a[6],
+        sn = Math.sin(roll / 2),
+        cs = Math.cos(roll / 2);
+      a.set([x * cs, x * sn, w * sn, w * cs], 3);
+      return skeleton.update(a);
     },
   };
 }

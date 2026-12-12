@@ -32,8 +32,16 @@ function keyArray(data) {
   );
 }
 function copyTrack({ path, times, values, interpolation = "LINEAR" }) {
-  const width = path === "rotation" ? 4 : 3;
-  if (!["position", "rotation", "scale"].includes(path))
+  const width =
+    path === "weights"
+      ? values?.length /
+        (times.length * (interpolation === "CUBICSPLINE" ? 3 : 1))
+      : path === "rotation"
+        ? 4
+        : 3;
+  if (!Number.isInteger(width) || width < 1 || width > 64)
+    throw RangeError("Invalid morph weight width (expected 1 to 64)");
+  if (!["position", "rotation", "scale", "weights"].includes(path))
     throw RangeError("Unsupported scene track path");
   const cubic = interpolation === "CUBICSPLINE";
   const stride = cubic ? width * 3 : width;
@@ -67,7 +75,7 @@ function copyTrack({ path, times, values, interpolation = "LINEAR" }) {
       )
         throw RangeError("Scale may not reach or cross zero");
     }
-    if (width === 4) {
+    if (path === "rotation") {
       const length = Math.hypot(
         keys[start],
         keys[start + 1],
@@ -120,19 +128,28 @@ function sampleTrack(
       if (!Number.isFinite(out[j]) || (path === "scale" && out[j] === 0))
         throw RangeError("Singular or non-finite cubic pose");
     }
-    if (width === 4) {
+    if (path === "rotation") {
       const norm = Math.hypot(out[0], out[1], out[2], out[3]);
       if (!(norm > 0)) throw RangeError("Cubic rotation collapsed to zero");
       for (let j = 0; j < 4; j++) out[j] /= norm;
     }
     return;
   }
-  if (width === 4) slerp(out, 0, keys, a, keys, b, fraction);
+  if (path === "rotation") slerp(out, 0, keys, a, keys, b, fraction);
   else
     for (let j = 0; j < width; j++)
       out[j] = (1 - fraction) * keys[a + j] + fraction * keys[b + j];
 }
 const channels = Symbol("channels");
+// Imported scenes stage all dynamic geometry before any channel is applied.
+export const prepareWeights = Symbol("prepareWeights");
+function prepare(scene, node, patch) {
+  if (patch.weights) {
+    if (!scene[prepareWeights])
+      throw RangeError("Missing morph binding " + node);
+    scene[prepareWeights](node, patch.weights);
+  }
+}
 function sampleTime(seconds, duration, loop) {
   if (!Number.isFinite(seconds) || typeof loop !== "boolean")
     throw RangeError("Invalid playback time or loop flag");
@@ -163,7 +180,9 @@ export class SceneClip {
         !keyArray(times) ||
         !times.length ||
         (budget -=
-          times.length * (spec.interpolation === "CUBICSPLINE" ? 3 : 1)) < 0
+          spec.path === "weights"
+            ? spec.values?.length
+            : times.length * (spec.interpolation === "CUBICSPLINE" ? 3 : 1)) < 0
       )
         throw RangeError("Invalid key count or exceeded 1000000 keys");
       const track = copyTrack(spec);
@@ -198,6 +217,7 @@ export class SceneClip {
       if (!scene.has(node))
         throw RangeError("Missing animation target " + node);
       for (const track of tracks) sampleTrack(track, t, patch[track.path]);
+      prepare(scene, node, patch);
     }
     for (const [node, { patch }] of this.#nodes) scene.set(node, patch);
     return t;
@@ -233,6 +253,8 @@ function makePose(scene, clip, prior, interrupted) {
       target = nodes.get(id) ?? { patch: {}, parts: new Map() };
     for (const track of tracks) {
       const key = track.path;
+      if (key === "weights" && local.weights?.length !== track.width)
+        throw RangeError("Invalid morph weight width at " + id);
       if (!target.parts.has(key)) {
         const base = local[key],
           out = new Float32Array(base);
@@ -263,13 +285,14 @@ function samplePose(scene, nodes, t, previousT, weight) {
         if (from) sampleTrack(from, previousT, start);
         if (key === "rotation") slerp(mixed, 0, start, 0, mixed, 0, weight);
         else
-          for (let j = 0; j < 3; j++) {
+          for (let j = 0; j < mixed.length; j++) {
             mixed[j] = (1 - weight) * start[j] + weight * mixed[j];
             if (key === "scale" && mixed[j] === 0)
               throw RangeError("Blended scale is zero");
           }
       }
     }
+    prepare(scene, id, target.patch);
   }
   // All pose data is valid before committing any part of the frame.
   for (const [id, target] of nodes) {
@@ -369,9 +392,13 @@ export class SceneAnimator {
   }
   stop({ restore = false } = {}) {
     if (restore && this.#pose) {
-      for (const id of this.#pose.keys())
+      for (const [id, target] of this.#pose) {
         if (!this.#scene.has(id))
           throw RangeError("Missing animation target " + id);
+        prepare(this.#scene, id, {
+          weights: target.parts.get("weights")?.base,
+        });
+      }
       for (const [id, target] of this.#pose) {
         const patch = {};
         for (const [key, part] of target.parts) patch[key] = part.base;

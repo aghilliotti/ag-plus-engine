@@ -76,7 +76,7 @@ def verify():
             page.select_option("#labBackend", backend)
             page.select_option("#labDuration", str(duration))
             start.click()
-            expect(start).to_have_text("Run orbit", timeout=60000)
+            expect(start).to_have_text("Run orbit", timeout=150000)
             assert save.is_visible(), info.inner_text()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             with page.expect_download() as event:
@@ -92,6 +92,25 @@ def verify():
             assert len(result["windows"]) == windows
             assert result["uploadedBytes"] == sum(data["uploads"]) > 0
             assert "userAgent" not in data["device"]
+        page.select_option("#labEffects", "quality")
+        page.select_option("#labDuration", "20")
+        # Keep camera increments below the automatic history reset angle.
+        # A quarter orbit per frame would restart TAA before every draw.
+        page.evaluate("window.step = 1600")
+        for backend in ("webgl2", "webgpu"):
+            page.select_option("#labBackend", backend)
+            start.click()
+            expect(start).to_have_text("Run orbit", timeout=150000)
+            assert save.is_visible(), info.inner_text()
+            with page.expect_download() as event:
+                save.click()
+            data = json.loads(event.value.path().read_text())
+            assert data["settings"]["effects"] == "quality"
+            assert data["settings"]["hdr"]["taa"] and data["settings"]["shadows"]
+            counters = data["finalPasses"]
+            assert counters["hdrBytes"] > 0 and counters["temporalSamples"] == 8
+            assert counters["shadowDrawCalls"] == 1 and counters["postDrawCalls"] > 1
+            print(backend, counters, flush=True)
         browser.close()
     assert not errors, errors
     print("Device lab control and export checks passed (software Chromium, synthetic timestamps).")

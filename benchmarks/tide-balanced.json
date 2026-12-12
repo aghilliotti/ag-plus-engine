@@ -3,7 +3,7 @@
   "tier": "balanced",
   "sha256": {
     "baseline": "3dfb9e4e14f5663714448656e935df9ad6fc55a98f26517d09288060bb26fa10",
-    "candidate": "7f30e379093fe921ea17ef30e37824f8fd4143aa9ae9872cead9b6112eef66be"
+    "candidate": "340f453559e5a1c0b3a6e7c3cc8aab37b485cba20c9aba64a070a09bff5e7e62"
   },
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -17,48 +17,48 @@
   "summary": {
     "grove": {
       "baseline": {
-        "medianMs": 128.55000000074506,
-        "meanMs": 124.71249999967404,
+        "medianMs": 145.34999999962747,
+        "meanMs": 158.7312500004191,
         "medianSubmitted": 78627.5
       },
       "candidate": {
-        "medianMs": 127.85000000149012,
-        "meanMs": 118.74062500020955,
+        "medianMs": 146.05000000074506,
+        "meanMs": 152.44374999997672,
         "medianSubmitted": 61398.5
       },
-      "medianSpeedup": 1.0054751662045114,
-      "medianPairedSpeedup": 1.0461887187853365,
+      "medianSpeedup": 0.9952071208413966,
+      "medianPairedSpeedup": 1.0223178001869955,
       "meanAbsoluteRGB": 0.0,
       "changedFraction": 0.0,
       "over8Fraction": 0.0,
       "worstOver8Fraction": 0.0,
       "medianSpeedupRange": [
-        0.9471617279645203,
-        1.2011690209115664
+        0.8988178025117731,
+        1.1062849621602748
       ],
       "changedPixels": 0,
       "peakChannelDelta": 0
     },
     "flight": {
       "baseline": {
-        "medianMs": 97.54999999888241,
-        "meanMs": 99.19687499967404,
+        "medianMs": 145.10000000149012,
+        "meanMs": 157.38437500002328,
         "medianSubmitted": 52100.5
       },
       "candidate": {
-        "medianMs": 96.55000000074506,
-        "meanMs": 98.2624999997206,
+        "medianMs": 147.9500000011176,
+        "meanMs": 161.77812500018626,
         "medianSubmitted": 48279.0
       },
-      "medianSpeedup": 1.0103573277900533,
-      "medianPairedSpeedup": 1.0037441122991317,
+      "medianSpeedup": 0.980736735386239,
+      "medianPairedSpeedup": 1.0031412876879113,
       "meanAbsoluteRGB": 3.074363425925926e-06,
       "changedFraction": 1.6276041666666666e-06,
       "over8Fraction": 0.0,
       "worstOver8Fraction": 0.0,
       "medianSpeedupRange": [
-        0.9506369426708141,
-        1.0771620921719052
+        0.8330429732969701,
+        1.0872849494831622
       ],
       "changedPixels": 3,
       "peakChannelDelta": 4
@@ -89,11 +89,11 @@
         "time": 0.659375,
         "first": "baseline",
         "baseline": {
-          "ms": 180.10000000149012,
+          "ms": 189.80000000074506,
           "submitted": 145225
         },
         "candidate": {
-          "ms": 174.69999999925494,
+          "ms": 183,
           "submitted": 126412
         },
         "meanAbsoluteRGB": 0.0,
@@ -124,11 +124,11 @@
         "time": 0.8791666666666667,
         "first": "candidate",
         "candidate": {
-          "ms": 168.69999999925494,
+          "ms": 169.5,
           "submitted": 120813
         },
         "baseline": {
-          "ms": 173.79999999701977,
+          "ms": 174.30000000074506,
           "submitted": 142758
         },
         "meanAbsoluteRGB": 0.0,
@@ -159,11 +159,11 @@
         "time": 1.0989583333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 187.89999999850988,
+          "ms": 190.5,
           "submitted": 133261
         },
         "candidate": {
-          "ms": 168.60000000149012,
+          "ms": 195.80000000074506,
           "submitted": 114287
         },
         "meanAbsoluteRGB": 0.0,
@@ -194,11 +194,11 @@
         "time": 1.31875,
         "first": "candidate",
         "candidate": {
-          "ms": 165.09999999776483,
+          "ms": 179.80000000074506,
           "submitted": 110116
         },
         "baseline": {
-          "ms": 166.19999999925494,
+          "ms": 196.10000000149012,
           "submitted": 130878
         },
         "meanAbsoluteRGB": 0.0,
@@ -229,11 +229,11 @@
         "time": 1.5385416666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 176.30000000074506,
+          "ms": 180.89999999850988,
           "submitted": 126442
         },
         "candidate": {
-          "ms": 170.30000000074506,
+          "ms": 214.5,
           "submitted": 103688
         },
         "meanAbsoluteRGB": 0.0,
@@ -264,11 +264,11 @@
         "time": 1.7583333333333333,
         "first": "candidate",
         "candidate": {
-          "ms": 167.10000000149012,
+          "ms": 151.89999999850988,
           "submitted": 96858
         },
         "baseline": {
-          "ms": 162.69999999925494,
+          "ms": 168.79999999701977,
           "submitted": 119527
         },
         "meanAbsoluteRGB": 0.0,
@@ -299,11 +299,11 @@
         "time": 1.978125,
         "first": "baseline",
         "baseline": {
-          "ms": 165.90000000223517,
+          "ms": 154.5,
           "submitted": 113134
         },
         "candidate": {
-          "ms": 155,
+          "ms": 157.19999999925494,
           "submitted": 89948
         },
         "meanAbsoluteRGB": 0.0,
@@ -334,11 +334,11 @@
         "time": 2.1979166666666665,
         "first": "candidate",
         "candidate": {
-          "ms": 148.90000000223517,
+          "ms": 144.40000000223517,
           "submitted": 85161
         },
         "baseline": {
-          "ms": 143.69999999925494,
+          "ms": 142.69999999925494,
           "submitted": 106900
         },
         "meanAbsoluteRGB": 0.0,
@@ -369,11 +369,11 @@
         "time": 2.417708333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 148.40000000223517,
+          "ms": 145.69999999925494,
           "submitted": 101315
         },
         "candidate": {
-          "ms": 141.59999999776483,
+          "ms": 147.60000000149012,
           "submitted": 81841
         },
         "meanAbsoluteRGB": 0.0,
@@ -404,11 +404,11 @@
         "time": 2.6375,
         "first": "candidate",
         "candidate": {
-          "ms": 138.39999999850988,
+          "ms": 144.5,
           "submitted": 80035
         },
         "baseline": {
-          "ms": 165,
+          "ms": 145,
           "submitted": 95956
         },
         "meanAbsoluteRGB": 0.0,
@@ -439,11 +439,11 @@
         "time": 2.857291666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 138.30000000074506,
+          "ms": 135.30000000074506,
           "submitted": 91957
         },
         "candidate": {
-          "ms": 142.19999999925494,
+          "ms": 141.10000000149012,
           "submitted": 77473
         },
         "meanAbsoluteRGB": 0.0,
@@ -474,11 +474,11 @@
         "time": 3.0770833333333334,
         "first": "candidate",
         "candidate": {
-          "ms": 144.39999999850988,
+          "ms": 138.29999999701977,
           "submitted": 75512
         },
         "baseline": {
-          "ms": 136,
+          "ms": 131.10000000149012,
           "submitted": 92096
         },
         "meanAbsoluteRGB": 0.0,
@@ -509,11 +509,11 @@
         "time": 3.296875,
         "first": "baseline",
         "baseline": {
-          "ms": 128.90000000223517,
+          "ms": 137.69999999925494,
           "submitted": 90774
         },
         "candidate": {
-          "ms": 138.5,
+          "ms": 130.69999999925494,
           "submitted": 73495
         },
         "meanAbsoluteRGB": 0.0,
@@ -544,11 +544,11 @@
         "time": 3.5166666666666666,
         "first": "candidate",
         "candidate": {
-          "ms": 126.10000000149012,
+          "ms": 164.90000000223517,
           "submitted": 70412
         },
         "baseline": {
-          "ms": 139.39999999850988,
+          "ms": 136.69999999925494,
           "submitted": 88569
         },
         "meanAbsoluteRGB": 0.0,
@@ -579,11 +579,11 @@
         "time": 3.736458333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 129.30000000074506,
+          "ms": 157.60000000149012,
           "submitted": 86108
         },
         "candidate": {
-          "ms": 130.30000000074506,
+          "ms": 126.59999999776483,
           "submitted": 67808
         },
         "meanAbsoluteRGB": 0.0,
@@ -614,11 +614,11 @@
         "time": 3.95625,
         "first": "candidate",
         "candidate": {
-          "ms": 129.60000000149012,
+          "ms": 136.39999999850988,
           "submitted": 63852
         },
         "baseline": {
-          "ms": 128.19999999925494,
+          "ms": 127.40000000223517,
           "submitted": 83715
         },
         "meanAbsoluteRGB": 0.0,
@@ -649,11 +649,11 @@
         "time": 4.176041666666666,
         "first": "baseline",
         "baseline": {
-          "ms": 170.5,
+          "ms": 126.89999999850988,
           "submitted": 73540
         },
         "candidate": {
-          "ms": 150,
+          "ms": 129.89999999850988,
           "submitted": 58945
         },
         "meanAbsoluteRGB": 0.0,
@@ -684,11 +684,11 @@
         "time": 4.395833333333333,
         "first": "candidate",
         "candidate": {
-          "ms": 115.30000000074506,
+          "ms": 121.20000000298023,
           "submitted": 54104
         },
         "baseline": {
-          "ms": 128,
+          "ms": 117.29999999701977,
           "submitted": 67645
         },
         "meanAbsoluteRGB": 0.0,
@@ -719,11 +719,11 @@
         "time": 4.615625,
         "first": "baseline",
         "baseline": {
-          "ms": 100.39999999850988,
+          "ms": 100.90000000223517,
           "submitted": 64543
         },
         "candidate": {
-          "ms": 103.90000000223517,
+          "ms": 101.5,
           "submitted": 47686
         },
         "meanAbsoluteRGB": 0.0,
@@ -754,11 +754,11 @@
         "time": 4.835416666666666,
         "first": "candidate",
         "candidate": {
-          "ms": 95.60000000149012,
+          "ms": 96.69999999925494,
           "submitted": 41847
         },
         "baseline": {
-          "ms": 102.39999999850988,
+          "ms": 121.80000000074506,
           "submitted": 55821
         },
         "meanAbsoluteRGB": 0.0,
@@ -789,11 +789,11 @@
         "time": 5.055208333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 108.39999999850988,
+          "ms": 95.19999999925494,
           "submitted": 50861
         },
         "candidate": {
-          "ms": 94.19999999925494,
+          "ms": 173.69999999925494,
           "submitted": 36942
         },
         "meanAbsoluteRGB": 0.0,
@@ -824,11 +824,11 @@
         "time": 5.275,
         "first": "candidate",
         "candidate": {
-          "ms": 95.30000000074506,
+          "ms": 178.89999999850988,
           "submitted": 32642
         },
         "baseline": {
-          "ms": 106.89999999850988,
+          "ms": 254.5,
           "submitted": 45177
         },
         "meanAbsoluteRGB": 0.0,
@@ -859,11 +859,11 @@
         "time": 5.494791666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 98.80000000074506,
+          "ms": 279.19999999925494,
           "submitted": 51223
         },
         "candidate": {
-          "ms": 100,
+          "ms": 205.19999999925494,
           "submitted": 39195
         },
         "meanAbsoluteRGB": 0.0,
@@ -894,11 +894,11 @@
         "time": 5.714583333333334,
         "first": "candidate",
         "candidate": {
-          "ms": 100,
+          "ms": 283.3999999985099,
           "submitted": 37618
         },
         "baseline": {
-          "ms": 123.29999999701977,
+          "ms": 306.20000000298023,
           "submitted": 48730
         },
         "meanAbsoluteRGB": 0.0,
@@ -929,11 +929,11 @@
         "time": 5.934375,
         "first": "baseline",
         "baseline": {
-          "ms": 103.5,
+          "ms": 292.8999999985099,
           "submitted": 46883
         },
         "candidate": {
-          "ms": 101.39999999850988,
+          "ms": 259.69999999925494,
           "submitted": 35678
         },
         "meanAbsoluteRGB": 0.0,
@@ -964,11 +964,11 @@
         "time": 6.154166666666667,
         "first": "candidate",
         "candidate": {
-          "ms": 97.19999999925494,
+          "ms": 212.89999999850988,
           "submitted": 32856
         },
         "baseline": {
-          "ms": 98.69999999925494,
+          "ms": 224.70000000298023,
           "submitted": 45024
         },
         "meanAbsoluteRGB": 0.0,
@@ -999,11 +999,11 @@
         "time": 6.373958333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 77.69999999925494,
+          "ms": 124.5,
           "submitted": 45177
         },
         "candidate": {
-          "ms": 74.40000000223517,
+          "ms": 143.80000000074506,
           "submitted": 29896
         },
         "meanAbsoluteRGB": 0.0,
@@ -1034,11 +1034,11 @@
         "time": 6.59375,
         "first": "candidate",
         "candidate": {
-          "ms": 68.90000000223517,
+          "ms": 156.30000000074506,
           "submitted": 27860
         },
         "baseline": {
-          "ms": 81.80000000074506,
+          "ms": 161.90000000223517,
           "submitted": 42094
         },
         "meanAbsoluteRGB": 0.0,
@@ -1069,11 +1069,11 @@
         "time": 6.813541666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 71.39999999850988,
+          "ms": 176.90000000223517,
           "submitted": 39062
         },
         "candidate": {
-          "ms": 59.600000001490116,
+          "ms": 115.30000000074506,
           "submitted": 25746
         },
         "meanAbsoluteRGB": 0.0,
@@ -1104,11 +1104,11 @@
         "time": 7.033333333333333,
         "first": "candidate",
         "candidate": {
-          "ms": 51.099999997764826,
+          "ms": 86.69999999925494,
           "submitted": 22540
         },
         "baseline": {
-          "ms": 54.19999999925494,
+          "ms": 90.40000000223517,
           "submitted": 33761
         },
         "meanAbsoluteRGB": 0.0,
@@ -1139,11 +1139,11 @@
         "time": 7.253125,
         "first": "baseline",
         "baseline": {
-          "ms": 47.399999998509884,
+          "ms": 48.400000002235174,
           "submitted": 27554
         },
         "candidate": {
-          "ms": 44.399999998509884,
+          "ms": 43.900000002235174,
           "submitted": 19668
         },
         "meanAbsoluteRGB": 0.0,
@@ -1174,11 +1174,11 @@
         "time": 7.472916666666666,
         "first": "candidate",
         "candidate": {
-          "ms": 38.900000002235174,
+          "ms": 42.900000002235174,
           "submitted": 17671
         },
         "baseline": {
-          "ms": 47.30000000074506,
+          "ms": 43.600000001490116,
           "submitted": 23504
         },
         "meanAbsoluteRGB": 0.0,
@@ -1222,11 +1222,11 @@
         "time": 0.8999999999999999,
         "first": "baseline",
         "baseline": {
-          "ms": 129.30000000074506,
+          "ms": 145.80000000074506,
           "submitted": 55529
         },
         "candidate": {
-          "ms": 128.60000000149012,
+          "ms": 132.90000000223517,
           "submitted": 51270
         },
         "meanAbsoluteRGB": 0.0,
@@ -1268,11 +1268,11 @@
         "time": 1.2,
         "first": "candidate",
         "candidate": {
-          "ms": 92.60000000149012,
+          "ms": 97.69999999925494,
           "submitted": 48214
         },
         "baseline": {
-          "ms": 104,
+          "ms": 100.5,
           "submitted": 52173
         },
         "meanAbsoluteRGB": 0.0,
@@ -1314,11 +1314,11 @@
         "time": 1.5,
         "first": "baseline",
         "baseline": {
-          "ms": 87.39999999850988,
+          "ms": 93.40000000223517,
           "submitted": 52028
         },
         "candidate": {
-          "ms": 90.69999999925494,
+          "ms": 87,
           "submitted": 46425
         },
         "meanAbsoluteRGB": 0.0,
@@ -1360,11 +1360,11 @@
         "time": 1.7999999999999998,
         "first": "candidate",
         "candidate": {
-          "ms": 112.79999999701977,
+          "ms": 141.80000000074506,
           "submitted": 47839
         },
         "baseline": {
-          "ms": 115.10000000149012,
+          "ms": 161.10000000149012,
           "submitted": 49490
         },
         "meanAbsoluteRGB": 0.0,
@@ -1406,11 +1406,11 @@
         "time": 2.1,
         "first": "baseline",
         "baseline": {
-          "ms": 104.60000000149012,
+          "ms": 192.39999999850988,
           "submitted": 51268
         },
         "candidate": {
-          "ms": 99,
+          "ms": 260.5,
           "submitted": 48344
         },
         "meanAbsoluteRGB": 0.0,
@@ -1452,11 +1452,11 @@
         "time": 2.4,
         "first": "candidate",
         "candidate": {
-          "ms": 84.19999999925494,
+          "ms": 269.80000000074506,
           "submitted": 45835
         },
         "baseline": {
-          "ms": 98.5,
+          "ms": 254.80000000074506,
           "submitted": 48616
         },
         "meanAbsoluteRGB": 0.0,
@@ -1498,11 +1498,11 @@
         "time": 2.6999999999999997,
         "first": "baseline",
         "baseline": {
-          "ms": 109.80000000074506,
+          "ms": 274.5999999977648,
           "submitted": 49279
         },
         "candidate": {
-          "ms": 114.19999999925494,
+          "ms": 281,
           "submitted": 46080
         },
         "meanAbsoluteRGB": 0.0,
@@ -1544,11 +1544,11 @@
         "time": 3.0,
         "first": "candidate",
         "candidate": {
-          "ms": 79.19999999925494,
+          "ms": 174.60000000149012,
           "submitted": 47453
         },
         "baseline": {
-          "ms": 87.30000000074506,
+          "ms": 161.60000000149012,
           "submitted": 48796
         },
         "meanAbsoluteRGB": 0.0,
@@ -1590,11 +1590,11 @@
         "time": 3.3,
         "first": "baseline",
         "baseline": {
-          "ms": 79.29999999701977,
+          "ms": 144.40000000223517,
           "submitted": 48873
         },
         "candidate": {
-          "ms": 85.5,
+          "ms": 172.19999999925494,
           "submitted": 46463
         },
         "meanAbsoluteRGB": 0.0,
@@ -1636,11 +1636,11 @@
         "time": 3.5999999999999996,
         "first": "candidate",
         "candidate": {
-          "ms": 97.80000000074506,
+          "ms": 189.90000000223517,
           "submitted": 44116
         },
         "baseline": {
-          "ms": 98,
+          "ms": 197.60000000149012,
           "submitted": 47087
         },
         "meanAbsoluteRGB": 0.0,
@@ -1682,11 +1682,11 @@
         "time": 3.9,
         "first": "baseline",
         "baseline": {
-          "ms": 74.10000000149012,
+          "ms": 160.30000000074506,
           "submitted": 47082
         },
         "candidate": {
-          "ms": 70.69999999925494,
+          "ms": 272.19999999925494,
           "submitted": 44026
         },
         "meanAbsoluteRGB": 8.680555555555556e-05,
@@ -1728,11 +1728,11 @@
         "time": 4.2,
         "first": "candidate",
         "candidate": {
-          "ms": 71.09999999776483,
+          "ms": 143.19999999925494,
           "submitted": 44913
         },
         "baseline": {
-          "ms": 72.10000000149012,
+          "ms": 130.19999999925494,
           "submitted": 46958
         },
         "meanAbsoluteRGB": 1.1574074074074073e-05,
@@ -1774,11 +1774,11 @@
         "time": 4.5,
         "first": "baseline",
         "baseline": {
-          "ms": 92.79999999701977,
+          "ms": 258.8999999985099,
           "submitted": 44691
         },
         "candidate": {
-          "ms": 93.69999999925494,
+          "ms": 236.69999999925494,
           "submitted": 43705
         },
         "meanAbsoluteRGB": 0.0,
@@ -1820,11 +1820,11 @@
         "time": 4.8,
         "first": "candidate",
         "candidate": {
-          "ms": 113.69999999925494,
+          "ms": 161.79999999701977,
           "submitted": 42975
         },
         "baseline": {
-          "ms": 72.69999999925494,
+          "ms": 149.69999999925494,
           "submitted": 43845
         },
         "meanAbsoluteRGB": 0.0,
@@ -1866,11 +1866,11 @@
         "time": 5.1,
         "first": "baseline",
         "baseline": {
-          "ms": 74.80000000074506,
+          "ms": 142.5,
           "submitted": 45831
         },
         "candidate": {
-          "ms": 80.69999999925494,
+          "ms": 142.90000000223517,
           "submitted": 44126
         },
         "meanAbsoluteRGB": 0.0,
@@ -1912,11 +1912,11 @@
         "time": 5.3999999999999995,
         "first": "candidate",
         "candidate": {
-          "ms": 106.10000000149012,
+          "ms": 209.30000000074506,
           "submitted": 44921
         },
         "baseline": {
-          "ms": 110.19999999925494,
+          "ms": 244.69999999925494,
           "submitted": 46132
         },
         "meanAbsoluteRGB": 0.0,
@@ -1958,11 +1958,11 @@
         "time": 5.7,
         "first": "baseline",
         "baseline": {
-          "ms": 80.59999999776483,
+          "ms": 200,
           "submitted": 48336
         },
         "candidate": {
-          "ms": 81.30000000074506,
+          "ms": 196.10000000149012,
           "submitted": 47047
         },
         "meanAbsoluteRGB": 0.0,
@@ -2004,11 +2004,11 @@
         "time": 6.0,
         "first": "candidate",
         "candidate": {
-          "ms": 81.39999999850988,
+          "ms": 196.30000000074506,
           "submitted": 47880
         },
         "baseline": {
-          "ms": 82.5,
+          "ms": 199.59999999776483,
           "submitted": 49191
         },
         "meanAbsoluteRGB": 0.0,
@@ -2050,11 +2050,11 @@
         "time": 6.3,
         "first": "baseline",
         "baseline": {
-          "ms": 111.89999999850988,
+          "ms": 273.5999999977648,
           "submitted": 52276
         },
         "candidate": {
-          "ms": 114.19999999925494,
+          "ms": 140.59999999776483,
           "submitted": 50244
         },
         "meanAbsoluteRGB": 0.0,
@@ -2096,11 +2096,11 @@
         "time": 6.6,
         "first": "candidate",
         "candidate": {
-          "ms": 85.10000000149012,
+          "ms": 198.69999999925494,
           "submitted": 56606
         },
         "baseline": {
-          "ms": 86.69999999925494,
+          "ms": 93.59999999776483,
           "submitted": 57937
         },
         "meanAbsoluteRGB": 0.0,
@@ -2142,11 +2142,11 @@
         "time": 6.8999999999999995,
         "first": "baseline",
         "baseline": {
-          "ms": 91.79999999701977,
+          "ms": 95.40000000223517,
           "submitted": 60482
         },
         "candidate": {
-          "ms": 94.69999999925494,
+          "ms": 97.30000000074506,
           "submitted": 58435
         },
         "meanAbsoluteRGB": 0.0,
@@ -2188,11 +2188,11 @@
         "time": 7.199999999999999,
         "first": "candidate",
         "candidate": {
-          "ms": 118.20000000298023,
+          "ms": 128.19999999925494,
           "submitted": 58721
         },
         "baseline": {
-          "ms": 131.19999999925494,
+          "ms": 147.19999999925494,
           "submitted": 62354
         },
         "meanAbsoluteRGB": 0.0,
@@ -2234,11 +2234,11 @@
         "time": 7.5,
         "first": "baseline",
         "baseline": {
-          "ms": 95.80000000074506,
+          "ms": 113.5,
           "submitted": 61526
         },
         "candidate": {
-          "ms": 104.59999999776483,
+          "ms": 116.60000000149012,
           "submitted": 59202
         },
         "meanAbsoluteRGB": 0.0,
@@ -2280,11 +2280,11 @@
         "time": 7.8,
         "first": "candidate",
         "candidate": {
-          "ms": 96.30000000074506,
+          "ms": 152.70000000298023,
           "submitted": 58674
         },
         "baseline": {
-          "ms": 100.5,
+          "ms": 142.30000000074506,
           "submitted": 60544
         },
         "meanAbsoluteRGB": 0.0,
@@ -2326,11 +2326,11 @@
         "time": 8.1,
         "first": "baseline",
         "baseline": {
-          "ms": 128.69999999925494,
+          "ms": 139.5,
           "submitted": 62888
         },
         "candidate": {
-          "ms": 122.69999999925494,
+          "ms": 171.59999999776483,
           "submitted": 60088
         },
         "meanAbsoluteRGB": 0.0,
@@ -2372,11 +2372,11 @@
         "time": 8.4,
         "first": "candidate",
         "candidate": {
-          "ms": 96.80000000074506,
+          "ms": 186.80000000074506,
           "submitted": 58767
         },
         "baseline": {
-          "ms": 96.90000000223517,
+          "ms": 174.80000000074506,
           "submitted": 60967
         },
         "meanAbsoluteRGB": 0.0,
@@ -2418,11 +2418,11 @@
         "time": 8.7,
         "first": "baseline",
         "baseline": {
-          "ms": 97.09999999776483,
+          "ms": 94.60000000149012,
           "submitted": 58171
         },
         "candidate": {
-          "ms": 98,
+          "ms": 92.80000000074506,
           "submitted": 56393
         },
         "meanAbsoluteRGB": 0.0,
@@ -2464,11 +2464,11 @@
         "time": 9.0,
         "first": "candidate",
         "candidate": {
-          "ms": 133,
+          "ms": 131,
           "submitted": 56156
         },
         "baseline": {
-          "ms": 131.5,
+          "ms": 134.80000000074506,
           "submitted": 57545
         },
         "meanAbsoluteRGB": 0.0,
@@ -2510,11 +2510,11 @@
         "time": 9.299999999999999,
         "first": "baseline",
         "baseline": {
-          "ms": 125.29999999701977,
+          "ms": 99.79999999701977,
           "submitted": 58003
         },
         "candidate": {
-          "ms": 102.59999999776483,
+          "ms": 105.5,
           "submitted": 55211
         },
         "meanAbsoluteRGB": 0.0,
@@ -2556,11 +2556,11 @@
         "time": 9.6,
         "first": "candidate",
         "candidate": {
-          "ms": 91.59999999776483,
+          "ms": 99.09999999776483,
           "submitted": 51362
         },
         "baseline": {
-          "ms": 104.80000000074506,
+          "ms": 100,
           "submitted": 53746
         },
         "meanAbsoluteRGB": 0.0,
@@ -2602,11 +2602,11 @@
         "time": 9.9,
         "first": "baseline",
         "baseline": {
-          "ms": 117.80000000074506,
+          "ms": 114.40000000223517,
           "submitted": 52899
         },
         "candidate": {
-          "ms": 121.60000000149012,
+          "ms": 109.89999999850988,
           "submitted": 49542
         },
         "meanAbsoluteRGB": 0.0,
@@ -2648,11 +2648,11 @@
         "time": 10.2,
         "first": "candidate",
         "candidate": {
-          "ms": 81.69999999925494,
+          "ms": 80.20000000298023,
           "submitted": 49530
         },
         "baseline": {
-          "ms": 81.19999999925494,
+          "ms": 100.69999999925494,
           "submitted": 52488
         },
         "meanAbsoluteRGB": 0.0,

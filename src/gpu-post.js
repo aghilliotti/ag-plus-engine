@@ -1,7 +1,7 @@
-import { hdrSettings } from "./post.js";
+import { hdrSettings, jitter } from "./post.js";
 
 // The fullscreen triangle has top-left UV origin. Each draw uses firstInstance
-// to pass the source level (or level count for resolve) without buffer writes.
+// to pass a bloom level, level count or history age without buffer writes.
 const shader = `
 struct Vertex {
   @builtin(position) position: vec4f,
@@ -14,7 +14,38 @@ struct Vertex {
 }
 @group(0) @binding(0) var linearSampler: sampler;
 @group(0) @binding(1) var source: texture_2d<f32>;
-@group(0) @binding(2) var glow: texture_2d<f32>;
+@group(0) @binding(2) var auxiliary: texture_2d<f32>;
+@group(0) @binding(3) var velocity: texture_2d<f32>;
+@fragment fn accumulate(v: Vertex) -> @location(0) vec4f {
+  let p = vec2i(v.position.xy);
+  let size = vec2i(textureDimensions(source));
+  let motion = textureLoad(velocity, p, 0);
+  let current = textureLoad(source, p, 0).rgb;
+  // A transparent fragment cannot supply a single depth for the composite.
+  let fresh = vec4f(current, motion.w);
+  let prev = v.uv - motion.xy;
+  if (v.level == 0u || motion.z < 0. || any(prev < vec2f(0)) || any(prev >= vec2f(1))) {
+    return fresh;
+  }
+  let speed = length(motion.xy * vec2f(size));
+  let depth = textureLoad(auxiliary, min(vec2i(prev * vec2f(size)), size-1), 0).a;
+  // Keep subpixel coverage at rest, but reject disocclusions during motion.
+  if (depth < 0. || (speed > .1 && abs(depth-motion.z) > .025*max(.0001,max(depth,motion.z)))) {
+    return fresh;
+  }
+  var lo = current;
+  var hi = current;
+  for (var x = -1; x <= 1; x++) {
+    for (var y = -1; y <= 1; y++) {
+      let c = textureLoad(source, clamp(p+vec2i(x,y),vec2i(0),size-1), 0).rgb;
+      lo = min(lo,c);
+      hi = max(hi,c);
+    }
+  }
+  let prior = clamp(textureSampleLevel(auxiliary,linearSampler,prev,0).rgb,lo,hi);
+  let weight = f32(v.level)/f32(v.level+1u) * clamp(1.-speed*.055,.15,1.);
+  return vec4f(mix(current,prior,weight),motion.w);
+}
 override exposure: f32 = 1;
 override bloom: f32 = 0;
 override threshold: f32 = 1;
@@ -50,23 +81,19 @@ fn sampleLight(at: vec2f, t: f32) -> vec3f {
 @fragment fn resolve(v: Vertex) -> @location(0) vec4f {
   var c = textureSampleLevel(source, linearSampler, v.uv, 0).rgb;
   if (bloom > 0.) {
-    c += (bloom / f32(max(v.level,1u))) * textureSampleLevel(glow, linearSampler, v.uv, 0).rgb;
+    c += (bloom / f32(max(v.level,1u))) * textureSampleLevel(auxiliary, linearSampler, v.uv, 0).rgb;
   }
   c = clamp(c * exposure, vec3f(0), vec3f(16384));
   c = saturate(c * (2.51*c + 0.03) / (c * (2.43*c + 0.59) + 0.14));
   return vec4f(select(12.92*c, 1.055*pow(c, vec3f(1./2.4))-0.055, c >= vec3f(0.0031308)), 1);
 }`;
 
-export function gpuHDRSettings(hdr) {
-  const settings = hdrSettings(hdr);
-  if (settings?.taa) throw RangeError("WebGPU HDR does not support taa");
-  return settings;
-}
+export const gpuHDRSettings = hdrSettings;
 
 export async function createGPUPost(device, format, hdr) {
   const settings = gpuHDRSettings(hdr);
   if (!settings) return null;
-  const { exposure, bloom, threshold, levels, maxBytes } = settings;
+  const { exposure, bloom, threshold, levels, maxBytes, taa } = settings;
   const color = "rgba16float";
   const module = device.createShaderModule({ code: shader });
   const sampler = device.createSampler({
@@ -81,7 +108,7 @@ export async function createGPUPost(device, format, hdr) {
       fragment: { module, entryPoint, constants, targets: [target] },
     });
   }
-  const [resolve, down, up] = await Promise.all([
+  const [resolve, down, up, temporal] = await Promise.all([
     pipeline("resolve", { format }, { exposure, bloom }),
     bloom && pipeline("reduce", { format: color }, { threshold }),
     bloom &&
@@ -90,11 +117,42 @@ export async function createGPUPost(device, format, hdr) {
         format: color,
         blend: { color: additive, alpha: additive },
       }),
+    taa && pipeline("accumulate", { format: color }),
   ]);
 
   const textures = [],
-    passes = [];
-  let scene;
+    plans = [];
+  let scene,
+    motion,
+    previous,
+    frame = 0;
+  function reset() {
+    previous = undefined;
+    frame = 0;
+  }
+  function project(camera, width, height, write, uniform) {
+    if (
+      previous &&
+      previous[3] * camera[3] +
+        previous[7] * camera[7] +
+        previous[11] * camera[11] <
+        0.8
+    )
+      reset();
+    const [x, y] = jitter[frame % jitter.length];
+    const dx = x / (16 * width),
+      dy = y / (16 * height);
+    const data = new Float32Array(20);
+    data.set(previous ?? camera);
+    data.set([1 / width, 1 / height, dx, -dy], 16);
+    write(uniform, data);
+    const raster = camera.slice();
+    for (let i = 0; i < 16; i += 4) {
+      raster[i] += 2 * dx * camera[i + 3];
+      raster[i + 1] += 2 * dy * camera[i + 3];
+    }
+    return raster;
+  }
   function bytes(width, height, sizes) {
     if (
       ![width, height].every(
@@ -106,7 +164,7 @@ export async function createGPUPost(device, format, hdr) {
     )
       throw RangeError("Invalid HDR dimensions");
     const depth = width * height * 4;
-    let total = depth * 2;
+    let total = depth * (taa ? 8 : 2);
     sizes?.push([width, height]);
     if (bloom)
       for (let i = 0; i < levels; i++) {
@@ -122,10 +180,11 @@ export async function createGPUPost(device, format, hdr) {
   }
   function dispose() {
     for (const texture of textures) texture.destroy();
-    textures.length = passes.length = 0;
-    scene = undefined;
+    textures.length = plans.length = 0;
+    scene = motion = undefined;
+    reset();
   }
-  function plan(pipeline, level, destination, ...inputs) {
+  function plan(passes, pipeline, level, destination, ...inputs) {
     const group = device.createBindGroup({
       layout: pipeline.getBindGroupLayout(0),
       entries: [sampler, ...inputs].map((resource, binding) => ({
@@ -142,7 +201,7 @@ export async function createGPUPost(device, format, hdr) {
     bytes(width, height, sizes);
     dispose();
     try {
-      const views = sizes.map((size) => {
+      function target(size) {
         const texture = device.createTexture({
           format: color,
           size,
@@ -151,12 +210,24 @@ export async function createGPUPost(device, format, hdr) {
         });
         textures.push(texture);
         return texture.createView();
-      });
+      }
+      const views = sizes.map(target);
       scene = views[0];
       const last = views.length - 1;
-      for (let i = 0; i < last; i++) plan(down, i, views[i + 1], views[i]);
-      for (let i = last; i > 1; i--) plan(up, i, views[i - 1], views[i]);
-      plan(resolve, last, null, scene, views[1] ?? scene);
+      if (taa) motion = target(sizes[0]);
+      const history = taa ? [target(sizes[0]), target(sizes[0])] : [scene];
+      for (const [i, input] of history.entries()) {
+        const passes = [];
+        plans.push(passes);
+        if (taa)
+          plan(passes, temporal, 0, input, scene, history[1 - i], motion);
+        views[0] = input;
+        for (let j = 0; j < last; j++)
+          plan(passes, down, j, views[j + 1], views[j]);
+        for (let j = last; j > 1; j--)
+          plan(passes, up, j, views[j - 1], views[j]);
+        plan(passes, resolve, last, null, input, views[1] ?? input);
+      }
       return scene;
     } catch (error) {
       dispose();
@@ -164,6 +235,7 @@ export async function createGPUPost(device, format, hdr) {
     }
   }
   function end(encoder, outputView) {
+    const passes = plans[taa ? frame % 2 : 0];
     for (const { pipeline, group, level, destination } of passes) {
       const pass = encoder.beginRenderPass({
         colorAttachments: [
@@ -176,10 +248,32 @@ export async function createGPUPost(device, format, hdr) {
       });
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, group);
-      pass.draw(3, 1, 0, level);
+      pass.draw(
+        3,
+        1,
+        0,
+        pipeline === temporal ? Math.min(frame, jitter.length - 1) : level,
+      );
       pass.end();
     }
     return passes.length;
   }
-  return { bytes, begin, end, dispose };
+  function commit(camera) {
+    if (!taa) return 0;
+    previous = camera;
+    return Math.min(++frame, jitter.length);
+  }
+  return {
+    taa,
+    bytes,
+    begin,
+    project,
+    get motion() {
+      return motion;
+    },
+    end,
+    commit,
+    reset,
+    dispose,
+  };
 }

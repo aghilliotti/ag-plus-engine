@@ -1,9 +1,11 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v10.4.0
+Browser game runtime and rendering lab · MIT · v10.5.0
 
 ## Try the updated demos
 
+- [Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html) · Scrub through the alpine flight and pinch to zoom. Three workers build the valley as you approach.
+- [Manta](https://ag-plus-engine.aghilliotti.chatgpt.site/Manta.html) · Tap to bank the ray and scatter nearby fish. Inspect the animated skeleton or orbit the reef.
 - [EDEN Tidefall](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#tide) · Dash through floating lanterns. The water shows their motion. Their collisions leave the race controls unchanged.
 - [Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) · Hop between mechanical islands. Watch the fragments bounce on landing under moving lights.
 - [Iris](https://ag-plus-engine.aghilliotti.chatgpt.site/mesh-gpu.html) · Drag to look around and press P to pulse the spheres. Iris uses the new WebGPU environment lighting and HDR path with a WebGL 2 fallback.
@@ -14,8 +16,8 @@ Browser game runtime and rendering lab · MIT · v10.4.0
 
 Build a scene in JavaScript or TypeScript and run its simulation headlessly in Node. The native runtime owns its scene graph, renderer, input and replay. It runs independently of the games, editor and PlayCanvas adapter.
 
-- [WebGL 2](docs/stage.md) supports GPU skinning, shadows, transparent materials, [dynamic lights](docs/lights.md), [image-based lighting](docs/environment.md), HDR, temporal antialiasing and bloom. [WebGPU](docs/gpu-stage.md) offers experimental GPU skinning, compute culling, detail selection, mipmaps, dynamic lights, [sun shadows](docs/gpu-shadows.md), [environment maps](docs/gpu-environment.md), [HDR and bloom](docs/gpu-post.md) and indirect draws.
-- [GLB import](docs/model.md) handles skeletal animation. [Crossfade clips](docs/animation.md) and [pick the current pose](docs/picking.md) with the same scene.
+- [WebGL 2](docs/stage.md) supports GPU skinning, shadows, transparent materials, [dynamic lights](docs/lights.md), [image-based lighting](docs/environment.md), HDR, temporal antialiasing and bloom. [WebGPU](docs/gpu-stage.md) offers experimental GPU skinning, compute culling, detail selection, mipmaps, dynamic lights, [sun shadows](docs/gpu-shadows.md), [environment maps](docs/gpu-environment.md), [HDR, bloom and temporal antialiasing](docs/gpu-post.md), sorted transparency and indirect draws.
+- [GLB import](docs/model.md) handles skeletal animation and dense morph targets. [Crossfade clips](docs/animation.md) and [pick the current pose](docs/picking.md) with the same scene.
 - [Bake terrain](docs/page-baker.md) and [stream mesh detail](docs/geometry-pages.md) from projected error under a decoded byte budget.
 - [RigidWorld](docs/rigid-world.md) simulates boxes, spheres, angular impulses, distance joints and optional sleeping of resting groups. [Measure sustained frame pacing](docs/device-lab.md) with local browser reports.
 - [Stream static chunks](docs/world-stream.md) within a byte budget. [Move a character capsule over stairs and slopes](docs/terrain-collision.md) or [simulate small groups of moving bodies](docs/sphere-world.md).
@@ -30,7 +32,7 @@ node tools/native.mjs check scene.json
 node tools/native.mjs pack scene.json scene.html
 ```
 
-Install the generated dist/ag-plus-native-10.4.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
+Install the generated dist/ag-plus-native-10.5.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
 
 See [CPU comparisons](benchmarks/graph.json), [renderer checks](benchmarks/native-check.json) and the [release review](REVIEW.md). The examples below exercise several different backends, each with its own limits.
 

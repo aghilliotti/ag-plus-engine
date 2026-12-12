@@ -324,6 +324,26 @@
         size(Math.sqrt(1 - y * y)),
       );
     }
+    // Two thin, translucent fronts travel across the orbital chamber.
+    // Share the mesh so sorting, depth and blending use the same code as
+    // an imported BLEND material. Keep motion optional for reduced motion.
+    const waveMesh = ring(1, 0.035, 0.03);
+    const waves = [fire, ice].map((material, i) => {
+      const id = node(
+        null,
+        waveMesh,
+        {
+          ...material,
+          alphaMode: "BLEND",
+          opacity: i ? 0.32 : 0.48,
+          doubleSided: true,
+          color: [0, 0, 0],
+        },
+        [0, 0, 0.18 + i * 0.04],
+      );
+      scene.set(id, { visible: false });
+      return { id, move: scene.bindTransform(id), visible: false };
+    });
     const spinCore = scene.bindTransform(core);
     world.add({
       id: core,
@@ -407,7 +427,7 @@
       sunIntensity: 0.03,
       ambient: 0.29,
       background: [0.001, 0.003, 0.007],
-      hdr: { bloom: 0.18 },
+      hdr: { bloom: 0.18, taa: !matchMedia("(pointer: coarse)").matches },
       environment: studio(),
     };
     let canvas = document.querySelector("canvas"),
@@ -439,6 +459,16 @@
       }
       lights[0].intensity = 19 + kick * 45;
       spinCore(undefined, rotate(0.3 * t - 0.28));
+      for (let i = 0; i < waves.length; i++) {
+        const wave = waves[i],
+          phase = 1 - kick - i * 0.09;
+        const visible = kick > 0 && phase >= 0 && phase < 0.85;
+        if (visible !== wave.visible) {
+          scene.set(wave.id, { visible });
+          wave.visible = visible;
+        }
+        if (visible) wave.move(undefined, undefined, size(0.84 + phase * 2.96));
+      }
       for (const { id, move } of satellites) {
         const body = world.get(id);
         move(body.position, body.rotation);
@@ -483,6 +513,7 @@
       pause.textContent = paused ? "Play" : "Pause";
       pulse.disabled = paused;
       last = 0;
+      stage?.resetHistory();
       if (!paused) animation = requestAnimationFrame(frame);
     }
     pulse.onclick = () => {

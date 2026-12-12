@@ -258,7 +258,7 @@
   "browser": "158.0.8127.0",
   "method": "Chromium SwiftShader WebGL 2, 192 x 128. Sum of absolute 8-bit red channel errors on partially covered pixels against a 16 x 16 linear coverage reference. Separate terrain orbit with decoded mesh reservations only, excluding baked source files, GPU and runtime overhead.",
   "sha256": {
-    "dist/ag-native.js": "785224693bc68b01a129baf67cd9166680a7a173cb7411f143bb3633a711a52f",
+    "dist/ag-native.js": "1cac9c414ba43b20e5e8c4c3504f468d141cb9f8f56ce699871e72acb1f01e68",
     "benchmarks/native-quality.py": "25dc7f78328a6106e416cb885733a89ab0eefad7a719b4475cf517aabe2f8939"
   }
 }

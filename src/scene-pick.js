@@ -38,6 +38,7 @@ export function cameraRay(camera, aspect, ndcX, ndcY) {
 
 // A scene index holds instance boxes. Triangle indices are built lazily
 // only for intersected meshes and shared across instances and scenes.
+const leafSize = 6;
 const sceneCache = new WeakMap(),
   meshCache = new WeakMap();
 const empty = () => [
@@ -80,34 +81,60 @@ function worldBounds(item, out, a) {
   }
 }
 function triangles({ positions: p, indices: i }) {
-  return index(i.length / 3, (t, out, a) => {
-    const x = i[t * 3] * 3,
-      y = i[t * 3 + 1] * 3,
-      z = i[t * 3 + 2] * 3;
-    for (let j = 0; j < 3; j++) {
-      out[a + j] = Math.min(p[x + j], p[y + j], p[z + j]);
-      out[a + j + 3] = Math.max(p[x + j], p[y + j], p[z + j]);
-    }
-  });
+  return index(
+    i.length / 3,
+    (t, out, a) => {
+      const x = i[t * 3] * 3,
+        y = i[t * 3 + 1] * 3,
+        z = i[t * 3 + 2] * 3;
+      for (let j = 0; j < 3; j++) {
+        out[a + j] = Math.min(p[x + j], p[y + j], p[z + j]);
+        out[a + j + 3] = Math.max(p[x + j], p[y + j], p[z + j]);
+      }
+    },
+    Float32Array,
+  );
 }
 
-function index(count, write) {
-  const boxes = new Float64Array(count * 6),
-    order = new Uint32Array(count);
+// Triangle extrema are existing float32 coordinates. Keep full double
+// precision for world bounds calculated from instance transforms.
+function index(count, write, Storage = Float64Array) {
+  // Split only the branches reached by a ray. Child order is identical to
+  // eager construction, including the fallback for coincident bounds.
+  // Drop the temporary boxes when all primitives have reached leaves.
+  let pending = count;
+  let boxes = new Storage(count * 6);
+  const order = new Uint32Array(count);
   for (let i = 0; i < count; i++) {
     write(i, boxes, 6 * i);
     order[i] = i;
   }
   function build(start, end) {
-    const box = empty();
+    let x = Infinity,
+      y = Infinity,
+      z = Infinity,
+      X = -Infinity,
+      Y = -Infinity,
+      Z = -Infinity;
     for (let i = start; i < end; i++) {
       const a = 6 * order[i];
-      for (let k = 0; k < 3; k++) {
-        box[k] = Math.min(box[k], boxes[a + k]);
-        box[k + 3] = Math.max(box[k + 3], boxes[a + k + 3]);
-      }
+      x = Math.min(x, boxes[a]);
+      y = Math.min(y, boxes[a + 1]);
+      z = Math.min(z, boxes[a + 2]);
+      X = Math.max(X, boxes[a + 3]);
+      Y = Math.max(Y, boxes[a + 4]);
+      Z = Math.max(Z, boxes[a + 5]);
     }
-    if (end - start <= 6) return { box, start, end };
+    const box = [x, y, z, X, Y, Z];
+    if (end - start <= leafSize) {
+      pending -= end - start;
+      if (!pending) boxes = null;
+      return { box, start, end };
+    }
+    return { box, start, end, left: null, right: null };
+  }
+  function split(node) {
+    const { box, start, end } = node;
     let axis = 0;
     for (let k = 1; k < 3; k++)
       if (box[k + 3] - box[k] > box[axis + 3] - box[axis]) axis = k;
@@ -124,9 +151,10 @@ function index(count, write) {
     // Bound depth even for coincident triangles or very skewed extents.
     if (Math.min(mid - start, end - mid) < (end - start) / 8)
       mid = start + Math.floor((end - start) / 2);
-    return { box, left: build(start, mid), right: build(mid, end) };
+    node.left = build(start, mid);
+    node.right = build(mid, end);
   }
-  return { root: build(0, count), order };
+  return { root: build(0, count), order, split };
 }
 
 // Slab interval in world-distance units, including parallel rays on a face.
@@ -149,6 +177,7 @@ function entry(b, o, d) {
 function traverse(tree, o, d, ray, visit) {
   function walk(node, t) {
     if (t === Infinity || t > ray.limit) return;
+    if (!node.left && node.end - node.start > leafSize) tree.split(node);
     if (!node.left) {
       for (let i = node.start; i < node.end; i++) visit(tree.order[i]);
       return;
@@ -166,70 +195,128 @@ function traverse(tree, o, d, ray, visit) {
   walk(tree.root, entry(tree.root.box, o, d));
 }
 
-function intersect({ mesh, matrix: m, material, id }, origin, direction, ray) {
-  const columns = [0, 4, 8].map((i) => [m[i], m[i + 1], m[i + 2]]);
-  const [x, y, z] = columns;
-  const rows = [cross(y, z), cross(z, x), cross(x, y)];
-  const det = dot(x, rows[0]);
-  const offset = [origin[0] - m[12], origin[1] - m[13], origin[2] - m[14]];
-  const o = rows.map((r) => dot(r, offset) / det);
-  // Keep the inverse-transformed direction unnormalized. The triangle
-  // parameter then measures world distance even under scale and shear.
-  const d = rows.map((r) => dot(r, direction) / det);
+// Cache cofactors per visited instance for this scene revision. Divide after
+// the dot product to preserve rounding on edges and inclusive distance limits.
+function inverse(m) {
+  const x = [m[0], m[1], m[2]],
+    y = [m[4], m[5], m[6]],
+    z = [m[8], m[9], m[10]];
+  const a = cross(y, z),
+    b = cross(z, x),
+    c = cross(x, y);
+  return [...a, ...b, ...c, dot(x, a)];
+}
+
+function intersect(item, rows, origin, direction, ray) {
+  const { mesh, matrix: m, material } = item;
+  const x = origin[0] - m[12],
+    y = origin[1] - m[13],
+    z = origin[2] - m[14];
+  const o = ray.o,
+    d = ray.d;
+  // Keep d unnormalized so triangle distances stay in world units.
+  for (let i = 0; i < 3; i++) {
+    const a = rows[i * 3],
+      b = rows[i * 3 + 1],
+      c = rows[i * 3 + 2];
+    o[i] = (a * x + b * y + c * z) / rows[9];
+    d[i] = (a * direction[0] + b * direction[1] + c * direction[2]) / rows[9];
+  }
   const data = bounds(mesh);
   const near = entry(data.box, o, d);
   if (near === Infinity || near > ray.limit) return;
-  data.tree ??= triangles(mesh);
-  const { positions: p, indices, normals, uvs } = mesh;
-  traverse(data.tree, o, d, ray, (t) => {
-    const a = indices[t * 3],
-      b = indices[t * 3 + 1],
-      c = indices[t * 3 + 2];
-    const i = a * 3,
-      j = b * 3,
-      k = c * 3;
-    const e = [p[j] - p[i], p[j + 1] - p[i + 1], p[j + 2] - p[i + 2]];
-    const f = [p[k] - p[i], p[k + 1] - p[i + 1], p[k + 2] - p[i + 2]];
-    const h = cross(d, f),
-      div = dot(e, h);
+  const { positions: p, indices } = mesh;
+  // Keep candidate tests scalar. Interpolate attributes only for the final
+  // winner, including the last equal-distance hit in traversal order.
+  function test(t) {
+    const i = indices[t * 3] * 3,
+      j = indices[t * 3 + 1] * 3,
+      k = indices[t * 3 + 2] * 3;
+    const ex = p[j] - p[i],
+      ey = p[j + 1] - p[i + 1],
+      ez = p[j + 2] - p[i + 2];
+    const fx = p[k] - p[i],
+      fy = p[k + 1] - p[i + 1],
+      fz = p[k + 2] - p[i + 2];
+    const hx = d[1] * fz - d[2] * fy,
+      hy = d[2] * fx - d[0] * fz,
+      hz = d[0] * fy - d[1] * fx;
+    const div = ex * hx + ey * hy + ez * hz;
     if (div === 0 || (!material.doubleSided && div < 0)) return;
-    const s = [o[0] - p[i], o[1] - p[i + 1], o[2] - p[i + 2]];
-    const u = dot(s, h) / div;
+    const sx = o[0] - p[i],
+      sy = o[1] - p[i + 1],
+      sz = o[2] - p[i + 2];
+    const u = (sx * hx + sy * hy + sz * hz) / div;
     if (u < 0 || u > 1) return;
-    const q = cross(s, e),
-      v = dot(d, q) / div;
+    const qx = sy * ez - sz * ey,
+      qy = sz * ex - sx * ez,
+      qz = sx * ey - sy * ex;
+    const v = (d[0] * qx + d[1] * qy + d[2] * qz) / div;
     if (v < 0 || u + v > 1) return;
-    const distance = dot(f, q) / div;
+    const distance = (fx * qx + fy * qy + fz * qz) / div;
     if (distance < 0 || distance > ray.limit || !Number.isFinite(distance))
       return;
-    const w = 1 - u - v;
-    const blend = (values, n) =>
-      Array.from(
-        { length: n },
-        (_, l) =>
-          w * values[a * n + l] + u * values[b * n + l] + v * values[c * n + l],
-      );
-    let n = normals && blend(normals, 3);
-    if (!n || !Math.hypot(...n)) n = cross(e, f);
-    const sign = div < 0 ? -1 : 1;
-    const normal = unit(
-      [0, 1, 2].map(
-        (l) =>
-          ((n[0] * rows[0][l] + n[1] * rows[1][l] + n[2] * rows[2][l]) * sign) /
-          det,
-      ),
-    );
     ray.limit = distance;
-    ray.hit = {
-      id,
-      triangle: t,
-      distance,
-      point: [0, 1, 2].map((l) => origin[l] + distance * direction[l]),
-      normal,
-      uv: uvs ? blend(uvs, 2) : null,
-      barycentric: [w, u, v],
-    };
-  });
+    ray.item = item;
+    ray.rows = rows;
+    ray.t = t;
+    ray.u = u;
+    ray.v = v;
+    ray.sign = div < 0 ? -1 : 1;
+  }
+  if (indices.length <= 3 * leafSize) {
+    for (let t = 0; t < indices.length / 3; t++) test(t);
+  } else {
+    data.tree ??= triangles(mesh);
+    traverse(data.tree, o, d, ray, test);
+  }
+}
+
+function hit(
+  { item, rows, limit: distance, t, u, v, sign },
+  origin,
+  direction,
+) {
+  const { positions: p, indices, normals, uvs } = item.mesh;
+  const a = indices[t * 3],
+    b = indices[t * 3 + 1],
+    c = indices[t * 3 + 2],
+    w = 1 - u - v;
+  function blend(values, n, l) {
+    return (
+      w * values[a * n + l] + u * values[b * n + l] + v * values[c * n + l]
+    );
+  }
+  let normal = normals && [
+    blend(normals, 3, 0),
+    blend(normals, 3, 1),
+    blend(normals, 3, 2),
+  ];
+  if (!normal || !Math.hypot(...normal)) {
+    const edge = (j) => [
+      p[j] - p[a * 3],
+      p[j + 1] - p[a * 3 + 1],
+      p[j + 2] - p[a * 3 + 2],
+    ];
+    normal = cross(edge(b * 3), edge(c * 3));
+  }
+  const transform = (l) =>
+    ((normal[0] * rows[l] + normal[1] * rows[l + 3] + normal[2] * rows[l + 6]) *
+      sign) /
+    rows[9];
+  return {
+    id: item.id,
+    triangle: t,
+    distance,
+    point: [
+      origin[0] + distance * direction[0],
+      origin[1] + distance * direction[1],
+      origin[2] + distance * direction[2],
+    ],
+    normal: unit([transform(0), transform(1), transform(2)]),
+    uv: uvs ? [blend(uvs, 2, 0), blend(uvs, 2, 1)] : null,
+    barycentric: [w, u, v],
+  };
 }
 
 export function pick(scene, origin, direction, maxDistance = Infinity) {
@@ -257,6 +344,7 @@ export function pick(scene, origin, direction, maxDistance = Infinity) {
   ) {
     tree = index(items.length, (i, out, a) => worldBounds(items[i], out, a));
     tree.revision = scene.revision;
+    tree.inverses = new Array(items.length);
     // Most scenes have no mutable geometry. Check only the bounded set of
     // deforming meshes on subsequent queries between topology edits.
     const dynamic = new Map();
@@ -265,11 +353,27 @@ export function pick(scene, origin, direction, maxDistance = Infinity) {
     tree.dynamic = Array.from(dynamic);
     sceneCache.set(scene, tree);
   }
-  const ray = { limit: maxDistance, hit: null };
+  const ray = {
+    limit: maxDistance,
+    o: [0, 0, 0],
+    d: [0, 0, 0],
+    item: null,
+    rows: null,
+    t: 0,
+    u: 0,
+    v: 0,
+    sign: 1,
+  };
   traverse(tree, origin, direction, ray, (i) =>
-    intersect(items[i], origin, direction, ray),
+    intersect(
+      items[i],
+      (tree.inverses[i] ??= inverse(items[i].matrix)),
+      origin,
+      direction,
+      ray,
+    ),
   );
-  return ray.hit;
+  return ray.item ? hit(ray, origin, direction) : null;
 }
 
 // Frame the current visible pose, including deformation. A sphere enclosing

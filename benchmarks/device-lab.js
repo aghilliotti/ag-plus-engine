@@ -2,7 +2,7 @@
 const count = 10000;
 const warmup = 2000;
 const loop = 20000;
-const graphics = { sun: [0.7, 0.6, -0.35], ambient: 0.25, shadows: false };
+const standard = { sun: [0.7, 0.6, -0.35], ambient: 0.25, shadows: false };
 
 function summary(intervals, uploads) {
   const sorted = intervals.slice().sort((a, b) => a - b);
@@ -113,6 +113,7 @@ function mount(root) {
   <p>Move every box as the camera circles the field. Run one orbit or compare 20 minutes of motion, minute by minute. Keep the tab visible and the screen awake.</p>
   <div class="buttons">
    <label>Renderer<select id="labBackend"><option value="webgl2">WebGL 2</option><option value="webgpu">WebGPU</option></select></label>
+   <label>Effects<select id="labEffects"><option value="standard">Basic</option><option value="quality">Shadows + HDR + TAA</option></select></label>
    <label>Sample duration<select id="labDuration"><option value="20">20 seconds</option><option value="1200">20 minutes</option></select></label>
   </div>
   <div class="buttons"><button type="button" class="button hot" id="labStart">Run orbit</button>
@@ -135,6 +136,7 @@ function mount(root) {
   const $ = (id) => root.querySelector("#lab" + id);
   const button = $("Start"),
     backend = $("Backend"),
+    effects = $("Effects"),
     duration = $("Duration");
   const save = $("Save"),
     info = $("Info"),
@@ -162,6 +164,14 @@ function mount(root) {
     }
     if (document.hidden) return;
     const gpu = backend.value === "webgpu";
+    const quality = effects.value === "quality";
+    const graphics = quality
+      ? {
+          ...standard,
+          shadows: true,
+          hdr: { taa: true, bloom: 0.12, levels: 4 },
+        }
+      : standard;
     const targetMs = Number(duration.value) * 1000;
     const windowMs = targetMs === loop ? 5000 : 60000;
     const canvas = $("View").cloneNode(false);
@@ -188,7 +198,7 @@ function mount(root) {
       canvas.hidden = true;
       cancel = null;
       button.textContent = "Run orbit";
-      for (const control of [duration, backend, ...peers])
+      for (const control of [duration, backend, effects, ...peers])
         control.disabled = false;
       if (!complete) {
         progress.value = 0;
@@ -202,9 +212,11 @@ function mount(root) {
       end(
         stage
           ? "Run discarded. " + error.message
-          : gpu
-            ? "WebGPU unavailable. Try WebGL 2."
-            : "WebGL 2 unavailable. Check graphics support and retry.",
+          : quality
+            ? "These effects could not start on this device. Try the Basic setting."
+            : gpu
+              ? "WebGPU unavailable. Try WebGL 2."
+              : "WebGL 2 unavailable. Check graphics support and retry.",
       );
     }
     cancel = end;
@@ -214,7 +226,7 @@ function mount(root) {
     progress.value = 0;
     display();
     note.textContent = ready;
-    for (const control of [duration, backend, ...peers])
+    for (const control of [duration, backend, effects, ...peers])
       control.disabled = true;
     button.textContent = "Stop orbit";
     info.textContent = "Preparing scene…";
@@ -231,9 +243,13 @@ function mount(root) {
       if (closed) return stage.dispose();
       if (gpu) stage.whenLost.then(lost);
       const draw = field(sdk);
-      const label = backend.selectedOptions[0].textContent;
+      const label =
+        backend.selectedOptions[0].textContent +
+        " · " +
+        effects.selectedOptions[0].textContent;
       const settings = {
         backend: backend.value,
+        effects: effects.value,
         width: canvas.width,
         height: canvas.height,
         antialias:
@@ -287,10 +303,16 @@ function mount(root) {
             const result = summarize(intervalsMs, uploads, windowMs);
             const report = {
               format: "ag-orbit-1",
-              sdk: "10.4.0",
+              sdk: "10.5.0",
               settings,
               device,
               finalVisible: visible,
+              finalPasses: {
+                shadowDrawCalls: stats.shadowDrawCalls,
+                postDrawCalls: stats.postDrawCalls,
+                temporalSamples: stats.temporalSamples,
+                hdrBytes: stats.hdrBytes,
+              },
               result,
               intervalsMs,
               uploads,
@@ -299,7 +321,13 @@ function mount(root) {
               new Blob([JSON.stringify(report)], { type: "application/json" }),
             );
             save.download =
-              "AG-orbit-" + settings.backend + "-" + duration.value + "s.json";
+              "AG-orbit-" +
+              settings.backend +
+              "-" +
+              settings.effects +
+              "-" +
+              duration.value +
+              "s.json";
             save.hidden = false;
             progress.value = 1;
             display(result);
@@ -329,7 +357,17 @@ function mount(root) {
             stats.contextLost ||
             stats.instances !== count ||
             stats.batches !== 1 ||
-            (!gpu && (stats.drawCalls !== 1 || !stats.visible)) ||
+            (!gpu &&
+              (stats.drawCalls - stats.shadowDrawCalls - stats.postDrawCalls !==
+                1 ||
+                !stats.visible)) ||
+            (quality &&
+              !(
+                stats.hdrBytes > 0 &&
+                stats.temporalSamples >= 1 &&
+                stats.postDrawCalls > 1 &&
+                stats.shadowDrawCalls === 1
+              )) ||
             !Number.isSafeInteger(stats.uploadedBytes) ||
             stats.uploadedBytes < 0
           )
