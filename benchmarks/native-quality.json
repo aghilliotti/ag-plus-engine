@@ -1,0 +1,264 @@
+{
+  "edges": [
+    {
+      "radians": 0.07,
+      "n": 152,
+      "hdrError": 9888,
+      "taaError": 1171,
+      "samples": 8,
+      "bytes": 884736
+    },
+    {
+      "radians": 0.18,
+      "n": 166,
+      "hdrError": 9616,
+      "taaError": 1971,
+      "samples": 8,
+      "bytes": 884736
+    },
+    {
+      "radians": 0.36,
+      "n": 182,
+      "hdrError": 9304,
+      "taaError": 2591,
+      "samples": 8,
+      "bytes": 884736
+    },
+    {
+      "radians": 0.54,
+      "n": 188,
+      "hdrError": 10322,
+      "taaError": 3592,
+      "samples": 8,
+      "bytes": 884736
+    },
+    {
+      "radians": 0.82,
+      "n": 186,
+      "hdrError": 10634,
+      "taaError": 2620,
+      "samples": 8,
+      "bytes": 884736
+    },
+    {
+      "radians": 1.17,
+      "n": 178,
+      "hdrError": 10170,
+      "taaError": 2744,
+      "samples": 8,
+      "bytes": 884736
+    }
+  ],
+  "trail": 0,
+  "terrain": {
+    "pages": 341,
+    "totalBytes": 3159024,
+    "maxBytes": 268656,
+    "path": [
+      {
+        "during": null,
+        "visible": 18,
+        "lit": 23014,
+        "triangles": 7680,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 18,
+        "loads": 29,
+        "evictions": 0
+      },
+      {
+        "during": 6,
+        "visible": 16,
+        "lit": 23053,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 36,
+        "evictions": 7
+      },
+      {
+        "during": 11,
+        "visible": 16,
+        "lit": 22943,
+        "triangles": 7296,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 16,
+        "loads": 39,
+        "evictions": 10
+      },
+      {
+        "during": 14,
+        "visible": 16,
+        "lit": 22999,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 41,
+        "evictions": 12
+      },
+      {
+        "during": 10,
+        "visible": 16,
+        "lit": 23020,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 51,
+        "evictions": 22
+      },
+      {
+        "during": 6,
+        "visible": 16,
+        "lit": 23043,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 56,
+        "evictions": 27
+      },
+      {
+        "during": 11,
+        "visible": 16,
+        "lit": 23005,
+        "triangles": 7296,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 16,
+        "loads": 59,
+        "evictions": 30
+      },
+      {
+        "during": 13,
+        "visible": 16,
+        "lit": 22985,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 63,
+        "evictions": 34
+      },
+      {
+        "during": 13,
+        "visible": 18,
+        "lit": 23053,
+        "triangles": 7680,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 18,
+        "loads": 70,
+        "evictions": 41
+      },
+      {
+        "during": 6,
+        "visible": 16,
+        "lit": 23061,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 77,
+        "evictions": 48
+      },
+      {
+        "during": 11,
+        "visible": 16,
+        "lit": 23051,
+        "triangles": 7296,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 16,
+        "loads": 80,
+        "evictions": 51
+      },
+      {
+        "during": 14,
+        "visible": 16,
+        "lit": 23006,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 82,
+        "evictions": 53
+      },
+      {
+        "during": 13,
+        "visible": 16,
+        "lit": 23013,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 88,
+        "evictions": 59
+      },
+      {
+        "during": 6,
+        "visible": 16,
+        "lit": 23057,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 97,
+        "evictions": 68
+      },
+      {
+        "during": 11,
+        "visible": 16,
+        "lit": 22974,
+        "triangles": 7296,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 16,
+        "loads": 100,
+        "evictions": 71
+      },
+      {
+        "during": 13,
+        "visible": 16,
+        "lit": 23054,
+        "triangles": 6912,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 15,
+        "loads": 104,
+        "evictions": 75
+      },
+      {
+        "during": 13,
+        "visible": 18,
+        "lit": 23107,
+        "triangles": 7680,
+        "bytes": 268656,
+        "reserved": 268656,
+        "blocked": 18,
+        "loads": 111,
+        "evictions": 82
+      }
+    ],
+    "errors": []
+  },
+  "rigid": {
+    "first": 1,
+    "contacts": 706,
+    "rotated": true,
+    "final": [
+      -0.044113710598472085,
+      -0.0004668269230769091,
+      2.507457123380915e-05
+    ]
+  },
+  "browser": "158.0.8127.0",
+  "method": "Chromium SwiftShader WebGL 2, 192 x 128. Sum of absolute 8-bit red channel errors on partially covered pixels against a 16 x 16 linear coverage reference. Separate terrain orbit with decoded mesh reservations only, excluding baked source files, GPU and runtime overhead.",
+  "sha256": {
+    "dist/ag-native.js": "4362cb688767aaa03b06fbeca6a84ff1685b1d785b3e7d499e351805f5e044de",
+    "benchmarks/native-quality.py": "25dc7f78328a6106e416cb885733a89ab0eefad7a719b4475cf517aabe2f8939"
+  }
+}

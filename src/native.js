@@ -16,3 +16,6 @@ export { createGPUStage } from "./gpu-stage.js";
 export { SphereWorld } from "./sphere-world.js";
 export { bakeEnvironment } from "./environment.js";
 export { CharacterMotor } from "./character.js";
+export * from "./geometry-pages.js";
+export * from "./page-baker.js";
+export * from "./rigid-world.js";

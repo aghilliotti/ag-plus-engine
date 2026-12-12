@@ -59,3 +59,14 @@ export {
   type CharacterOptions,
   type CharacterMove,
 } from "./character.js";
+export * from "./geometry-pages.js";
+export * from "./page-baker.js";
+export {
+  RigidWorld,
+  type RigidBody,
+  type RigidWorldOptions,
+  type RigidState,
+  type RigidStep,
+  type RigidContact,
+  type DistanceJoint,
+} from "./rigid-world.js";

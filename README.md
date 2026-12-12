@@ -1,15 +1,17 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v10.2.0
+Browser game runtime and rendering lab · MIT · v10.3.0
 
 ## Native 3D SDK
 
-[Start with the SDK](docs/native.md) · [Get the browser script](https://ag-plus-engine.aghilliotti.chatgpt.site/ag-native.js) · [Measure your device](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#native-device)
+[Start with the SDK](docs/native.md) · [Get the browser script](https://ag-plus-engine.aghilliotti.chatgpt.site/ag-native.js) · [Measure your device](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#device-lab)
 
 Build a scene in JavaScript or TypeScript and run its simulation headlessly in Node. The native runtime owns its scene graph, renderer, input and replay. It runs independently of the games, editor and PlayCanvas adapter.
 
-- [WebGL 2](docs/stage.md) supports GPU skinning, shadows, transparent materials, [dynamic lights](docs/lights.md), [image-based lighting](docs/environment.md), HDR and bloom. [WebGPU](docs/gpu-stage.md) offers experimental compute culling and indirect draws with five texture slots and alpha testing.
+- [WebGL 2](docs/stage.md) supports GPU skinning, shadows, transparent materials, [dynamic lights](docs/lights.md), [image-based lighting](docs/environment.md), HDR, temporal antialiasing and bloom. [WebGPU](docs/gpu-stage.md) offers experimental GPU skinning, compute culling, detail selection, mipmaps, dynamic lights and indirect draws.
 - [GLB import](docs/model.md) handles skeletal animation. [Crossfade clips](docs/animation.md) and [pick the current pose](docs/picking.md) with the same scene.
+- [Bake terrain](docs/page-baker.md) and [stream mesh detail](docs/geometry-pages.md) from projected error under a decoded byte budget.
+- [RigidWorld](docs/rigid-world.md) simulates boxes, spheres, angular impulses and distance joints. [Measure sustained frame pacing](docs/device-lab.md) with local browser reports.
 - [Stream static chunks](docs/world-stream.md) within a byte budget. [Move a character capsule over stairs and slopes](docs/terrain-collision.md) or [simulate small groups of moving bodies](docs/sphere-world.md).
 - [See the release assessment](REVIEW.md) for measurements, limitations and open production requirements.
 
@@ -22,7 +24,7 @@ node tools/native.mjs check scene.json
 node tools/native.mjs pack scene.json scene.html
 ```
 
-Install the generated dist/ag-plus-native-10.2.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
+Install the generated dist/ag-plus-native-10.3.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
 
 See [CPU comparisons](benchmarks/graph.json), [renderer checks](benchmarks/native-check.json) and the [release review](REVIEW.md). The examples below exercise several different backends, each with its own limits.
 

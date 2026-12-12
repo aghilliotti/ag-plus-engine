@@ -1,0 +1,24 @@
+# Device lab
+
+Open [Benchmarks → Device lab](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#device-lab) on the device under test. For a local build, run `npm run site` and serve `dist/site` on localhost. WebGPU needs a secure context and a compatible browser and adapter.
+
+1. Pick WebGL 2 or WebGPU. The test uses the selected backend throughout. If it cannot start, choose another renderer explicitly.
+2. Use **20 seconds** to check a single orbit. Use **20 minutes** for 60 consecutive orbits. Each run adds two seconds of warmup after setup.
+3. Select **Run orbit**. Keep the tab visible and the screen awake. Stopping, hiding the page or losing the graphics connection discards the run.
+4. Select **Save JSON** before starting another run. The next run clears the previous download. The page sends no measurements to a server. The file includes browser family and device pixel ratio. It omits the full user agent, hardware identifiers, GPU name and wall clock.
+
+For repeatable comparisons, record the device model, browser version, screen refresh setting, power mode and charging state separately. Keep those conditions fixed. Alternate backend order across runs and allow the device to cool between trials. A slowdown alone cannot identify thermal throttling. Check browser graphics diagnostics separately to establish whether rendering used hardware.
+
+## Workload
+
+One shared mesh and material form a 100 × 100 field of boxes. Every frame updates all 10,000 positions with two waves. The camera circles once per 20 seconds and changes altitude twice. Motion follows elapsed time, so a slower display samples the same path less often. Frustum culling varies the visible count. Shadows are off. The drawing buffer stays at 960 × 540 even on high-density displays. The export records antialiasing and lighting settings. Renderer defaults can differ.
+
+## Read an ag-orbit-1 export
+
+- `intervalsMs[i]` measures the time between successive animation callbacks. `uploads[i]` is the SDK's reported byte count for the draw **starting** that interval. This counter covers renderer uploads only. It cannot measure physical bus traffic. WebGPU visibility readback occurs once after timing ends.
+- `result` covers the measured run. The last interval can extend past the target. FPS divides the number of intervals by measured seconds. The median and p95 use nearest ranks. `over50Ms` counts intervals strictly longer than 50 ms. Display scheduling, browser work and the benchmark's own status updates contribute to the intervals. These timings cannot isolate GPU execution.
+- `result.windows` groups draws by their start time. Each entry gives the nominal bucket start, zero-based first frame, count and the same summary metrics. A boundary-crossing interval stays intact in its starting window. Empty windows are omitted. The short profile uses five-second windows with different views. The sustained profile uses one-minute windows with three complete orbits apiece. Compare early and late minutes and inspect intermediate windows for spikes.
+
+## Verify the harness
+
+Run `node --test test/device-lab.test.js` and `python benchmarks/device-lab.py` with Playwright and Chromium installed. Set `CHROME` to a Chromium executable if needed. The browser check loads the checkout's public SDK, runs both software renderers with synthetic animation timestamps, checks cancellation and downloads both reports. Its timings have no hardware performance meaning.

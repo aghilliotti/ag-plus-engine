@@ -22,3 +22,7 @@ export const lightGLSL: string;
 export function prepareLights(
   lights?: readonly Light[],
 ): (gl: WebGL2RenderingContext, program: WebGLProgram, scene: Scene) => void;
+/** Internal reusable packed uniform data. */
+export function prepareLightData(
+  lights?: readonly Light[],
+): (scene: Scene) => Float32Array;

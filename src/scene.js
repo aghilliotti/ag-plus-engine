@@ -149,19 +149,80 @@ function material(m) {
   }
 }
 
+// Keep position, quaternion and scale together in one packed row of JS
+// numbers. Round only the composed world matrix to float32.
+function writeLocal(local, p, q, s, precise = false) {
+  // Validate every component before mutating any local state.
+  let x, y, z, a, b, c, d, sx, sy, sz;
+  if (p !== undefined) {
+    if (
+      !isVector(p, 3) ||
+      !finite((x = p[0])) ||
+      !finite((y = p[1])) ||
+      !finite((z = p[2]))
+    )
+      throw TypeError("Invalid position");
+  }
+  if (q !== undefined) {
+    if (
+      !isVector(q, 4) ||
+      !finite((a = q[0])) ||
+      !finite((b = q[1])) ||
+      !finite((c = q[2])) ||
+      !finite((d = q[3]))
+    )
+      throw TypeError("Invalid rotation");
+    const length = precise
+      ? Math.hypot(a, b, c, d)
+      : Math.sqrt(a * a + b * b + c * c + d * d);
+    if (Math.abs(length - 1) > 0.001)
+      throw TypeError("rotation requires a unit XYZW quaternion");
+    a /= length;
+    b /= length;
+    c /= length;
+    d /= length;
+  }
+  if (s !== undefined) {
+    if (
+      !isVector(s, 3) ||
+      !finite((sx = s[0])) ||
+      !finite((sy = s[1])) ||
+      !finite((sz = s[2])) ||
+      !Math.fround(sx) ||
+      !Math.fround(sy) ||
+      !Math.fround(sz)
+    )
+      throw TypeError("Invalid scale");
+  }
+  if (p !== undefined) {
+    local[0] = x;
+    local[1] = y;
+    local[2] = z;
+  }
+  if (q !== undefined) {
+    local[3] = a;
+    local[4] = b;
+    local[5] = c;
+    local[6] = d;
+  }
+  if (s !== undefined) {
+    local[7] = sx;
+    local[8] = sy;
+    local[9] = sz;
+  }
+}
+
 // Column-major affine parent * T * R * S. Compute in JS doubles until the
 // final write to the GPU-facing float32 matrix.
 function compose(n, parent) {
-  const q = n.rotation,
-    scale = n.scale,
-    pos = n.position,
-    x = q[0],
-    y = q[1],
-    z = q[2],
-    w = q[3],
-    a = scale[0],
-    b = scale[1],
-    c = scale[2];
+  const local = n.local,
+    x = local[3],
+    y = local[4],
+    z = local[5],
+    w = local[6],
+    a = local[7],
+    b = local[8],
+    c = local[9];
   // A matrix published to a renderer must retain its identity and values.
   // Group transforms which never leave the graph can update in place.
   const m = n.exposed || !n.matrix ? new Float32Array(16) : n.matrix;
@@ -182,7 +243,7 @@ function compose(n, parent) {
       m[i] = u * ax + v * ay + t * az;
       m[i + 4] = u * bx + v * by + t * bz;
       m[i + 8] = u * cx + v * cy + t * cz;
-      m[i + 12] = u * pos[0] + v * pos[1] + t * pos[2] + parent[i + 12];
+      m[i + 12] = u * local[0] + v * local[1] + t * local[2] + parent[i + 12];
     }
   } else {
     m[0] = ax;
@@ -194,9 +255,9 @@ function compose(n, parent) {
     m[8] = cx;
     m[9] = cy;
     m[10] = cz;
-    m[12] = pos[0];
-    m[13] = pos[1];
-    m[14] = pos[2];
+    m[12] = local[0];
+    m[13] = local[1];
+    m[14] = local[2];
   }
   m[15] = 1;
   const det =
@@ -221,6 +282,7 @@ export class Scene {
   #skinVertices = 0;
   #skinJoints = 0;
   #dirty = [];
+  #ordered = false;
   #meshes = new WeakSet();
   #materials = new WeakSet();
   #items = [];
@@ -248,7 +310,8 @@ export class Scene {
     return n;
   }
 
-  #validate(values) {
+  #validate(values, current) {
+    let position, rotation, scale;
     object(values, "node");
     const patch = {};
     for (const key of Object.keys(values)) {
@@ -259,24 +322,17 @@ export class Scene {
           patch.parent = v === null ? null : this.#lookup(v);
           break;
         case "position":
+          check(v !== undefined, "Invalid position");
+          position = v;
+          break;
+        case "rotation":
+          check(v !== undefined, "Invalid rotation");
+          rotation = v;
+          break;
         case "scale":
-          patch[key] = vector(v, 3, key);
-          if (key === "scale")
-            check(
-              patch.scale.every((k) => Math.fround(k) !== 0),
-              "scale components cannot be zero",
-            );
+          check(v !== undefined, "Invalid scale");
+          scale = v;
           break;
-        case "rotation": {
-          const q = vector(v, 4, key),
-            length = Math.hypot(...q);
-          check(
-            Math.abs(length - 1) <= 0.001,
-            "rotation requires a unit XYZW quaternion",
-          );
-          patch.rotation = q.map((k) => k / length);
-          break;
-        }
         case "visible":
           check(typeof v === "boolean", "visible must be boolean");
           patch.visible = v;
@@ -297,6 +353,15 @@ export class Scene {
           break;
       }
     }
+    if (
+      !current ||
+      position !== undefined ||
+      rotation !== undefined ||
+      scale !== undefined
+    ) {
+      patch.local = current ? current.slice() : [0, 0, 0, 0, 0, 0, 1, 1, 1, 1];
+      writeLocal(patch.local, position, rotation, scale, true);
+    }
     return patch;
   }
 
@@ -309,25 +374,22 @@ export class Scene {
     );
     check(!this.#nodes.has(id), "Duplicate node id: " + id);
     const n = {
-      id,
       parent: null,
-      position: [0, 0, 0],
-      rotation: [0, 0, 0, 1],
-      scale: [1, 1, 1],
-      visible: true,
-      mesh: null,
-      material: fallback,
-
-      skin: null,
-      dependents: null,
-      children: null,
-      flags: world | visibility | appearance,
-      index: -1,
+      local: null,
       matrix: null,
-      exposed: false,
+      flags: world | visibility | appearance,
       slot: -1,
       removed: false,
+      children: null,
+      mesh: null,
+      exposed: false,
+      dependents: null,
       shown: false,
+      index: -1,
+      skin: null,
+      id,
+      visible: true,
+      material: fallback,
     };
     Object.assign(n, this.#validate(fields));
     this.#nodes.set(id, n);
@@ -338,6 +400,7 @@ export class Scene {
   }
 
   #queue(n) {
+    if (n.flags & (appearance | visibility)) this.#ordered = true;
     if (n.slot !== -1) return;
     n.slot = this.#dirty.length;
     this.#dirty.push(n);
@@ -353,85 +416,37 @@ export class Scene {
   }
 
   #transform(n, p, q, s) {
-    // Validate every component before mutating any local state.
-    let x, y, z, a, b, c, d, sx, sy, sz;
-    if (p !== undefined) {
-      if (
-        !isVector(p, 3) ||
-        !finite((x = p[0])) ||
-        !finite((y = p[1])) ||
-        !finite((z = p[2]))
-      )
-        throw TypeError("Invalid position");
-    }
-    if (q !== undefined) {
-      if (
-        !isVector(q, 4) ||
-        !finite((a = q[0])) ||
-        !finite((b = q[1])) ||
-        !finite((c = q[2])) ||
-        !finite((d = q[3]))
-      )
-        throw TypeError("Invalid rotation");
-      const length = Math.sqrt(a * a + b * b + c * c + d * d);
-      if (Math.abs(length - 1) > 0.001)
-        throw TypeError("rotation requires a unit XYZW quaternion");
-      a /= length;
-      b /= length;
-      c /= length;
-      d /= length;
-    }
-    if (s !== undefined) {
-      if (
-        !isVector(s, 3) ||
-        !finite((sx = s[0])) ||
-        !finite((sy = s[1])) ||
-        !finite((sz = s[2])) ||
-        !Math.fround(sx) ||
-        !Math.fround(sy) ||
-        !Math.fround(sz)
-      )
-        throw TypeError("Invalid scale");
-    }
-    if (p !== undefined) {
-      n.position[0] = x;
-      n.position[1] = y;
-      n.position[2] = z;
-    }
-    if (q !== undefined) {
-      n.rotation[0] = a;
-      n.rotation[1] = b;
-      n.rotation[2] = c;
-      n.rotation[3] = d;
-    }
-    if (s !== undefined) {
-      n.scale[0] = sx;
-      n.scale[1] = sy;
-      n.scale[2] = sz;
-    }
-    this.#mark(n, world);
+    writeLocal(n.local, p, q, s);
+    if (!n.children && n.slot === -1) {
+      n.flags = world;
+      n.slot = this.#dirty.length;
+      this.#dirty.push(n);
+    } else this.#mark(n, world);
     this.#revision++;
   }
 
   set(id, partial) {
     const n = this.#lookup(id);
     object(partial, "node");
-    const keys = Object.keys(partial);
-    if (
-      keys.length &&
-      keys.length <= 3 &&
-      keys.every(isTransform) &&
-      keys.every((k) => partial[k] !== undefined)
-    ) {
+    let mask = 0;
+    for (const key in partial) {
+      if (!Object.hasOwn(partial, key)) continue;
+      if (!isTransform(key) || partial[key] === undefined) {
+        mask = 0;
+        break;
+      }
+      mask |= key === "position" ? 1 : key === "rotation" ? 2 : 4;
+    }
+    if (mask) {
       this.#transform(
         n,
-        Object.hasOwn(partial, "position") ? partial.position : undefined,
-        Object.hasOwn(partial, "rotation") ? partial.rotation : undefined,
-        Object.hasOwn(partial, "scale") ? partial.scale : undefined,
+        mask & 1 ? partial.position : undefined,
+        mask & 2 ? partial.rotation : undefined,
+        mask & 4 ? partial.scale : undefined,
       );
       return this;
     }
-    const patch = this.#validate(partial);
+    const patch = this.#validate(partial, n.local);
     let bits = 0;
     if ("parent" in patch && patch.parent !== n.parent) {
       for (let p = patch.parent; p; p = p.parent)
@@ -442,7 +457,7 @@ export class Scene {
     }
     if ("mesh" in patch && n.mesh !== patch.mesh) this.#unbind(n);
     Object.assign(n, patch);
-    if (patch.position || patch.scale || patch.rotation) bits |= world;
+    if (patch.local) bits |= world;
     if ("visible" in patch) bits |= visibility;
     if ("mesh" in patch || "material" in patch) {
       n.flags |= appearance;
@@ -571,9 +586,9 @@ export class Scene {
     return {
       id: n.id,
       parent: n.parent?.id ?? null,
-      position: [...n.position],
-      rotation: [...n.rotation],
-      scale: [...n.scale],
+      position: n.local.slice(0, 3),
+      rotation: n.local.slice(3, 7),
+      scale: n.local.slice(7, 10),
       visible: n.visible,
       mesh: n.mesh,
       material: n.material,
@@ -601,8 +616,24 @@ export class Scene {
     const stack = [];
     const dirty = this.#dirty;
     try {
-      for (let i = 0; i < dirty.length; i++) {
-        let n = dirty[i];
+      // When the majority moves, allocation order keeps related transforms
+      // together even if controllers submit edits in random order. Changes
+      // to the render list must still follow the original queue order.
+      const work =
+        !this.#ordered && dirty.length > this.#nodes.size / 2
+          ? this.#nodes.values()
+          : dirty;
+      for (const entry of work) {
+        let n = entry;
+        if (n.flags === world && !n.parent?.flags && !n.mesh && !n.dependents) {
+          n.matrix = compose(n, n.parent?.matrix);
+          n.exposed = false;
+          n.flags = 0;
+          n.slot = -1;
+          this.#visited++;
+          this.#recomputed++;
+          continue;
+        }
         if (n.flags) {
           while (n.parent?.flags) {
             stack.push(n);
@@ -644,9 +675,10 @@ export class Scene {
             n = stack.pop();
           } while (n);
         }
-        dirty[i].slot = -1;
+        entry.slot = -1;
       }
       dirty.length = 0;
+      this.#ordered = false;
       // Joints can be anywhere in the graph. Resolve every world transform first.
       for (const owner of this.#pendingSkins) {
         if (owner.shown) {

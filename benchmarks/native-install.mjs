@@ -41,7 +41,7 @@ try {
   assert.equal(cli("check", "scene.json").triangles, 12);
   assert.ok(cli("pack", "scene.json", "portable.html").ok);
   const source = `
- import {createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
+ import {GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
  const project=compileScene({format:"ag-scene-1",meshes:[],nodes:[]})
  const app=createEngine({...project,step:({scene},dt,actions,tick)=>{scene.set("part",{position:[dt*tick,0,0]})}})
  app.scene.add({id:"part",mesh:boxGeometry()})
@@ -70,6 +70,17 @@ try {
  await chunks.idle()
  chunks.dispose()
  if (!camera.eye||typeof createGPUStage!=="function"||typeof createGPUEngine!=="function") throw Error("GPU API missing")
+ const baked=bakeHeightfield({size:8,levels:2,cells:4,height:(x,z)=>Math.sin(x+z)})
+ const pages=new GeometryPages(app.scene,{pages:baked.pages,maxBytes:65536,
+   load:page=>({mesh:decodeMeshPage(baked.files.get(page.url??"")??new ArrayBuffer(0))})})
+ pages.update({eye:[0,5,5]},640,360)
+ await pages.idle()
+ if(!pages.stats.visible||pages.stats.failed)throw Error("Missing terrain")
+ pages.dispose()
+ const world=new RigidWorld({adaptiveSubsteps:16}).add({id:"crate",shape:"box",position:[0,2,0],halfExtents:[1,1,1]})
+ world.applyImpulse("crate",[1,0,0],[0,2.5,0])
+ if(!world.step(1/30).steps||world.get("crate").rotation[2]>=0)throw Error("Rigid world failed")
+ app.resetHistory()
  app.dispose()
  `;
   writeFileSync(join(base, "consumer.mjs"), source);

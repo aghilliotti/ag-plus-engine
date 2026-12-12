@@ -1,7 +1,7 @@
 {
   "method": "Offline Chromium, SwiftShader Vulkan and WebGL 2. Work counters and pixels only. No hardware timings.",
   "sha256": {
-    "dist/ag-native.js": "8e80e2b7ea5edc7a01ad270c479b5f9d883a95d5943c36154ed0919e3ddf26de",
+    "dist/ag-native.js": "4362cb688767aaa03b06fbeca6a84ff1685b1d785b3e7d499e351805f5e044de",
     "tools/native.mjs": "dccab54e67a052fa189d489077b3c1223a8a29ce02a567df5fc9a24e730991a5",
     "benchmarks/native-pipeline.py": "11efd3144c7d69abd1e853fad74dc4408714535a9b984fbf9385b2e263ada615"
   },
@@ -16,6 +16,7 @@
         "uploadedBytes": 216,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "paletteBytes": 0,
         "gpuSkins": 0,
         "transparentDrawCalls": 0,
@@ -47,6 +48,7 @@
         "uploadedBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "paletteBytes": 0,
         "gpuSkins": 0,
         "transparentDrawCalls": 0,
@@ -78,6 +80,7 @@
         "uploadedBytes": 96,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "paletteBytes": 0,
         "gpuSkins": 0,
         "transparentDrawCalls": 0,
@@ -109,6 +112,7 @@
         "uploadedBytes": 96,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "paletteBytes": 0,
         "gpuSkins": 0,
         "transparentDrawCalls": 0,
@@ -140,6 +144,7 @@
         "uploadedBytes": 0,
         "hdrBytes": 0,
         "postDrawCalls": 0,
+        "temporalSamples": 0,
         "paletteBytes": 0,
         "gpuSkins": 0,
         "transparentDrawCalls": 0,
@@ -170,7 +175,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 2030588
+        "uploadedBytes": 2030588,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 10000,
       "glVisible": 10000,
@@ -183,7 +190,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 116
+        "uploadedBytes": 116,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 10000,
       "glVisible": 10000,
@@ -196,7 +205,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 180
+        "uploadedBytes": 180,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 10000,
       "glVisible": 10000,
@@ -209,7 +220,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 260
+        "uploadedBytes": 260,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 10000,
       "glVisible": 10000,
@@ -222,7 +235,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 196
+        "uploadedBytes": 196,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 10000,
       "glVisible": 10000,
@@ -235,7 +250,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 180
+        "uploadedBytes": 180,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 9999,
       "glVisible": 9999,
@@ -248,7 +265,9 @@
         "batches": 2,
         "meshes": 2,
         "textures": 0,
-        "uploadedBytes": 2030608
+        "uploadedBytes": 2030608,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 9999,
       "glVisible": 9999,
@@ -261,7 +280,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 2029940
+        "uploadedBytes": 2029940,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 9999,
       "glVisible": 9999,
@@ -274,7 +295,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 6920
+        "uploadedBytes": 6920,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 9899,
       "glVisible": 9899,
@@ -287,7 +310,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 116
+        "uploadedBytes": 116,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 9899,
       "glVisible": 9899,
@@ -300,7 +325,9 @@
         "batches": 1,
         "meshes": 1,
         "textures": 0,
-        "uploadedBytes": 640116
+        "uploadedBytes": 640116,
+        "gpuSkins": 0,
+        "paletteBytes": 0
       },
       "visible": 10000,
       "glVisible": 10000,

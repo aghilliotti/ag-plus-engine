@@ -91,6 +91,23 @@ HDR is opt-in. The stage needs renderable half-float textures and throws on the 
 
 `hdr: true` selects exposure 1, bloom 0, threshold 1 and 5 levels. Exposure ranges from above 0 to 128, strength from 0 to 4, threshold from 0 to 8192 and levels from 1 to 6. The chain stops at 1 × 1. A nonzero bloom adds two fullscreen draws per active level including the final resolve. Without bloom there is one resolve draw. The stage recreates these targets on resize or context restore. `hdr.maxBytes` defaults to 192 MiB, counting eight bytes per color pixel at each resolution and four per full-resolution depth pixel. This budget excludes the browser framebuffer, driver overhead and all other resources.
 
+## Temporal antialiasing
+
+```js
+const stage = createStage(canvas, {
+  hdr: { taa: true, exposure: 1, bloom: 0.1 }
+});
+stage.draw(scene, camera);
+// After a camera teleport, before drawing the new view
+stage.resetHistory();
+```
+
+Set `hdr.taa` to true to accumulate eight subpixel samples over successive frames. The WebGL 2 stage stores linear radiance and view depth, projects each opaque surface through the previous camera and object transforms, and uses the previous joint matrices for GPU-skinned motion. A 3 × 3 neighborhood limits old colors before blending. Large motion and depth changes reduce or reject history. The resolve precedes bloom and tone mapping. `temporalSamples` counts frames since a reset up to eight. It does not measure how much history survived at any particular pixel.
+
+Switching scenes, resizing, restoring a graphics context or turning the camera by more than about 37 degrees clears history. For cuts and teleports use `stage.resetHistory()` or `engine.resetHistory()`. Changing CPU-deformed meshes and nonzero BLEND fragments skip history. Thin edges, fast rotations, reflected highlights and changing transparency may still shimmer or leave trails. Culling uses the unjittered camera.
+
+This option adds one full-screen pass, two history textures and one motion texture. The three additional RGBA16F targets cost 24 bytes per pixel, about 47.5 MiB at 1920 × 1080. The total before bloom is 36 bytes per pixel. The default HDR limit rejects this mode at 4K. Previous instance matrices and joint palettes are separate from the HDR budget. Moving instances can upload another matrix on the following frame. Changing a joint palette also copies the previous full palette for motion. Once settled, a stationary scene needs no further geometry uploads.
+
 ## Deforming geometry
 
 The WebGL 2 stage defaults to [GPU skinning](skin.md). The original vertex streams, joint indices and weights stay resident. A 4 × joint count RGBA32F texture stores one matrix per row. Changed poses upload the span from the first changed row through the last. Shadow and color passes share it. GPU culling uses conservative bounds computed from per-joint source boxes. A visible pose exceeding the device texture height or the 4,096-joint limit uses CPU deformation.
@@ -102,7 +119,7 @@ Use `skinning: "cpu"` for a reference or for a tiny mesh with many joints. The s
 - `instances` counts the mesh records from `scene.update()`. Conservative world bounding boxes divide them into `visible` and `culled` for the camera. Hidden scene branches contribute neither.
 - `batches` counts main-pass draws. Each batch shares mesh identity, material identity and the sign of the world transform determinant. Mirrored instances use reversed front-face winding.
 - `drawCalls` and `triangles` count submitted work, including shadow and post-processing passes. `transparentDrawCalls`, `postDrawCalls`, `shadowDrawCalls` and `shadowTriangles` provide breakdowns. `hdrBytes` estimates HDR target storage. Directional shadows use a single 1024² filtered depth map fitted to all active geometry, including offscreen casters. Widely separated objects reduce shadow resolution. Camera movement reuses the map. Changing scenes, editing a scene or revising geometry invalidates it.
-- `meshes` counts distinct render meshes. `textures` counts active image and color space pairs. Using an image for both sRGB and linear data creates two entries. `uploadedBytes` counts vertex, index, instance, joint palette and base-level RGBA image payloads, plus the RGB16F environment storage on initialization. `paletteBytes` isolates joint uploads. `gpuSkins` counts GPU-skinned render items before frustum culling. It excludes allocation capacity, uniforms and generated mipmaps. Visibility changes can reorder instance slots. Unchanged draws upload zero bytes.
+- `meshes` counts distinct render meshes. `textures` counts active image and color space pairs. Using an image for both sRGB and linear data creates two entries. `uploadedBytes` counts vertex, index, instance, joint palette and base-level RGBA image payloads, plus the RGB16F environment storage on initialization. `paletteBytes` isolates joint uploads. `gpuSkins` counts GPU-skinned render items before frustum culling. It excludes allocation capacity, uniforms and generated mipmaps. Visibility changes can reorder instance slots. Once temporal motion has settled, unchanged draws upload zero bytes.
 - Treat source meshes, materials and textures as immutable. Replace objects to change them. Dropping the last active reference releases the associated GPU resources on the next draw. Keep source images open until no longer needed for recovery.
 - During context loss, draws return `contextLost: true` with zero counters. The next draw after restoration rebuilds resources. The stage owns WebGL state and installs no frame loop. `dispose()` releases stage resources and listeners, is safe to repeat and rejects later draws. Callers own the canvas and source images.
 

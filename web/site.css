@@ -1513,6 +1513,7 @@ html {
   opacity: 0.68;
   font-size: 0.8em;
 }
+#quality,
 #skinning,
 #native-gpu,
 #native-device,

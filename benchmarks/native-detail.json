@@ -1,0 +1,180 @@
+{
+  "triangleCounts": [
+    2208,
+    528,
+    336
+  ],
+  "captures": [
+    {
+      "camera": {
+        "eye": [
+          0,
+          2.5,
+          3
+        ],
+        "target": [
+          0,
+          0,
+          -6
+        ]
+      },
+      "full": {
+        "counts": [
+          272
+        ],
+        "triangles": 600576,
+        "bytes": 87324
+      },
+      "lod": {
+        "counts": [
+          55,
+          108,
+          109
+        ],
+        "triangles": 215088,
+        "bytes": 92596
+      },
+      "coveredPixels": 73357,
+      "coverageDisagreements": 62,
+      "meanRGBError": 0.23654184331420314
+    },
+    {
+      "camera": {
+        "eye": [
+          0,
+          2.5,
+          7
+        ],
+        "target": [
+          0,
+          0,
+          -6
+        ]
+      },
+      "full": {
+        "counts": [
+          295
+        ],
+        "triangles": 651360,
+        "bytes": 900
+      },
+      "lod": {
+        "counts": [
+          39,
+          102,
+          154
+        ],
+        "triangles": 191712,
+        "bytes": 940
+      },
+      "coveredPixels": 47119,
+      "coverageDisagreements": 136,
+      "meanRGBError": 0.8548285546524049
+    },
+    {
+      "camera": {
+        "eye": [
+          0,
+          2.5,
+          12
+        ],
+        "target": [
+          0,
+          0,
+          -6
+        ]
+      },
+      "full": {
+        "counts": [
+          304
+        ],
+        "triangles": 671232,
+        "bytes": 900
+      },
+      "lod": {
+        "counts": [
+          4,
+          94,
+          206
+        ],
+        "triangles": 127680,
+        "bytes": 940
+      },
+      "coveredPixels": 26659,
+      "coverageDisagreements": 189,
+      "meanRGBError": 2.09812821186091
+    },
+    {
+      "camera": {
+        "eye": [
+          0,
+          2.5,
+          20
+        ],
+        "target": [
+          0,
+          0,
+          -6
+        ]
+      },
+      "full": {
+        "counts": [
+          304
+        ],
+        "triangles": 671232,
+        "bytes": 900
+      },
+      "lod": {
+        "counts": [
+          0,
+          17,
+          287
+        ],
+        "triangles": 105408,
+        "bytes": 940
+      },
+      "coveredPixels": 11804,
+      "coverageDisagreements": 149,
+      "meanRGBError": 3.727239353891336
+    },
+    {
+      "camera": {
+        "eye": [
+          0,
+          2.5,
+          32
+        ],
+        "target": [
+          0,
+          0,
+          -6
+        ]
+      },
+      "full": {
+        "counts": [
+          304
+        ],
+        "triangles": 671232,
+        "bytes": 900
+      },
+      "lod": {
+        "counts": [
+          0,
+          0,
+          304
+        ],
+        "triangles": 102144,
+        "bytes": 940
+      },
+      "coveredPixels": 5307,
+      "coverageDisagreements": 72,
+      "meanRGBError": 4.179951008102506
+    }
+  ],
+  "browser": "158.0.8127.0",
+  "sha256": {
+    "dist/ag-native.js": "4362cb688767aaa03b06fbeca6a84ff1685b1d785b3e7d499e351805f5e044de",
+    "benchmarks/native-detail.py": "091dc958eee65af595b09beb4402bddd5e14f5d1340d9141647261cc63c1b746"
+  },
+  "method": "Chromium SwiftShader WebGPU, 512 x 288. 304 spheres. Five camera positions, one light plus sun. Triangle counts use indirect commands after frustum culling. RGB error averages over the union of covered pixels, 0-255. No FPS inference."
+}

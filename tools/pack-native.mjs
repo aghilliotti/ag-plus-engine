@@ -54,6 +54,9 @@ try {
     "character",
     "lights",
     "environment",
+    "geometry-pages",
+    "page-baker",
+    "rigid-world",
   ]) {
     copy("src/" + file + ".js");
     copy("src/" + file + ".d.ts");

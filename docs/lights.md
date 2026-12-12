@@ -1,6 +1,6 @@
 # Punctual lights in WebGL 2
 
-Pass an array of up to 16 lights to `createStage`. The stage reads the same array on every draw, so you can animate a light by moving its scene node, changing its fields, or replacing the entry. This example assumes a canvas and the standalone `ag-native.js` script are already on the page.
+Pass an array of up to 16 lights to `createStage` or `createGPUStage`. The stage reads the same array on every draw, so you can animate a light by moving its scene node, changing its fields, or replacing the entry. This example assumes a canvas and the standalone `ag-native.js` script are already on the page.
 
 ```js
 const { Scene, boxGeometry, createStage } = AGPlus
@@ -37,4 +37,4 @@ For a loaded glTF model, pass `{ lights: model.lights }` to the stage and draw `
 
 Use one world unit per meter for photometric distances. Point and spot lights use inverse-square attenuation with a minimum denominator of 0.0001. Exactly at the source the direction is undefined and the shader skips that light. A finite range multiplies the contribution by `max(0, 1 - (distance / range)^4)`. Spot intensity fades smoothly between the two cone edges. Node scale leaves range and intensity unchanged.
 
-These lights add direct illumination to the existing sun and ambient term. Only the sun casts shadows. Every shaded fragment loops over the supplied lights, so remove unused entries to reduce work. The experimental WebGPU stage does not support punctual lights.
+These lights add direct illumination to the existing sun and ambient term. Only the WebGL 2 sun casts shadows. Every shaded fragment loops over the supplied lights, so remove unused entries to reduce work. Both renderers support point, spot and directional lights.

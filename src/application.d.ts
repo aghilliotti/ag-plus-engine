@@ -28,6 +28,7 @@ interface EngineBase<T> {
   readonly stats: T | null;
   readonly disposed: boolean;
   draw(): T;
+  resetHistory(): void;
   resize(): void;
   start(input?: ActionProvider): this;
   stop(): this;
@@ -43,7 +44,7 @@ export interface GPUEngine extends EngineBase<GPUStageStats> {
 }
 export interface GPUEngineOptions extends Omit<
   EngineOptions,
-  "canvas" | "graphics" | "lights" | "step" | "render"
+  "canvas" | "graphics" | "step" | "render"
 > {
   canvas: HTMLCanvasElement;
   graphics?: GPUStageOptions;

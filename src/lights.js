@@ -138,19 +138,28 @@ function pack(data, offset, light, scene) {
   data[offset + 11] = type === "spot" ? cone(outerConeAngle) : 0;
 }
 
-export function prepareLights(lights = []) {
+export function prepareLightData(lights = []) {
   if (!Array.isArray(lights)) throw TypeError("Expected lights array");
   const data = new Float32Array(limit * 12);
+  let active;
   function collect(scene) {
     if (lights.length > limit)
       throw RangeError("Expected at most " + limit + " lights");
     for (let i = 0; i < lights.length; i++)
       pack(data, i * 12, lights[i], scene);
+    if (active?.length !== lights.length * 12)
+      active = data.subarray(0, lights.length * 12);
+    return active;
   }
   collect();
+  return collect;
+}
+
+export function prepareLights(lights = []) {
+  const collect = prepareLightData(lights);
   let previous, count, values;
   return (gl, program, scene) => {
-    collect(scene);
+    const data = collect(scene);
     if (previous !== program) {
       count = gl.getUniformLocation(program, "agLightCount");
       values = gl.getUniformLocation(program, "agLightData[0]");

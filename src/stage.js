@@ -17,9 +17,16 @@ uniform bool skinned;
 uniform highp sampler2D bones;
 uniform mat4 camera;
 out vec4 T;
-mat4 pose(int j) {
-  return mat4(texelFetch(bones,ivec2(0,j),0), texelFetch(bones,ivec2(1,j),0),
-              texelFetch(bones,ivec2(2,j),0), texelFetch(bones,ivec2(3,j),0));
+#ifdef TEMPORAL
+layout(location=10) in mat4 priorModel;
+uniform mat4 priorCamera;
+uniform highp sampler2D priorBones;
+uniform bool movingBones;
+out vec4 priorClip;
+#endif
+mat4 pose(highp sampler2D atlas,int j) {
+  return mat4(texelFetch(atlas,ivec2(0,j),0), texelFetch(atlas,ivec2(1,j),0),
+              texelFetch(atlas,ivec2(2,j),0), texelFetch(atlas,ivec2(3,j),0));
 }
 out vec3 P,N;
 out vec2 UV;
@@ -28,7 +35,7 @@ void main(){
   float hand=tangent.w;
   if(skinned){
     mat4 m=mat4(0.);
-    for(int i=0;i<4;i++) if(weight[i]>0.) m+=weight[i]*pose(int(joint[i]));
+    for(int i=0;i<4;i++) if(weight[i]>0.) m+=weight[i]*pose(bones,int(joint[i]));
     p=(m*vec4(p,1.)).xyz;
     mat3 b=mat3(m);
     mat3 cof=mat3(cross(b[1],b[2]),cross(b[2],b[0]),cross(b[0],b[1]));
@@ -41,6 +48,15 @@ void main(){
   }
   vec4 world=model*vec4(p,1.);
   gl_Position=camera*world;
+  #ifdef TEMPORAL
+  vec3 last=p;
+  if(movingBones){
+    mat4 old=mat4(0.);
+    for(int i=0;i<4;i++) if(weight[i]>0.) old+=weight[i]*pose(priorBones,int(joint[i]));
+    last=(old*vec4(position,1.)).xyz;
+  }
+  priorClip=priorCamera*priorModel*vec4(last,1.);
+  #endif
   P=world.xyz;
   // Inverse transpose also handles shear from nested nonuniform TRS.
   N=transpose(inverse(mat3(model)))*n;
@@ -109,7 +125,13 @@ float visibility(vec3 n){
              +texture(depthMap,q+vec3(h.x,-h.y,0.))+texture(depthMap,q+vec3(-h.x,h.y,0.)));
 }
 #endif
-out vec4 pixel;
+layout(location=0) out vec4 pixel;
+#ifdef TEMPORAL
+layout(location=1) out vec4 velocity;
+in vec4 priorClip;
+uniform vec2 pixelSize,jitterOffset;
+uniform bool deforming;
+#endif
 ${radianceGLSL}
 #ifdef LIGHTS
 ${lightGLSL}
@@ -156,7 +178,15 @@ void main(){
   vec3 spec=mix(f,vec3(1.),edge)*(1.-.53*roughness)*(.81+.48*reflect(-v,n).y);
   vec3 c=emissive+direct+ambient*ao*(sky*color*(1.-metallic)+spec);
   #endif
-  if(mode==1 && alpha<cutoff)discard;
+  if((mode==1 && alpha<cutoff) || (mode==2 && alpha<=0.))discard;
+  #ifdef TEMPORAL
+  if(mode==2 || priorClip.w<=0. || deforming) {
+    velocity=vec4(0.,0.,-1.,mode==2?1.:min(1./gl_FragCoord.w,65504.));
+  } else {
+    vec2 delta=gl_FragCoord.xy*pixelSize-jitterOffset-(priorClip.xy/priorClip.w*.5+.5);
+    velocity=vec4(clamp(delta,-2.,2.),min(priorClip.w,65504.),min(1./gl_FragCoord.w,65504.));
+  }
+  #endif
   #ifdef HDR
   pixel=vec4(clamp(c,0.,16384.),mode==2?alpha:1.);
   #else
@@ -511,6 +541,13 @@ function uploadMesh(gl, m, stats) {
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 4, m.skin.joints.length);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    if (m.temporal) {
+      m.priorBones = m.owner.make("Texture");
+      gl.bindTexture(gl.TEXTURE_2D, m.priorBones);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 4, m.skin.joints.length);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    }
     m.lastPose = new Float32Array(m.skin.gpuPalette.length);
     m.lastPose.fill(NaN);
   } else m.uploaded = m.revision;
@@ -551,6 +588,24 @@ function refreshMesh(gl, m, stats) {
       );
       stats.paletteBytes += rows * 64;
       stats.uploadedBytes += rows * 64;
+      if (m.temporal && m.uploaded !== undefined) {
+        gl.activeTexture(gl.TEXTURE0 + 11);
+        gl.bindTexture(gl.TEXTURE_2D, m.priorBones);
+        gl.texSubImage2D(
+          gl.TEXTURE_2D,
+          0,
+          0,
+          0,
+          4,
+          last.length / 16,
+          gl.RGBA,
+          gl.FLOAT,
+          last,
+        );
+        stats.paletteBytes += last.byteLength;
+        stats.uploadedBytes += last.byteLength;
+        m.movingBones = true;
+      }
       last.set(pose);
     }
     m.uploaded = m.revision;
@@ -595,6 +650,18 @@ function setupGroup(gl, g, stats) {
       0,
     );
   });
+  if (m.temporal && !g.blend) {
+    g.motion = g.owner.make("Buffer");
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.motion);
+    gl.bufferData(gl.ARRAY_BUFFER, 64, gl.DYNAMIC_DRAW);
+    g.motionRefs = [];
+    g.history = new Map();
+    for (let i = 0; i < 4; i++) {
+      gl.enableVertexAttribArray(10 + i);
+      gl.vertexAttribPointer(10 + i, 4, gl.FLOAT, false, 64, 16 * i);
+      gl.vertexAttribDivisor(10 + i, 1);
+    }
+  }
   g.offset = 0;
   g.buffer = g.owner.make("Buffer");
   gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
@@ -604,6 +671,47 @@ function setupGroup(gl, g, stats) {
     gl.vertexAttribDivisor(3 + i, 1);
   }
   gl.bindVertexArray(null);
+}
+// Store transforms by object, never by its current index in a compacted
+// draw. Visibility changes and material reordering can move any slot.
+const absent = new Float32Array(16);
+function syncMotion(gl, g, stats) {
+  if (!g.motion || !g.vao) return;
+  if (g.motionData?.length !== g.data.length) {
+    g.motionData = new Float32Array(g.data.length);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.motion);
+    gl.bufferData(gl.ARRAY_BUFFER, g.motionData.byteLength, gl.DYNAMIC_DRAW);
+    g.motionRefs.length = 0;
+  }
+  let first = g.visible,
+    last = -1;
+  g.settle = false;
+  for (let i = 0; i < g.visible; i++) {
+    const { id, matrix } = g.order[i];
+    const old = g.history.get(id) ?? absent;
+    if (old !== matrix) g.settle = true;
+    if (g.motionRefs[i] === old) continue;
+    g.motionRefs[i] = old;
+    g.motionData.set(old, 16 * i);
+    first = Math.min(first, i);
+    last = i;
+  }
+  g.motionRefs.length = g.visible;
+  g.history.clear();
+  for (let i = 0; i < g.visible; i++)
+    g.history.set(g.order[i].id, g.order[i].matrix);
+  if (last >= first) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.motion);
+    const n = last - first + 1;
+    gl.bufferSubData(
+      gl.ARRAY_BUFFER,
+      64 * first,
+      g.motionData,
+      16 * first,
+      16 * n,
+    );
+    stats.uploadedBytes += 64 * n;
+  }
 }
 function syncGroup(gl, g, frustum, shadows, stats) {
   // The same transform stream serves both passes. Only the visible prefix is
@@ -634,6 +742,7 @@ function syncGroup(gl, g, frustum, shadows, stats) {
     if (oversized) {
       g.owner.free();
       g.vao = g.buffer = null;
+      g.history = g.motion = g.motionData = g.motionRefs = null;
       g.data = new Float32Array(0);
       g.previous.length = 0;
     }
@@ -718,6 +827,7 @@ function empty(contextLost = false) {
     uploadedBytes: 0,
     hdrBytes: 0,
     postDrawCalls: 0,
+    temporalSamples: 0,
     paletteBytes: 0,
     gpuSkins: 0,
     transparentDrawCalls: 0,
@@ -741,6 +851,7 @@ function renderer(gl, settings) {
     lights,
     bindLights,
   } = settings;
+  const temporal = !!settings.hdr?.taa;
   const transparent = [];
   const maxJoints = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   let initialBytes = 0,
@@ -779,6 +890,7 @@ function renderer(gl, settings) {
   try {
     const flags = [
       settings.hdr && "HDR",
+      temporal && "TEMPORAL",
       shadows && "SHADOW",
       environment && "ENVIRONMENT",
       lights && "LIGHTS",
@@ -790,12 +902,16 @@ function renderer(gl, settings) {
         "#version 300 es",
         ["#version 300 es", ...flags.map((f) => "#define " + f)].join("\n"),
       ),
+      temporal
+        ? vertex.replace("#version 300 es", "#version 300 es\n#define TEMPORAL")
+        : vertex,
     );
     if (settings.hdr)
       post = postProcess(gl, settings.hdr, owner, scope, program);
     gl.useProgram(main.id);
     maps.forEach(([, name], unit) => gl.uniform1i(main.u[name], unit));
     gl.uniform1i(main.u.bones, 6);
+    if (temporal) gl.uniform1i(main.u.priorBones, 11);
     if (environment)
       initialBytes = bindEnvironment(gl, main.id, environment, 7, owner);
     if (shadows) {
@@ -840,6 +956,7 @@ function renderer(gl, settings) {
         geometry = {
           mesh,
           skin,
+          temporal,
           box: skin ? skin.gpuBounds : meshBounds(mesh),
           revision: skin ? skin.gpuRevision : mesh.revision,
           length: mesh.positions.length,
@@ -891,6 +1008,7 @@ function renderer(gl, settings) {
         slot = { box: new Float64Array(6) };
         g.items.push(slot);
       }
+      if (temporal) slot.id = item.id;
       if (slot.matrix !== matrix) {
         slot.matrix = matrix;
         projectBox(slot.box, matrix, geometry.box);
@@ -967,6 +1085,14 @@ function renderer(gl, settings) {
       gl.activeTexture(gl.TEXTURE0 + 6);
       gl.bindTexture(gl.TEXTURE_2D, geometry.bones);
     }
+    if (temporal && u === main.u) {
+      gl.uniform1i(u.movingBones, geometry.movingBones ? 1 : 0);
+      gl.uniform1i(u.deforming, geometry.deforming ? 1 : 0);
+      if (geometry.movingBones) {
+        gl.activeTexture(gl.TEXTURE0 + 11);
+        gl.bindTexture(gl.TEXTURE_2D, geometry.priorBones);
+      }
+    }
     if (offset !== g.offset) {
       gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
       for (let i = 0; i < 4; i++)
@@ -992,6 +1118,11 @@ function renderer(gl, settings) {
       scene !== sceneRef ||
       scene.revision !== revision ||
       revision === undefined;
+    if (temporal)
+      for (const m of dynamic) {
+        m.movingBones = false;
+        m.deforming = !m.skin && m.mesh.revision !== m.revision;
+      }
     if (sceneChanged) syncScene(items, scene);
     const changed = updateBounds() || sceneChanged;
     if (
@@ -1003,6 +1134,7 @@ function renderer(gl, settings) {
       transparent.length = 0;
       for (const g of groups) {
         syncGroup(gl, g, frustum, shadows && !g.blend, stats);
+        if (temporal) syncMotion(gl, g, stats);
         if (!g.blend) continue;
         const m = camera.m;
         for (let i = 0; i < g.visible; i++) {
@@ -1016,6 +1148,8 @@ function renderer(gl, settings) {
       }
       transparent.sort((a, b) => b.depth - a.depth);
       projection = camera.m;
+    } else if (temporal) {
+      for (const g of groups) if (g.settle) syncMotion(gl, g, stats);
     }
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
@@ -1051,14 +1185,22 @@ function renderer(gl, settings) {
       stats.shadowDrawCalls = stats.drawCalls;
       stats.shadowTriangles = stats.triangles;
     }
-    if (post) post.begin(gl.drawingBufferWidth, gl.drawingBufferHeight);
+    let raster = camera.m;
+    if (post)
+      raster = post.begin(
+        gl.drawingBufferWidth,
+        gl.drawingBufferHeight,
+        camera.m,
+        sceneRef !== scene,
+      );
     else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.clearColor(...(post ? settings.linearBackground : background), 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const u = main.u;
     gl.useProgram(main.id);
-    gl.uniformMatrix4fv(u.camera, false, camera.m);
+    post?.prepare(u);
+    gl.uniformMatrix4fv(u.camera, false, raster);
     gl.uniform3fv(u.eye, camera.eye);
     gl.uniform3fv(u.sun, sun);
     gl.uniform1f(u.ambient, ambient);
@@ -1145,7 +1287,7 @@ function renderer(gl, settings) {
     sceneRef = scene;
     return stats;
   }
-  return { draw, clear };
+  return { draw, clear, resetHistory: () => post?.reset() };
 }
 
 /** A stage owns its canvas' WebGL 2 state. The caller controls size and timing. */
@@ -1259,5 +1401,5 @@ export function createStage(canvas, options = {}) {
     gpu?.clear();
     gpu = null;
   }
-  return { draw, dispose };
+  return { draw, dispose, resetHistory: () => gpu?.resetHistory() };
 }

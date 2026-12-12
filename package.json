@@ -1,6 +1,6 @@
 {
   "name": "ag-plus-engine",
-  "version": "10.2.0",
+  "version": "10.3.0",
   "description": "AG+ browser game engine with a native scene graph, glTF assets, WebGL 2 rendering, deterministic input and 3D collision",
   "main": "./src/package.js",
   "scripts": {
@@ -20,7 +20,7 @@
     "verify:probe": "python play/verify-probe.py",
     "verify:play": "npm run play:build && npm run play:check && npm run test:contact && npm run test:adventure && python play/verify.py && npm run verify:probe",
     "scene": "node tools/native.mjs",
-    "verify:native": "node --test test/native*.test.js && python benchmarks/native-check.py && python benchmarks/native-pipeline.py && python benchmarks/native-renderer.py",
+    "verify:native": "node --test test/native*.test.js && python benchmarks/native-check.py && python benchmarks/native-pipeline.py && python benchmarks/native-renderer.py && python benchmarks/native-quality.py && python benchmarks/native-detail.py && python benchmarks/device-lab.py",
     "pack:native": "node tools/pack-native.mjs"
   },
   "keywords": [],

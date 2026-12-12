@@ -1,6 +1,6 @@
 # AG+ native 3D SDK
 
-Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports opaque and masked materials with five texture slots.
+Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports GPU-selected detail levels, GPU skinning, dynamic lights, mipmaps and masked materials.
 
 ## Start in a browser
 
@@ -27,7 +27,7 @@ Use one classic script per page. The larger ag-plus.js distribution includes all
 From a source checkout with Node 22 or 24, run `npm ci`, `npm run build` and `npm run pack:native`. The last command creates a local npm archive in dist. The commands below assume you copied the archive into a separate, empty project. No registry publication is required.
 
 ```sh
-npm install --offline ./ag-plus-native-10.2.0.tgz
+npm install --offline ./ag-plus-native-10.3.0.tgz
 npx --offline ag-scene init scene.json
 npx --offline ag-scene check scene.json
 npx --offline ag-scene pack scene.json scene.html
@@ -102,6 +102,32 @@ function destroy() { app.dispose(); model.dispose() }
 ```
 
 See the [model subset](model.md) and [keyframe guide](animation.md). The importer handles authored tangents, four [joint influences](skin.md) per vertex, cubic splines, punctual lights and all three glTF alpha modes. WebGL 2 supports base color, metallic-roughness, normal, occlusion and emissive maps on the first UV set. Morph targets remain unsupported. The WebGL 2 path defaults to GPU joint matrices. Use the [lighting guide](lights.md) to move lights with scene nodes and [environment baking](environment.md) to light a scene from a panorama. Enable linear blending and bloom with `graphics: {hdr:{bloom:.12}}`. See [stage settings and limits](stage.md) for device requirements and transparency sorting.
+
+## Choose detail and simulation by workload
+
+- [Bake a heightfield](page-baker.md) into independently loadable binary meshes. [GeometryPages](geometry-pages.md) chooses pages from the projected error in pixels and keeps a fallback mesh while finer pages arrive. Set `maxBytes` from your decoded geometry budget. Keep textures and physics in separate budgets.
+- With resident geometry and a WebGPU device, [supply alternate index lists](gpu-stage.md) to let compute shaders choose the triangle count per instance before indirect drawing.
+- [RigidWorld](rigid-world.md) simulates boxes and spheres with angular motion, friction, distance joints and optional adaptive substeps. Advance it in the fixed step and send the resulting pose to the scene. This solver is independent of the engine's static `PhysicsWorld`.
+
+```js
+const world = new AGPlus.RigidWorld({adaptiveSubsteps: 16})
+  .add({id:"crate",shape:"box",halfExtents:[.5,.5,.5],position:[0,2,0]})
+  .add({id:"ground",shape:"box",halfExtents:[8,.5,8],mass:0,position:[0,-1,0]})
+const scene = new AGPlus.Scene().add({id:"crate",mesh:AGPlus.boxGeometry()})
+const write = scene.bindTransform("crate")
+const game = AGPlus.createEngine({
+  canvas, scene, graphics: {hdr:{taa:true}},
+  step(_, dt) {
+    const status = world.step(dt)
+    if (status.substepLimited) console.warn("Motion exceeded the collision budget")
+    const pose = world.get("crate")
+    write(pose.position,pose.rotation)
+  }
+})
+game.start()
+```
+
+The sample draws the crate and leaves the ground collider invisible. The [WebGL 2 guide](stage.md) explains the cost of temporal antialiasing and when to reset frame history.
 
 ## Stream a world and update collision
 

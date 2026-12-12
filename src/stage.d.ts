@@ -12,6 +12,8 @@ export interface Camera {
   far?: number;
 }
 export interface HDROptions {
+  /** Eight-sample temporal antialiasing with motion reprojection. */
+  taa?: boolean;
   exposure?: number;
   bloom?: number;
   threshold?: number;
@@ -46,6 +48,8 @@ export interface StageStats {
   gpuSkins: number;
   transparentDrawCalls: number;
   postDrawCalls: number;
+  /** Accumulation count capped at eight. Zero if TAA is off. */
+  temporalSamples: number;
   /** Estimated color, depth and bloom storage, excluding driver overhead. */
   hdrBytes: number;
   shadowDrawCalls: number;
@@ -59,6 +63,8 @@ export interface StageStats {
 }
 export interface Stage {
   draw(scene: Scene, camera?: Camera): StageStats;
+  /** Discard temporal history after a cut or teleport. */
+  resetHistory(): void;
   dispose(): void;
 }
 export function createStage(

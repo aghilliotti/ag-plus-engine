@@ -15,9 +15,12 @@ export function createEngine(options = {}) {
 export async function createGPUEngine(options = {}) {
   const { canvas, graphics } = options;
   if (!canvas) throw TypeError("WebGPU requires a canvas");
-  if (options.lights?.length)
-    throw TypeError("WebGPU does not support authored lights");
-  const gpu = await createGPUStage(canvas, graphics);
+  const gpu = await createGPUStage(
+    canvas,
+    options.lights?.length && graphics?.lights === undefined
+      ? { ...graphics, lights: options.lights }
+      : graphics,
+  );
   try {
     return application(options, gpu);
   } catch (error) {
@@ -114,7 +117,10 @@ function application(
   function reconcile() {
     const hidden = canvas && (document.hidden || suspended);
     if (hidden || manual) runtime.pause();
-    else if (runtime.paused) runtime.resume();
+    else if (runtime.paused) {
+      stage?.resetHistory?.();
+      runtime.resume();
+    }
   }
   const app = {
     scene,
@@ -130,6 +136,10 @@ function application(
     },
     draw,
     resize,
+    resetHistory() {
+      requireLive();
+      stage?.resetHistory?.();
+    },
     start(input) {
       requireLive();
       runtime.start(input);
