@@ -1,4 +1,4 @@
-# AG+ Engine 1.0
+# AG+ Engine 1.1
 
 [Open the starter scene](examples/crystals.html) after downloading the repository. The example needs only a WebGL2 browser and the included [ag-plus.js](ag-plus.js). It draws 512 crystals with two instanced draw calls across the main and reflected views. The rest of the frame draws the sky, water and composite.
 
@@ -32,6 +32,15 @@ draw({eye:[0,2,0], yaw:0, pitch:0, fov:1, time:0, night:1, instances:[batch]})
 - The optional `lights` field takes up to four point lights with position [x,y,z], positive radius and color [r,g,b]. They light water, terrain and shaded instances. They do not cast shadows. Moving batches and lights invalidate the static cache. The renderer drops GPU buffers for omitted batches on the next draw.
 - Set `effects: true` to use the Meridian particle pass. The optional `impacts` array accepts up to six events with point, normal, start in seconds, and kind (0 water, 1 sparks, 2 portal, 3 radial). The caller owns event lifetimes. Remove events after 2.6 seconds.
 - The draw result reports terrain triangles, dynamicTriangles, batches, points, cached and visibility counts. Both triangle counts include the reflection pass. `draw.dispose()` releases the renderer. Recreate it after restoring a lost WebGL context.
+
+## Static instance pages
+
+For repeated objects with fixed transforms, append nearby items together and call `batch.seal(32)` after filling the batch. The optional group size defaults to 64. AG+ computes each group's world bounds using the mesh bounds, translation, scale and quaternion. Each render pass skips groups outside its own frustum and combines adjacent visible groups into one draw. With a retained batch, only the first frame uploads its transforms.
+
+- `add()`, `clear()` and `unseal()` restore dynamic updates. After writing `batch.data` directly, call `seal()` again or `unseal()` before drawing. The sealed data is treated as immutable.
+- Setting `instancePaging: false` forces full uploads and draws for comparisons. Setting `cull: false` retains upload reuse while disabling visibility filtering. Unsealed batches keep the previous behavior.
+- `draw(...).instanceStats` reports `possible` and `submitted` instances, `calls`, `triangles` and `uploadedBytes`. Counts combine reflection and main draws. Bytes count the transform buffer writes once. Excluding a batch from a draw releases its buffers.
+- Paging adds bounds tests and may split a single draw into many draws. Use it for spatially coherent, mostly offscreen populations. Measure the tradeoff on your hardware. The [city source](city/world.js) uses a Hilbert curve to place nearby lots together.
 
 ## Simulation and input
 

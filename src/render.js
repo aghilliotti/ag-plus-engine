@@ -222,6 +222,7 @@ export function renderer(canvas, chunks, s) {
     effects = false,
     impacts = [],
     instances = [],
+    instancePaging = true,
     lights = [],
   }) {
     if (disposed) throw Error("Renderer disposed");
@@ -311,13 +312,24 @@ export function renderer(canvas, chunks, s) {
         streams.delete(batch);
       }
     }
+    const instanceStats = {
+      calls: 0,
+      submitted: 0,
+      triangles: 0,
+      uploadedBytes: 0,
+      possible: 0,
+    };
     let dynamicTriangles = 0;
     for (const batch of instances) {
       if (!batch.count) continue;
-      modelProgram ??= program(instancing.vertex, instancing.fragment);
+      modelProgram ??= program(
+        instancing.vertex,
+        s.instanceFragment ?? instancing.fragment,
+      );
       if (!streams.has(batch))
         streams.set(batch, instancing.instanceBuffer(gl, batch));
-      streams.get(batch).upload();
+      instanceStats.uploadedBytes += streams.get(batch).upload(instancePaging);
+      instanceStats.possible += 2 * batch.count;
       dynamicTriangles += (batch.mesh.indices.length / 3) * batch.count;
     }
     const cached =
@@ -396,8 +408,18 @@ export function renderer(canvas, chunks, s) {
           use(modelProgram, flip);
           for (const batch of instances)
             if (batch.count) {
-              streams.get(batch).draw();
-              batches++;
+              streams
+                .get(batch)
+                .draw(
+                  eye,
+                  cull && instancePaging
+                    ? flip < 0
+                      ? mirrorPlanes
+                      : clipping
+                    : null,
+                  flip,
+                  instanceStats,
+                );
             }
         }
         gl.depthFunc(gl.LEQUAL);
@@ -477,9 +499,10 @@ export function renderer(canvas, chunks, s) {
       points,
       active,
       cached,
-      dynamicTriangles: 2 * dynamicTriangles,
+      dynamicTriangles: instanceStats.triangles,
+      instanceStats,
       triangles,
-      batches,
+      batches: batches + instanceStats.calls,
       visible,
       available: list.length * 2,
       fullTriangles: (count * 2) / 3,

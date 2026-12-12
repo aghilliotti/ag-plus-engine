@@ -1,6 +1,12 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v1.0.0
+Browser game runtime and rendering lab · MIT · v1.1.0
+
+![Afterlight, the AG+ city benchmark](city/afterlight.jpg)
+
+**[Download Afterlight](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Afterlight.html)** and open the saved file in a WebGL2 browser. Fly above 65,536 procedural buildings and drag to turn. Start with 4,096 buildings on slower devices. Choose **Benchmark** to compare full submission and visibility paging at the same resolution. **Save JSON** exports the measurements after the frame checks pass. [Method and results](benchmarks/CITY.md)
+
+## Slipstream
 
 ![Slipstream in Meridian, rendered with AG+](demo/slipstream.jpg)
 

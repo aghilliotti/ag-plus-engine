@@ -1,6 +1,81 @@
+import { visibleBox } from "./landscape.js";
 // Each instance stores translation, uniform scale, rotation and RGBA tint.
 export class Instances {
   count = 0;
+  pages = null;
+  // Preserve insertion order for exact depth ties. Group nearby items together
+  // at construction time. Reseal after direct changes to the typed array.
+  unseal() {
+    this.pages = null;
+    return this;
+  }
+  seal(size = 64) {
+    if (!Number.isSafeInteger(size) || size < 1)
+      throw RangeError("Invalid page size");
+    const { center, extent } = this.mesh;
+    const d = this.data;
+    // Rotate the mesh bounds once. Each row projects a local box onto
+    // one world axis, including meshes whose origin is outside the box.
+    const axis = (a, b, c, j, i, lo, hi) => {
+      const m =
+        d[i + j] + d[i + 3] * (a * center[0] + b * center[1] + c * center[2]);
+      const r =
+        d[i + 3] *
+          (Math.abs(a) * extent[0] +
+            Math.abs(b) * extent[1] +
+            Math.abs(c) * extent[2]) +
+        0.001;
+      lo[j] = Math.min(lo[j], m - r);
+      hi[j] = Math.max(hi[j], m + r);
+    };
+    const pages = [];
+    for (let start = 0; start < this.count; start += size) {
+      const end = Math.min(this.count, start + size),
+        lo = [Infinity, Infinity, Infinity],
+        hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 12 * start; i < 12 * end; i += 12) {
+        const x = d[i + 4],
+          y = d[i + 5],
+          z = d[i + 6],
+          w = d[i + 7];
+        axis(
+          1 - 2 * (y * y + z * z),
+          2 * (x * y - w * z),
+          2 * (x * z + w * y),
+          0,
+          i,
+          lo,
+          hi,
+        );
+        axis(
+          2 * (x * y + w * z),
+          1 - 2 * (x * x + z * z),
+          2 * (y * z - w * x),
+          1,
+          i,
+          lo,
+          hi,
+        );
+        axis(
+          2 * (x * z - w * y),
+          2 * (y * z + w * x),
+          1 - 2 * (x * x + y * y),
+          2,
+          i,
+          lo,
+          hi,
+        );
+      }
+      pages.push({
+        start,
+        count: end - start,
+        center: lo.map((v, i) => (v + hi[i]) * 0.5),
+        extent: lo.map((v, i) => (hi[i] - v) * 0.5),
+      });
+    }
+    this.pages = pages;
+    return this;
+  }
   constructor(mesh, capacity) {
     if (!Number.isSafeInteger(capacity) || capacity < 1)
       throw RangeError("Expected positive instance capacity");
@@ -8,6 +83,7 @@ export class Instances {
     this.data = new Float32Array(capacity * 12);
   }
   clear() {
+    this.pages = null;
     this.count = 0;
     return this;
   }
@@ -27,6 +103,7 @@ export class Instances {
       !Number.isFinite(scale)
     )
       throw RangeError("Invalid transform");
+    this.pages = null;
     this.data.set(position, i);
     this.data[i + 3] = scale;
     for (let j = 0; j < 4; j++) this.data[i + 4 + j] = rotation[j] / len;
@@ -60,24 +137,62 @@ export function instanceBuffer(gl, batch) {
   );
   for (let i = 1; i <= 3; i++) {
     gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 48, (i - 1) * 16);
     gl.vertexAttribDivisor(i, 1);
   }
   gl.bindVertexArray(null);
+  let uploaded = null,
+    offset = -1;
   return {
-    upload() {
+    upload(paging = true) {
+      if (paging && batch.pages && batch.pages === uploaded) return 0;
       gl.bindBuffer(gl.ARRAY_BUFFER, stream);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, batch.data, 0, batch.count * 12);
+      uploaded = batch.pages;
+      return batch.count * 48;
     },
-    draw() {
+    draw(eye, planes, flip, metrics) {
       gl.bindVertexArray(vao);
-      gl.drawElementsInstanced(
-        gl.TRIANGLES,
-        batch.mesh.indices.length,
-        gl.UNSIGNED_INT,
-        0,
-        batch.count,
-      );
+      gl.bindBuffer(gl.ARRAY_BUFFER, stream);
+      function range(start, count) {
+        if (offset !== start) {
+          for (let i = 1; i <= 3; i++)
+            gl.vertexAttribPointer(
+              i,
+              4,
+              gl.FLOAT,
+              false,
+              48,
+              start * 48 + (i - 1) * 16,
+            );
+          offset = start;
+        }
+        gl.drawElementsInstanced(
+          gl.TRIANGLES,
+          batch.mesh.indices.length,
+          gl.UNSIGNED_INT,
+          0,
+          count,
+        );
+        metrics.calls++;
+        metrics.submitted += count;
+        metrics.triangles += (count * batch.mesh.indices.length) / 3;
+      }
+      if (!batch.pages || !planes) {
+        range(0, batch.count);
+        return;
+      }
+      let start = 0,
+        count = 0;
+      for (const page of batch.pages) {
+        if (visibleBox(page, eye, planes, flip)) {
+          if (!count) start = page.start;
+          count += page.count;
+        } else if (count) {
+          range(start, count);
+          count = 0;
+        }
+      }
+      if (count) range(start, count);
     },
     dispose() {
       gl.deleteVertexArray(vao);

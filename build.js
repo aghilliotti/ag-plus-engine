@@ -51,3 +51,18 @@ await build({
   outfile: "dist/ag-plus.js",
   banner: { js: "/*!" + read("LICENSE", "utf8") + "*/" },
 });
+const city = await build({
+  entryPoints: ["city/main.js"],
+  bundle: true,
+  write: false,
+  minify: true,
+});
+writeFileSync(
+  "dist/Afterlight.html",
+  read("city/index.html", "utf8").replace("CODEHERE", () =>
+    city.outputFiles[0].text.replace(/<\/script/gi, "<\\/script"),
+  ) +
+    "<!--" +
+    read("LICENSE", "utf8") +
+    "-->",
+);

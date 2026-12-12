@@ -1,0 +1,533 @@
+{
+  "version": "1.1.0",
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36",
+  "width": 512,
+  "height": 288,
+  "buildings": 65536,
+  "poses": 12,
+  "rounds": 2,
+  "runs": [
+    {
+      "r": 0,
+      "paged": false,
+      "samples": [
+        {
+          "i": 0,
+          "ms": 1907,
+          "submitMs": 0.8999999999068677,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 1,
+          "ms": 1946.1000000000931,
+          "submitMs": 1,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 2,
+          "ms": 1723.6999999999534,
+          "submitMs": 1.0999999998603016,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 3,
+          "ms": 1660.1999999999534,
+          "submitMs": 0.6999999999534339,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 4,
+          "ms": 1640.8999999999069,
+          "submitMs": 0.7999999998137355,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 5,
+          "ms": 1731.3000000000466,
+          "submitMs": 0.6999999999534339,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 6,
+          "ms": 2000.1999999999534,
+          "submitMs": 0.9000000001396984,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 7,
+          "ms": 1643.7999999998137,
+          "submitMs": 0.7999999998137355,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 8,
+          "ms": 1659.0999999998603,
+          "submitMs": 0.7999999998137355,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 9,
+          "ms": 1622.5999999998603,
+          "submitMs": 0.8000000000465661,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 10,
+          "ms": 1588.5,
+          "submitMs": 0.8000000000465661,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 11,
+          "ms": 1627.7000000001863,
+          "submitMs": 0.8000000000465661,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        }
+      ]
+    },
+    {
+      "r": 0,
+      "paged": true,
+      "samples": [
+        {
+          "i": 0,
+          "ms": 364,
+          "submitMs": 0.5,
+          "calls": 122,
+          "submitted": 19944,
+          "triangles": 316560,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 1,
+          "ms": 363.19999999995343,
+          "submitMs": 0.39999999990686774,
+          "calls": 92,
+          "submitted": 19040,
+          "triangles": 301440,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 2,
+          "ms": 445.80000000004657,
+          "submitMs": 0.4000000001396984,
+          "calls": 105,
+          "submitted": 19472,
+          "triangles": 308160,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 3,
+          "ms": 356.60000000009313,
+          "submitMs": 0.39999999990686774,
+          "calls": 103,
+          "submitted": 19512,
+          "triangles": 310640,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 4,
+          "ms": 376.4000000001397,
+          "submitMs": 0.4000000001396984,
+          "calls": 99,
+          "submitted": 19496,
+          "triangles": 309520,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 5,
+          "ms": 387.39999999990687,
+          "submitMs": 0.39999999990686774,
+          "calls": 92,
+          "submitted": 19720,
+          "triangles": 313200,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 6,
+          "ms": 378.5999999998603,
+          "submitMs": 0.2999999998137355,
+          "calls": 87,
+          "submitted": 20272,
+          "triangles": 320800,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 7,
+          "ms": 390.0999999998603,
+          "submitMs": 0.39999999990686774,
+          "calls": 91,
+          "submitted": 19728,
+          "triangles": 313440,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 8,
+          "ms": 378.60000000009313,
+          "submitMs": 0.30000000004656613,
+          "calls": 97,
+          "submitted": 19552,
+          "triangles": 310400,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 9,
+          "ms": 393,
+          "submitMs": 0.30000000004656613,
+          "calls": 99,
+          "submitted": 19472,
+          "triangles": 308480,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 10,
+          "ms": 395,
+          "submitMs": 0.39999999990686774,
+          "calls": 98,
+          "submitted": 19472,
+          "triangles": 308320,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 11,
+          "ms": 398.80000000004657,
+          "submitMs": 0.30000000004656613,
+          "calls": 86,
+          "submitted": 19320,
+          "triangles": 307440,
+          "uploadedBytes": 0,
+          "possible": 131072
+        }
+      ]
+    },
+    {
+      "r": 1,
+      "paged": true,
+      "samples": [
+        {
+          "i": 0,
+          "ms": 391.9000000001397,
+          "submitMs": 0.5,
+          "calls": 122,
+          "submitted": 19944,
+          "triangles": 316560,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 1,
+          "ms": 370.30000000004657,
+          "submitMs": 0.6000000000931323,
+          "calls": 92,
+          "submitted": 19040,
+          "triangles": 301440,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 2,
+          "ms": 389.30000000004657,
+          "submitMs": 0.30000000004656613,
+          "calls": 105,
+          "submitted": 19472,
+          "triangles": 308160,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 3,
+          "ms": 381.19999999995343,
+          "submitMs": 0.39999999990686774,
+          "calls": 103,
+          "submitted": 19512,
+          "triangles": 310640,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 4,
+          "ms": 400,
+          "submitMs": 0.30000000004656613,
+          "calls": 99,
+          "submitted": 19496,
+          "triangles": 309520,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 5,
+          "ms": 419.69999999995343,
+          "submitMs": 0.30000000004656613,
+          "calls": 92,
+          "submitted": 19720,
+          "triangles": 313200,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 6,
+          "ms": 647,
+          "submitMs": 0.39999999990686774,
+          "calls": 87,
+          "submitted": 20272,
+          "triangles": 320800,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 7,
+          "ms": 902.5,
+          "submitMs": 0.39999999990686774,
+          "calls": 91,
+          "submitted": 19728,
+          "triangles": 313440,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 8,
+          "ms": 507.5,
+          "submitMs": 0.30000000004656613,
+          "calls": 97,
+          "submitted": 19552,
+          "triangles": 310400,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 9,
+          "ms": 457.89999999990687,
+          "submitMs": 0.5999999998603016,
+          "calls": 99,
+          "submitted": 19472,
+          "triangles": 308480,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 10,
+          "ms": 400.4000000001397,
+          "submitMs": 0.4000000001396984,
+          "calls": 98,
+          "submitted": 19472,
+          "triangles": 308320,
+          "uploadedBytes": 0,
+          "possible": 131072
+        },
+        {
+          "i": 11,
+          "ms": 379.5,
+          "submitMs": 0.2999999998137355,
+          "calls": 86,
+          "submitted": 19320,
+          "triangles": 307440,
+          "uploadedBytes": 0,
+          "possible": 131072
+        }
+      ]
+    },
+    {
+      "r": 1,
+      "paged": false,
+      "samples": [
+        {
+          "i": 0,
+          "ms": 1637.3999999999069,
+          "submitMs": 0.8000000000465661,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 1,
+          "ms": 1663.1000000000931,
+          "submitMs": 1.1000000000931323,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 2,
+          "ms": 1713.9000000001397,
+          "submitMs": 0.6000000000931323,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 3,
+          "ms": 1642.0999999998603,
+          "submitMs": 0.6999999999534339,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 4,
+          "ms": 1612.6000000000931,
+          "submitMs": 0.6999999999534339,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 5,
+          "ms": 1611.6000000000931,
+          "submitMs": 0.8000000000465661,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 6,
+          "ms": 1612,
+          "submitMs": 0.8000000000465661,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 7,
+          "ms": 1664.8999999999069,
+          "submitMs": 0.8000000000465661,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 8,
+          "ms": 1771.6000000000931,
+          "submitMs": 0.6999999999534339,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 9,
+          "ms": 1673.0999999998603,
+          "submitMs": 0.6999999999534339,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 10,
+          "ms": 1620.9000000001397,
+          "submitMs": 0.6999999999534339,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        },
+        {
+          "i": 11,
+          "ms": 1656.5999999998603,
+          "submitMs": 0.8999999999068677,
+          "calls": 8,
+          "submitted": 131072,
+          "triangles": 2058200,
+          "uploadedBytes": 3145728,
+          "possible": 131072
+        }
+      ]
+    }
+  ],
+  "matched": 12,
+  "full": {
+    "frames": 24,
+    "fps": 0.5906834453580943,
+    "meanMs": 1692.954166666653,
+    "p95Ms": 1946.1000000000931,
+    "submitted": 3145728,
+    "uploadedBytes": 75497472
+  },
+  "paged": {
+    "frames": 24,
+    "fps": 2.335834622908656,
+    "meanMs": 428.11250000000774,
+    "p95Ms": 647,
+    "submitted": 470000,
+    "uploadedBytes": 0
+  },
+  "browserVersion": "158.0.8127.0"
+}
