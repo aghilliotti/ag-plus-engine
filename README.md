@@ -4,6 +4,12 @@ Browser game runtime and rendering lab · MIT · v3.0.0
 
 [Visit the engine site](https://ag-plus-engine.aghilliotti.chatgpt.site/) · [Compare benchmarks](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html) · [Download the SDK](ag-plus.js)
 
+## 4.0 preview · EDEN
+
+[Play EDEN](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html) · [Download the offline game](https://raw.githubusercontent.com/aghilliotti/ag-plus-engine/main/Eden.html) · [Rendering notes and tests](eden/README.md)
+
+Gather three seeds in a flooded forest. The gate opens under a ringed planet and a flock of luminous rays takes flight. The preview uses a new WebGL 2 rendering path and synthesized spatial audio. The stable SDK version remains 3.0.
+
 ## Build a game
 
 Run `node tools/create.mjs my-game` in a fresh checkout. Open my-game/index.html in a WebGL 2 browser. The [playable starter](https://ag-plus-engine.aghilliotti.chatgpt.site/game.html) uses touch and keyboard controls. See the [agent guide](llms.txt) and [API inventory](api.json).

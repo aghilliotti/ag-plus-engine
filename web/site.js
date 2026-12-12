@@ -60,9 +60,11 @@ if (film) {
     film.removeAttribute("src");
     film.poster = id + ".jpg";
     film.load();
-    film.style.objectPosition = id === "city" ? "66% 50%" : "50% 50%";
-    $("launch").href = name + ".html";
-    $("launch").querySelector("span").textContent = "Launch " + name;
+    film.style.objectPosition =
+      id === "eden" ? "72% 50%" : id === "city" ? "66% 50%" : "50% 50%";
+    $("launch").href = id === "eden" ? "Eden.html" : name + ".html";
+    $("launch").querySelector("span").textContent =
+      id === "eden" ? "Play EDEN" : "Launch " + name;
     $("clipname").textContent = name;
     if (play) start();
     status();

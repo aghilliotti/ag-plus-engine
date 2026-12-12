@@ -83,3 +83,15 @@ for await (const { mesh, level, loaded } of AGPlus.streamGLB(
 ```
 
 Open dist/Helix.html over HTTP after building. The decoder extracts one mesh-local triangle primitive from a GLB 2.0 file with an embedded buffer. Options mesh and primitive are zero-based and default to zero. The material number selects an AG+ material. Only float positions and optional unsigned indices are read. The loader omits scene transforms, textures, source materials, compression and skins. See [viewer source](assets/viewer.html) for the swap and camera logic.
+
+## EDEN preview rendering utilities
+
+Use the AGPlus.radianceGLSL shader string with high precision GLSL ES 3.00. agDirect(base, metal, rough, N, V, L) returns a linear direct lighting response including the cosine term. Multiply by incident radiance and visibility. Supply normalized world-space directions from the surface toward the eye and light. Apply agDisplay(color) once at the end.
+
+```js
+const batch = AGPlus.surfaceBuffer()
+batch.mesh(AGPlus.decodeGLB(buffer), 5, [0.82, 0.44, 0.09])
+const vertices = batch.finish()
+```
+
+The mesh adapter computes flat normals and skips degenerate triangles. The supplied color and surface ID replace any source material. To author geometry, call batch.tri(a,b,c,id) with three arrays containing XYZ position, XYZ normal, linear RGB and optional bend amplitude. finish() returns an interleaved Float32Array view with eleven floats per vertex, including the final ID. See [EDEN](eden/README.md) for the shader and layout in use.

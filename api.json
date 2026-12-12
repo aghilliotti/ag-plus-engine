@@ -17,6 +17,7 @@
     "createPathTracer",
     "createRenderer",
     "decodeGLB",
+    "radianceGLSL",
     "random",
     "raycast",
     "screenRay",
@@ -26,6 +27,7 @@
     "spriteBatch",
     "stats",
     "streamGLB",
+    "surfaceBuffer",
     "sweepSphere"
   ],
   "examples": [

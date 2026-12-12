@@ -29,22 +29,22 @@ page(
   "AG+ Engine • Open-source browser game engine",
   `
 <section class="hero">
-<video id="film" poster="city.jpg" playsinline muted loop preload="none" aria-hidden="true"></video>
+<video id="film" poster="eden.jpg" playsinline muted loop preload="none" aria-hidden="true"></video>
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="eyebrow">Open source &nbsp; / &nbsp; Version 3.0</div>
+<div class="eyebrow">Open source &nbsp; / &nbsp; 4.0 preview</div>
 <h1>AG<span>+</span> Engine</h1>
 <p>Build 3D games for the browser with a lightweight JavaScript engine powered by WebGPU and WebGL 2.</p>
-<div class="buttons"><a class="button hot" id="launch" href="Afterlight.html">${play}<span>Launch Afterlight</span></a><a class="button glass" href="Studio.html">Open Studio</a></div>
+<div class="buttons"><a class="button hot" id="launch" href="Eden.html">${play}<span>Play EDEN</span></a><a class="button glass" href="Studio.html">Open Studio</a></div>
 </div>
 <div class="deck">
-<div class="caption"><button id="motion" aria-label="Pause footage"><svg width="16" height="16" fill="currentColor"><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg></button><div><small>In-engine footage</small><strong id="clipname">Afterlight</strong></div></div>
+<div class="caption"><button id="motion" aria-label="Pause footage"><svg width="16" height="16" fill="currentColor"><path d="M3 2h3v12H3zM10 2h3v12h-3z"/></svg></button><div><small>In-engine footage</small><strong id="clipname">EDEN</strong></div></div>
 <div class="strip" aria-label="Choose a scene">
 ${[
+  ["eden", "EDEN"],
   ["city", "Afterlight"],
   ["manta", "Manta"],
-  ["nova", "Nova"],
 ]
   .map(
     ([id, name], i) =>
@@ -52,7 +52,8 @@ ${[
   )
   .join("")}
 </div></div></div></section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">New in 3.0</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Helix.html" class="button glass">Inspect a GLB</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">EDEN / Playable preview</div><h2>Wake the gate.</h2><p>Wade through a flooded forest. Find three golden seeds and watch the sky change as a flock of luminous rays passes overhead. Use WASD and drag to look, or play with two thumbs.</p><div class="buttons"><a class="button hot" href="Eden.html">${play} Play EDEN</a><a class="button glass" href="Eden.html" download>Save offline</a></div></div><a href="Eden.html"><img src="eden-night.jpg" alt="Luminous rays emerging from the gate under an aurora" loading="lazy"></a></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">Stable release / 3.0</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Helix.html" class="button glass">Inspect a GLB</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
 <div class="features">
 <a href="Manta.html" class="feature"><img loading="lazy" src="manta.jpg" alt="A manta ray gliding through sunbeams"><small>Skeletal animation</small><h3>Manta</h3><p>Blend swimming motions and reveal the 29 joints behind each wingbeat.</p></a>
@@ -81,6 +82,7 @@ page(
 <div id="chart" aria-live="polite">Loading measurements…</div>
 <div class="explain"><p id="notes"></p><div class="buttons"><a class="button glass" id="raw" download>Raw JSON</a><a class="button glass" id="method">Methodology</a></div></div>
 </section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">4.0 preview / EDEN</div><h2>Can you finish the game?</h2><p>Chromium followed a fixed keyboard route through 135,904 triangles, collected all three seeds and reached the gate. Replay restored the opening frame checksum. Separate touch tests verified movement and looking around together. These checks measure correctness only.</p><div class="buttons"><a class="button glass" href="eden-check.json">Test results</a><a class="button glass" href="${github}/blob/main/eden/verify.py">Test script</a></div></div><div><img src="eden.jpg" alt="The gate in daylight" loading="lazy"></div></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">3.0 / Summit</div><h2>Terrain in memory.</h2><p>Across ten camera stops at 512 × 288, Summit loaded 434 tiles and evicted 274. Resident tiles peaked at 160, using 5.22 MiB of vertex buffers. This excludes shared indices, render targets and driver overhead.</p><div class="buttons"><a class="button glass" href="summit.json">Flight data</a><a class="button glass" href="Summit.html">Fly Summit</a></div></div><div><img loading="lazy" src="summit.jpg" alt="Summit flight"></div></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">Local test</div><h2>Test your own device.</h2><p>Afterlight checks 12 views for identical pixels before comparing full and paged rendering. Choose Benchmark in the demo and keep the tab active.</p><a href="Afterlight.html" class="button hot">${play} Launch Afterlight</a></div><img src="city.jpg" alt="Afterlight skyline"></div></section>`,
 );

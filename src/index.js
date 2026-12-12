@@ -20,3 +20,4 @@ export {
 export { createPathTracer } from "./pathtrace.js";
 export { selectTiles, TileStream } from "./streaming.js";
 export { spriteBatch } from "./sprites.js";
+export { radianceGLSL, surfaceBuffer } from "./radiance.js";

@@ -19,6 +19,7 @@ for (const name of [
   "Afterlight.html",
   "Meridian.html",
   "Nova.html",
+  "Eden.html",
   "Manta.html",
   "Summit.html",
   "Solstice.html",
@@ -63,7 +64,11 @@ out("benchmarks/duel/v2.json", "duel-v2.json");
 out("benchmarks/summit.json", "summit.json");
 out("llms.txt", "llms.txt");
 out("api.json", "api.json");
+out("eden/check.json", "eden-check.json");
 const media = [
+  "eden.jpg",
+  "eden-night.jpg",
+  "eden.mp4",
   "manta.mp4",
   "manta.jpg",
   "studio.jpg",

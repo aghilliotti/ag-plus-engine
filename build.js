@@ -70,3 +70,4 @@ await import("./nova/build.js");
 await import("./assets/build.js");
 for (const name of ["summit", "solstice", "manta", "studio"])
   await import(`./${name}/build.js`);
+await import("./eden/build.js");
