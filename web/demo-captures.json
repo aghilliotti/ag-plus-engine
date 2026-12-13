@@ -1,13 +1,27 @@
 {
+  "lux": {
+    "sources": {
+      "examples/Lux.html": "d5e9f3287e15d03ce019115796da471c5a543244d337ec58c263f7f91a21332e",
+      "examples/lux.js": "c907ef1fcf91644a00132846888218083cb3e10739addfd2e52baca619382972",
+      "examples/vault-geometry.js": "701a9067bbdd473103b314fcd18a211161e9919cc7e3cc4478f9ade33bf9c6d7",
+      "dist/ag-native.js": "5add97f59a6a48bc6c5d71da21d086aca27543af609c80423620046834284e71",
+      "dist/ag-software.js": "ec9d254d334e9c27b6dd8d2d6f515c72526303e605d9bbba08acc2b321ca984b",
+      "tools/film/lux.py": "64ead4f244b65568e7b0fed7b9fe8cd7cf6944d743e81a0ad87a4462956198a7"
+    },
+    "assets": {
+      "lux.jpg": "7a8bbedc7fa179dfae1442b769196c35ab4e5b62bf99d9e7b9fd10ec17a992d4",
+      "lux-direct.jpg": "4847cf70afde7cacb739d86f34a6fd97e8af480519769e518a087339f09c726e"
+    }
+  },
   "tidefall": {
     "sources": {
-      "dist/Eden.html": "340f453559e5a1c0b3a6e7c3cc8aab37b485cba20c9aba64a070a09bff5e7e62",
+      "dist/Eden.html": "269686111c314f6eb5d44131e4f1690ee03c6d6397bbc9021715e542f880dc10",
       "tools/film/tide.py": "caa33df97566ac4198b2492de6670ccf2de2f4732cda70842c80cd709ad77131"
     },
     "assets": {
       "tide.jpg": "24a633e4a0b5b5af2173fe834936078a6d17314039960279a2652765e402baef",
       "thumb-tide.jpg": "270f353478daf913ccb812bd7011c6b203f7ba70a46b9575d711d595909b16af",
-      "tide.mp4": "40db0507febbad6abab19c8271304fd296a43f4586d9a519e489db2dccff3e21"
+      "tide.mp4": "60737f06efeafa2a629ca83ac071508f94d61471cfc1cd0d96e1acc1b41d6423"
     }
   },
   "summit": {
@@ -31,18 +45,18 @@
   },
   "beacon": {
     "sources": {
-      "examples/Beacon.html": "c4eee3f64f24aefc74804c9adb42291fad5610dea05d6f42100e6bdc092df290",
-      "dist/ag-plus.js": "d4476120110ddaab1df0bfb7be55a3b6bb386056a7bfe39eeffdb82018fb8678",
+      "examples/Beacon.html": "34e0c0001936b445d618e2e972d872a06bf657a7c5f4a9304699a306ccf71ae5",
+      "dist/ag-plus.js": "a51b53f312d45717f549743621da36e1e879e8bcdf6a893c66f242f9ab865c3f",
       "tools/film/native-demos.py": "3f0fed5469124d3c1c62c530d5d9600e7d5d5810048cfd117f1e51f0612d475b"
     },
     "assets": {
-      "beacon.jpg": "a93fe16049fb2ad19b0678dfe320b4a90583f267d478a7b25ccc3d643479f309"
+      "beacon.jpg": "5ac7ed9f566526486e5de6bd293389b4b4f1734c8874afdef3a7a9dfcaaa180d"
     }
   },
   "iris": {
     "sources": {
       "examples/mesh-gpu.html": "1c66bc2426f9ccbeb94d5ee3a86f098eeb9ba489eeefdaa75a8dd89442957a1e",
-      "dist/ag-plus.js": "d4476120110ddaab1df0bfb7be55a3b6bb386056a7bfe39eeffdb82018fb8678",
+      "dist/ag-plus.js": "a51b53f312d45717f549743621da36e1e879e8bcdf6a893c66f242f9ab865c3f",
       "tools/film/native-demos.py": "3f0fed5469124d3c1c62c530d5d9600e7d5d5810048cfd117f1e51f0612d475b"
     },
     "assets": {

@@ -1,6 +1,6 @@
 {
   "name": "ag-plus-engine",
-  "version": "10.5.0",
+  "version": "10.6.0",
   "description": "AG+ browser game engine with a native scene graph, glTF assets, WebGL 2 rendering, deterministic input and 3D collision",
   "main": "./src/package.js",
   "scripts": {
@@ -47,6 +47,10 @@
       "types": "./play/sdk.d.ts",
       "default": "./play/sdk.js"
     },
+    "./software": {
+      "types": "./src/software-stage.d.ts",
+      "default": "./src/software-stage.js"
+    },
     "./native": {
       "types": "./src/native.d.ts",
       "default": "./src/native.js"
@@ -63,6 +67,7 @@
     "demo/particles.js",
     "ag-plus.js",
     "ag-native.js",
+    "ag-software.js",
     "tools/native.mjs",
     "SDK.md",
     "docs",

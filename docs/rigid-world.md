@@ -118,12 +118,12 @@ Example run on Node 24.24.0 in the development container. Times are milliseconds
 
 | Dynamic boxes | Warmup / samples | Separated median / p95 | Stacks median / p95 |
 | ------------: | ---------------: | ---------------------: | ------------------: |
-|           100 |          10 / 60 |          0.094 / 0.259 |       2.881 / 8.413 |
-|         1,000 |          10 / 16 |          0.805 / 1.460 |     18.804 / 52.379 |
-|        10,000 |            2 / 6 |         3.812 / 14.299 |   213.400 / 295.097 |
+|           100 |          10 / 60 |          0.041 / 0.307 |       3.425 / 10.216 |
+|         1,000 |          10 / 16 |          0.278 / 0.756 |     10.407 / 15.971 |
+|        10,000 |            2 / 6 |         6.892 / 17.979 |   164.265 / 180.099 |
 
 The 10,000-body run is a short stress check where nearest-rank p95 is the maximum sample. At 120 Hz a tick has 8.33 ms before accounting for any other work. The larger stacked scenes exceed that budget on this machine.
 
-For an [active stack comparison](../benchmarks/rigid-series.json) run `node benchmarks/rigid-series.mjs` from a checkout with 10.4 commit `4da7c99`. Each of three process pairs alternates launch order and measures 48 ticks after 24 warmups, with sleeping disabled. The script compares the final state of each stack and separately checks step results, contacts, joints, sleep and rollback in 40 seeded worlds.
+For an [active stack comparison](../benchmarks/rigid-series.json) run `node benchmarks/rigid-series.mjs` from a checkout with 10.5 commit `40516b0`. Each of three process pairs alternates launch order and measures 48 ticks after 24 warmups, with sleeping disabled. The script compares the final state of each stack and separately checks step results, contacts, joints, sleep and rollback in 40 seeded worlds.
 
 The [browser test](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#physics-test) enables sleep so you can measure settling, rest and a single impact on the same device. It excludes graphics and runs in a worker.

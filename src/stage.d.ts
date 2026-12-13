@@ -1,5 +1,6 @@
 import type { Light } from "./lights.js";
 import type { Environment } from "./environment.js";
+import type { Atmosphere, IrradianceVolume } from "./illumination.js";
 import type { Scene } from "./scene.js";
 type Triple = readonly [number, number, number] | Float32Array;
 export interface Camera {
@@ -35,6 +36,10 @@ export interface StageOptions {
   sunIntensity?: number;
   ambient?: number;
   shadows?: boolean;
+  /** Volumetric sunlight along the view ray. */
+  atmosphere?: Atmosphere;
+  /** Diffuse indirect lighting sampled from a world-space grid. */
+  irradiance?: IrradianceVolume;
 }
 export interface StageStats {
   drawCalls: number;
@@ -45,6 +50,8 @@ export interface StageStats {
   uploadedBytes: number;
   /** Bytes written to palette textures this frame (included in uploadedBytes). */
   paletteBytes: number;
+  /** Irradiance texel bytes uploaded this frame (included in uploadedBytes). */
+  irradianceBytes: number;
   gpuSkins: number;
   transparentDrawCalls: number;
   postDrawCalls: number;

@@ -26,6 +26,7 @@ def check(browser, fallback):
         return page.evaluate("n => {beacon.advance(n / 120); return beacon.state()}", ticks)
 
     stats = advance(0)["stats"]
+    assert stats["irradianceBytes"] > 0, stats
     assert stats["shadowTriangles"] > 0 and stats["textures"] >= 3, stats
     assert (stats["hdrBytes"] > 0 and stats["postDrawCalls"] > 1) == (not fallback), stats
     page.keyboard.press("ArrowUp")
@@ -35,6 +36,7 @@ def check(browser, fallback):
     assert frozen["contacts"] == 0 and frozen["parts"] == 8
     page.keyboard.press("p")
     page.evaluate("beacon.paint()")
+    assert advance(0)["stats"]["irradianceBytes"] == 0
     assert advance(80)["contacts"] > 0
     assert advance(180)["parts"] == 0
     page.keyboard.press("ArrowLeft")
@@ -42,6 +44,16 @@ def check(browser, fallback):
     page.keyboard.press("r")
     state = advance(0)
     assert state["contacts"] == state["parts"] == 0
+    # A fresh run at full speed reaches the first beacon without a collision.
+    for key in ("ArrowUp", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowUp"):
+        page.keyboard.press(key)
+        state = advance(63)
+    assert state["checkpoint"] == 5 and state["misses"] == 0, state
+    page.evaluate("beacon.paint()")
+    assert advance(0)["stats"]["irradianceBytes"] == stats["irradianceBytes"]
+    page.keyboard.press("r")
+    page.evaluate("beacon.paint()")
+    assert advance(0)["stats"]["irradianceBytes"] == stats["irradianceBytes"]
     assert not errors, errors
     page.close()
 
@@ -54,4 +66,4 @@ if __name__ == "__main__":
         check(browser, False)
         check(browser, True)
         browser.close()
-    print("Beacon passed HDR, LDR fallback, shadows, landing contacts, pause and cleanup.")
+    print("Beacon passed HDR, LDR fallback, shadows, checkpoint lighting, landing contacts, pause and cleanup.")

@@ -41,10 +41,15 @@ try {
   assert.equal(cli("check", "scene.json").triangles, 12);
   assert.ok(cli("pack", "scene.json", "portable.html").ok);
   const source = `
- import {GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
+ import {createIrradianceVolume,GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
+ import {createSoftwareStage} from "ag-plus-native/software"
+ if (typeof createSoftwareStage!=="function") throw Error("CPU preview unavailable")
  const project=compileScene({format:"ag-scene-1",meshes:[],nodes:[]})
  const app=createEngine({...project,step:({scene},dt,actions,tick)=>{scene.set("part",{position:[dt*tick,0,0]})}})
  app.scene.add({id:"part",mesh:boxGeometry()})
+ const volume=createIrradianceVolume({size:[12,8,12],min:[-2,-1,-2],max:[2,2,2]})
+ const field=volume.update(app.scene,{lights:[{type:"point",position:[0,1.7,0],intensity:4}]})
+ if(!field.lit||!field.occupied||field.bytes!==4608)throw Error("Volume bake failed")
  const activate=app.scene.bindTransform("part")
  activate([0,0,0])
  const clip=new SceneClip([{node:"part",path:"position",times:[0,1],values:[0,0,0,0,1,0]}])

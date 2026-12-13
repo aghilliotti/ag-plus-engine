@@ -5,6 +5,10 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const groups = {
+  lux: {
+    sources: ["examples/Lux.html","examples/lux.js","examples/vault-geometry.js","dist/ag-native.js","dist/ag-software.js","tools/film/lux.py"],
+    assets:["lux.jpg","lux-direct.jpg"],
+  },
   tidefall: {
     sources: ["dist/Eden.html", "tools/film/tide.py"],
     assets: ["tide.jpg", "thumb-tide.jpg", "tide.mp4"],

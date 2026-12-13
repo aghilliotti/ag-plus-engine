@@ -13,7 +13,7 @@ import { cpus, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
-const baseline = "4da7c99e9ee9f8148f09a70ad21742d35fa67d2b";
+const baseline = "40516b09e63a2acb89cf7594dd8bd19fca884e86";
 const script = fileURLToPath(import.meta.url);
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const batchSize = 2048,
@@ -117,9 +117,14 @@ if (process.argv[2] === "worker") {
         "environment",
         "lights",
         "post",
+        "illumination",
         "radiance",
       ].map((name) => "src/" + name + ".js"),
     ]) {
+      if (file === "src/illumination.js") {
+        sources[file] = { baseline: null, current: sha(readFileSync(file)) };
+        continue;
+      }
       const old = execFileSync("git", ["show", baseline + ":" + file]);
       writeFileSync(join(dir, file), old);
       sources[file] = { baseline: sha(old), current: sha(readFileSync(file)) };

@@ -21,6 +21,8 @@ export interface GPUStageStats {
   meshes: number;
   textures: number;
   uploadedBytes: number;
+  /** Irradiance texture bytes uploaded this frame, included in uploadedBytes. */
+  irradianceBytes: number;
   environmentBytes: number;
   hdrBytes: number;
   shadowBytes: number;

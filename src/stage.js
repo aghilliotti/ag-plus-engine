@@ -4,6 +4,12 @@ import { postProcess, hdrSettings } from "./post.js";
 import { gpuPose } from "./scene.js";
 import { lightGLSL, prepareLights } from "./lights.js";
 import { environmentGLSL, bindEnvironment } from "./environment.js";
+import {
+  prepareAtmosphere,
+  checkVolume,
+  atmosphereGLSL,
+  volumeGLSL,
+} from "./illumination.js";
 
 const vertex = `#version 300 es
 layout(location=0) in vec3 position;
@@ -139,6 +145,12 @@ ${lightGLSL}
 #ifdef ENVIRONMENT
 ${environmentGLSL}
 #endif
+#ifdef IRRADIANCE
+${volumeGLSL}
+#endif
+#ifdef ATMOSPHERE
+${atmosphereGLSL}
+#endif
 void main(){
   vec3 n=flatNormal?normalize(cross(dFdx(P),dFdy(P))):normalize(N);
   if(!flatNormal && !gl_FrontFacing)n=-n;
@@ -179,6 +191,12 @@ void main(){
   vec3 c=emissive+direct+ambient*ao*(sky*color*(1.-metallic)+spec);
   #endif
   if((mode==1 && alpha<cutoff) || (mode==2 && alpha<=0.))discard;
+  #ifdef IRRADIANCE
+  c+=ao*color*(1.-metallic)*agBounce(P,n);
+  #endif
+  #ifdef ATMOSPHERE
+  c=agScatter(c,P,eye,sun,sunIntensity);
+  #endif
   #ifdef TEMPORAL
   if(mode==2 || priorClip.w<=0. || deforming) {
     velocity=vec4(0.,0.,-1.,mode==2?1.:min(1./gl_FragCoord.w,65504.));
@@ -818,6 +836,43 @@ function image(gl, owner, source, srgb, stats) {
   stats.uploadedBytes += width * height * 4;
   return tex;
 }
+// Units 0–11 are reserved for materials, shadows, skinning, IBL and post.
+function bindVolume(gl, owner, main, volume) {
+  const target = gl.TEXTURE_3D;
+  const limit = gl.getParameter(gl.MAX_3D_TEXTURE_SIZE);
+  if (volume.size.some((n) => n > limit))
+    throw RangeError("Irradiance volume exceeds WebGL 3D texture limit");
+  gl.activeTexture(gl.TEXTURE0 + 12);
+  gl.bindTexture(target, owner.make("Texture"));
+  gl.texStorage3D(target, 1, gl.RGBA8, ...volume.size);
+  gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(target, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(main.u.agField, 12);
+  const grid = gl.getUniformLocation(main.id, "agGrid[0]");
+  let revision;
+  return (stats) => {
+    if (volume.revision === revision) return;
+    gl.activeTexture(gl.TEXTURE0 + 12);
+    gl.texSubImage3D(
+      target,
+      0,
+      0,
+      0,
+      0,
+      ...volume.size,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      volume.data,
+    );
+    gl.uniform4fv(grid, volume.uniforms);
+    stats.irradianceBytes = volume.data.byteLength;
+    stats.uploadedBytes += stats.irradianceBytes;
+    revision = volume.revision;
+  };
+}
 function empty(contextLost = false) {
   return {
     drawCalls: 0,
@@ -829,6 +884,7 @@ function empty(contextLost = false) {
     postDrawCalls: 0,
     temporalSamples: 0,
     paletteBytes: 0,
+    irradianceBytes: 0,
     gpuSkins: 0,
     transparentDrawCalls: 0,
     shadowDrawCalls: 0,
@@ -850,11 +906,14 @@ function renderer(gl, settings) {
     environment,
     lights,
     bindLights,
+    atmosphere,
+    irradiance,
   } = settings;
   const temporal = !!settings.hdr?.taa;
   const transparent = [];
   const maxJoints = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  let initialBytes = 0,
+  let uploadVolume,
+    initialBytes = 0,
     post;
   const owner = scope(gl),
     meshes = new Map(),
@@ -894,6 +953,8 @@ function renderer(gl, settings) {
       shadows && "SHADOW",
       environment && "ENVIRONMENT",
       lights && "LIGHTS",
+      atmosphere && "ATMOSPHERE",
+      irradiance && "IRRADIANCE",
     ].filter(Boolean);
     main = program(
       gl,
@@ -914,6 +975,9 @@ function renderer(gl, settings) {
     if (temporal) gl.uniform1i(main.u.priorBones, 11);
     if (environment)
       initialBytes = bindEnvironment(gl, main.id, environment, 7, owner);
+    if (atmosphere)
+      gl.uniform4fv(gl.getUniformLocation(main.id, "agFog[0]"), atmosphere);
+    if (irradiance) uploadVolume = bindVolume(gl, owner, main, irradiance);
     if (shadows) {
       gl.uniform1i(main.u.depthMap, maps.length);
       gl.activeTexture(gl.TEXTURE0 + maps.length);
@@ -1185,6 +1249,11 @@ function renderer(gl, settings) {
       stats.shadowDrawCalls = stats.drawCalls;
       stats.shadowTriangles = stats.triangles;
     }
+    if (uploadVolume) {
+      gl.useProgram(main.id);
+      uploadVolume(stats);
+      if (stats.irradianceBytes) post?.reset();
+    }
     let raster = camera.m;
     if (post)
       raster = post.begin(
@@ -1327,6 +1396,8 @@ export function createStage(canvas, options = {}) {
     lights,
     environment,
     bindLights: prepareLights(lights),
+    atmosphere: prepareAtmosphere(options.atmosphere, shadows),
+    irradiance: checkVolume(options.irradiance),
     sun: unit(triple(sun, "sun"), "sun"),
     ambient,
     shadows,
@@ -1375,6 +1446,7 @@ export function createStage(canvas, options = {}) {
       gl.drawingBufferHeight > 0
     ))
       throw RangeError("Empty stage dimensions");
+    if (settings.irradiance) checkVolume(settings.irradiance);
     const projection = view(
       camera,
       gl.drawingBufferWidth / gl.drawingBufferHeight,

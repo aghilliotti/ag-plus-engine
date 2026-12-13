@@ -590,3 +590,12 @@ if (startDevice)
       startDevice.textContent = "Run again";
     }
   };
+const reveal = $("reveal");
+if (reveal) {
+  const position = () => {
+    reveal.parentElement.style.setProperty("--cut", reveal.value + "%");
+    reveal.setAttribute("aria-valuetext", reveal.value + "% base, " + (100 - reveal.value) + "% full lighting");
+  };
+  reveal.addEventListener("input", position);
+  position();
+}

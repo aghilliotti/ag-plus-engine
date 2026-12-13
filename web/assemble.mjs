@@ -18,6 +18,7 @@ for (const w of [400, 500, 600, 700]) {
 out(font + "LICENSE", "font-license.txt");
 for (const name of [
   "ag-native.js",
+  "ag-software.js",
   "ag-plus.js",
   "Afterlight.html",
   "Meridian.html",
@@ -52,8 +53,19 @@ for (const name of [
     read("examples/" + name, "utf8").replaceAll("../ag-plus.js", "ag-plus.js"),
   );
 out("demo/slipstream.jpg", "slipstream.jpg");
+const vault = read("examples/Lux.html","utf8").replaceAll('src="../ag-','src="ag-');
+writeFileSync(join(dir,"Lux.html"),vault);
+for (const file of ["lux.js","vault-geometry.js"]) out("examples/"+file,file);
+const offline = vault.replace('href="./"', 'href="https://ag-plus-engine.aghilliotti.chatgpt.site/"').replace(
+  /<script src="([^"]+)"><\/script>/g, (_,file) => {
+    const js=read(join(dir,file),"utf8").replace(/<\/script/gi,"<\\/script");
+    return "<script>"+js+"</script>";
+  });
+if(offline.includes("<script src="))throw Error("Incomplete offline LUX export");
+writeFileSync(join(dir,"Lux-offline.html"),offline);
 
 for (const name of [
+  "lux-check.json",
   "device-lab.js",
   "native-quality.json",
   "native-detail.json",
@@ -86,7 +98,7 @@ for (const name of [
 ])
   out("benchmarks/" + name, name);
 // Source fingerprints keep the public data tied to the SDK build.
-for (const report of ["native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world", "rigid-islands", "rigid-series"]) {
+for (const report of ["lux-check", "native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world", "rigid-islands", "rigid-series"]) {
   const sample = JSON.parse(read("benchmarks/" + report + ".json"));
   for (const [source, hash] of Object.entries(sample.sha256)) {
     // The standalone Three test page is built only by npm run compare3d.
@@ -183,6 +195,8 @@ out("benchmarks/lumen-software.json", "lumen-software.json");
 out("benchmarks/adventure-stress.json", "adventure-stress.json");
 out("benchmarks/contact-review.json", "contact-review.json");
 const media = [
+  "lux.jpg",
+  "lux-direct.jpg",
   "tide.jpg",
   "tide.mp4",
   "thumb-tide.jpg",

@@ -1,13 +1,14 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v10.5.0
+Browser game runtime and rendering lab · MIT · v10.6.0
 
 ## Try the updated demos
 
+- [LUX · The Sun Vault](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html) · Align three linked lenses in a sunlit temple. Drag to look around. Press L to compare the lighting or [download the offline game](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux-offline.html).
 - [Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html) · Scrub through the alpine flight and pinch to zoom. Three workers build the valley as you approach.
 - [Manta](https://ag-plus-engine.aghilliotti.chatgpt.site/Manta.html) · Tap to bank the ray and scatter nearby fish. Inspect the animated skeleton or orbit the reef.
 - [EDEN Tidefall](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#tide) · Dash through floating lanterns. The water shows their motion. Their collisions leave the race controls unchanged.
-- [Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) · Hop between mechanical islands. Watch the fragments bounce on landing under moving lights.
+- [Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) · Hop between mechanical islands in the evening haze. Watch the fragments bounce on landing under moving lights.
 - [Iris](https://ag-plus-engine.aghilliotti.chatgpt.site/mesh-gpu.html) · Drag to look around and press P to pulse the spheres. Iris uses the new WebGPU environment lighting and HDR path with a WebGL 2 fallback.
 
 ## Native 3D SDK
@@ -16,6 +17,8 @@ Browser game runtime and rendering lab · MIT · v10.5.0
 
 Build a scene in JavaScript or TypeScript and run its simulation headlessly in Node. The native runtime owns its scene graph, renderer, input and replay. It runs independently of the games, editor and PlayCanvas adapter.
 
+- [Software rendering](docs/software-stage.md) keeps LUX playable when GPU APIs are unavailable. [Force CPU mode](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?renderer=cpu) to compare simplified shading.
+- [Atmosphere and indirect lighting](docs/illumination.md) work on both native stages. Cast shadows through the air, spread light from emissive surfaces and update a room when its lights change.
 - [WebGL 2](docs/stage.md) supports GPU skinning, shadows, transparent materials, [dynamic lights](docs/lights.md), [image-based lighting](docs/environment.md), HDR, temporal antialiasing and bloom. [WebGPU](docs/gpu-stage.md) offers experimental GPU skinning, compute culling, detail selection, mipmaps, dynamic lights, [sun shadows](docs/gpu-shadows.md), [environment maps](docs/gpu-environment.md), [HDR, bloom and temporal antialiasing](docs/gpu-post.md), sorted transparency and indirect draws.
 - [GLB import](docs/model.md) handles skeletal animation and dense morph targets. [Crossfade clips](docs/animation.md) and [pick the current pose](docs/picking.md) with the same scene.
 - [Bake terrain](docs/page-baker.md) and [stream mesh detail](docs/geometry-pages.md) from projected error under a decoded byte budget.
@@ -32,7 +35,7 @@ node tools/native.mjs check scene.json
 node tools/native.mjs pack scene.json scene.html
 ```
 
-Install the generated dist/ag-plus-native-10.5.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
+Install the generated dist/ag-plus-native-10.6.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
 
 See [CPU comparisons](benchmarks/graph.json), [renderer checks](benchmarks/native-check.json) and the [release review](REVIEW.md). The examples below exercise several different backends, each with its own limits.
 

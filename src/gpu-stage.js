@@ -1,3 +1,9 @@
+import {
+  prepareAtmosphere,
+  checkVolume,
+  atmosphereWGSL,
+  volumeWGSL,
+} from "./illumination.js";
 import { gpuPose } from "./scene.js";
 import { prepareLightData } from "./lights.js";
 import { view, lightMatrix, projectBox } from "./stage.js";
@@ -290,7 +296,18 @@ fn visibility(p:vec3f,n:vec3f)->f32 {
     +textureSampleCompareLevel(shadowMap,shadowSampler,q.xy+e,z)
     +textureSampleCompareLevel(shadowMap,shadowSampler,q.xy-e,z));
 }`;
-function render(mapped, skinned, lighting, hdr, env, shadows, caster, blend) {
+function render(
+  mapped,
+  skinned,
+  lighting,
+  hdr,
+  env,
+  shadows,
+  caster,
+  blend,
+  fog,
+  volume,
+) {
   const motion = hdr?.taa && !caster;
   return (
     shared(
@@ -322,6 +339,22 @@ struct Surface {
 ${shadows ? "@group(0) @binding(9) var<uniform> lightVP:mat4x4f;" : ""}
 ${shadows && !caster ? visibility : ""}
 ${env ? environmentWGSL : ""}
+${
+  fog && !caster
+    ? `
+@group(0) @binding(14) var<uniform> agFog:array<vec4f,3>;
+${atmosphereWGSL(shadows, motion)}`
+    : ""
+}
+${
+  volume && !caster
+    ? `
+@group(0) @binding(15) var<uniform> agGrid:array<vec4f,2>;
+@group(0) @binding(16) var agField:texture_3d<f32>;
+@group(0) @binding(17) var agSampler:sampler;
+${volumeWGSL}`
+    : ""
+}
 ${mapped ? mapping : ""}
 ${skinned ? "@group(1) @binding(7) var<storage,read> palette:array<mat4x4f>;" : ""}
 @vertex fn vertex(@location(0) position:vec3f,@location(1) direction:vec3f,@location(2) id:u32
@@ -412,8 +445,10 @@ fn shade(s:Surface,front:bool)->vec4f {
   ${lighting ? "direct*=frame.sunIntensity;" + extraLights : ""}
   let sky=mix(vec3f(.32,.28,.26),vec3f(.89,.95,1.),.5+.5*n.y);
   let spec=mix(f0,vec3f(1.),pow(1.-saturate(nv),5.))*(1.-.53*rough)*(.81+.48*reflect(-v,n).y);
-  let c=clamp(emission+direct+
+  ${volume || fog ? "var" : "let"} c=clamp(emission+direct+
       frame.ambient*ao*${env ? "agEnvironment(n,v,base,metal,rough)" : "(sky*base*(1.-metal)+spec)"},vec3f(0.),vec3f(16384.));
+  ${volume ? "c+=ao*base*(1.-metal)*agBounce(s.pos,n);" : ""}
+  ${fog ? `c=agScatter(c,s.pos,frame.eye,frame.sun,${lighting ? "frame.sunIntensity" : "1."},s.clip.xy);` : ""}
   ${
     hdr
       ? "return vec4f(c,opacity);"
@@ -550,6 +585,8 @@ export async function createGPUStage(
     sun = [0.45, 0.85, 0.4],
     ambient = 0.3,
     shadows = false,
+    atmosphere,
+    irradiance,
     lights,
     environment,
     sunIntensity = 1,
@@ -574,9 +611,15 @@ export async function createGPUStage(
   const lighting = lights !== undefined || sunIntensity !== 1;
   const collect = lighting ? prepareLightData(lights) : null;
   if (typeof shadows !== "boolean") throw RangeError("Invalid shadows");
+  const fog = prepareAtmosphere(atmosphere, shadows);
+  const volume = checkVolume(irradiance);
+  const dimensions = volume && [...volume.size];
+  const illuminationBytes =
+    (fog?.byteLength ?? 0) +
+    (volume ? volume.data.byteLength + volume.uniforms.byteLength : 0);
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
     throw RangeError("Invalid maxBytes");
-  if (probe + (shadows ? shadowCost : 0) > maxBytes)
+  if (probe + illuminationBytes + (shadows ? shadowCost : 0) > maxBytes)
     throw RangeError("WebGPU stage maxBytes exceeded");
   const clearValue = [
     ...triple(background, "background").map((x) => {
@@ -594,6 +637,8 @@ export async function createGPUStage(
   if (!adapter) throw Error("WebGPU adapter unavailable");
   const device = await adapter.requestDevice();
   try {
+    if (dimensions?.some((x) => x > device.limits.maxTextureDimension3D))
+      throw RangeError("Irradiance exceeds WebGPU texture limits");
     const format = gpu.getPreferredCanvasFormat();
     function renderPipeline(mapped, skinned, caster = false, blend = false) {
       const locations = mapped ? [0, 1, 2, 3, 4] : [0, 1, 2];
@@ -608,6 +653,8 @@ export async function createGPUStage(
           shadows,
           caster,
           blend,
+          fog,
+          volume,
         ),
       });
       const descriptor = {
@@ -736,6 +783,7 @@ export async function createGPUStage(
       post,
       env,
       casters,
+      { fog, volume, dimensions, illuminationBytes },
     );
   } catch (error) {
     device.destroy();
@@ -761,6 +809,7 @@ function stage(
   post,
   env,
   casters,
+  { fog, volume, dimensions, illuminationBytes },
 ) {
   const { limits, queue } = device,
     U = GPUBufferUsage;
@@ -792,10 +841,37 @@ function stage(
         }),
       },
     );
+  const fogBuffer = fog && buffer(fog.byteLength, U.UNIFORM);
+  if (fog) {
+    extras.push({ binding: 14, resource: { buffer: fogBuffer } });
+    queue.writeBuffer(fogBuffer, 0, fog);
+  }
+  const grid = volume && buffer(32, U.UNIFORM);
+  const field =
+    volume &&
+    device.createTexture({
+      dimension: "3d",
+      size: dimensions,
+      format: "rgba8unorm",
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+    });
+  if (volume)
+    extras.push(
+      { binding: 15, resource: { buffer: grid } },
+      { binding: 16, resource: field.createView() },
+      {
+        binding: 17,
+        resource: device.createSampler({
+          minFilter: "linear",
+          magFilter: "linear",
+        }),
+      },
+    );
+  let fieldRevision;
   const whenLost = device.lost.then(() => {
     lost = true;
   });
-  let initial = env?.payloadBytes ?? 0;
+  let initial = (env?.payloadBytes ?? 0) + (fog?.byteLength ?? 0);
   let lost = false,
     dead = false,
     pendingBytes = 0,
@@ -1519,8 +1595,14 @@ function stage(
       )
     )
       throw RangeError("Invalid canvas dimensions");
+    if (volume) {
+      checkVolume(volume);
+      if (dimensions.some((x, i) => x !== volume.size[i]))
+        throw RangeError("Irradiance dimensions changed");
+    }
     const colorBytes = post?.bytes(width, height) ?? 0;
     const base =
+      illuminationBytes +
       (casters ? shadowCost : 0) +
       width * height * 4 +
       frame.byteLength +
@@ -1571,6 +1653,20 @@ function stage(
     if (lods) {
       frame[26] = width;
       frame[27] = height;
+    }
+    let irradianceBytes = 0;
+    if (volume && fieldRevision !== volume.revision) {
+      write(grid, volume.uniforms);
+      queue.writeTexture(
+        { texture: field },
+        volume.data,
+        { bytesPerRow: dimensions[0] * 4, rowsPerImage: dimensions[1] },
+        dimensions,
+      );
+      irradianceBytes = volume.data.byteLength;
+      uploaded += irradianceBytes;
+      fieldRevision = volume.revision;
+      post?.reset();
     }
     const sceneView = post?.begin(width, height);
     frame.set(temporal ? post.project(m, width, height, write, temporal) : m);
@@ -1670,6 +1766,7 @@ function stage(
       meshes: meshes.size,
       textures: images.size,
       uploadedBytes: uploaded,
+      irradianceBytes,
       shadowBytes: casters ? shadowCost + items.length * 4 : 0,
       shadowDrawCalls: updateShadow ? batches.length : 0,
       shadowTriangles: updateShadow
@@ -1734,6 +1831,9 @@ function stage(
       storage = null;
       shadowMap?.destroy();
       light?.destroy();
+      fogBuffer?.destroy();
+      grid?.destroy();
+      field?.destroy();
       env?.dispose();
       post?.dispose();
       context.unconfigure();

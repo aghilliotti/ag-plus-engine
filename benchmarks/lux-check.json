@@ -1,0 +1,111 @@
+{
+  "browser": "158.0.8127.0",
+  "renderer": "Chromium SwiftShader and JavaScript CPU",
+  "sha256": {
+    "ag-native.js": "5add97f59a6a48bc6c5d71da21d086aca27543af609c80423620046834284e71",
+    "ag-software.js": "ec9d254d334e9c27b6dd8d2d6f515c72526303e605d9bbba08acc2b321ca984b",
+    "examples/Lux.html": "d5e9f3287e15d03ce019115796da471c5a543244d337ec58c263f7f91a21332e",
+    "examples/lux.js": "c907ef1fcf91644a00132846888218083cb3e10739addfd2e52baca619382972",
+    "examples/vault-geometry.js": "701a9067bbdd473103b314fcd18a211161e9919cc7e3cc4478f9ade33bf9c6d7",
+    "benchmarks/lux.py": "e209bad3e7088b34f04727502f77ed92f478fd3683c569a064ef1031090e63f0"
+  },
+  "runs": [
+    {
+      "gpu": false,
+      "software": true,
+      "initial": {
+        "cells": 35200,
+        "occupied": 13102,
+        "triangles": 111692,
+        "faces": 10826,
+        "lit": 15434,
+        "iterations": 6,
+        "reused": false,
+        "revision": 1,
+        "bytes": 140800
+      },
+      "after": {
+        "cells": 35200,
+        "occupied": 13102,
+        "triangles": 111692,
+        "faces": 10826,
+        "lit": 15552,
+        "iterations": 6,
+        "reused": true,
+        "revision": 5,
+        "bytes": 140800
+      },
+      "moves": 5,
+      "hdr": false,
+      "samples": 1,
+      "softwareFrame": {
+        "pixels": 141518,
+        "triangles": 117731,
+        "rasterized": 62786,
+        "skipped": 1,
+        "width": 512,
+        "height": 288
+      }
+    },
+    {
+      "gpu": false,
+      "software": false,
+      "initial": {
+        "cells": 35200,
+        "occupied": 13102,
+        "triangles": 111692,
+        "faces": 10826,
+        "lit": 15434,
+        "iterations": 6,
+        "reused": false,
+        "revision": 1,
+        "bytes": 140800
+      },
+      "after": {
+        "cells": 35200,
+        "occupied": 13102,
+        "triangles": 111692,
+        "faces": 10826,
+        "lit": 15552,
+        "iterations": 6,
+        "reused": true,
+        "revision": 5,
+        "bytes": 140800
+      },
+      "moves": 5,
+      "hdr": true,
+      "samples": 8,
+      "softwareFrame": null
+    },
+    {
+      "gpu": true,
+      "software": false,
+      "initial": {
+        "cells": 35200,
+        "occupied": 13102,
+        "triangles": 111692,
+        "faces": 10826,
+        "lit": 15434,
+        "iterations": 6,
+        "reused": false,
+        "revision": 1,
+        "bytes": 140800
+      },
+      "after": {
+        "cells": 35200,
+        "occupied": 13102,
+        "triangles": 111692,
+        "faces": 10826,
+        "lit": 15552,
+        "iterations": 6,
+        "reused": true,
+        "revision": 5,
+        "bytes": 140800
+      },
+      "moves": 5,
+      "hdr": true,
+      "samples": 8,
+      "softwareFrame": null
+    }
+  ]
+}

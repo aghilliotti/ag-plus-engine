@@ -19,3 +19,4 @@ export { CharacterMotor } from "./character.js";
 export * from "./geometry-pages.js";
 export * from "./page-baker.js";
 export * from "./rigid-world.js";
+export { createIrradianceVolume } from "./illumination.js";

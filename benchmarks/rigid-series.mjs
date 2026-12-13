@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import assert from "node:assert/strict";
 import { RigidWorld as B } from "../src/rigid-world.js";
-const baseline = "4da7c99e9ee9f8148f09a70ad21742d35fa67d2b";
+const baseline = "40516b09e63a2acb89cf7594dd8bd19fca884e86";
 const script = fileURLToPath(import.meta.url),
   source = "src/rigid-world.js";
 const digest = (data) => createHash("sha256").update(data).digest("hex");

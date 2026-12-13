@@ -50,22 +50,31 @@ function unique(id, map) {
     throw TypeError("Expected a unique nonempty id");
 }
 function normalize(q) {
-  const norm = Math.hypot(...q);
+  const norm = Math.hypot(q[0], q[1], q[2], q[3]);
   if (!(norm > 1e-12)) throw RangeError("Degenerate rotation");
-  return q.map((x) => x / norm);
+  return [q[0] / norm, q[1] / norm, q[2] / norm, q[3] / norm];
 }
 function rotate(q, w, h) {
   const speed = length(w);
   if (!speed) return q;
   const angle = (speed * h) / 2,
     c = Math.cos(angle),
-    v = scale(w, Math.sin(angle) / speed);
+    s = Math.sin(angle) / speed,
+    x = s * w[0],
+    y = s * w[1],
+    z = s * w[2];
   return normalize([
-    ...add(add(scale(q, c), v, q[3]), cross(v, q)),
-    q[3] * c - dot(v, q),
+    c * q[0] + q[3] * x + (y * q[2] - z * q[1]),
+    c * q[1] + q[3] * y + (z * q[0] - x * q[2]),
+    c * q[2] + q[3] * z + (x * q[1] - y * q[0]),
+    q[3] * c - (x * q[0] + y * q[1] + z * q[2]),
   ]);
 }
-function axes([x, y, z, w]) {
+function axes(q) {
+  const x = q[0],
+    y = q[1],
+    z = q[2],
+    w = q[3];
   return [
     [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)],
     [2 * (x * y - w * z), 1 - 2 * (x * x + z * z), 2 * (y * z + w * x)],
@@ -189,11 +198,16 @@ function boxSphere(a, b) {
   return [{ n, depth, p: add(b.position, n, depth / 2 - b.radius) }];
 }
 
-function supportRadius(b, n) {
+// Keep trial axes scalar. Only materialize the winning contact normal.
+function supportRadius(b, x, y, z) {
+  const u = b.frame[0],
+    v = b.frame[1],
+    w = b.frame[2],
+    h = b.halfExtents;
   return (
-    Math.abs(dot(b.frame[0], n)) * b.halfExtents[0] +
-    Math.abs(dot(b.frame[1], n)) * b.halfExtents[1] +
-    Math.abs(dot(b.frame[2], n)) * b.halfExtents[2]
+    Math.abs(u[0] * x + u[1] * y + u[2] * z) * h[0] +
+    Math.abs(v[0] * x + v[1] * y + v[2] * z) * h[1] +
+    Math.abs(w[0] * x + w[1] * y + w[2] * z) * h[2]
   );
 }
 function supportCenter(b, i, n) {
@@ -260,18 +274,17 @@ function faceContacts(ref, inc, i, out, n) {
   );
   const u = (j + 1) % 3,
     v = (j + 2) % 3;
+  const du = inc.halfExtents[u],
+    dv = inc.halfExtents[v],
+    right = add(face, inc.frame[u], du),
+    left = add(face, inc.frame[u], -du),
+    up = inc.frame[v];
   let poly = [
-    [1, 1],
-    [-1, 1],
-    [-1, -1],
-    [1, -1],
-  ].map(([x, y]) =>
-    add(
-      add(face, inc.frame[u], x * inc.halfExtents[u]),
-      inc.frame[v],
-      y * inc.halfExtents[v],
-    ),
-  );
+    add(right, up, dv),
+    add(left, up, dv),
+    add(left, up, -dv),
+    add(right, up, -dv),
+  ];
   for (const k of indices)
     if (k !== i) {
       poly = clip(poly, center, ref.frame[k], ref.halfExtents[k]);
@@ -292,19 +305,26 @@ function faceContacts(ref, inc, i, out, n) {
 function boxes(a, b) {
   const d = sub(b.position, a.position);
   let depth = Infinity,
-    n,
+    nx,
+    ny,
+    nz,
     face,
     index,
     edge;
-  function test(axis, owner, i, j) {
-    const separation = dot(d, axis),
+  function test(x, y, z, owner, i, j) {
+    const separation = d[0] * x + d[1] * y + d[2] * z,
       overlap =
-        supportRadius(a, axis) + supportRadius(b, axis) - Math.abs(separation);
+        supportRadius(a, x, y, z) +
+        supportRadius(b, x, y, z) -
+        Math.abs(separation);
     if (overlap < 0) return false;
     // Prefer a face in near ties so a broad support patch doesn't collapse
     // into a single unstable edge point.
     if (overlap + (owner ? 0 : 1e-6) < depth) {
-      n = scale(axis, sign(separation));
+      const direction = sign(separation);
+      nx = direction * x;
+      ny = direction * y;
+      nz = direction * z;
       depth = overlap;
       face = owner;
       index = i;
@@ -313,13 +333,25 @@ function boxes(a, b) {
     return true;
   }
   for (const ref of [a, b])
-    for (const i of indices) if (!test(ref.frame[i], ref, i)) return [];
-  for (const i of indices)
-    for (const j of indices) {
-      const axis = cross(a.frame[i], b.frame[j]),
-        l = length(axis);
-      if (l > 1e-7 && !test(scale(axis, 1 / l), null, i, j)) return [];
+    for (let i = 0; i < 3; i++) {
+      const axis = ref.frame[i];
+      if (!test(axis[0], axis[1], axis[2], ref, i)) return [];
     }
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) {
+      const u = a.frame[i],
+        v = b.frame[j],
+        x = u[1] * v[2] - u[2] * v[1],
+        y = u[2] * v[0] - u[0] * v[2],
+        z = u[0] * v[1] - u[1] * v[0],
+        l = Math.sqrt(x * x + y * y + z * z);
+      if (l > 1e-7) {
+        const invLength = 1 / l;
+        if (!test(invLength * x, invLength * y, invLength * z, null, i, j))
+          return [];
+      }
+    }
+  const n = [nx, ny, nz];
   if (!face) return [{ n, depth, p: edgePoint(a, b, index, edge, n) }];
   return face === a
     ? faceContacts(a, b, index, n, n)
@@ -451,6 +483,13 @@ function loadConstraint(d, i, v, c) {
     speed < -0.5 ? -speed * Math.max(a.restitution, b.restitution) : 0;
   d[i + BIAS] = 0.65 * Math.max(0, c.depth - 0.0001);
 }
+function projectVelocity(d, i, x, y, z) {
+  return d[i] * x + d[i + 1] * y + d[i + 2] * z;
+}
+// Linear (v) and angular (w) speeds stay local from the normal through
+// both tangent updates. The endpoints are always distinct. Write once
+// before the next constraint, preserving sequential impulse order.
+// The split impulse uses its own six slots per body throughout.
 function solve(d, i, v, contact) {
   const a = d[i + A] | 0,
     b = d[i + B] | 0,
@@ -459,8 +498,26 @@ function solve(d, i, v, contact) {
   const normal = i + N,
     old = d[normal + L],
     split = d[i + SPLIT];
+  let va0 = v[a];
+  let va1 = v[a + 1];
+  let va2 = v[a + 2];
+  let vb0 = v[b];
+  let vb1 = v[b + 1];
+  let vb2 = v[b + 2];
+  let wa0 = v[a + 3];
+  let wa1 = v[a + 4];
+  let wa2 = v[a + 5];
+  let wb0 = v[b + 3];
+  let wb1 = v[b + 4];
+  let wb2 = v[b + 5];
   let impulse =
-    old + (d[i + TARGET] - relative(d, normal, v, a, b)) / d[normal + K];
+    old +
+    (d[i + TARGET] -
+      (projectVelocity(d, normal, vb0, vb1, vb2) -
+        projectVelocity(d, normal, va0, va1, va2) +
+        projectVelocity(d, normal + 6, wb0, wb1, wb2) -
+        projectVelocity(d, normal + 3, wa0, wa1, wa2))) /
+      d[normal + K];
   let correction =
     split +
     (d[i + BIAS] - relative(d, normal, v, a + 6, b + 6)) / d[normal + K];
@@ -470,29 +527,120 @@ function solve(d, i, v, contact) {
   }
   d[normal + L] = impulse;
   d[i + SPLIT] = correction;
-  apply(d, normal, v, a, b, impulse - old, imA, imB);
-  apply(d, normal, v, a + 6, b + 6, correction - split, imA, imB);
-  if (!contact || !d[i + MU] || d[i + DET] <= 0) return;
-  // Project the accumulated two-axis impulse onto a Coulomb disk.
-  const t = i + T,
-    f = i + F,
-    coupling = d[i + COUPLE],
-    det = d[i + DET];
-  const u = relative(d, t, v, a, b),
-    w = relative(d, f, v, a, b),
-    limit = d[i + MU] * impulse;
-  let x = d[t + L] + (coupling * w - d[f + K] * u) / det,
-    y = d[f + L] + (coupling * u - d[t + K] * w) / det;
-  const square = x * x + y * y;
-  if (square > limit * limit) {
-    const magnitude = Math.sqrt(square);
-    x *= limit / magnitude;
-    y *= limit / magnitude;
+  {
+    const delta = impulse - old;
+    if (delta) {
+      const da = -delta * imA,
+        db = delta * imB;
+      va0 += d[normal] * da;
+      va1 += d[normal + 1] * da;
+      va2 += d[normal + 2] * da;
+      vb0 += d[normal] * db;
+      vb1 += d[normal + 1] * db;
+      vb2 += d[normal + 2] * db;
+      wa0 += d[normal + 9] * -delta;
+      wa1 += d[normal + 10] * -delta;
+      wa2 += d[normal + 11] * -delta;
+      wb0 += d[normal + 12] * delta;
+      wb1 += d[normal + 13] * delta;
+      wb2 += d[normal + 14] * delta;
+    }
   }
-  apply(d, t, v, a, b, x - d[t + L], imA, imB);
-  apply(d, f, v, a, b, y - d[f + L], imA, imB);
-  d[t + L] = x;
-  d[f + L] = y;
+  const adjust = correction - split;
+  if (adjust) {
+    const da = -adjust * imA,
+      db = adjust * imB;
+    v[a + 6] += d[normal] * da;
+    v[a + 7] += d[normal + 1] * da;
+    v[a + 8] += d[normal + 2] * da;
+    v[b + 6] += d[normal] * db;
+    v[b + 7] += d[normal + 1] * db;
+    v[b + 8] += d[normal + 2] * db;
+    v[a + 9] += d[normal + 9] * -adjust;
+    v[a + 10] += d[normal + 10] * -adjust;
+    v[a + 11] += d[normal + 11] * -adjust;
+    v[b + 9] += d[normal + 12] * adjust;
+    v[b + 10] += d[normal + 13] * adjust;
+    v[b + 11] += d[normal + 14] * adjust;
+  }
+  if (contact && d[i + MU] && !(d[i + DET] <= 0)) {
+    // Project the accumulated two-axis impulse onto a Coulomb disk.
+    const t = i + T,
+      f = i + F,
+      coupling = d[i + COUPLE],
+      det = d[i + DET];
+    const u =
+        projectVelocity(d, t, vb0, vb1, vb2) -
+        projectVelocity(d, t, va0, va1, va2) +
+        projectVelocity(d, t + 6, wb0, wb1, wb2) -
+        projectVelocity(d, t + 3, wa0, wa1, wa2),
+      w =
+        projectVelocity(d, f, vb0, vb1, vb2) -
+        projectVelocity(d, f, va0, va1, va2) +
+        projectVelocity(d, f + 6, wb0, wb1, wb2) -
+        projectVelocity(d, f + 3, wa0, wa1, wa2),
+      limit = d[i + MU] * impulse;
+    let x = d[t + L] + (coupling * w - d[f + K] * u) / det,
+      y = d[f + L] + (coupling * u - d[t + K] * w) / det;
+    const square = x * x + y * y;
+    if (square > limit * limit) {
+      const magnitude = Math.sqrt(square);
+      x *= limit / magnitude;
+      y *= limit / magnitude;
+    }
+    {
+      const delta = x - d[t + L];
+      if (delta) {
+        const da = -delta * imA,
+          db = delta * imB;
+        va0 += d[t] * da;
+        va1 += d[t + 1] * da;
+        va2 += d[t + 2] * da;
+        vb0 += d[t] * db;
+        vb1 += d[t + 1] * db;
+        vb2 += d[t + 2] * db;
+        wa0 += d[t + 9] * -delta;
+        wa1 += d[t + 10] * -delta;
+        wa2 += d[t + 11] * -delta;
+        wb0 += d[t + 12] * delta;
+        wb1 += d[t + 13] * delta;
+        wb2 += d[t + 14] * delta;
+      }
+    }
+    {
+      const delta = y - d[f + L];
+      if (delta) {
+        const da = -delta * imA,
+          db = delta * imB;
+        va0 += d[f] * da;
+        va1 += d[f + 1] * da;
+        va2 += d[f + 2] * da;
+        vb0 += d[f] * db;
+        vb1 += d[f + 1] * db;
+        vb2 += d[f + 2] * db;
+        wa0 += d[f + 9] * -delta;
+        wa1 += d[f + 10] * -delta;
+        wa2 += d[f + 11] * -delta;
+        wb0 += d[f + 12] * delta;
+        wb1 += d[f + 13] * delta;
+        wb2 += d[f + 14] * delta;
+      }
+    }
+    d[t + L] = x;
+    d[f + L] = y;
+  }
+  v[a] = va0;
+  v[a + 1] = va1;
+  v[a + 2] = va2;
+  v[b] = vb0;
+  v[b + 1] = vb1;
+  v[b + 2] = vb2;
+  v[a + 3] = wa0;
+  v[a + 4] = wa1;
+  v[a + 5] = wa2;
+  v[b + 3] = wb0;
+  v[b + 4] = wb1;
+  v[b + 5] = wb2;
 }
 function reserve(previous, size) {
   return previous?.length >= size
@@ -582,19 +730,35 @@ function bounds(b) {
 // Match each persistent point at most once. Retain impulses in world
 // coordinates so changing the tangent basis doesn't swap friction axes.
 function warmStart(constraints, previous, d, vel, jointCount) {
+  // Most bodies have one partner. Promote to a map only on the second
+  // distinct partner, keeping each pair's original point order.
   const cache = new Map();
   for (const c of previous) {
-    if (!cache.has(c.a)) cache.set(c.a, new Map());
-    const pairs = cache.get(c.a);
-    if (!pairs.has(c.b)) pairs.set(c.b, []);
-    pairs.get(c.b).push(c);
+    let points = cache.get(c.a);
+    if (!points) cache.set(c.a, [c]);
+    else if (Array.isArray(points)) {
+      if (points[0].b === c.b) points.push(c);
+      else
+        cache.set(
+          c.a,
+          new Map([
+            [points[0].b, points],
+            [c.b, [c]],
+          ]),
+        );
+    } else {
+      const pair = points.get(c.b);
+      if (pair) pair.push(c);
+      else points.set(c.b, [c]);
+    }
   }
   for (let k = jointCount; k < constraints.length; k++) {
     const i = k * STRIDE;
     if (d[i + TARGET]) continue;
     const { a, b, n, p } = constraints[k];
-    const points = cache.get(a.id)?.get(b.id);
-    if (!points?.length) continue;
+    const bucket = cache.get(a.id);
+    const points = Array.isArray(bucket) ? bucket : bucket?.get(b.id);
+    if (!points?.length || points[0].b !== b.id) continue;
     let nearest = -1,
       distance = 0.2 * Math.min(a.extent, b.extent);
     for (let k = 0; k < points.length; k++) {

@@ -31,6 +31,14 @@ try {
     throw Error(
       "Stale ag-native.js. Build and sync the browser script before packing.",
     );
+  if (
+    !readFileSync(source("ag-software.js")).equals(
+      readFileSync(source("dist/ag-software.js")),
+    )
+  )
+    throw Error(
+      "Stale ag-software.js. Sync the browser script before packing.",
+    );
   mkdirSync(dest, { recursive: true });
   for (const folder of ["src", "tools", "docs"]) mkdirSync(join(dir, folder));
   for (const file of [
@@ -44,6 +52,7 @@ try {
     "runtime",
     "scene",
     "stage",
+    "software-stage",
     "scene-clip",
     "scene-pick",
     "skin",
@@ -54,6 +63,7 @@ try {
     "character",
     "lights",
     "environment",
+    "illumination",
     "geometry-pages",
     "page-baker",
     "rigid-world",
@@ -69,6 +79,7 @@ try {
     "LICENSE",
     "tools/native.mjs",
     "ag-native.js",
+    "ag-software.js",
   ])
     copy(file);
   chmodSync(join(dir, "tools/native.mjs"), 0o755);
@@ -100,6 +111,11 @@ try {
     exports: {
       ".": native,
       "./native": native,
+      "./software": {
+        types: "./src/software-stage.d.ts",
+        default: "./src/software-stage.js",
+      },
+      "./ag-software.js": "./ag-software.js",
       "./ag-native.js": "./ag-native.js",
     },
     bin: { "ag-scene": "tools/native.mjs" },

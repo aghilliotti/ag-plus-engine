@@ -70,3 +70,4 @@ export {
   type RigidContact,
   type DistanceJoint,
 } from "./rigid-world.js";
+export * from "./illumination.js";

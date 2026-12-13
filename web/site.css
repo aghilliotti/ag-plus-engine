@@ -1535,3 +1535,59 @@ html {
 #physics-test h3 { margin-top: 2.5rem; }
 #rigidInfo { font-size: 1rem; line-height: 1.6; }
 #rigidResult td:first-child { text-align: left; }
+
+#lux, #lighting { scroll-margin-top: 5rem }
+#lux p { max-width: 65ch; line-height: 1.6; font-size: clamp(1rem, 1.45vw, 1.35rem); color: var(--muted) }
+.vault-frame {
+  --cut: 33%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  margin: 2rem auto;
+  aspect-ratio: 16 / 9;
+  background: #161823;
+}
+.vault-frame img, .vault-frame input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.vault-frame input { opacity: 0; cursor: ew-resize; touch-action: pan-y }
+.vault-frame input::-webkit-slider-thumb { width: 1px; height: 100%; }
+.vault-frame:focus-within { outline: 3px solid #fff2d4; outline-offset: 4px }
+.vault-base { clip-path: inset(0 calc(100% - var(--cut)) 0 0) }
+.split-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--cut);
+  width: 2px;
+  background: #fff6de;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.split-rail b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 22px;
+  color: #221a0c;
+  background: #fff6de;
+  box-shadow: 0 1px 12px #0005;
+}
+.split-labels {
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: 4%;
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(.74rem, 1.3vw, 1rem);
+}
+.split-labels span { padding: .45em .86em; background: #0d0d15cc; border-radius: 5px }
