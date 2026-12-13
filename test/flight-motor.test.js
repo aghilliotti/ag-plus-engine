@@ -41,3 +41,13 @@ test("invalid navigation data is rejected", () => {
   assert.throws(() => motor.look(0, Infinity), RangeError);
   assert.throws(() => motor.advance(0.1, {turn: NaN}), RangeError);
 });
+
+test("terrain clearance takes priority over a configured ceiling", () => {
+  const motor = createFlightMotor({
+    heightAt: (x,z) => z > 4 ? 130 : 0,
+    initial: [0,300,0], ceiling:100, clearance:12,
+  });
+  assert.equal(motor.state().eye[1], 100);
+  assert.equal(motor.advance(0.2).eye[1], 142);
+  assert.throws(() => createFlightMotor({heightAt: () => 0, ceiling:NaN}),RangeError);
+});

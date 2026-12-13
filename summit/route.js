@@ -21,6 +21,7 @@ export function alpineRun() {
   const motor = createFlightMotor({
     heightAt: altitude,
     initial: [river(startZ)*0.78, 140, startZ],
+    ceiling: 2300,
     bounds: [-3890,-3890,3890,3890], speed: 104, clearance: 76,
   });
   let next = 0, done = null;

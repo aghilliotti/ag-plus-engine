@@ -6,6 +6,8 @@ export interface FlightOptions {
   /** Minimum X, minimum Z, maximum X, maximum Z. */
   bounds?: readonly [number, number, number, number];
   clearance?: number;
+  /** Highest free-flight altitude. Terrain clearance always takes priority. */
+  ceiling?: number;
   speed?: number;
 }
 export interface FlightInput {

@@ -3,12 +3,12 @@
 const clamp = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
 const finite = Number.isFinite;
 export function createFlightMotor({
-  heightAt, initial = [0, 120, 0], yaw = 0, pitch = 0,
+  heightAt, ceiling = Number.MAX_VALUE, initial = [0, 120, 0], yaw = 0, pitch = 0,
   bounds = [-4096, -4096, 4096, 4096], clearance = 48, speed = 90,
 } = {}) {
   if (typeof heightAt !== "function") throw TypeError("Expected heightAt");
   if (!initial || initial.length !== 3 || !bounds || bounds.length !== 4 ||
-      ![...initial, ...bounds, yaw, pitch, clearance, speed].every(finite) ||
+      ![...initial, ...bounds, yaw, pitch, clearance, speed, ceiling].every(finite) ||
       speed <= 0 || speed > 2000 || clearance < 0 ||
       bounds[0] >= bounds[2] || bounds[1] >= bounds[3])
     throw RangeError("Invalid flight volume");
@@ -23,7 +23,7 @@ export function createFlightMotor({
   function reset() {
     x = clamp(spawn[0], west, east);
     z = clamp(spawn[2], south, north);
-    y = Math.max(floor(x, z), spawn[1]);
+    y = Math.max(floor(x, z), Math.min(ceiling, spawn[1]));
     heading = yaw % (2 * Math.PI);
     elevation = clamp(pitch, -1.2, 1.2);
     velocity = speed;
@@ -59,7 +59,9 @@ export function createFlightMotor({
       const ahead = floor(clamp(nextX + dx * 0.82, west, east),
                           clamp(nextZ + dz * 0.82, south, north));
       const predicted = y + Math.sin(elevation) * velocity / 60;
-      y = Math.max(surface, predicted + Math.max(0, ahead - predicted) * 0.06);
+      // In a tight valley terrain clearance takes priority over the ceiling.
+      const ascent = predicted + Math.max(0, ahead - predicted) * 0.06;
+      y = Math.max(surface, Math.min(ceiling, ascent));
       x = nextX;
       z = nextZ;
       ticks++;

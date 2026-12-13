@@ -20,7 +20,9 @@ npm run build
 node tools/pack-showcase.mjs
 ```
 
-Open any of the five HTML files in **dist/showcase**. Each includes its own JavaScript. WebGPU needs a supporting browser and a secure context. If WebGPU is unavailable, Iris can also run on WebGL 2. LUX has a simplified CPU path. Summit requires WebGL 2.
+With Chromium and Python Playwright installed, run `python tools/film/arcade.py` to combine all five games into **dist/AG-Plus-Arcade.html**. Select a thumbnail and press Play. Use All games to return to the gallery and release the running game.
+
+You can also open any of the five HTML files in **dist/showcase**. Each includes its own JavaScript. WebGPU needs a supporting browser and a secure context. If WebGPU is unavailable, Iris can also run on WebGL 2. LUX has a simplified CPU path. Summit requires WebGL 2.
 
 | Demo | Try it |
 | --- | --- |
@@ -64,7 +66,7 @@ app.start();
 
 **Weather.** Call the weather sampler with absolute simulation seconds, one of cycle, clear, clouds or rain, and an optional four-float output buffer. It writes cloud cover, rain intensity, elapsed seconds for drift, and daylight. Cloud cover precedes rain. The cycle repeats while the drift clock continues. EDEN and Summit bind the values to their own shaders. A stationary time keeps the output stable for screenshots or reduced motion.
 
-**Flight.** Coordinates are Y up. Zero yaw points along positive Z. Supply a finite heightAt function in the same units as position. The controller limits each call to a quarter-second of simulated time. It integrates at 60 Hz. Inputs turn, climb and throttle range from −1 to 1. The motor looks ahead, maintains clearance at sampled positions and clamps horizontal coordinates to bounds. The terrain sampler cannot detect bridges, overhangs or trees. The six checkpoint run uses segment distance to avoid misses between frames.
+**Flight.** Coordinates are Y up. Zero yaw points along positive Z. Supply a finite heightAt function in the same units as position. The controller limits each call to a quarter-second of simulated time. It integrates at 60 Hz. Inputs turn, climb and throttle range from −1 to 1. The motor looks ahead, maintains clearance at sampled positions and clamps horizontal coordinates to bounds. Summit sets a 2,300 m ceiling below the cloud deck. If a sampled peak would violate the ceiling, terrain clearance takes priority. The terrain sampler cannot detect bridges, overhangs or trees. The six checkpoint run uses segment distance to avoid misses between frames.
 
 **Mirrors.** Both native backends reuse instance buffers to exclude objects below the capture plane or outside the mirrored view. An object hidden from the primary camera can still appear. Deformed GPU poses stay conservative. See the [reflection guide](reflections.md) for wave displacement and clipBias.
 

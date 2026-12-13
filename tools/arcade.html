@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AG+ Engine · Arcade</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;background:#090e16;color:#fff;font:16px system-ui,sans-serif}
+body,h1,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffbc84;outline-offset:4px}
+button:active{transform:translateY(1px)}
+[hidden]{display:none!important}
+#lobby{min-height:100dvh;isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(22px,4.8vh,64px) 6vw max(5vh,env(safe-area-inset-bottom))}
+#cover,#lobby:before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:55% center}
+#lobby:before{z-index:-1;content:"";background:linear-gradient(0deg,#060912f5 0%,#060912b5 30%,transparent 73%,#0609128a),linear-gradient(90deg,#08111b66,transparent 80%)}
+header,nav,.bar{display:flex;align-items:center;justify-content:space-between}
+header{font-weight:650;letter-spacing:-.04em;font-size:20px}header b{font-weight:850}
+header i{font-style:normal;color:#ffad80}
+small{font:600 11px ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase}
+main{margin-top:clamp(46px,21vh,254px);text-shadow:0 1px 13px #05141b66}
+h1{font-size:clamp(66px,min(12vw,15vh),176px);font-weight:520;line-height:1.03;letter-spacing:-.075em;margin:8px 0 16px -.04em}
+p{max-width:35em;font-size:clamp(15px,1.45vw,21px);line-height:1.5;text-wrap:balance}
+#play{background:#fff3df;color:#20180f;border:none;border-radius:40px;font-weight:650;margin:24px 0 0;padding:16px 24px;min-width:145px}
+#play:hover{background:white}
+#play:after{content:"▶";margin-left:20px;font-size:.84em}
+nav{margin-top:7vh;gap:clamp(6px,1.5vw,24px)}
+nav button{width:20%;min-width:0;text-align:left;background:transparent;padding:0 0 10px;border:0;border-bottom:2px solid #ffffff45;font-size:clamp(12px,1.22vw,18px);font-weight:550;color:#dfdfdf}
+nav button img{width:100%;height:clamp(46px,10vh,128px);object-fit:cover;display:block;border-radius:6px;opacity:.69;margin-bottom:10px}
+nav button[aria-pressed=true]{border-bottom-color:#ffbf84;color:white}
+nav button[aria-pressed=true] img,nav button:hover img{opacity:1}
+.bar{height:42px;background:#0b111a;color:#ffe8d5;font-size:14px;padding:0 3vw}
+.bar button{font-weight:600;border:0;padding:0;height:100%;background:none}
+iframe{width:100%;display:block;border:0;height:calc(100dvh - 42px)}
+@media(max-height:540px) and (orientation:landscape){#lobby{padding:14px 5vw}main{margin-top:20px}h1{font-size:48px;margin:0 0 5px}nav{margin-top:20px}nav button img{display:none}#play{margin-top:12px;padding:10px 20px}p{max-width:46em;font-size:14px}}
+@media(max-width:470px){#lobby{padding-left:5vw;padding-right:5vw}nav button{font-size:12px}nav button img{height:59px}small{font-size:10px}main{margin-top:21vh}}
+</style>
+<section id="lobby">
+<img id="cover" alt="">
+<header><div><b>AG<i>+</i></b> Engine</div><small>Offline arcade</small></header>
+<main aria-live="polite"><small id="scene"></small><h1></h1><p></p><button id="play">Play</button></main>
+<nav aria-label="Choose a scene"></nav>
+</section>
+<section id="player" hidden><div class="bar"><button id="back">‹ &nbsp; All games</button><small id="now"></small></div></section>
+<script>
+const games = ARCADE_DATA;
+const $ = s => document.querySelector(s);
+const tabs = games.map((g,i) => {
+  const btn=document.createElement("button");
+  const image=new Image();
+  image.src=g.poster;
+  image.alt="";
+  btn.append(image,g.title);
+  btn.onclick=()=>select(i);
+  $("nav").append(btn);
+  return btn;
+});
+let selected=0, frame=null;
+function select(i) {
+  const g=games[i];
+  selected=i;
+  $("#cover").src=g.poster;
+  $("#scene").textContent="0"+(i+1)+" / 05    ·    "+g.label;
+  $("h1").textContent=g.title;
+  $("p").textContent=g.description;
+  $("#play").textContent="Play "+g.title;
+  tabs.forEach((tab,k)=>tab.setAttribute("aria-pressed",String(i===k)));
+}
+function closeGame(){
+  if(!frame)return;
+  frame.remove();
+  frame=null;
+  $("#player").hidden=true;
+  $("#lobby").hidden=false;
+  $("#play").focus({preventScroll:true});
+}
+function openGame(){
+  if(frame)return;
+  const g=games[selected];
+  $("#lobby").hidden=true;
+  $("#player").hidden=false;
+  $("#now").textContent=g.title;
+  frame=document.createElement("iframe");
+  frame.title=g.title;
+  frame.allow="fullscreen; gamepad; autoplay";
+  frame.srcdoc=g.html;
+  frame.onload=()=>frame?.focus();
+  $("#player").append(frame);
+}
+$("#play").onclick=openGame;
+$("#back").onclick=closeGame;
+window.addEventListener("message",e=>{
+  if(frame && e.source===frame.contentWindow && e.data==="return-to-arcade")closeGame();
+});
+window.addEventListener("keydown",e=>{
+  if(frame || !["ArrowLeft","ArrowRight"].includes(e.key))return;
+  e.preventDefault();
+  select((selected+(e.key==="ArrowLeft"?4:1))%5);
+  tabs[selected].focus({preventScroll:true});
+});
+select(0);
+</script>
+</html>

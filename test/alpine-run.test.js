@@ -29,3 +29,16 @@ test("a steering-only pilot can clear all six sites and restart", () => {
   assert.deepEqual(run.state(), start);
   assert.equal(run.target().count, 0);
 });
+
+test("a sustained boosted climb cannot escape the cloud deck", () => {
+  const run = alpineRun();
+  for (let tick = 0; tick < 80 * 60; tick++) {
+    const { eye: [x,y,z] } = run.advance(1/60, {climb: 1, throttle: 1});
+    assert.ok(y >= Math.max(0,height(x,z)) + 76);
+    assert.ok(y <= 2300);
+  }
+  assert.equal(run.state().eye[1], 2300);
+  run.look(0, -1.7);
+  run.advance(0.25, {});
+  assert.ok(run.state().eye[1] < 2300);
+});

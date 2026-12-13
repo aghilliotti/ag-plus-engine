@@ -43,6 +43,8 @@ jobs:
           TSC="$RUNNER_TEMP/ts/node_modules/.bin/tsc" node benchmarks/native-install.mjs dist/*.tgz
       - name: Weather and flight
         run: python -u benchmarks/alpine.py
+      - name: Build and exercise the five-game arcade
+        run: python -u tools/film/arcade.py
       - name: Play the release scenes
         run: |
           python -u benchmarks/lux.py
@@ -55,6 +57,7 @@ jobs:
         with:
           name: graphics-candidate
           path: |
+            dist/AG-Plus-Arcade.html
             dist/*.tgz
             dist/*-check.json
             dist/reflection-load.json
