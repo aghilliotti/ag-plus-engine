@@ -660,7 +660,7 @@ function mirrorMaterialsChanged(groups) {
   }
   for (const g of groups) {
     if (!g.mirrorCount) continue;
-    values = (g.mirrorMaterial ??= []);
+    values = g.mirrorMaterial ??= [];
     index = 0;
     const m = g.material;
     for (let i = 0; i < 3; i++) {
@@ -1125,6 +1125,7 @@ function renderer(gl, settings) {
     colors = new Map(),
     data = new Map();
   let sceneRef, revision, projection, lightVP, main, shadow, solid;
+  const rigidSlots = [];
   const emissionOnly =
     settings.sunIntensity === 0 &&
     ambient === 0 &&
@@ -1166,6 +1167,7 @@ function renderer(gl, settings) {
     mirrorBuffers?.free();
     post?.dispose();
     owner.free();
+    rigidSlots.length = 0;
     sceneRef = null;
   }
   try {
@@ -1227,7 +1229,38 @@ function renderer(gl, settings) {
     clear();
     throw error;
   }
+  // Once a rigid draw list has settled, a controller usually changes only
+  // transforms. Keep the original scene order here, independent of the
+  // per-pass visibility partitions. Any batch change falls through to a
+  // complete sync, which rewrites every slot before the next draw.
+  function syncRigid(items) {
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i],
+        slot = rigidSlots[i],
+        g = slot.batch;
+      if (
+        item.mesh !== g.geometry.mesh ||
+        item.material !== g.material ||
+        item.skin
+      )
+        return false;
+      if (slot.matrix === item.matrix) continue;
+      if (Number(mirrored(item.matrix)) !== g.side) return false;
+      projectBox(slot.box, item.matrix, g.geometry.box);
+      slot.matrix = item.matrix;
+    }
+    return true;
+  }
   function syncScene(items, scene) {
+    if (
+      sceneRef === scene &&
+      rigidSlots.length === items.length &&
+      items.length &&
+      syncRigid(items)
+    )
+      return;
+    rigidSlots.length = 0;
+    let cacheRigid = !temporal && items.length >= 128;
     // Some mobile devices allow fewer than 4096 rows in one palette texture.
     if (
       skinning === "gpu" &&
@@ -1307,6 +1340,15 @@ function renderer(gl, settings) {
       if (!slot) {
         slot = { box: new Float64Array(6) };
         g.items.push(slot);
+      }
+      if (cacheRigid) {
+        if (item.skin || mesh.revision !== undefined) {
+          cacheRigid = false;
+          rigidSlots.length = 0;
+        } else {
+          slot.batch = g;
+          rigidSlots.push(slot);
+        }
       }
       if (temporal && !g.blend) motionIdentity(g, slot, item.id);
       if (slot.matrix !== matrix) {

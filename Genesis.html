@@ -6,11 +6,13 @@
 <header><strong><svg viewBox="0 0 32 32" width="28" fill="currentColor"><path d="M0 28 15 2l3 5L6 28zm10 0 10-17 3 5-4 7h10l3 5z"/></svg> Genesis</strong>
 <input id="title" aria-label="Project title" maxlength="72"><small id="saved"></small>
 <button id="undo" title="Undo (Ctrl Z)">↶</button><button id="redo" title="Redo (Ctrl Shift Z)">↷</button>
-<button id="logic">Logic</button><button id="play">▶︎ Play</button>
+<div id="run"></div><button id="logic">Logic</button><button id="play">▶︎ Play</button>
 <div id="files"><button id="open">Open</button><input hidden id="file" type="file" accept=".json">
 <button id="save">Save JSON</button><button class="primary" id="export">Export HTML</button></div></header>
 <main>
 <nav>
+<div class="add" id="level-bar"><select id="level-select" aria-label="Edit level"></select><button id="levels">Levels</button></div>
+<input type="file" id="level-file" accept=".json" hidden>
 <h2>Scene <span id="count"></span></h2>
 <div class="add"><button data-add="box">+ Box</button><button data-add="sphere">+ Orb</button><button data-add="point">+ Light</button></div>
 <div class="add"><button id="terrain">+ Terrain</button><button id="import">+ GLB</button><input hidden type="file" id="model" accept=".glb,model/gltf-binary"></div>
@@ -33,4 +35,4 @@
 <aside><h2>Inspector</h2><div id="props"></div></aside>
 </main>
 <footer><span>AG+ &nbsp; / &nbsp; WEBGL 2</span><output id="status" role="status"></output><span id="stats"></span></footer>
-<dialog id="logic-editor" aria-label="Door logic"></dialog></body></html>
+<dialog id="level-menu" aria-label="Levels"></dialog><dialog id="logic-editor" aria-label="Door logic"></dialog></body></html>

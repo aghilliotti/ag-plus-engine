@@ -150,7 +150,7 @@ button:active {
   background: #072529ed;
   padding: 12px 20px;
 }
-#chart {
+#openChart {
   position: absolute;
   bottom: var(--edge);
   left: var(--edge);
@@ -337,7 +337,7 @@ p {
   #hints {
     display: none;
   }
-  #chart {
+  #openChart {
     top: 78px;
     right: 10px;
     left: auto;
@@ -376,7 +376,7 @@ p {
   #quest {
     top: 60px;
   }
-  #chart {
+  #openChart {
     top: 50px;
     left: auto;
     right: var(--edge);
@@ -517,5 +517,239 @@ p {
 @media (max-width: 720px), (pointer: coarse) {
   #side {
     font-size: 11px;
+  }
+}
+#openChart {
+  display: block;
+  border-radius: 50%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  line-height: 0;
+  cursor: pointer;
+}
+#chart {
+  width: 100%;
+}
+#openChart > span {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #092e37;
+  padding: 2px 10px;
+  border-radius: 20px;
+  border: 1px solid #a3c9c8;
+  color: var(--paper);
+  font: 700 10px/14px system-ui;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+#pinBearing {
+  margin-top: 6px;
+  color: #abfff2;
+  font-weight: 600;
+  font-size: 12px;
+}
+#atlas {
+  width: min(914px, 97vw);
+  max-height: 96dvh;
+  padding: 0;
+  background: #082c32;
+  text-align: left;
+  color: var(--paper);
+  border-radius: 18px;
+}
+.chartTop {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 15px 20px;
+  border-bottom: 1px solid #f5edc126;
+}
+#atlasTitle {
+  margin: 3px 0 0;
+  font: 29px/1 Georgia;
+}
+#coverage {
+  margin-left: auto;
+  font-size: 13px;
+  color: #abe1d7;
+}
+#chartClose {
+  min-width: 40px;
+  padding: 0;
+  font-size: 20px;
+}
+.chartGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 282px;
+}
+.chartSea {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #0a3440;
+}
+#atlasMap {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+#atlasMap:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -3px;
+}
+#chartHelp {
+  color: #c1dbdd;
+  padding: 10px 16px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.chartPlan {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 17px;
+  min-height: 0;
+}
+#chartLabel {
+  display: block;
+  font: 25px/1.2 Georgia;
+  margin: 3px 0;
+}
+#chartDistance {
+  color: #9ce9de;
+  font-weight: 600;
+  font-size: 13px;
+}
+#chartNote {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #c7dfd9;
+  margin-top: 8px;
+  min-height: 39px;
+}
+.chartButtons {
+  display: flex;
+  gap: 7px;
+}
+.chartButtons button {
+  height: 42px;
+  padding: 0 13px;
+}
+.chartButtons button.primary {
+  flex: 1;
+  padding: 0 8px;
+  min-height: 42px;
+  font-size: 14px;
+}
+.chartButtons button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+#chartPlaces {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  overflow: auto;
+  max-height: 360px;
+  padding: 4px;
+}
+#chartPlaces button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  background: transparent;
+  gap: 5px;
+  padding: 6px 9px;
+  min-height: 35px;
+  color: var(--paper);
+  border-radius: 7px;
+  border: 1px solid transparent;
+  font-size: 13px;
+}
+#chartPlaces button:hover {
+  border-color: #407072;
+}
+#chartPlaces button[aria-pressed="true"] {
+  background: #28504f;
+  color: var(--gold);
+  border-color: #ffdf8044;
+}
+#chartPlaces span {
+  color: #acd9d3;
+  font-size: 11px;
+}
+@media (max-width: 720px) {
+  .chartGrid {
+    grid-template-columns: 1fr;
+  }
+  .chartTop {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  #atlasTitle {
+    font-size: 22px;
+  }
+  #coverage {
+    font-size: 11px;
+  }
+  .chartPlan {
+    padding: 12px;
+    gap: 9px;
+  }
+  #chartDetail {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 3px;
+  }
+  #chartType,
+  #chartNote {
+    grid-column: 1/-1;
+  }
+  #chartNote {
+    min-height: 0;
+    margin: 0;
+  }
+  #chartLabel {
+    font-size: 19px;
+  }
+  #chartHelp {
+    font-size: 11px;
+    padding: 7px 12px;
+  }
+  #chartPlaces {
+    max-height: none;
+  }
+  #chartDistance {
+    font-size: 11px;
+  }
+}
+@media (max-height: 500px) and (min-width: 520px) {
+  .chartGrid {
+    grid-template-columns: 1fr 255px;
+  }
+  #chartDetail {
+    display: block;
+  }
+  .chartTop {
+    padding: 6px 15px;
+  }
+  #atlasTitle {
+    font-size: 19px;
+  }
+  .chartPlan {
+    gap: 8px;
+    padding: 9px;
+  }
+  #chartLabel {
+    font-size: 19px;
+  }
+  #chartPlaces {
+    max-height: 155px;
   }
 }

@@ -74,11 +74,29 @@ function verify(createStage, Scene, boxGeometry) {
   const stats = [];
   for (let i = 0; i < 16; i++) {
     for (const { scene } of [candidate, reference]) {
+      if (i === 1) scene.set("114", { position: [1, 2, 4] });
+      if (i === 2) scene.set("114", { scale: [-1, 1, 1] });
+      if (i === 3)
+        scene.set("114", {
+          material: {
+            emissive: [0, 1, 1],
+            ...(scene === reference.scene
+              ? { alphaMode: "MASK", alphaCutoff: 0 }
+              : {}),
+          },
+        });
       if (i === 4) scene.set("mask", { visible: true });
       if (i === 6) scene.set("mask", { visible: false });
       if (i === 8) scene.set("176", { position: [900, 0, 0] });
       if (i === 10) scene.set("176", { position: [-3.5, -0.5, 0] });
     }
+    reference.scene.set("383", {
+      material: {
+        alphaMode: "MASK",
+        alphaCutoff: 0,
+        emissive: [0.000214, 0.173, 1.067],
+      },
+    });
     const x = Math.sin(i) * 0.4;
     const camera = { eye: [x, 0, i < 12 ? 19 : 5], target: [x, 0, 0], fov: 1 };
     const a = candidate.draw(camera),
@@ -92,7 +110,10 @@ function verify(createStage, Scene, boxGeometry) {
       throw Error("Color mismatch on draw " + i);
     if (
       !candidate.counts.length ||
-      !candidate.counts.every((n) => n === (i === 4 || i === 5 ? 24 : 8))
+      (i === 4 || i === 5
+        ? !candidate.counts.every((n) => n === 24)
+        : !candidate.counts.includes(8) ||
+          candidate.counts.filter((n) => n !== 8).length > (i >= 3 ? 1 : 0))
     )
       throw Error(
         "Incorrect seam index binding on draw " + i + " " + candidate.counts,

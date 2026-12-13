@@ -1,4 +1,4 @@
-# AG+ Engine 10.9.0-alpha.4
+# AG+ Engine 10.9.0-alpha.5
 MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-engine
 
 Preview tools include ag-plus-engine/creation for editable scene recipes and ag-plus-engine/profiler for bounded traces. See docs/preview.md. The hosted scripts are from the previous release.

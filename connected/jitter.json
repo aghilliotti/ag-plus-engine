@@ -1,0 +1,111 @@
+{
+  "profile": {
+    "seed": 417,
+    "minimumMs": 35,
+    "maximumMs": 115
+  },
+  "events": [
+    {
+      "type": "welcome",
+      "connection": 1,
+      "ms": 119,
+      "player": 1
+    },
+    {
+      "type": "enlisted",
+      "connection": 1,
+      "ms": 236
+    },
+    {
+      "type": "welcome",
+      "connection": 2,
+      "ms": 2247,
+      "player": 2
+    },
+    {
+      "type": "enlisted",
+      "connection": 2,
+      "ms": 2675
+    },
+    {
+      "type": "cut",
+      "connection": 2,
+      "ms": 4985,
+      "remaining": 2
+    },
+    {
+      "type": "paused",
+      "connection": 1,
+      "ms": 5091,
+      "remaining": 2
+    },
+    {
+      "type": "welcome",
+      "connection": 3,
+      "ms": 5619,
+      "player": 3
+    },
+    {
+      "type": "enlisted",
+      "connection": 3,
+      "ms": 5674
+    },
+    {
+      "type": "resumed",
+      "connection": 1,
+      "ms": 5937,
+      "remaining": 2
+    },
+    {
+      "type": "won",
+      "connection": 3,
+      "ms": 7920
+    },
+    {
+      "type": "won",
+      "connection": 1,
+      "ms": 7937
+    }
+  ],
+  "observedQueueMs": {
+    "uplink": {
+      "samples": 30,
+      "p50": 91.709,
+      "p95": 113.096,
+      "p99": 114.87,
+      "max": 114.87
+    },
+    "downlink": {
+      "samples": 57,
+      "p50": 87.772,
+      "p95": 115.459,
+      "p99": 117.975,
+      "max": 117.975
+    }
+  },
+  "cutToWelcomeMs": 634,
+  "cutToResumedMs": 952,
+  "after": {
+    "sockets": 0,
+    "rooms": 0,
+    "players": 0
+  },
+  "browser": "156.0.8078.79",
+  "node": "v24.22.3",
+  "sha256": {
+    "connected/jitter.py": "7df06eb718c990920f4a497d3e2883512f58ddcf3eafe37f615b590e7d6bd108",
+    "connected/jitter.mjs": "48b6e3ba51c6d25acdddb03c6a4b52e3f38b7cebf75d618a351d27bbc09a8562",
+    "connected/check.py": "289365f1c3146414bfaa8f31cddab898bfac50888c75946d2cc040b3995a6198",
+    "connected/load.mjs": "eb7651965b47fc4e3183bd8d53ff0b8c72e149de31a21293b95fa0c39fe998c7",
+    "connected/server.js": "a4f10298985266205da6dd0f4f03f4b621e5786302d9298f10f87554f8b7afcf",
+    "connected/client.js": "71a141a1c12ee9f89f6fdc00beba096044d4e8ea53239a611261c09ec485da8a",
+    "connected/lobby.js": "4b8133dc315f31a28322b1c053741d944273e09871ee196723ab5e91dcf403ed",
+    "connected/protocol.js": "83be24b7a2488159e4ebdd28a5ffdde5bff146ec4db2bf11b73f353e185ea224",
+    "connected/beacons.js": "8ad8a9c9cce335d0c35b6748409defd0aa6c649e0c8fdef150cf3fd76456386e",
+    "Journey.html": "7b41ccdbf6cb2a7193c854872a9ac198c81c68d58f084a1cfa9f459113080770",
+    "journey/game.js": "15c7b48654f721b0c4c64396a8e27d20af9127296239843a59c4d877d74dfc21",
+    "journey/voyage.js": "a93427f0882d17d6574972d14a55f20d7e7f3087d7c4095db5a035834a9329bc",
+    "ag-native.js": "9f3f43069f1d47f49919347d622148830e7a799e09b379964c958b91e6545da7"
+  },
+  "gameCheck": "Both HUDs displayed Beacon flight. The first player received the second player\u2019s keyboard movement and observed departure."
+}

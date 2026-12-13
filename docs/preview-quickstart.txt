@@ -1,6 +1,6 @@
-AG+ Engine 10.9 Alpha 4
+AG+ Engine 10.9 Alpha 5
 
-Extract the entire folder and open Start.html. Keep all six HTML files together.
+Extract the entire folder and open Start.html. Keep all seven HTML files together.
 Use a recent browser with WebGL 2 enabled. No server is required for solo play.
 If your browser blocks file URLs, serve this folder from localhost.
 
@@ -8,13 +8,24 @@ Journey.html
   Follow the gold diamonds. Use WASD or the arrow keys, hold Space to fly
   and press E to interact. Play the songs with 1, 2 and 3. Try Watch Rock
   on the central island. Escape opens the menu and accessibility controls.
+  Press M to chart the islands. Click a destination and set a waypoint.
   Look for a child by the west bell at South Haven to begin The Last Ferry.
   Choose Kite Run from the menu to fly through eight rings. Finish East
   to unlock Reverse and race your saved ghost on a return visit.
   For online Twin Beacons, use the separate source archive. Run npm ci and
   npm run connected. Join the same online room from two browser profiles.
 
+Prism.html
+  Solve three rooms in order. The hints refer to pearl counts, dot counts
+  and the hours on a clock. Collect the gem in each room to advance.
+  Open Prism.json in Genesis to inspect or edit the whole game.
+
 Genesis.html
+  Choose Levels to add, import or reorder up to 12 rooms. Play starts
+  at the current room. Exported games always start at the first room.
+  Try "Desert shrine puzzle, code 3-1-2. Collect two gems." to generate
+  an editable combination lock. The AI toggle is optional.
+
   Try "Tropical island with a cave and eight palms. Collect three gems."
   Choose Generate. Select an object, type "Move selected up 1" and choose
   Refine. Import Helix.glb for a sample model. Select Play and collect
@@ -40,6 +51,7 @@ Field.html
 
 Compare.html
   Compare AG+, Babylon.js, PlayCanvas and two Three.js configurations.
+  Select static boxes, 288 moving or all 4,608 moving.
   Choose a width and run Quick to check compatibility. For a comparison,
   close other apps and run Full with the page visible. Save JSON for your
   records. A pixel mismatch stops the test before timing.

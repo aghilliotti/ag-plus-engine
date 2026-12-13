@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { summarize } from "../../velocity/profiler.js";
 
 const data = JSON.parse(readFileSync(process.argv[2], "utf8"));
-assert.equal(data.schema, "ag-columns-live-2");
+assert.equal(data.schema, "ag-columns-live-3");
+assert.ok(["partial", "full", "static"].includes(data.motion));
+assert.equal(data.movers, { partial: 288, full: 4608, static: 0 }[data.motion]);
 for (const version of [data.build, data.three, data.babylon, data.playcanvas])
   assert.match(version, /^\d+\.\d+\.\d+/);
 assert.ok([320, 960, 1280, 1920].includes(data.width));

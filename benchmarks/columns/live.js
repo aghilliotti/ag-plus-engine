@@ -3,8 +3,8 @@ import { summarize } from "../../velocity/profiler.js";
 const $ = (s) => document.getElementById(s);
 import { adapter } from "./adapters.js";
 import { modes, orders } from "./design.json";
-const items = level(),
-  views = ["wide", "near"];
+let items;
+const views = ["wide", "near"];
 const rows = [];
 for (const view of views)
   for (const mode of modes) {
@@ -47,7 +47,9 @@ function pose(i, view) {
 }
 let active, report, release;
 async function setup(mode) {
-  release?.();
+  const cleanup = release;
+  release = null;
+  cleanup?.();
   const canvas = document.createElement("canvas");
   canvas.width = Number($("width").value);
   canvas.height = (canvas.width * 9) / 16;
@@ -62,9 +64,15 @@ async function setup(mode) {
   return { draw, gl };
 }
 async function preview() {
+  items = level($("motion").value);
+  report = null;
+  $("save").disabled = true;
+  $("progress").value = 0;
+  present([]);
+  $("start").disabled = false;
   try {
     const { draw, gl } = await setup(modes[0]);
-    draw(pose(6, "near"));
+    draw(pose(6, "near"), Math.PI / 5);
     $("state").textContent = "Ready · 4,608 boxes";
     $("count").textContent =
       gl.drawingBufferWidth + " × " + gl.drawingBufferHeight;
@@ -73,7 +81,7 @@ async function preview() {
     $("start").disabled = true;
   }
 }
-$("width").onchange = preview;
+$("motion").onchange = $("series").onchange = $("width").onchange = preview;
 function cancel(message) {
   if (active) active.abort(new Error(message));
 }
@@ -111,7 +119,7 @@ async function run(signal) {
           const pixels = new Uint8Array(width * height * 4);
           for (const frame of [0, 10, 15, 45]) {
             signal.throwIfAborted();
-            draw(pose(frame, view));
+            draw(pose(frame, view), (frame * Math.PI) / 30);
             gl.readPixels(
               0,
               0,
@@ -154,7 +162,7 @@ async function run(signal) {
           if (gl.isContextLost()) throw Error("Graphics context lost");
           const camera = pose(i, view),
             time = performance.now();
-          const stats = draw(camera);
+          const stats = draw(camera, (i * Math.PI) / 30);
           const submitMs = performance.now() - time;
           if (i >= 0)
             frames.push({
@@ -175,7 +183,9 @@ async function run(signal) {
       }
     }
   return {
-    schema: "ag-columns-live-2",
+    schema: "ag-columns-live-3",
+    motion: $("motion").value,
+    movers: items.filter((item) => item.moving).length,
     build: AG_BUILD,
     three: THREE_BUILD,
     babylon: BABYLON_BUILD,
@@ -192,7 +202,11 @@ $("start").onclick = async () => {
   if (active) return cancel("Cancelled");
   active = new AbortController();
   $("start").textContent = "Cancel";
-  $("series").disabled = $("width").disabled = $("save").disabled = true;
+  $("motion").disabled =
+    $("series").disabled =
+    $("width").disabled =
+    $("save").disabled =
+      true;
   report = null;
   present([]);
   $("progress").value = 0;
@@ -208,7 +222,7 @@ $("start").onclick = async () => {
   } finally {
     active = null;
     $("start").textContent = "Run test";
-    $("series").disabled = $("width").disabled = false;
+    $("motion").disabled = $("series").disabled = $("width").disabled = false;
   }
 };
 $("save").onclick = () => {
@@ -217,7 +231,7 @@ $("save").onclick = () => {
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify(report)], { type: "application/json" }),
   );
-  a.download = "columns-" + report.width + ".json";
+  a.download = "columns-" + report.motion + "-" + report.width + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 };

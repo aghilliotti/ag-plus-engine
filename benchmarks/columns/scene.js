@@ -1,3 +1,4 @@
+import { bindMotion, bindBuffer, motionCounts } from "./motion.js";
 import * as T from "three";
 import { Scene, boxGeometry } from "../../src/scene.js";
 import { view, createStage } from "../../src/stage.js";
@@ -32,7 +33,8 @@ const colors = [
   [0, 9, 9],
   [9, 9, 0],
 ];
-function level() {
+function level(motion = "static") {
+  if (!Object.hasOwn(motionCounts, motion)) throw RangeError("Unknown motion");
   const rows = [];
   for (let z = 0; z < 48; z++)
     for (let x = 0; x < 96; x++) {
@@ -42,6 +44,9 @@ function level() {
       rows.push({
         position: [x - 47.5, h / 2, z - 23.5],
         h,
+        phase: x * 0.32 + z * 0.24,
+        moving:
+          motion === "full" || (motion === "partial" && (x + z * 7) % 16 === 0),
         material: (x + Math.floor(z / 2)) % 3,
         cell: Math.floor(x / 12) + Math.floor(z / 12) * 8,
       });
@@ -65,7 +70,15 @@ function native(canvas, items) {
       material: materials[material],
     }),
   );
-  const draw = (camera) => stage.draw(scene, camera);
+  const writers = new Map();
+  items.forEach((item, i) => {
+    if (item.moving) writers.set(item, scene.bindTransform(String(i)));
+  });
+  const move = bindMotion(items, (item, p) => writers.get(item)(p));
+  const draw = (camera, phase) => {
+    move?.(phase);
+    return stage.draw(scene, camera);
+  };
   draw.dispose = stage.dispose;
   return draw;
 }
@@ -100,6 +113,7 @@ function three(canvas, items, tiled) {
     if (!groups.has(id)) groups.set(id, []);
     groups.get(id).push(item);
   }
+  const updates = [];
   for (const group of groups.values()) {
     const batch = new T.InstancedMesh(
       geo,
@@ -113,9 +127,18 @@ function three(canvas, items, tiled) {
       ),
     );
     batch.computeBoundingSphere();
+    const update = bindBuffer(group, batch.instanceMatrix.array, () => {
+      batch.instanceMatrix.needsUpdate = true;
+    });
+    if (update) {
+      batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      batch.boundingSphere.radius += 1.25;
+      updates.push(update);
+    }
     scene.add(batch);
   }
-  const draw = (pose) => {
+  const draw = (pose, phase) => {
+    for (const update of updates) update(phase);
     camera.projectionMatrix.fromArray(view(pose, width / height).m);
     renderer.render(scene, camera);
     return {

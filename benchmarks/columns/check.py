@@ -20,7 +20,8 @@ trials=report["trials"]
 assert [t["mode"] for t in trials]==[modes[i] for row in orders for i in row]
 assert report["metadata"]["width"]==320 and report["metadata"]["height"]==180
 assert report["metadata"]["samples"]==4
-files=[str(base/name) for name in ["measure.js","adapters.js","scene.js","playcanvas.js","babylon.js","run.py","design.json"]]
+assert report["metadata"]["movers"]=={"static":0,"partial":288,"full":4608}[report["metadata"]["motion"]]
+files=[str(base/name) for name in ["motion.js","measure.js","adapters.js","scene.js","playcanvas.js","babylon.js","run.py","design.json"]]
 files+=["package-lock.json","src/scene.js","src/stage.js","dist/columns.js"]
 for filename in files:
     if filename == "dist/columns.js" and not Path(filename).exists():
@@ -30,6 +31,10 @@ for view in ["near", "wide"]:
     images = report["reference"][view]
     assert len(images) == 20 and len(set(images)) >= 10
     assert all(len(bytes.fromhex(h)) == 32 for h in images)
+    # These poses have matching camera coordinates after float32 projection.
+    # Moving boxes must change even when the camera revisits a position.
+    if report["metadata"]["movers"]:
+        assert images[1] != images[9] and images[11] != images[19]
     for mode in modes:
         runs = [t[view] for t in trials if t["mode"] == mode]
         for frames in runs:

@@ -33,6 +33,7 @@
       <strong role="status" id="goal"></strong>
       <div id="bearing"></div>
       <div id="side" hidden></div>
+      <div id="pinBearing" hidden></div>
       <div id="challenge" role="status" hidden></div>
     </section>
     <div id="message" role="status" hidden></div>
@@ -41,7 +42,10 @@
         <path d="M2 20L18 3l16 17-16-6Z" fill="#ffdf80" stroke="#092931" stroke-width="2.5" stroke-linejoin="round"/>
       </svg>
     </div>
-    <canvas id="chart" width="376" height="376" aria-label="Map of the islands. North is up."></canvas>
+    <button id="openChart" aria-label="Open island chart" aria-keyshortcuts="M" title="Open chart (M)">
+      <canvas id="chart" width="376" height="376" aria-hidden="true"></canvas>
+      <span>Map</span>
+    </button>
     <div id="pad" aria-label="Drag to move"><i></i></div>
     <div id="actions">
       <button id="use" aria-keyshortcuts="E" hidden></button>
@@ -61,6 +65,32 @@
       <div id="hint" role="status"></div>
     </div>
     <div id="choices"></div>
+  </dialog>
+  <dialog id="atlas" aria-labelledby="atlasTitle">
+    <div class="chartTop">
+      <div><small>EDEN · Tidekeeper</small><h2 id="atlasTitle">Island chart</h2></div>
+      <div id="coverage"></div>
+      <button id="chartClose" aria-label="Close chart">×</button>
+    </div>
+    <div class="chartGrid">
+      <div class="chartSea">
+        <canvas id="atlasMap" width="1200" height="1080" tabindex="0" aria-label="Island chart, north up" aria-describedby="chartHelp"></canvas>
+        <div id="chartHelp">Pick a destination or tap the sea. On the chart, use arrows to move the pin and Enter to set it.</div>
+      </div>
+      <section class="chartPlan">
+        <div id="chartDetail" role="status" aria-atomic="true">
+          <small id="chartType"></small>
+          <strong id="chartLabel"></strong>
+          <div id="chartDistance"></div>
+          <div id="chartNote"></div>
+        </div>
+        <div class="chartButtons">
+          <button id="chartPin" class="primary">Set waypoint</button>
+          <button id="chartClear">Clear</button>
+        </div>
+        <div id="chartPlaces" role="group" aria-label="Destinations"></div>
+      </section>
+    </div>
   </dialog>
   <div id="loading" role="status">Setting sail…</div>
   <script src="ag-native.js"></script>

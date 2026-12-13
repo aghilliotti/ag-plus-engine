@@ -1,3 +1,4 @@
+import { bindBuffer } from "./motion.js";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { Constants } from "@babylonjs/core/Engines/constants";
 import { Scene } from "@babylonjs/core/scene";
@@ -39,6 +40,7 @@ export function babylon(canvas, items, mesh, colors) {
   scene.clearColor = new Color4(0, 0, 0, 1);
   const camera = new Camera("columns", Vector3.Zero(), scene);
   const counters = new SceneInstrumentation(scene);
+  const updates = [];
   for (const [id, rgb] of colors.entries()) {
     const group = items.filter((item) => item.material === id);
     if (!group.length) continue;
@@ -59,11 +61,19 @@ export function babylon(canvas, items, mesh, colors) {
         .setTranslationFromFloats(...position)
         .copyToArray(matrices, 16 * i),
     );
-    batch.thinInstanceSetBuffer("matrix", matrices, 16, true);
+    const update = bindBuffer(group, matrices, () =>
+      batch.thinInstanceBufferUpdated("matrix"),
+    );
+    batch.thinInstanceSetBuffer("matrix", matrices, 16, !update);
+    if (update) {
+      batch.alwaysSelectAsActiveMesh = true;
+      updates.push(update);
+    }
   }
   const projection = Matrix.Identity();
   camera.freezeProjectionMatrix(projection);
-  const draw = (pose) => {
+  const draw = (pose, phase) => {
+    for (const update of updates) update(phase);
     Matrix.FromArrayToRef(view(pose, width / height).m, 0, projection);
     engine.beginFrame();
     scene.render();

@@ -123,6 +123,7 @@ export function restore(data) {
       if (id === "port" || !open(run, id)) return fresh;
       run.route.push(id);
     }
+    if (s.chart) run.chart = chartState(s.chart, s);
     run.ferry = ferryStage(s.ferry);
     run.follow = run.ferry < arrived && s.follow === true;
     if (s.done && !run.route.includes("crown")) return fresh;
@@ -255,4 +256,37 @@ export function climb(run, wall, dt, dx, dz, untimed = false) {
     return "grip";
   }
   return "up";
+}
+
+// Only discovery IDs and the selected pin persist. Labels and dynamic ferry
+// positions always come from the current voyage rather than saved text.
+export const islands = Object.keys(sites);
+export function chartState(data, run) {
+  const known = new Set(["port", ...run.route]);
+  if (run.summit) known.add("isle");
+  if (Array.isArray(data?.visited))
+    for (const id of data.visited.slice(0, 6))
+      if (islands.includes(id)) known.add(id);
+  const p = data?.pin;
+  let pin = null;
+  if (islands.includes(p) || ["watch", "kite", "ferry"].includes(p)) pin = p;
+  else if (
+    Number.isInteger(p?.x) &&
+    Number.isInteger(p?.z) &&
+    Math.abs(p.x) <= 42 &&
+    Math.abs(p.z) <= 38
+  )
+    pin = { x: p.x, z: p.z };
+  return { visited: [...known], pin };
+}
+export function discover(run, point = run) {
+  run.chart ??= chartState(null, run);
+  const seen = run.chart.visited;
+  for (const id of islands) {
+    if (!seen.includes(id) && distance(point, sites[id]) <= 8.25) {
+      seen.push(id);
+      return id;
+    }
+  }
+  return null;
 }

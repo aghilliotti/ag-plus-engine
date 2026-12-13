@@ -13,6 +13,23 @@ Try these starting points.
 
 Select any indented object in the scene tree to edit it independently. The grotto has solid walls and a passable waterfall. Moving a lamp group also moves its light. Select a reward to change its behavior. Save the project as JSON to keep the scene and actions, or export a standalone HTML game. The player needs no language model.
 
+## Create a switch puzzle
+
+Enter a description and choose **Generate**. Use **Play** to try the puzzle. The player can solve it from the starting camera. These examples use a single lock and between two and six buttons.
+
+| Prompt | Objective |
+| --- | --- |
+| Desert shrine puzzle, code 3-1-2. Collect two gems. | Click the buttons marked with three dots, one dot, then two dots. Collect both gold gems. |
+| Snowy vault with four switches in any order | Activate all four buttons in any order. Claim the gem. |
+| Island vault, any of three switches, no collectibles | Activate one button to open the door. Opening it finishes the puzzle. |
+| Neon city puzzle with six switches in descending order | Start with six dots and work down to one. A wrong choice clears the sequence. |
+
+The dots identify buttons independently of color. The hint lists the order for a sequence. A custom code must use every button number exactly once. A puzzle without a specific count defaults to three switches in offline mode. The default goal is one collectible. Specify **no collectibles** for a door-only objective. The enclosed chamber blocks the camera and clicking through the door until the condition is met.
+
+Select **Logic** to inspect and change the generated rule. If you change the sequence, keep the written hint consistent with it. **Refine** can move the entire Lockhouse group or change finishes on individual meshes. The project contains editable nodes, door rules, a short hint and ordinary collectible actions. Saving just the native scene omits the rules and behaviors.
+
+The optional model receives three extra constrained fields for puzzle prompts. These select a switch count, a condition and a pattern. An explicit code overrides the model. Genesis constructs the actual links and clue geometry. At maximum scene density, some decorative ripples, stars or bank stones are omitted to stay within 500 nodes.
+
 ## Refine an existing scene
 
 Use **Refine** beside **Generate** to make one undoable edit to a selection or a named object. The editor keeps the game title, IDs, assets, behaviors, camera and hierarchy intact. Choose **Undo** to revert all parts of the edit together.
@@ -72,7 +89,7 @@ The model selects from the following options. Genesis builds every object from s
 | accent | gold, cyan, violet, blue, pink, red, green |
 | waterfall, bridge | true or false independently |
 
-Time of day is a lighting preset. Water and vegetation use stylized static meshes. A scene contains at most 500 nodes and two shared mesh definitions. The game includes a collection objective only when the recipe requests rewards. For portable playback, save the resulting project. Model output can vary across runs.
+Time of day is a lighting preset. Water and vegetation use stylized static meshes. A scene contains at most 500 nodes and two shared mesh definitions. Ordinary scenes include a collection objective when the recipe requests rewards. Switch puzzles default to one reward. For portable playback, save the resulting project. Model output can vary across runs.
 
 ## Use the module directly
 
@@ -88,7 +105,9 @@ const project = {
   format: "genesis-1",
   title: "Valley of light",
   scene: result.scene,
-  actions: result.actions
+  actions: result.actions,
+  doors: result.doors,
+  hint: result.hint
 }
 console.log(result.mode, result.recipe, compiled.scene.size, await aiAvailability())
 ```
@@ -116,3 +135,6 @@ Run `node --test test/creation*.test.js` to check native compilation, grouped ed
 ## Authoring regression sweep
 
 Run `node benchmarks/recipe-sweep.mjs` to reproduce the [10,000-case offline sweep](../benchmarks/recipe-sweep.json). With a fixed seed the script varies theme, landmark, props, quantity, time, accent, rewards, bridge and waterfall. Each prompt must produce the intended recipe and action count. The test serializes the project as JSON, reloads it through Genesis, checks node counts and asks the native scene for its render list. The largest scene in this run contained 447 nodes. These synthetically constructed descriptions test the offline grammar and document round trip. They say nothing about language model accuracy, visual appeal or whether a human can finish every scene.
+
+
+Run `python benchmarks/creation-puzzle.py` with the same Chromium setup to check the puzzle prompt through Genesis, inspect its switch order, try an incorrect sequence, reset by activating the correct buttons, collect the rewards and repeat in a disconnected exported game. The Node tests also check native ray picking, obstruction, switch links and malformed model replies.

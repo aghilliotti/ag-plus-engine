@@ -116,24 +116,34 @@ export function stageOptions(quality = "standard") {
   };
 }
 
-// Expand each face once to preserve the low-poly facets. AG+ computes the
-// normal from derivatives when a mesh omits normal attributes.
+// AG+ derives flat face normals in the fragment shader. Reuse vertices
+// within each connected patch without smoothing any edges or changing
+// triangle order. Non-indexed patches still accept raw coordinate triples.
 function faces() {
-  const positions = [];
+  const positions = [],
+    indices = [];
+  function vertex(p) {
+    if (typeof p === "number") return p;
+    positions.push(...p);
+    return positions.length / 3 - 1;
+  }
   return {
+    vertex,
     tri(a, b, c) {
-      positions.push(...a, ...b, ...c);
+      indices.push(vertex(a), vertex(b), vertex(c));
     },
     quad(a, b, c, d) {
-      this.tri(a, b, c);
-      this.tri(c, d, a);
+      const i = vertex(a),
+        j = vertex(b),
+        k = vertex(c),
+        l = vertex(d);
+      indices.push(i, j, k, k, l, i);
     },
     finish() {
-      const count = positions.length / 3;
-      const Index = count > 65535 ? Uint32Array : Uint16Array;
+      const Index = positions.length / 3 > 65535 ? Uint32Array : Uint16Array;
       return {
         positions: new Float32Array(positions),
-        indices: Index.from({ length: count }, (_, i) => i),
+        indices: new Index(indices),
       };
     },
   };
@@ -148,13 +158,17 @@ function band(inner, outer, y0, y1, broken = false) {
     const a = shore[i],
       b = shore[(i + 1) % sectors];
     if (!inner) mesh.tri([0, y0, 0], at(b, outer, y1), at(a, outer, y1));
-    else
-      mesh.quad(
-        at(a, inner, y0),
-        at(b, inner, y0),
-        at(b, outer, y1),
-        at(a, outer, y1),
-      );
+    else {
+      const p = at(a, inner, y0),
+        q = at(b, inner, y0),
+        r = at(b, outer, y1),
+        s = at(a, outer, y1);
+      // Keep the CPU terrain panels expanded for direct triangle access.
+      if (y0 !== y1) {
+        mesh.tri(p, q, r);
+        mesh.tri(r, s, p);
+      } else mesh.quad(p, q, r, s);
+    }
   }
   return mesh.finish();
 }
@@ -164,24 +178,25 @@ function randomStream(seed = 9265) {
 }
 function lathe(profile, sides = 7) {
   const mesh = faces();
-  const point = ([y, r, x = 0], i) => [
-    x + r * cos((i * tau) / sides),
-    y,
-    r * sin((i * tau) / sides),
-  ];
+  const rows = profile.map(([y, r, x = 0]) =>
+    Array.from({ length: sides + 1 }, (_, i) =>
+      mesh.vertex([
+        x + r * cos((i * tau) / sides),
+        y,
+        r * sin((i * tau) / sides),
+      ]),
+    ),
+  );
   for (let j = 1; j < profile.length; j++)
     for (let i = 0; i < sides; i++) {
-      const a = profile[j - 1],
-        b = profile[j];
-      mesh.quad(point(a, i), point(b, i), point(b, i + 1), point(a, i + 1));
+      const a = rows[j - 1],
+        b = rows[j];
+      mesh.quad(a[i], b[i], b[i + 1], a[i + 1]);
     }
   const [top, , offset] = profile.at(-1);
+  const center = mesh.vertex([offset ?? 0, top, 0]);
   for (let i = 0; i < sides; i++)
-    mesh.tri(
-      [offset ?? 0, top, 0],
-      point(profile.at(-1), i + 1),
-      point(profile.at(-1), i),
-    );
+    mesh.tri(center, rows.at(-1)[i + 1], rows.at(-1)[i]);
   return mesh.finish();
 }
 // Arched leaf blades with a central fold and a staggered pair of notches.
@@ -190,14 +205,19 @@ function plume(offset) {
   for (let i = 0; i < 5; i++) {
     const a = (i * tau) / 5 + offset,
       length = 1.72 + 0.35 * cos(i + offset);
+    const vertices = new Map();
     function p(u, side) {
+      const key = u + side * 2;
+      if (vertices.has(key)) return vertices.get(key);
       const w = side * 0.38 * sin(PI * u),
         r = length * u;
-      return [
+      const id = mesh.vertex([
         r * cos(a) - w * sin(a),
         1.07 * sin(u * 2.72) - u * (offset + 0.2) - 0.41 * abs(w),
         r * sin(a) + w * cos(a),
-      ];
+      ]);
+      vertices.set(key, id);
+      return id;
     }
     for (let j = 0; j < 5; j++) {
       const u = j * 0.2,
@@ -287,16 +307,18 @@ function meadow([cx, cz, h, angle]) {
       const y = h + 0.16 + grassSeed() * 0.16;
       sprigs[0].tri([x - 0.023, h, z], [x + 0.023, h, z], [x, y, z]);
       const point = (b, d, lift) => [x + d * cos(b), y + lift, z + d * sin(b)];
+      const core = bloom.vertex([x, y, z]);
+      const pollen = ivory.vertex([x, y + 0.059, z]);
       for (let k = 0; k < 5; k++) {
         const b = a + (k * tau) / 5;
         bloom.quad(
-          [x, y, z],
+          core,
           point(b - 0.49, 0.077, 0.026),
           point(b, 0.127, 0.055),
           point(b + 0.49, 0.077, 0.026),
         );
         ivory.tri(
-          [x, y + 0.059, z],
+          pollen,
           point(b, 0.047, 0.024),
           point(b + tau / 5, 0.047, 0.024),
         );
@@ -310,7 +332,7 @@ function meadow([cx, cz, h, angle]) {
     const r = 0.972 / radius(cos(a + angle), sin(a + angle));
     const x = r * cos(a),
       z = r * sin(a);
-    const center = [x, heightAt(cx + x, cz + z) + 0.069, z];
+    const center = bloom.vertex([x, heightAt(cx + x, cz + z) + 0.069, z]);
     function tip(k) {
       const u = a + (k * tau) / 10,
         d = k % 2 ? 0.062 : 0.193;
@@ -318,7 +340,12 @@ function meadow([cx, cz, h, angle]) {
         pz = z + d * sin(u);
       return [px, heightAt(cx + px, cz + pz) + 0.012, pz];
     }
-    for (let k = 0; k < 10; k++) bloom.tri(center, tip(k), tip(k + 1));
+    let previous = bloom.vertex(tip(0));
+    for (let k = 1; k <= 10; k++) {
+      const current = bloom.vertex(tip(k));
+      bloom.tri(center, previous, current);
+      previous = current;
+    }
   }
   let bytes = 0;
   function node(id, source, color) {
@@ -355,6 +382,16 @@ function swell(high, clock) {
   }
   const a = Math.sqrt(9.81 * Math.hypot(0.87, 0.59)),
     b = Math.sqrt(9.81 * Math.hypot(-0.56, 1.25));
+  // sin(x + z) and cos(x + z) use separable column and row phases.
+  // Preserve double precision up to the final Float32 mesh assignment.
+  const phase = new Float64Array(4 * n);
+  for (let i = 0; i < n; i++) {
+    const x = positions[i * 3];
+    phase[4 * i] = sin(0.87 * x);
+    phase[4 * i + 1] = cos(0.87 * x);
+    phase[4 * i + 2] = sin(-0.56 * x);
+    phase[4 * i + 3] = cos(-0.56 * x);
+  }
   const rate = high ? 30 : 20;
   let previous = -1,
     previousMode;
@@ -366,21 +403,32 @@ function swell(high, clock) {
     previousMode = mode;
     const time = tick / rate,
       scale = 0.68 + 0.29 * clock(time, mode, sample)[1];
-    for (let i = 0; i < positions.length; i += 3) {
-      const x = positions[i],
-        z = positions[i + 2];
-      const p = 0.87 * x + 0.59 * z - a * time,
-        q = -0.56 * x + 1.25 * z - b * time;
-      positions[i + 1] = -0.05 + scale * (0.03 * sin(p) + 0.019 * sin(q));
-      if (high) {
-        const u = 0.03 * scale * cos(p),
-          v = 0.019 * scale * cos(q);
-        const dx = 0.87 * u - 0.56 * v,
-          dz = 0.59 * u + 1.25 * v;
-        const inv = 1 / Math.sqrt(1 + dx * dx + dz * dz);
-        mesh.normals[i] = -dx * inv;
-        mesh.normals[i + 1] = inv;
-        mesh.normals[i + 2] = -dz * inv;
+    for (let row = 0, i = 0; row < n; row++) {
+      const z = positions[i + 2];
+      const p = 0.59 * z - a * time,
+        q = 1.25 * z - b * time;
+      const sp = sin(p),
+        cp = cos(p),
+        sq = sin(q),
+        cq = cos(q);
+      for (let j = 0; j < phase.length; j += 4, i += 3) {
+        const sx = phase[j],
+          cx = phase[j + 1],
+          sy = phase[j + 2],
+          cy = phase[j + 3];
+        positions[i + 1] =
+          -0.05 +
+          scale * (0.03 * (sx * cp + cx * sp) + 0.019 * (sy * cq + cy * sq));
+        if (high) {
+          const u = 0.03 * scale * (cx * cp - sx * sp),
+            v = 0.019 * scale * (cy * cq - sy * sq);
+          const dx = 0.87 * u - 0.56 * v,
+            dz = 0.59 * u + 1.25 * v;
+          const inv = 1 / Math.sqrt(1 + dx * dx + dz * dz);
+          mesh.normals[i] = -dx * inv;
+          mesh.normals[i + 1] = inv;
+          mesh.normals[i + 2] = -dz * inv;
+        }
       }
     }
     mesh.revision++;

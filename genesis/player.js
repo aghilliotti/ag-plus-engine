@@ -33,12 +33,9 @@ export function pose(animations, time) {
   }
 }
 
-export function play(canvas, stage, project, report, assets) {
-  const { scene, physics, camera, seekModels } = compileGenesis(
-    project,
-    AGPlus,
-    assets,
-  );
+export function play(canvas, stage, project, report, assets, prepared) {
+  const { scene, physics, camera, seekModels } =
+    prepared ?? compileGenesis(project, AGPlus, assets);
   const held = new Set(),
     abort = new AbortController();
   let count = 0,
@@ -70,10 +67,17 @@ export function play(canvas, stage, project, report, assets) {
       : animations.some((a) => a.type === "switch")
         ? "Click a switch to toggle its target"
         : "Explore the scene";
+    const hint =
+      doors && !doors.complete && typeof project.hint === "string"
+        ? project.hint.slice(0, 200)
+        : "";
     report(
       doors
-        ? [doors.report(), total ? prompt : ""].filter(Boolean).join("   •   ")
+        ? [hint, doors.report(), total ? prompt : ""]
+            .filter(Boolean)
+            .join("   •   ")
         : prompt,
+      !!(total || doors) && count === total && (!doors || doors.complete),
     );
   };
   update();
@@ -192,13 +196,125 @@ export function play(canvas, stage, project, report, assets) {
   };
 }
 
+// A level transition owns its animation loop, controls and renderer. The
+// editor can lend its existing stage when testing the currently open level.
+export function runGame(
+  canvas,
+  game,
+  assets,
+  controls,
+  report,
+  start = 0,
+  borrow = null,
+) {
+  const levels = game.format === "genesis-game-1" ? game.levels : [game];
+  let timer,
+    stop,
+    stage,
+    current,
+    won = false,
+    disposed = false;
+  function leave() {
+    clearTimeout(timer);
+    stop?.();
+    stop = null;
+    if (stage !== borrow) stage?.dispose();
+    stage = null;
+  }
+  function button(text, action) {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.onclick = action;
+    controls.append(b);
+    return b;
+  }
+  controls.replaceChildren();
+  const badge = document.createElement("small");
+  controls.append(badge);
+  button(levels.length > 1 ? "Retry level" : "Restart", () => enter(current));
+  if (levels.length > 1) button("Restart game", () => enter(0));
+  const next = levels.length > 1 ? button("Continue", () => advance()) : null;
+  function advance() {
+    if (current + 1 < levels.length) enter(current + 1);
+    else {
+      clearTimeout(timer);
+      won = true;
+      next.hidden = true;
+      report("Game complete · " + levels.length + " levels");
+    }
+  }
+  function enter(index) {
+    if (disposed) return;
+    leave();
+    current = index;
+    won = false;
+    const level = levels[index];
+    const hasGoal =
+      level.actions.some((a) => a.type === "collect") || !!level.doors?.length;
+    badge.textContent =
+      levels.length > 1
+        ? index + 1 + " / " + levels.length + " · " + level.title
+        : "";
+    if (next) {
+      next.hidden = hasGoal;
+      next.textContent = index === levels.length - 1 ? "Finish" : "Continue";
+    }
+    try {
+      const compiled = compileGenesis(level, AGPlus, assets);
+      stage = (index === start && borrow) || stageFor(canvas, compiled);
+      stop = play(
+        canvas,
+        stage,
+        level,
+        (message, complete) => {
+          if (won) return;
+          if (!complete || !next) return report(message);
+          won = true;
+          if (index === levels.length - 1) return advance();
+          report("Level complete · Next up · " + levels[index + 1].title);
+          next.hidden = false;
+          timer = setTimeout(advance, 1200);
+        },
+        assets,
+        compiled,
+      );
+    } catch (error) {
+      leave();
+      report("Could not start " + level.title + " · " + error.message);
+    }
+  }
+  enter(start);
+  return () => {
+    disposed = true;
+    leave();
+    controls.replaceChildren();
+  };
+}
+
 export function standalone(project, sdk) {
   if (/<[/]script/i.test(sdk))
     throw Error("Unexpected script terminator in SDK.");
   const payload = JSON.stringify(project).replaceAll("<", "\\u003c");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AG+ Genesis</title>
-<style>body{margin:0;color:white;background:#182130;font:15px system-ui}canvas{width:100vw;height:100dvh;display:block;touch-action:none}aside{position:absolute;top:16px;left:16px;background:#111b2add;padding:14px;border-radius:10px;line-height:1.7}button{background:#92fada;color:#102726;border:0;padding:6px 12px;border-radius:5px;cursor:pointer}small{display:block}</style>
-<canvas></canvas><aside><b></b> · <span></span><small>Drag to look · WASD to fly · Q/E down/up</small><button>Restart</button></aside>
+<style>
+body{margin:0;color:white;background:#182130;font:15px system-ui}
+canvas{width:100vw;height:100dvh;display:block;touch-action:none}
+aside,#run{position:fixed;pointer-events:none;background:#111b2ae6;padding:10px 14px;border-radius:10px;line-height:1.4}
+aside{top:10px;left:10px;max-width:min(460px,calc(100vw - 48px));max-height:19dvh;overflow:hidden;overflow-wrap:anywhere}
+small,b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+aside>small{color:#c1cedf;margin-top:3px}
+#run{bottom:10px;right:10px;max-width:calc(100vw - 52px);padding:6px;text-align:right}
+#run small:not(:empty){padding:2px 4px 5px}
+#run button{pointer-events:auto;background:#92fada;color:#102726;border:0;padding:7px 10px;border-radius:5px;cursor:pointer;margin:2px}
+@media(any-pointer:coarse){#run{max-width:calc(100vw - 172px)}}
+@media(max-width:720px),(max-height:580px){
+aside{font-size:12px;line-height:1.25;top:4px;left:4px;right:4px;max-width:none;padding:6px 9px}
+aside>small,aside>b{display:none}
+#run{bottom:5px;right:5px}
+#run button{font-size:12px;padding:6px}
+}
+</style>
+<canvas></canvas><aside><b></b><span></span><small>Drag to look · WASD to fly · Q/E down/up</small></aside><div id="run"></div>
 <script type="application/json" id="data">${payload}</script>
 <script>${sdk}\n</script>
 <script>
@@ -208,6 +324,7 @@ const stageFor=${stageFor};
 const pose=${pose};
 const doorRuntime=${doorRuntime};
 const play=${play};
+const runGame=${runGame};
 const game=JSON.parse(document.getElementById("data").textContent);
 document.title=document.querySelector('b').textContent=game.title;
 const canvas=document.querySelector("canvas");
@@ -216,10 +333,9 @@ resize();addEventListener("resize",resize);
 const report=text=>document.querySelector("span").textContent=text;
 (async()=>{try{
 const assets=new Map();
-await decodeAssets(game.assets??[],AGPlus,assets);
-const stage=stageFor(canvas,compileGenesis(game,AGPlus,assets));
-let stop=play(canvas,stage,game,report,assets);
-document.querySelector("button").onclick=()=>{stop();stop=play(canvas,stage,game,report,assets)};
+const levels=game.format==="genesis-game-1"?game.levels:[game];
+await decodeAssets(levels.flatMap(l=>l.assets??[]),AGPlus,assets);
+runGame(canvas,game,assets,document.getElementById("run"),report);
 }catch(error){report(error.message)}})();
 </script></html>`;
 }

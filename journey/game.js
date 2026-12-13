@@ -1,3 +1,4 @@
+import { atlasUI, location as landmark } from "./atlas.js";
 import {
   channel,
   arrived,
@@ -31,6 +32,7 @@ import { connectJourney } from "../connected/client.js";
 import { dress } from "./art.js";
 import {
   sites,
+  discover,
   cliff,
   climb,
   atCliff,
@@ -161,6 +163,11 @@ function settings() {
   );
 }
 function guide() {
+  if (!trial && !boat && !wall && run.chart?.pin) {
+    const pin = landmark(run.chart.pin, run);
+    notify(pin.name + " · " + directions(run, pin));
+    return;
+  }
   if (boat || (!wall && !trial && run.follow)) {
     notify(ferryDirections());
     return;
@@ -362,6 +369,7 @@ function newGame() {
   ghost = null;
   wall = null;
   run = begin();
+  discover(run);
   save();
   resume();
   notify("Two temples are calling. Sail west for water or east for wind.");
@@ -492,8 +500,27 @@ function victory() {
     ],
   );
 }
+const atlasModal = $("atlas");
+let atlas,
+  crewPositions = [];
+function openAtlas() {
+  if (!atlas || finale || atlasModal.open) return;
+  if (menu.open) resume();
+  clearInput();
+  save();
+  atlas.open({
+    run,
+    pose: trial?.pose ?? boat ?? run,
+    peers: crewPositions,
+    highScore: !!records[0],
+    trial,
+    boat,
+    wall,
+  });
+}
+$("openChart").onclick = openAtlas;
 function pause() {
-  if (menu.open || finale) return;
+  if (menu.open || finale || atlasModal.open) return;
   if (boat) {
     show(
       "The Last Ferry · " + (run.ferry - 2) + " / 5 bells",
@@ -503,6 +530,7 @@ function pause() {
       [
         ["Resume sailing", resume],
         ["Accessibility", settings],
+        ["Island chart", openAtlas],
         ["Read journal", () => logbook()],
         ["Drop anchor", dropAnchor],
       ],
@@ -517,6 +545,7 @@ function pause() {
       [
         ["Resume", resume],
         ["Accessibility", settings],
+        ["Island chart", openAtlas],
         ["Restart circuit", () => startTrial(trial.reverse, trial.practice)],
         ["Back to voyage", leaveTrial],
       ],
@@ -535,6 +564,7 @@ function pause() {
     [
       [run.done ? "Keep exploring" : "Resume", resume],
       ["Accessibility", settings],
+      ["Island chart", openAtlas],
       [
         "Directions",
         () => {
@@ -676,6 +706,15 @@ const controls = [
 addEventListener("keydown", (e) => {
   if (finale) return;
   if (e.target.closest("#crew") || e.metaKey || e.altKey || e.ctrlKey) return;
+  if (e.code === "KeyM" && !menu.open) {
+    e.preventDefault();
+    if (!e.repeat) {
+      if (atlasModal.open) atlasModal.close();
+      else openAtlas();
+    }
+    return;
+  }
+  if (atlasModal.open) return;
   if (menu.open) {
     if (!$("puzzle").hidden && !e.repeat && /^[123]$/.test(e.key))
       play(Number(e.key));
@@ -757,9 +796,14 @@ function padActions(state) {
     state.cancel ||
     state.use ||
     state.guide ||
-    state.pause
+    state.pause ||
+    state.map
   )
     controllerHints(true);
+  if (atlasModal.open) {
+    atlas.handle(state);
+    return;
+  }
   if (menu.open) {
     if (state.cancel || state.pause) {
       resume();
@@ -778,7 +822,8 @@ function padActions(state) {
     }
     if (state.accept && menu.contains(document.activeElement))
       document.activeElement.click();
-  } else if (state.pause) pause();
+  } else if (state.map) openAtlas();
+  else if (state.pause) pause();
   else if (state.use) use();
   else if (state.guide) guide();
   else if (state.accept && prefs.toggle) latched = !latched;
@@ -878,6 +923,17 @@ function chart(peers, run) {
     c.fillStyle = "#ffdd7a";
     c.fillText("▲", cliff.x * 3, cliff.z * 3 + 6);
   }
+  if (!trial && !boat && run.chart?.pin) {
+    const pin = landmark(run.chart.pin, run);
+    c.beginPath();
+    c.moveTo(run.x * 3, run.z * 3);
+    c.lineTo(pin.x * 3, pin.z * 3);
+    c.strokeStyle = "#8effec";
+    c.lineWidth = 3;
+    c.stroke();
+    circle(pin.x, pin.z, 15, "#04323d99", "#90ffeb");
+    circle(pin.x, pin.z, 5, "#a6fff1");
+  }
   for (const p of peers) circle(p.x, p.z, 8, "#f5a1db", "#132d30");
   c.save();
   c.translate(run.x * 3, run.z * 3);
@@ -897,11 +953,22 @@ function chart(peers, run) {
 }
 function hud(mode, peers) {
   const key = padActive ? "X · " : "E · ";
-  $("side").hidden = !run.follow || !!boat || !!trial || !!wall;
+  const pin = !boat && !trial && !wall && landmark(run.chart?.pin, run);
+  $("pinBearing").hidden = !pin;
+  if (pin) text("pinBearing", "⚑ " + pin.name + " · " + directions(run, pin));
+  $("side").hidden = !!pin || !run.follow || !!boat || !!trial || !!wall;
   if (!$("side").hidden) text("side", "Ferry · " + ferryDirections());
   text("verb", boat ? "Sail" : trial ? "Boost" : "Fly");
   text("padVerb", boat ? "Sail" : trial ? "Boost" : "Fly");
-  $("courseNeedle").hidden = !trial && !boat;
+  $("courseNeedle").hidden =
+    !trial && !boat && (!pin || distance(pin, run) < 1.5);
+  if (pin) {
+    const angle = Math.atan2(pin.x - run.x, run.z - pin.z);
+    $("courseNeedle").style.transform =
+      "rotate(" +
+      (quiet ? (Math.round(angle / (Math.PI / 4)) * Math.PI) / 4 : angle) +
+      "rad)";
+  }
   if (boat) {
     const next = ferryTarget(run.ferry, true);
     const angle = Math.atan2(next.x - boat.x, boat.z - next.z);
@@ -1066,6 +1133,14 @@ function launch() {
     targetFPS: high ? 60 : 45,
     maxPixels: high ? 2073600 : 1280000,
   });
+  discover(run);
+  atlas = atlasUI(world.height, (pin) => {
+    clearInput();
+    save();
+    notify(
+      pin ? landmark(pin, run).name + " · Waypoint set" : "Waypoint cleared",
+    );
+  });
   const club = connectJourney();
   club.mount($("crew"));
   club.subscribe((state) => {
@@ -1091,9 +1166,15 @@ function launch() {
     const input = readPad();
     const lobbyOpen =
       $("crew").firstElementChild?.shadowRoot?.querySelector("dialog")?.open;
-    const wasOpen = menu.open;
+    const wasOpen = menu.open || atlasModal.open;
     if (!finale && !document.hidden && !lobbyOpen) padActions(input);
-    if (wasOpen || menu.open || document.hidden || lobbyOpen) {
+    if (
+      wasOpen ||
+      menu.open ||
+      atlasModal.open ||
+      document.hidden ||
+      lobbyOpen
+    ) {
       paused = true;
       requestAnimationFrame(frame);
       return;
@@ -1223,7 +1304,7 @@ function launch() {
       !trial && !run.done && run.route.includes("crown"),
     );
     club.update({ x, y, z, yaw });
-    const peers = club.peers();
+    const peers = (crewPositions = club.peers());
     mode.beacon = !trial && challenge?.won;
     mode.laurel =
       !trial &&
@@ -1276,6 +1357,19 @@ function launch() {
     }
     stage.draw(scene, camera);
     if (now - lastHUD > 0.065) {
+      if (!trial && !boat) {
+        const found = discover(run);
+        if (found) {
+          save();
+          if ($("message").hidden && !menu.open)
+            notify(
+              sites[found].name +
+                " · " +
+                run.chart.visited.length +
+                " / 6 islands charted",
+            );
+        }
+      }
       hud(mode, peers);
       lastHUD = now;
     }

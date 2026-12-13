@@ -1,6 +1,13 @@
 // Genesis prompt -> bounded recipe -> editable native scene. Both the browser
 // model and the offline parser have exactly the same construction vocabulary.
 import { constrainedResponse } from "./model.js";
+import {
+  addPuzzle,
+  extractPuzzle,
+  puzzlePlan,
+  puzzleSchema,
+  requestsPuzzle,
+} from "./puzzle.js";
 import { buildScene } from "./landscape.js";
 
 const fields = {
@@ -166,18 +173,24 @@ export async function aiAvailability() {
   }
 }
 
-async function modelRecipe(prompt, signal) {
-  return validate(
-    await constrainedResponse(
-      "Design a 3D diorama from the description below. Return only a JSON object. " +
-        "focus is the central landmark. props is a repeated object and count is its quantity. " +
-        "collectibles is the number of clickable gems. Set to zero unless requested. Respect requested quantities and omissions. For a hidden cave use focus cave. " +
-        "Choose the nearest available options for other requests. Description: " +
-        JSON.stringify(prompt),
-      schema,
-      signal,
-    ),
+async function modelRecipe(prompt, signal, puzzle) {
+  const instruction = puzzle
+    ? "Make a playable puzzle. Specify switchCount (2–6), condition (any one switch, all in any order, or an ordered sequence), and pattern (ascending, descending, or alternating outermost numbers). Default to one collectible unless explicitly omitted. "
+    : "Set collectibles to zero unless requested. ";
+  const reply = await constrainedResponse(
+    "Design a 3D diorama from the description below. Return only a JSON object. " +
+      "focus is the central landmark. props is a repeated object and count is its quantity. " +
+      "collectibles is the number of clickable gems. Respect requested quantities and omissions. For a hidden cave use focus cave. " +
+      instruction +
+      "Choose the nearest available options for other requests. Description: " +
+      JSON.stringify(prompt),
+    puzzle ? puzzleSchema(schema) : schema,
+    signal,
   );
+  const { base, puzzle: details } = puzzle
+    ? extractPuzzle(reply)
+    : { base: reply };
+  return { recipe: validate(base), details };
 }
 
 export async function generateScene(prompt, { useAI = false, signal } = {}) {
@@ -186,10 +199,11 @@ export async function generateScene(prompt, { useAI = false, signal } = {}) {
     throw new TypeError("Describe a scene in 1–1000 characters.");
   }
   const text = prompt.trim().toLowerCase().replace(/\s+/g, " ");
-  let recipe, warning;
+  const puzzle = requestsPuzzle(text);
+  let recipe, warning, details;
   if (useAI === true) {
     try {
-      recipe = await modelRecipe(prompt, signal);
+      ({ recipe, details } = await modelRecipe(prompt, signal, puzzle));
     } catch (error) {
       signal?.throwIfAborted();
       if (error?.name === "AbortError") throw error;
@@ -200,7 +214,9 @@ export async function generateScene(prompt, { useAI = false, signal } = {}) {
   signal?.throwIfAborted();
   const mode = recipe ? "ai" : "local";
   recipe ??= validate(parse(text));
+  if (puzzle) recipe.puzzle = puzzlePlan(text, recipe, details);
   const scene = buildScene(recipe, text);
+  const rules = puzzle ? addPuzzle(scene, recipe) : {};
   const actions = scene.nodes
     .filter((n) => n.parent === "Treasure")
     .map((n) => ({
@@ -208,5 +224,5 @@ export async function generateScene(prompt, { useAI = false, signal } = {}) {
       type: "collect",
       speed: 1,
     }));
-  return { scene, actions, recipe, mode, warning };
+  return { scene, actions, recipe, mode, warning, ...rules };
 }

@@ -84,6 +84,7 @@ try {
     "creation/landscape.js",
     "creation/model.js",
     "creation/layout.js",
+    "creation/puzzle.js",
     "src/reflection.js",
     "src/motion-history.js",
     "src/reflection-cache.js",

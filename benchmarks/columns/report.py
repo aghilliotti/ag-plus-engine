@@ -27,7 +27,7 @@ footer{font-size:13px;color:#455758;margin:28px 0}
 </style><body>
 <strong>AG+ ENGINE &nbsp; / &nbsp; WEBGL 2</strong>
 <h1>One scene, four engines</h1>
-<p>4,608 boxes at 320 × 180 with four samples per pixel. All 2,000 measured frames matched the corresponding reference images. Total times include a blocking pixel readback. Submission ends when the draw call returns. All times are in milliseconds. Lower is faster.</p>
+<p>4,608 boxes with """ + format(data["metadata"]["movers"],",") + """ moving on each draw at 320 × 180 with four samples per pixel. All 2,000 measured frames matched the corresponding reference images. Total times include a blocking pixel readback. Submission includes animation, transform updates and the draw call. All times are in milliseconds. Lower is faster.</p>
 """)
 maximum=max(v["total"] for group in data["summary"].values() for v in group.values())
 for view,title in [("near","Close view"),("wide","Wide view")]:

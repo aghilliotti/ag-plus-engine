@@ -8,15 +8,25 @@ Open [Genesis](../Genesis.html) from an HTTP server at the repository root. The 
 2. Select **+ Orb**. In the inspector, change its color and choose **Collect on click**. The score target now includes this object. The Motion slider previews ten seconds of movement on a temporary copy. Dragging in the viewport or making an edit resets the preview.
 3. Select **Move**, then drag the orb to move it horizontally. Hold Shift while dragging to change height. The numbers in the inspector are local to the object's parent. Editing rotation normalizes its four quaternion components. Focus centers the view on the selected object's origin. Drag in Orbit mode and scroll to zoom. Use **Set start view** to make that camera the starting view in Play and the export.
 4. Select **Export HTML** to download the game, its engine and its controls in one file. **Save JSON** downloads the editable project. Use Open to recover this file or import a native [scene document](native.md). The editor retains one local project per origin when local storage is available. Keep downloaded backups before clearing browser data. Undo and redo cover up to 50 edits in the current session. Older states may be discarded when retaining more than two distinct GLB collections would keep too many decoded images in memory.
-5. Try “Snowy valley with eight pines and collect four gems” in the generation field. **Generate** replaces the project and can be undone. By default the generator runs offline. See [generation options](creation.md) for on-device AI availability and constraints.
+5. Try “Snowy valley with eight pines and collect four gems” in the generation field. **Generate** replaces the current level and can be undone. By default the generator runs offline. See [generation options](creation.md) for on-device AI availability and constraints.
 
 Objects may share materials. Changing an object's material makes its own copy. Duplicating a group copies its complete branch, actions and associated lights. Deleting it removes those references. Lights are capped at 16. Motion and collection behaviors require non-solid mesh leaves. Keep collectibles visible and accessible. Solid meshes block the camera with a world-axis-aligned box. Hidden solids remain solid. No gravity is applied to the free camera.
+
+## Build a game with levels
+
+1. Start on Beacon Isle. In the left sidebar, choose **Levels**, then **+ Star Gate**. Open Levels again and move Star Gate up to the first position. Add **Tide Lock** as your final level. Name the game in the Levels panel. Rename the selected level in the top toolbar.
+2. Use the level selector above Scene to change scenes. **Copy**, **Remove**, the arrow buttons and **Import JSON** in Levels modify the order or membership. Import JSON appends an existing single-level project or native scene. The main **Open** button replaces the entire game. Undo covers edits, order changes, imports and removals. Switching the editor view alone does not create a history entry.
+3. Use **Play** to start from the current level. Use **Levels → Play from level 1** to test the whole game. Click the central gold star. After 1.2 seconds, Beacon Isle loads. Collect its three sunstones to reach Tide Lock, open the vault and collect the heart. You should see **Game complete**.
+4. **Retry level** resets this level, including doors and pickups. **Restart game** starts the first level again. **Stop** returns to the level you were editing. In an exploration level without collectibles or doors, use **Continue** or **Finish** to leave. Buttons for progression stay hidden until the player has met all objectives in a challenge level.
+5. **Save JSON** downloads editable levels and the current editor selection. **Export HTML** embeds all scenes and runs from level 1, even when another level is selected. Player progress lasts until restart or page reload.
+
+A multi-level game uses the `genesis-game-1` format with a `title`, a zero-based `active` editor index and an ordered `levels` array. Each level is a complete `genesis-1` project with its own node IDs, camera, lights, actions and asset bindings. A single level saves in the original format. Up to 12 levels fit in one game. Keep the complete JSON file under 16 MiB. GLB budgets are shared by the game, including repeated files across levels. Save a JSON backup when the browser cannot retain the local copy.
 
 ## Import a GLB
 
 Use **+ GLB** or drop a self-contained binary glTF 2.0 file on the viewport. Genesis places the model between the current camera and its target. It preserves local transforms below an outer group and a centering transform. Move or scale the outer group for the whole asset. Use the Embedded assets list to find the first primitive. Materials remain editable per primitive. An imported texture multiplies its color factor, so painting a textured mesh tints the original map.
 
-Try **Refine** with “Move selected up 1” or “Turn selected 45 degrees”. Edits preserve the imported geometry. Choose **Generate** to replace the entire project. Undo reverses either change. Original GLB bytes travel inside saved project JSON and exported HTML, including metadata. Only distribute assets you have the rights to share.
+Try **Refine** with “Move selected up 1” or “Turn selected 45 degrees”. Edits preserve the imported geometry. Choose **Generate** to replace this level. Undo reverses either change. Original GLB bytes travel inside saved project JSON and exported HTML, including metadata. Only distribute assets you have the rights to share.
 
 - See the [native model subset](model.md) for supported geometry, embedded PNG/JPEG maps and lights. The editor shows the default pose until Motion or Play runs. Animated imports start with the first available clip enabled.
 - Up to eight GLBs fit in a project, totaling 3 MiB before base64 encoding. Each file may expand to 512 nodes. Together the initial poses may have 500,000 vertices, one million triangles and eight megapixels of decoded textures. Normal SDK limits also apply. Duplicate instances share decoded geometry, with an overall ceiling of two million GLB vertices and four million GLB triangles including copies.
@@ -77,7 +87,7 @@ world.seekModels?.(0.25); // Absolute time in seconds
 for (const model of cache.values()) model.dispose();
 ```
 
- The player reads actions separately. An action has a node ID, type (spin, float, collect or switch) and speed multiplier from 0.1 through 10. Each object supports one behavior. A switch also has a target node ID in `target` and ignores speed.
+The player reads actions separately. An action has a node ID, type (spin, float, collect or switch) and speed multiplier from 0.1 through 10. Each object supports one behavior. A switch also has a target node ID in `target` and ignores speed.
 
 ```json
 {
@@ -102,3 +112,5 @@ Genesis accepts JSON files up to 16 MiB. It targets small native scenes with box
 - `GENESIS_FILE=1 python genesis/animation-check.py` generates Sunwing, compares the two poses, verifies recovery and rest-pose undo, then checks for actual image changes in the exported HTML player with networking disabled.
 
 - `node test/genesis-doors.test.js` checks collision release, ordered resets, references and duplication. `python genesis/logic-check.py` solves Tide Lock in both the source editor and a temporary bundled editor, tests rule editing and undo, then checks offline play and restart. This script does not write to `dist`.
+
+- `node test/genesis-levels.test.js` checks JSON compatibility and campaign editing. `python genesis/levels-check.py` creates and reopens a three-level game in both source and temporary bundled editors. It checks automatic victory transitions, manual exploration, replay and an offline standalone export.

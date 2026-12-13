@@ -1,3 +1,5 @@
+import { single, archive, gameAssets, openGame, editLevels } from "./levels.js";
+import { levelMenu } from "./level-menu.js";
 import { editLogic } from "./logic.js";
 import { tideLock, copyDoors } from "./doors.js";
 import { refineScene } from "../creation/refine.js";
@@ -18,7 +20,7 @@ import {
   privateMaterial,
   branch,
 } from "./project.js";
-import { play, stageFor, standalone, pose } from "./player.js";
+import { runGame, stageFor, standalone, pose } from "./player.js";
 import { profileStage } from "../velocity/profiler.js";
 import { generateScene, aiAvailability } from "../creation/generate.js";
 
@@ -29,7 +31,8 @@ let importing = false;
 const storage = "ag-genesis-1",
   undo = [],
   redo = [];
-let project,
+let campaign,
+  project,
   world,
   stage,
   selected,
@@ -56,10 +59,15 @@ function button(parent, text, fn) {
 }
 
 function snapshot() {
-  return { project, selected, view: clone(view) };
+  return { campaign, selected, view: clone(view) };
 }
-function install(data, id, customView) {
+function install(data, id, customView, replacement) {
   const loaded = loadProject(data, AGPlus, cache);
+  const game =
+    replacement ??
+    (campaign
+      ? editLevels(campaign, "replace", campaign.active, loaded.project)
+      : single(loaded.project));
   if (
     !stage ||
     JSON.stringify(loaded.compiled.lights) !== JSON.stringify(world.lights) ||
@@ -76,6 +84,7 @@ function install(data, id, customView) {
     stage?.dispose();
     stage = next;
   }
+  campaign = game;
   project = loaded.project;
   world = loaded.compiled;
   selected = id && world.scene.has(id) ? id : project.scene.nodes[0]?.id;
@@ -86,6 +95,13 @@ function install(data, id, customView) {
 }
 function render(save = true) {
   $("title").value = project.title;
+  $("level-select").replaceChildren(
+    ...campaign.levels.map(
+      (l, i) => new Option(i + 1 + " · " + l.title, String(i)),
+    ),
+  );
+  $("level-select").value = String(campaign.active);
+  $("level-select").disabled = campaign.levels.length < 2;
   $("undo").disabled = !undo.length;
   $("redo").disabled = !redo.length;
   $("count").textContent = world.scene.size;
@@ -94,7 +110,7 @@ function render(save = true) {
     : "Logic";
   if (save) {
     try {
-      localStorage.setItem(storage, JSON.stringify(project));
+      localStorage.setItem(storage, JSON.stringify(archive(campaign)));
       $("saved").textContent = "Saved locally";
     } catch {
       $("saved").textContent = "Unsaved · Save JSON";
@@ -169,10 +185,10 @@ function library() {
   // Keep decoded image resources alive for both history stacks.
   const used = new Set(
     [
-      project,
-      ...undo.map((s) => s.project),
-      ...redo.map((s) => s.project),
-    ].flatMap((p) => (p.assets ?? []).map((a) => a.data)),
+      campaign,
+      ...undo.map((s) => s.campaign),
+      ...redo.map((s) => s.campaign),
+    ].flatMap((g) => gameAssets(g).map((a) => a.data)),
   );
   for (const [data, model] of cache)
     if (!used.has(data)) {
@@ -180,11 +196,11 @@ function library() {
       cache.delete(data);
     }
 }
-function commit(next, id, customView) {
+function commit(next, id, customView, replacement) {
   if (stop) return;
   const prev = snapshot();
   try {
-    install(next, id, customView);
+    install(next, id, customView, replacement);
   } catch (e) {
     status(e.message);
     inspector();
@@ -195,10 +211,10 @@ function commit(next, id, customView) {
   if (undo.length > 50) undo.shift();
   // Repeated edits of one scene share its GLB decodes. Retain at most two
   // distinct model collections so high-resolution maps don't fill memory.
-  const kept = new Set((project.assets ?? []).map((a) => a.data));
+  const kept = new Set(gameAssets(campaign).map((a) => a.data));
   let collections = 1;
   for (let i = undo.length - 1; i >= 0; i--) {
-    const assets = undo[i].project.assets ?? [];
+    const assets = gameAssets(undo[i].campaign);
     if (assets.some((a) => !kept.has(a.data)) && ++collections > 2) {
       undo.splice(0, i + 1);
       break;
@@ -219,7 +235,12 @@ function history(from, to) {
   $("filter").value = "";
   const prev = snapshot(),
     item = from.at(-1);
-  install(item.project, item.selected, item.view);
+  install(
+    item.campaign.levels[item.campaign.active],
+    item.selected,
+    item.view,
+    item.campaign,
+  );
   from.pop();
   to.push(prev);
   status();
@@ -786,7 +807,58 @@ $("focus").onclick = () => {
   view.eye = view.target.map((v, i) => v + d[i] * 5);
   draw();
 };
-$("play").onclick = () => {
+function navigate(index) {
+  if (stop) return;
+  const game = editLevels(campaign, "edit", index);
+  install(game.levels[index], undefined, undefined, game);
+  $("filter").value = "";
+  status();
+  mode(false);
+  render();
+}
+function applyCampaign(game) {
+  return commit(game.levels[game.active], undefined, undefined, game);
+}
+function manage() {
+  pauseScrub();
+  const dialog = $("level-menu");
+  levelMenu(campaign, (op, index, value) => {
+    if (op === "edit") {
+      navigate(index);
+      dialog.close();
+      return;
+    }
+    if (op === "play") {
+      dialog.close();
+      startPlay(0);
+      return;
+    }
+    if (op === "import") {
+      $("level-file").click();
+      return;
+    }
+    try {
+      const game = editLevels(campaign, op, index, value);
+      if (!applyCampaign(game)) throw Error($("status").textContent);
+      if (op === "append" || op === "duplicate") dialog.close();
+      else if (op !== "title") manage();
+    } catch (error) {
+      dialog.querySelector(".level-warning").textContent = error.message;
+    }
+  });
+}
+$("level-select").onchange = () => navigate(Number($("level-select").value));
+$("levels").onclick = manage;
+$("level-file").onchange = () => {
+  const f = $("level-file").files[0];
+  $("level-file").value = "";
+  if (!f) return;
+  $("level-menu").close();
+  openFile(f, false, true);
+};
+
+$("play").onclick = () => startPlay(campaign.active);
+function startPlay(index) {
   drag = null;
   clearTime();
   if (stop) {
@@ -795,12 +867,14 @@ $("play").onclick = () => {
     $("play").textContent = "▶︎ Play";
     mode(moving, sculpting);
   } else {
-    stop = play(
+    stop = runGame(
       canvas,
-      stage,
-      project,
-      (text) => ($("objective").textContent = text),
+      campaign,
       cache,
+      $("run"),
+      (text) => ($("objective").textContent = text),
+      index,
+      index === campaign.active ? stage : null,
     );
     $("play").textContent = "■ Stop";
     $("guide").textContent =
@@ -809,7 +883,7 @@ $("play").onclick = () => {
   document.body.classList.toggle("playing", !!stop);
   $("title").disabled = !!stop;
   draw();
-};
+}
 $("title").onchange = () =>
   change((p) => {
     p.title = $("title").value.trim() || "Untitled";
@@ -818,7 +892,7 @@ $("filter").oninput = hierarchy;
 $("undo").onclick = () => history(undo, redo);
 $("redo").onclick = () => history(redo, undo);
 window.addEventListener("keydown", (e) => {
-  if ($("logic-editor").open) return;
+  if ($("logic-editor").open || $("level-menu").open) return;
   if (stop && e.key === "Escape") $("play").click();
   if (stop || /INPUT|SELECT/.test(e.target.tagName)) return;
   if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
@@ -833,6 +907,8 @@ $("logic").onclick = () => {
   pauseScrub();
   editLogic(project, selected, (next, id) => {
     if (revision !== start) return "The scene has changed. Reopen Logic.";
+    if (JSON.stringify(next.doors) !== JSON.stringify(project.doors))
+      delete next.hint;
     if (!commit(next, id, view)) return $("status").textContent;
     status("Logic saved · Press Play to test.");
   });
@@ -843,7 +919,7 @@ $("blank").onclick = () =>
   commit({ format: "ag-scene-1", nodes: [], meshes: [] });
 $("open").onclick = () => $("file").click();
 $("import").onclick = () => $("model").click();
-async function openFile(file, isModel) {
+async function openFile(file, isModel, append = false) {
   if (!file || importing || stop) return;
   const before = revision;
   importing = true;
@@ -855,10 +931,16 @@ async function openFile(file, isModel) {
       );
     if (!isModel) {
       const data = JSON.parse(await file.text());
-      await decodeAssets(data.assets ?? [], AGPlus, cache);
+      if (append && data?.format === "genesis-game-1")
+        throw Error("Choose a single-level file to append.");
+      const imported = await openGame(data, AGPlus, cache);
+      const game = append
+        ? editLevels(campaign, "append", campaign.active, imported.levels[0])
+        : imported;
+      if (append) await decodeAssets(gameAssets(game), AGPlus, cache);
       if (before !== revision || stop)
         throw Error("Scene changed. Open the project again.");
-      commit(data);
+      applyCampaign(game);
       return;
     }
     const asset = {
@@ -866,7 +948,7 @@ async function openFile(file, isModel) {
       data: encodeAsset(await file.arrayBuffer()),
       parts: [],
     };
-    await decodeAssets([...(project.assets ?? []), asset], AGPlus, cache);
+    await decodeAssets([...gameAssets(campaign), asset], AGPlus, cache);
     if (before !== revision || stop)
       throw Error("Scene changed. Import again.");
     const model = cache.get(asset.data);
@@ -920,12 +1002,12 @@ function download(name, str, type) {
 }
 $("save").onclick = () =>
   download(
-    project.title + ".json",
-    JSON.stringify(project, null, 2),
+    campaign.title + ".json",
+    JSON.stringify(archive(campaign)),
     "application/json",
   );
 $("export").onclick = async () => {
-  const data = project;
+  const data = archive(campaign);
   try {
     const embedded = $("native-bundle")?.textContent;
     if (embedded)
@@ -994,6 +1076,9 @@ document.querySelector("form").onsubmit = async (e) => {
         title: prompt.trim().slice(0, 70),
         scene: result.scene,
         actions: result.actions ?? [],
+        ...(result.doors?.length
+          ? { doors: result.doors, hint: result.hint }
+          : {}),
       })
     )
       status(
@@ -1011,8 +1096,13 @@ async function boot() {
   try {
     const saved = localStorage.getItem(storage);
     const data = saved ? JSON.parse(saved) : beacon();
-    if (data.assets?.length) await decodeAssets(data.assets, AGPlus, cache);
-    install(data, saved ? undefined : "Lantern");
+    const game = await openGame(data, AGPlus, cache);
+    install(
+      game.levels[game.active],
+      saved ? undefined : "Lantern",
+      undefined,
+      game,
+    );
     render(false);
     if (saved) $("saved").textContent = "Restored";
   } catch (e) {

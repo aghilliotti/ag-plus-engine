@@ -47,6 +47,8 @@ jobs:
           node tools/pack-preview.mjs
           node tools/verify-preview.mjs
           python benchmarks/columns/run.py --check
+          python benchmarks/journey-perf/run.py
+          python test/journey-perf-check.py dist/journey-perf.json
           node benchmarks/recipe-sweep.mjs > dist/recipe-sweep.json
       - name: Weather and flight
         run: |
@@ -73,6 +75,7 @@ jobs:
             dist/showcase/
             dist/preview/
             dist/recipe-sweep.json
+            dist/journey-perf.json
             dist/ag-*.js
             dist/alpine*.jpg
           retention-days: 30

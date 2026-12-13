@@ -112,6 +112,9 @@ export function doorRuntime(rules, scene, physics) {
     ? "Click the switches in order"
     : "Activate the switches";
   return {
+    get complete() {
+      return unlocked === rules.length;
+    },
     press(id) {
       const handler = handlers.get(id);
       if (!handler) return false;

@@ -134,3 +134,9 @@ For opaque scenes lit entirely by material emission, set `sunIntensity: 0` and `
 For at least 16 instances of a small static mesh, the position-only path may allocate an alternate index buffer. It points coincident positions to the same vertex across UV and normal seams. A box can therefore reference eight positions instead of 24. Submitted triangle count, triangle order and winding stay unchanged. The stage limits this optimization to 4,096 vertices and 32,768 indices and requires at least 20% fewer distinct positions. The extra upload contributes to `uploadedBytes`. The original indices remain available for the full shader.
 
 With Chromium installed, run `CHROME=/usr/bin/chromium node --test test/stage-solid.test.js` to compare 16 views against smaller batches using the full shader. The test checks color bytes, visible counts, triangle counts and the actual index streams as a masked mesh enters and leaves the scene.
+
+### Reusing rigid instance assignments
+
+For non-temporal WebGL 2 scenes with at least 128 draw items and static rigid meshes, the stage keeps a slot for each item in scene order. This order remains stable when the frustum partitions the draw batches. When a controller moves a node, the stage checks its mesh, material and transform handedness before updating the bounds. If the item count, mesh, material or handedness changes, it rebuilds the assignments. Skinned geometry, mutable vertex streams and temporal histories use the full synchronization path.
+
+This saves repeated material and geometry lookups. The scene graph still computes world transforms, and the stage still culls and uploads changed visible instances. See the moving instance comparison in the engine repository under `benchmarks/columns` for timings including those costs and the camera-path image checks.

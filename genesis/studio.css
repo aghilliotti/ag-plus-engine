@@ -599,3 +599,80 @@ footer span {
     top: 100%;
   }
 }
+#level-bar select {
+  flex: 2;
+  width: 0;
+}
+#level-menu {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  width: min(740px, 95vw);
+  padding: 24px;
+}
+#level-menu::backdrop {
+  background: #040813be;
+  backdrop-filter: blur(4px);
+}
+#level-menu p {
+  color: var(--muted);
+}
+#level-menu label {
+  margin-top: 12px;
+}
+#level-menu label input {
+  flex: 1;
+}
+.level-item,
+.level-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.level-item {
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  margin: 6px 0;
+  border-radius: 10px;
+}
+.level-item.current {
+  background: #133b3a;
+  border-color: #387769;
+}
+.level-item b {
+  color: var(--pop);
+  font: 13px monospace;
+}
+.level-item > div:first-of-type {
+  flex: 1;
+  min-width: 80px;
+  overflow-wrap: anywhere;
+}
+.level-tools button {
+  padding: 5px 9px;
+}
+#level-menu .level-warning {
+  color: #ffb785;
+}
+#run:empty {
+  display: none;
+}
+#run {
+  flex-wrap: wrap;
+}
+#run small {
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pop);
+}
+.playing #objective {
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+.playing #title {
+  display: none;
+}

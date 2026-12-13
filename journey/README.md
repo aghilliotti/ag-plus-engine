@@ -12,6 +12,7 @@ The fishing fleet needs a star to guide it home. Find the two temples in either 
 | Fly | Hold Space while moving | Hold Fly while moving | Hold A |
 | Interact | E at a landmark | Tap the prompt | X |
 | Play a song | Press 1, 2 and 3 in order | Tap the drums | D-pad to select, A to play |
+| Island chart | M | Tap the minimap | View / Select |
 | Get directions | G | Pause, then Directions | Y |
 | Pause or restart | Esc | Pause button | Start |
 
@@ -20,6 +21,14 @@ On a standard controller, use the D-pad or stick to focus a menu button, A to se
 Watch Rock, marked with a triangle on the middle island, offers an optional climb. Approach from the south and press E or tap the prompt. Move left or right to align with the next gold ledge, then hold up to climb. Each new ledge restores a little grip. Press E to drop or move down to descend. Reach the eighth ledge to earn the summit feather and double your flight recharge speed for the voyage. Falling costs no collectibles. Reloading during a climb returns you to the foot of the tower.
 
 Walk into the sea to swim. Release flight to refill your energy. Solving a song refills the meter. A wrong note resets only that song. Sound is optional. At the end, keep exploring or start a new voyage.
+
+## Island chart
+
+Open the chart during play or choose **Island chart** from Pause. Travel near the center of each of the six islands to reveal its journal entry. South Haven is charted from the start. Your voyage save keeps discoveries and one waypoint. Starting a new voyage clears them. Older saves recover discoveries from completed shrines and the summit feather.
+
+Select a destination in the list, then choose **Set waypoint**. You can also tap the map or focus it with Tab and use the arrows to place a custom pin. Hold Shift for five-meter steps and press Enter to confirm. Controller users can choose listed destinations with the D-pad and A. Use **Clear** to restore normal guidance.
+
+The minimap line and text bearings point directly to the pin. Steer around cliffs and shallows yourself. Check directions with G or gamepad Y. The ferry destination follows the rescue as you progress. During a crossing, climb or Kite Run, activity directions take priority. The chart pauses your local journey and shows a snapshot of crew positions.
 
 ## The Last Ferry
 
@@ -58,6 +67,6 @@ Progress saves locally every two simulation seconds, at milestones, on pause and
 
 The game uses the [procedural archipelago](../docs/journey-world.md), AG+ native WebGL 2, and adaptive resolution. Use `?quality=high` for HDR and water reflections or `?profile` for the frame profiler. Standard quality targets 45 frames per second and caps the drawing buffer at 1.28 million pixels. High quality targets 60 with a 2.07 million pixel cap. These are configuration targets, not measured rates.
 
-Run `node --test test/journey.test.js test/journey-world.test.js test/journey-access.test.js test/journey-kite.test.js test/journey-ferry.test.js` for routes, terrain, energy, collisions, guest lifecycle and save checks. With the server running, install Python Playwright and run `python journey/check.py` and `python journey/access-check.py`. The second uses simulated Gamepad API input in Chromium to check flight, menu navigation, disconnection, reduced motion, saved preferences, a temple song and the ending. The separate `python journey/kite-check.py` test steers by reading the visible directions, earns gold, reloads, and checks that the reverse circuit opens. The rescue check, `python journey/ferry-check.py`, follows the visible bearings from a fresh save, drops anchor, reloads and brings the passengers home. Set `CHROME` to an existing Chromium executable or install Chromium with Playwright. `JOURNEY_URL` overrides the server URL. The browser check uses fresh local checkpoints to test shrine and ending controls. Node tests traverse the full routes.
+Run `node --test test/journey.test.js test/journey-world.test.js test/journey-access.test.js test/journey-kite.test.js test/journey-ferry.test.js test/journey-atlas.test.js` for routes, terrain, energy, collisions, guest lifecycle and save checks. With the server running, install Python Playwright and run `python journey/check.py` and `python journey/access-check.py`. The second uses simulated Gamepad API input in Chromium to check flight, menu navigation, disconnection, reduced motion, saved preferences, a temple song and the ending. The separate `python journey/kite-check.py` test steers by reading the visible directions, earns gold, reloads, and checks that the reverse circuit opens. The rescue check, `python journey/ferry-check.py`, follows the visible bearings from a fresh save, drops anchor, reloads and brings the passengers home. Run `python journey/atlas-check.py` for the island chart, custom pins, narrow screens and saved discoveries. Set `CHROME` to an existing Chromium executable or install Chromium with Playwright. `JOURNEY_URL` overrides the server URL. The browser check uses fresh local checkpoints to test shrine and ending controls. Node tests traverse the full routes.
 
 The six base islands stay resident. Nearby habitat details stream in and out. Terrain height and gateposts affect movement. Plants, stones and wildlife are decorative. Flight is an assisted glide. The trial clock, finale clock and elapsed voyage display use simulation time, which advances more slowly on devices below ten frames per second.

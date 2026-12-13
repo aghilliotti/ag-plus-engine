@@ -1,3 +1,5 @@
+import { prism } from "./prism.mjs";
+import { standalone } from "../genesis/player.js";
 import { sunwing } from "../genesis/sample.mjs";
 import { packCompare } from "./pack-compare.mjs";
 // Standalone preview builds. The published site has its own capture and benchmark gates.
@@ -64,6 +66,14 @@ if (!names.length) {
     createHash("sha256").update(start).digest("hex") + "  Start.html",
   );
   hashes.push(await packCompare());
+  const game = await prism();
+  for (const [file, data] of [
+    ["Prism.json", JSON.stringify(game)],
+    ["Prism.html", standalone(game, sdk)],
+  ]) {
+    writeFileSync(out + "/" + file, data);
+    hashes.push(createHash("sha256").update(data).digest("hex") + "  " + file);
+  }
   const animated = new Uint8Array(sunwing());
   writeFileSync(out + "/Sunwing.glb", animated);
   hashes.push(

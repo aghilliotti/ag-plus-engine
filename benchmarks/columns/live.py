@@ -28,6 +28,9 @@ with sync_playwright() as p:
         page.locator("#save").click()
     subprocess.run(["node", "benchmarks/columns/check-live.mjs", str(saved.value.path())], check=True)
     report=json.loads(saved.value.path().read_text())
+    assert report["motion"]=="full" and report["movers"]==4608
+    page.locator("#motion").select_option("partial")
+    expect(page.locator("#save")).to_be_disabled()
     assert len(report["hashes"])==8 and len(report["trials"])==10
     assert all(len(row["frames"])==60 and row["summary"]["interval"]["samples"]==59 for row in report["trials"])
     page.set_viewport_size({"width":360,"height":800})

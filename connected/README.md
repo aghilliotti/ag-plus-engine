@@ -98,3 +98,20 @@ Node 24.22.3, ws 8.23.2, Linux x64. Each row uses one run and one tier. The run 
 | [3](load-3.json) | 256 | 37.89 | 72.77 | 87.36 | 151.03 | 6.986% | 35.86 |
 
 In each run the relay rejected the ninth member of a full room with code 4001 and connection 257 in a separate room with code 1013. Every final pose reached every intended peer, including all 1,792 directed paths at 256 players. All three lifecycle counters reached zero after each tier.
+
+## Two-browser recovery under jitter
+
+With Python Playwright, Chromium and the npm dependencies installed, run the following from the repository root. Omit `CHROME` to use Playwright's bundled browser.
+
+```sh
+CHROME=/usr/bin/chromium python connected/jitter.py > /tmp/journey-recovery.json
+node --test test/connected-jitter.test.js
+```
+
+The Python command runs the live check. The Node tests validate the [archived event trace](jitter.json) and the two fixture files. Both listeners use temporary loopback ports. The fixture starts its own Journey relay and accepts no external destination.
+
+Two independent Chromium profiles load actual Journey games from saved positions inside the temple rings. Each joins the quest through Crew. The fixture schedules each WebSocket application message for forwarding after 35–115 ms, using seed 417 and separate sequences per connection and direction. It preserves order, so queued messages and timer scheduling can increase the observed delay. When two seconds remain, it abruptly closes the second player's link. There is no scripted rejoin. The client must reconnect and enroll on its own, and the server must resume the hold with two seconds remaining.
+
+In the recorded run the relay paused the hold. The fixture forwarded a new welcome after **634 ms** and the resumed countdown after **952 ms**, measured from the cut. Both HUDs showed Beacon flight, the first game received keyboard-driven movement from the second, and the first game observed the second player's departure. No sockets, players or rooms remained. The p95 queue delays were 113.10 ms upstream and 115.46 ms downstream.
+
+These timings measure one local interruption at the forwarding layer. They exclude display latency and do not estimate real packet loss, retransmission, internet latency or mobile reliability. The requested delays are seeded. Browser frame timing, retry jitter and OS scheduling vary across runs.

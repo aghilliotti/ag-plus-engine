@@ -83,3 +83,29 @@ The check uses one stage and an overhead camera to inspect the meadow and beach.
 
 
 A second stage uses the high profile to compare the same view at night with the star light off and on, then in daylight. It checks that shadows, reflections and HDR postprocessing ran, that switching on the star brightened the scene without refreshing irradiance and that switching to daylight refreshed the field. The reported pixel counts use a red-channel increase greater than eight code values. These checks detect missing effects and resource leaks. They do not measure frame rate or visual preference.
+
+## Geometry and simulation costs
+
+Shared vertices preserve the triangle order of the original palms, rocks, trunks, flower heads and shoreline starfish. Fragment derivatives still provide flat normals. The ocean caches sine and cosine terms for each grid column. Each wave tick computes the remaining terms once per row and combines them with the cached values. The high profile uses the same terms for the analytical normal.
+
+At South Haven, standard world geometry including one resident island used 61,619 position entries across instances before frustum culling, down from 114,823. This count excludes gameplay actors and landmarks. The number of triangles stayed the same. A streamed island now uses 87,762 mesh bytes within its 128 KiB reservation.
+
+### Measured effects
+
+[Raw paired trials](../test/world-render.json) compare the old and current world modules with the same engine and gameplay art. Chromium 156.0.8078.79 ran SwiftShader at 320 × 180 on a shared CPU host. Each profile ran one warmup and four measured rounds. Each round visited six poses spanning daylight, twilight, rain and night. The baseline ran first in rounds one and four. Every corresponding RGBA byte agreed in the 60 paired frames including warmups.
+
+| Median per round | Standard before | Standard after | High before | High after |
+| --- | ---: | ---: | ---: | ---: |
+| 120 world and transform updates (ms) | 21.75 | 8.60 | 56.10 | 14.90 |
+| Six frames of uploaded data (bytes) | 1,049,012 | 909,044 | 2,281,020 | 2,141,052 |
+| Six draws with synchronous pixel readback (ms) | 510.55 | 533.70 | 831.25 | 899.80 |
+
+The separate update loop advances 75 ms per call to force a wave tick. Draw timings exclude game updates and streaming waits. They include pixel readback, which stalls rendering. Both profiles took longer in the draw test. These results demonstrate lower update cost and upload volume on this host. They do not establish a frame rate improvement.
+
+To repeat after installing the dependencies used above, run the following from the repository root. The baseline file supplies only the previous world module.
+
+```sh
+git show 7aa6733:world/living.js > /tmp/world-start.mjs
+node --test test/world-cost.test.js
+CHROME=/usr/bin/chromium python test/world-render.py /tmp/world-start.mjs
+```

@@ -191,6 +191,11 @@
     <div class="bar">
       <h1>Columns</h1>
       <div class="group">
+        <select id="motion" aria-label="Moving boxes">
+          <option value="static">Static</option>
+          <option value="partial">288 moving</option>
+          <option value="full" selected>4,608 moving</option>
+        </select>
         <select id="series" aria-label="Test length">
           <option value="1">Quick · 1 order</option>
           <option value="10">Full · 10 orders</option>
@@ -250,10 +255,12 @@
         positions and reports the median of ten trial statistics.
       </p>
       <p>
-        CPU measures the time spent submitting a draw, including driver waits.
-        Intervals include browser scheduling and display refresh limits. Draw
-        rate does not measure screen presentation. The JSON includes per-frame
-        measurements, dimensions and pixel hashes. All data stays local.
+        CPU includes the motion calculation, transform updates, drawing commands
+        and driver waits. Moving boxes rise and fall along the same wave on
+        every engine. Intervals include browser scheduling and display refresh
+        limits. Draw rate does not measure screen presentation. The JSON
+        includes per-frame measurements, dimensions and pixel hashes. All data
+        stays local.
       </p>
     </details>
     <script>

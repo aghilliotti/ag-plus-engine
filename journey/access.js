@@ -25,7 +25,7 @@ export function controller() {
       }
     }
     let mask = 0;
-    for (const i of [0, 1, 2, 3, 9]) if (down(i)) mask |= 1 << i;
+    for (const i of [0, 1, 2, 3, 8, 9]) if (down(i)) mask |= 1 << i;
     if (x < -0.5 || z < -0.5) mask |= 1 << 10;
     else if (x > 0.5 || z > 0.5) mask |= 1 << 11;
     const edge = mask & ~previous;
@@ -40,6 +40,7 @@ export function controller() {
       cancel: !!(edge & 2),
       use: !!(edge & 4),
       guide: !!(edge & 8),
+      map: !!(edge & 256),
       pause: !!(edge & 512),
       navigate: edge & 1024 ? -1 : edge & 2048 ? 1 : 0,
     };

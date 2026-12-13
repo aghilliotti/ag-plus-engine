@@ -1,3 +1,4 @@
+import { bindBuffer } from "./motion.js";
 import * as pc from "playcanvas";
 import { view } from "../../src/stage.js";
 
@@ -37,6 +38,7 @@ export function playcanvas(canvas, items, mesh, colors) {
     buffers = [],
     materials = [];
   const projection = new Float32Array(16);
+  const updates = [];
   for (const [index, rgb] of colors.entries()) {
     const group = items.filter((item) => item.material === index);
     if (!group.length) continue;
@@ -75,8 +77,13 @@ void main(){
     group.forEach(({ position: [x, y, z], h }, i) =>
       matrices.set([1, 0, 0, 0, 0, h, 0, 0, 0, 0, 1, 0, x, y, z, 1], i * 16),
     );
+    const update = bindBuffer(group, matrices, () =>
+      buffer.setData(matrices.buffer),
+    );
+    if (update) updates.push(update);
     const buffer = new pc.VertexBuffer(device, format, group.length, {
       data: matrices.buffer,
+      usage: update ? pc.BUFFER_DYNAMIC : pc.BUFFER_STATIC,
     });
     buffers.push(buffer);
     const batch = new pc.MeshInstance(geometry, material, columns);
@@ -91,7 +98,8 @@ void main(){
   app.root.addChild(columns);
 
   const triangles = (items.length * mesh.indices.length) / 3;
-  function draw(pose) {
+  function draw(pose, phase) {
+    for (const update of updates) update(phase);
     projection.set(view(pose, canvas.width / canvas.height).m);
     // app.render() is synchronous and omits the app tick that resets stats.
     const before = device._drawCallsPerFrame;

@@ -12,11 +12,20 @@ export interface SceneRecipe {
   collectibles: number;
   waterfall: boolean;
   bridge: boolean;
+  /** One-based button numbers in activation order. */
+  puzzle?: { mode: "all" | "any" | "sequence"; order: number[] };
 }
 
 export interface GeneratedScene {
   scene: SceneDocument;
   actions: { id: string; type: "collect"; speed: number }[];
+  /** Editable Genesis links and clue for a generated puzzle. */
+  doors?: {
+    door: string;
+    mode: "all" | "any" | "sequence";
+    switches: string[];
+  }[];
+  hint?: string;
   recipe: SceneRecipe;
   mode: "local" | "ai";
   /** Present when model inference failed and the offline parser took over. */

@@ -2,12 +2,12 @@ import { level } from "./scene.js";
 import { adapter } from "./adapters.js";
 const width = 320,
   height = 180;
-window.measure = async (mode) => {
+window.measure = async ([mode, motion]) => {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   document.body.append(canvas);
-  const items = level();
+  const items = level(motion);
   const draw = await adapter(mode, canvas, items);
   const gl = canvas.getContext("webgl2"),
     debug = gl.getExtension("WEBGL_debug_renderer_info");
@@ -34,7 +34,7 @@ window.measure = async (mode) => {
         fov: wide ? 0.96 : 0.64,
       };
       const start = performance.now();
-      const { drawCalls, triangles } = draw(camera);
+      const { drawCalls, triangles } = draw(camera, t);
       const submit = performance.now();
       gl.readPixels(
         0,
@@ -70,6 +70,8 @@ window.measure = async (mode) => {
   }
   return {
     renderer,
+    motion,
+    movers: items.filter((item) => item.moving).length,
     width: gl.drawingBufferWidth,
     height: gl.drawingBufferHeight,
     results,
