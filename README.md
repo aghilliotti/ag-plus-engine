@@ -2,6 +2,12 @@
 
 Browser game runtime and rendering lab · MIT · 10.9.0-alpha.7
 
+## Try Alpha 7 without building
+
+[Download the field kit](https://github.com/aghilliotti/ag-plus-engine/raw/refs/heads/feature/genesis/downloads/alpha7/AG-Plus-Field-Kit-Alpha7.zip) and extract it to its own folder. Open **Start.html** in Chrome or Edge. Choose **Journey.html** to play EDEN or **Genesis.html** to build a game.
+
+For WebGPU and device measurements, install Node.js 22.12 or newer, open a terminal in the extracted folder and run `node launch.mjs`. Open the printed address and keep the terminal running. Press Ctrl+C to stop. See the [testing guide](STUDY.md) and [downloads and checksums](downloads/alpha7/). Multiplayer requires the source server below.
+
 ## Play, build and measure
 
 Run `npm ci` and `npm run connected` with Node 22.12 or newer. Open one of these local pages.
