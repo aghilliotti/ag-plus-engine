@@ -113,7 +113,7 @@ def check(browser, directory):
     for x, y in gem_positions(project, 720, 450):
         player.mouse.click(x, y)
     expect(player.locator("aside span")).to_contain_text("3 / 3")
-    player.locator("aside button").click()
+    player.get_by_role("button",name="Restart",exact=True).click()
     expect(player.locator("aside span")).to_contain_text("0 / 3")
     player.close()
 
