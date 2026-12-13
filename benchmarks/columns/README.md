@@ -23,6 +23,10 @@ Figures are medians of ten trial means. The p95 column uses the median of ten ne
 
 The [paired bootstrap](paired.py) resamples ten complete five-adapter groups with replacement 10,000 times. The AG+ / Three tiles ratio of median total times was 0.673 for the near view (95% interval 0.615–0.761). AG+ / Three single was 1.007 for the wide view (0.954–1.091). All four wide-view intervals included a tie. These exploratory percentile intervals describe variation within one host session. They cannot account for hardware variation or systematic differences between adapters. Inspect all comparisons before drawing conclusions.
 
+### Sensitivity to unusually slow trials
+
+The first four adapters in the first order had unusually slow wide-view trials (84.49–164.05 ms). Scheduling and competing work on a shared machine may have contributed. The report retains every trial. As a separate diagnostic, `paired.py` recomputes the medians ten times, each time leaving out one entire five-adapter order. AG+ remained fastest in all ten near-view checks (15.28–15.54 ms). The lowest wide-view median switched among AG+, Three single and Three tiles. Independent reproduction on a controlled device is needed.
+
 ## On your device
 
 Run `npm run build:preview` and open dist/preview/Compare.html, or extract the preview ZIP. Use Quick for a compatibility check. For a measurement, close other apps, keep the tab visible, run Full and save JSON. Record device, browser, refresh rate, power settings and thermal conditions separately. Both paths must pass four exact image checks per renderer before timing. A driver that rounds differently can fail this strict check. Each path has 12 warmups and 60 draws scheduled via animation callbacks. Full runs ten balanced orders, totaling 6,000 measured draws. The saved report includes 59 intervals for each 60-draw trial. It excludes timed readbacks, so the values cannot be compared directly with the table above.
