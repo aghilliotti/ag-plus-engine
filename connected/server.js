@@ -71,6 +71,12 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
     perMessageDeflate: false,
   });
   const rooms = new Map();
+  // Aggregate lifecycle checks for local operators. No network endpoint.
+  server.connectionCounts = () => ({
+    sockets: ws.clients.size,
+    rooms: rooms.size,
+    players: Array.from(rooms.values()).reduce((n, room) => n + room.size, 0),
+  });
   let serial = 0;
   server.on("upgrade", (req, socket, head) => {
     const host = req.headers.host,

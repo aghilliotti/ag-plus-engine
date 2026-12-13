@@ -1,4 +1,15 @@
 import {
+  channel,
+  arrived,
+  journal,
+  ferryTarget,
+  ferryAction,
+  acceptClue,
+  board,
+  steer,
+  returnHome,
+} from "./ferry.js";
+import {
   launchPoint,
   clock,
   medal,
@@ -150,6 +161,10 @@ function settings() {
   );
 }
 function guide() {
+  if (boat || (!wall && !trial && run.follow)) {
+    notify(ferryDirections());
+    return;
+  }
   if (trial) {
     notify(
       "Ring " +
@@ -351,6 +366,108 @@ function newGame() {
   resume();
   notify("Two temples are calling. Sail west for water or east for wind.");
 }
+let boat = null;
+function ferryDirections() {
+  const target = ferryTarget(run.ferry, !!boat);
+  return (target.name ?? "West bell") + " · " + directions(boat ?? run, target);
+}
+function logbook(page = run.ferry) {
+  const choices = [];
+  if (boat) choices.push(["Resume sailing", resume]);
+  else if (run.ferry === arrived)
+    choices.push([
+      "Call ferry to South Haven",
+      () => {
+        returnHome(run);
+        save();
+        resume();
+        chime(3);
+        notify("Nima rings twice. Welcome home.");
+      },
+    ]);
+  else
+    choices.push([
+      run.follow ? "Hide ferry directions" : "Track the ferry",
+      () => {
+        run.follow = !run.follow;
+        save();
+        resume();
+        if (run.follow) guide();
+      },
+    ]);
+  if (page > 0) choices.push(["Previous entry", () => logbook(page - 1)]);
+  if (page < run.ferry) choices.push(["Next entry", () => logbook(page + 1)]);
+  choices.push(["Close journal", resume]);
+  show(
+    "Voyage journal · " + (page + 1) + " / " + (run.ferry + 1),
+    "The Last Ferry",
+    journal[page] +
+      (page === run.ferry && page !== arrived
+        ? "\n\n" + ferryDirections()
+        : ""),
+    choices,
+  );
+}
+function ferryDialog() {
+  if (run.ferry === arrived) {
+    logbook();
+    return;
+  }
+  if (run.ferry < 2) {
+    const pier = run.ferry === 0;
+    show(
+      "The Last Ferry · Optional",
+      pier ? "Two bowls" : "A star in the cloth",
+      pier
+        ? "“Dad promised he’d be back for supper. Then he heard someone calling from the water.” Nima sets a second bowl on the bench. “I saw a bit of our red sail catch on Mending Bell. Can you find him?”"
+        : "A strip of red canvas twists around the buoy. There’s a blue star stitched over a patch. Splinters drift in from the north. You could rig a small sail with what’s left.",
+      [
+        [
+          pier ? "Help Nima" : "Gather the sail",
+          () => {
+            if (acceptClue(run)) {
+              save();
+              chime(3);
+              notify(ferryDirections());
+            }
+            resume();
+          },
+        ],
+        ["Leave for now", resume],
+      ],
+    );
+    return;
+  }
+  show(
+    "The Last Ferry · " + (run.ferry - 2) + " / 5 bells",
+    run.ferry === 2 ? "A torn rig" : "Take the helm",
+    (run.ferry === 2
+      ? "“I can tie the sail with one good hand,” the ferryman says. “Can you steer? We’ve got six people down below. And a cat.”\n\n"
+      : "") +
+      "Follow the lit buoys home. Use movement to steer and the flight control to raise sail for speed. Coast around headlands. Each bell saves your passage.",
+    [
+      [
+        "Set sail",
+        () => {
+          boat = board(run);
+          save();
+          resume();
+        },
+      ],
+      ["Stay ashore", resume],
+    ],
+  );
+}
+function dropAnchor() {
+  boat = null;
+  save();
+  resume();
+  notify(
+    "Moored at " +
+      ferryTarget(run.ferry).name +
+      ". Board again whenever you’re ready.",
+  );
+}
 function victory() {
   const rare = run.route.includes("pearl");
   show(
@@ -359,6 +476,9 @@ function victory() {
     (rare
       ? "The pearl hums the names of every lost tidekeeper. Across the sea, lanterns rise to answer."
       : "The star settles between the old lanterns. Fishing boats turn for home, following your light.") +
+      (run.ferry === arrived
+        ? "\nNima rings the west bell. Her father answers from the ferry."
+        : "") +
       "\n\n" +
       Math.floor(run.time / 60) +
       "m " +
@@ -374,6 +494,21 @@ function victory() {
 }
 function pause() {
   if (menu.open || finale) return;
+  if (boat) {
+    show(
+      "The Last Ferry · " + (run.ferry - 2) + " / 5 bells",
+      "Helm paused",
+      ferryDirections() +
+        "\n\nMove to steer. Use the flight control for extra speed. Drop anchor to return to the last bell and continue on foot.",
+      [
+        ["Resume sailing", resume],
+        ["Accessibility", settings],
+        ["Read journal", () => logbook()],
+        ["Drop anchor", dropAnchor],
+      ],
+    );
+    return;
+  }
   if (trial) {
     show(
       "Kite Run · " + (trial.practice ? "Practice" : clock(trial.tick)),
@@ -407,7 +542,17 @@ function pause() {
           guide();
         },
       ],
-      ...(!wall ? [["Kite Run · Flight trial", raceMenu]] : []),
+      ...(!wall
+        ? [
+            ["Kite Run · Flight trial", raceMenu],
+            [
+              run.ferry === arrived
+                ? "Ferry pass · Journal"
+                : "The Last Ferry · Journal",
+              () => logbook(),
+            ],
+          ]
+        : []),
       ...(run.done ? [["See ending", victory]] : []),
       [
         "Start again",
@@ -430,6 +575,14 @@ function pause() {
 $("pause").onclick = pause;
 let melody, index;
 function use() {
+  if (boat) {
+    pause();
+    return;
+  }
+  if (!trial && !wall && !approach(run) && ferryAction(run)) {
+    ferryDialog();
+    return;
+  }
   if (trial) {
     pause();
     return;
@@ -653,11 +806,11 @@ function chart(peers, run) {
   c.fillStyle = "#fff9e4";
   c.textAlign = "center";
   c.fillText("N", 0, -138);
-  const goals = trial ? [] : available(run);
+  const goals = trial || boat ? [] : available(run);
   for (const [id, { x, z }] of Object.entries(sites)) {
     circle(x, z, 27, "#497873", "#84aaa0");
     circle(x, z, 19, "#659687");
-    if (trial) continue;
+    if (trial || boat) continue;
     if (challenge && (id === "wind" || id === "shell")) {
       circle(x, z, 33, "transparent", challenge[id] ? "#aaffeb" : "#fff");
       if (challenge[id]) circle(x, z, 15, "#015949", "#aaffeb");
@@ -707,7 +860,21 @@ function chart(peers, run) {
     c.fillStyle = "#ffdf80";
     c.fillText("⚑", launchPoint.x * 3, launchPoint.z * 3 + 6);
   }
-  if (!trial && !run.summit && !run.done) {
+  if (!trial && run.ferry < arrived) {
+    const target = ferryTarget(run.ferry, !!boat);
+    if (run.follow) {
+      c.beginPath();
+      c.moveTo(run.x * 3, run.z * 3);
+      c.lineTo(target.x * 3, target.z * 3);
+      if (boat)
+        for (const pt of channel.slice(run.ferry)) c.lineTo(pt.x * 3, pt.z * 3);
+      c.strokeStyle = "#ffad9a";
+      c.lineWidth = 4;
+      c.stroke();
+    }
+    circle(target.x, target.z, run.follow ? 13 : 8, "#ee735c", "#fff8c4");
+  }
+  if (!boat && !trial && !run.summit && !run.done) {
     c.fillStyle = "#ffdd7a";
     c.fillText("▲", cliff.x * 3, cliff.z * 3 + 6);
   }
@@ -730,7 +897,36 @@ function chart(peers, run) {
 }
 function hud(mode, peers) {
   const key = padActive ? "X · " : "E · ";
-  $("courseNeedle").hidden = !trial;
+  $("side").hidden = !run.follow || !!boat || !!trial || !!wall;
+  if (!$("side").hidden) text("side", "Ferry · " + ferryDirections());
+  text("verb", boat ? "Sail" : trial ? "Boost" : "Fly");
+  text("padVerb", boat ? "Sail" : trial ? "Boost" : "Fly");
+  $("courseNeedle").hidden = !trial && !boat;
+  if (boat) {
+    const next = ferryTarget(run.ferry, true);
+    const angle = Math.atan2(next.x - boat.x, boat.z - next.z);
+    $("courseNeedle").style.transform =
+      "rotate(" +
+      (quiet ? (Math.round(angle / (Math.PI / 4)) * Math.PI) / 4 : angle) +
+      "rad)";
+    text("chapter", "The Last Ferry · " + (run.ferry - 1) + " / 5");
+    text("goal", next.name);
+    text("bearing", directions(boat, next));
+    text(
+      "challenge",
+      mode.shore
+        ? "Shallows · Turn toward open water"
+        : "Move to steer · Sail for speed",
+    );
+    $("challenge").hidden = false;
+    text("stance", "Speed");
+    text("flyLabel", latched ? "Reef" : "Sail");
+    $("power").setAttribute("aria-label", "Boat speed");
+    $("power").value = Math.hypot(boat.vx, boat.vz) / 8;
+    $("use").hidden = true;
+    chart(peers, { ...run, ...boat });
+    return;
+  }
   if (trial) {
     const { gate, pose, tick, practice, reverse, splits, gates } = trial;
     const angle = Math.atan2(gates[gate].x - pose.x, pose.z - gates[gate].z);
@@ -836,6 +1032,10 @@ function hud(mode, peers) {
       "use",
       key + (near === "port" ? "Light the lanterns" : sites[near].name),
     );
+  if (!near && ferryAction(run)) {
+    $("use").hidden = false;
+    text("use", key + ferryAction(run));
+  }
   if (!near && distance(run, launchPoint) <= 2.5) {
     $("use").hidden = false;
     text("use", key + "Kite Run");
@@ -920,7 +1120,33 @@ function launch() {
     const dz =
       held("KeyS", "ArrowDown") - held("KeyW", "ArrowUp") + stick[1] + input.z;
     let mode;
-    if (trial) {
+    if (boat) {
+      const sail = prefs.toggle
+        ? latched
+        : keys.has("Space") || wing !== null || input.fly;
+      const result = steer(run, boat, dt, dx, dz, sail, world.height);
+      if (result === "home") {
+        boat = null;
+        altitude = 0;
+        chime(3);
+        chime(4, 0.2);
+        show(
+          "The Last Ferry · Homecoming",
+          "Supper at last",
+          journal[arrived] +
+            "\n\nYou can now call the ferry from the pause menu to return to South Haven.",
+          [
+            ["Continue voyage", resume],
+            ["Read journal", () => logbook()],
+          ],
+        );
+      } else if (result === "bell") {
+        save();
+        chime(1 + (run.ferry % 3));
+        notify(journal[run.ferry]);
+      }
+      mode = { boat, shore: result === "shore" };
+    } else if (trial) {
       const before = trial.gate;
       const boost = prefs.toggle
         ? latched
@@ -968,25 +1194,27 @@ function launch() {
             world.height,
             challenge?.won,
           );
-    const { x, z, yaw } = trial?.pose ?? run;
+    const { x, z, yaw } = trial?.pose ?? boat ?? run;
     const ground = world.height(x, z);
     if (!wall && !trial)
       altitude +=
         (Number(Boolean(mode.flying)) * 3.1 - altitude) *
         (1 - Math.exp(-dt * 6));
-    const y = trial
-      ? 6
-      : ground +
-        altitude +
-        (quiet
-          ? mode.swimming
-            ? -0.81
-            : 0
-          : mode.swimming
-            ? -0.81 + 0.08 * Math.sin(now * 4)
-            : mode.moving
-              ? 0.07 * Math.abs(Math.sin(now * 12))
-              : 0);
+    const y = boat
+      ? 0.56
+      : trial
+        ? 6
+        : ground +
+          altitude +
+          (quiet
+            ? mode.swimming
+              ? -0.81
+              : 0
+            : mode.swimming
+              ? -0.81 + 0.08 * Math.sin(now * 4)
+              : mode.moving
+                ? 0.07 * Math.abs(Math.sin(now * 12))
+                : 0);
     world.update(
       now,
       [x, y, z],
@@ -1002,8 +1230,16 @@ function launch() {
       records.some((record) => record && medal(record.tick) === "Gold");
     animate(
       trial
-        ? { ...trial.pose, route: [], done: false, summit: run.summit }
-        : run,
+        ? {
+            ...trial.pose,
+            route: [],
+            done: false,
+            summit: run.summit,
+            ferry: run.ferry,
+          }
+        : boat
+          ? { ...run, ...boat }
+          : run,
       y,
       quiet ? 0 : now,
       mode,
@@ -1015,6 +1251,10 @@ function launch() {
     if (trial) {
       camera.eye = [x, 22, z + 9];
       camera.target = [x, 6, z];
+    }
+    if (boat) {
+      camera.eye = [x, 14, z + 9];
+      camera.target = [x, 0.5, z];
     }
     if (wall) {
       camera.eye = [cliff.x, ground + altitude + 2.7, z + 6];

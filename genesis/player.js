@@ -1,3 +1,4 @@
+import { doorRuntime } from "./doors.js";
 import { compileGenesis, decodeAssets } from "./assets.js";
 // Standalone functions below are also embedded into an exported game.
 export function stageFor(canvas, project) {
@@ -56,18 +57,25 @@ export function play(canvas, stage, project, report, assets) {
       write: scene.bindTransform(a.id),
     };
   });
-  const update = () =>
+  const doors = project.doors?.length
+    ? doorRuntime(project.doors, scene, physics)
+    : null;
+  const update = () => {
+    const prompt = total
+      ? (count === total ? "All collected!" : "Click to collect") +
+        "  ·  " +
+        count +
+        " / " +
+        total
+      : animations.some((a) => a.type === "switch")
+        ? "Click a switch to toggle its target"
+        : "Explore the scene";
     report(
-      total
-        ? (count === total ? "All collected!" : "Click to collect") +
-            "  ·  " +
-            count +
-            " / " +
-            total
-        : animations.some((a) => a.type === "switch")
-          ? "Click a switch to toggle its target"
-          : "Explore the scene",
+      doors
+        ? [doors.report(), total ? prompt : ""].filter(Boolean).join("   •   ")
+        : prompt,
     );
+  };
   update();
   const on = (target, name, fn) =>
     target.addEventListener(name, fn, { signal: abort.signal });
@@ -141,6 +149,10 @@ export function play(canvas, stage, project, report, assets) {
         1 - (2 * (e.clientY - r.y)) / r.height,
       );
     const hit = AGPlus.pick(scene, ray.origin, ray.direction);
+    if (hit && doors?.press(hit.id)) {
+      update();
+      return;
+    }
     const action = hit && animations.find((a) => a.id === hit.id);
     if (action?.type === "switch") {
       scene.set(action.target, { visible: !scene.get(action.target).visible });
@@ -194,6 +206,7 @@ const decodeAssets=${decodeAssets};
 const compileGenesis=${compileGenesis};
 const stageFor=${stageFor};
 const pose=${pose};
+const doorRuntime=${doorRuntime};
 const play=${play};
 const game=JSON.parse(document.getElementById("data").textContent);
 document.title=document.querySelector('b').textContent=game.title;

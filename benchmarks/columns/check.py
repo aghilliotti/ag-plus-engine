@@ -3,21 +3,26 @@ import json
 import math
 import sys
 from hashlib import sha256
-from itertools import permutations
+from collections import Counter
 from pathlib import Path
 from statistics import mean, median
 
 report = json.loads(Path(sys.argv[1]).read_text())
-modes = ["AG+", "Three single", "Three tiles"]
-trials = report["trials"]
-if "baselineSHA256" in report:
-    assert report["baselineSHA256"] == "b6cccbefcca6a7426b0337ca0d4ddc1fba847c3a389d98276877d0ad485accf2"
-    modes.append("Alpha 2")
-    expected=[modes[(i+j)%4] for i in (0,1,2,3,3,2,1,0) for j in (0,1,3,2)]
-else:
-    expected=[m for order in permutations(modes) for m in order]
-assert [t["mode"] for t in trials] == expected
-for filename in ("benchmarks/columns/run.py", "benchmarks/columns/scene.js", "package-lock.json", "dist/columns.js"):
+base=Path("benchmarks/columns")
+design=json.loads((base/"design.json").read_text())
+modes, orders=design["modes"],design["orders"]
+assert len(orders)==10 and len(set(modes))==5
+assert all(sorted(row)==list(range(5)) for row in orders)
+assert all(len(set(col))==5 and set(Counter(col).values())=={2} for col in zip(*orders))
+adjacent=Counter((a,b) for row in orders for a,b in zip(row,row[1:]))
+assert len(adjacent)==20 and set(adjacent.values())=={2}
+trials=report["trials"]
+assert [t["mode"] for t in trials]==[modes[i] for row in orders for i in row]
+assert report["metadata"]["width"]==320 and report["metadata"]["height"]==180
+assert report["metadata"]["samples"]==4
+files=[str(base/name) for name in ["measure.js","adapters.js","scene.js","playcanvas.js","babylon.js","run.py","design.json"]]
+files+=["package-lock.json","src/scene.js","src/stage.js","dist/columns.js"]
+for filename in files:
     if filename == "dist/columns.js" and not Path(filename).exists():
         continue
     assert sha256(Path(filename).read_bytes()).hexdigest() == report["sha256"][filename], filename

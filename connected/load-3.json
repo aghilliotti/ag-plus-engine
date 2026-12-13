@@ -1,0 +1,161 @@
+{
+  "transport": "WebSocket loopback, relay in separate worker",
+  "node": "v24.22.3",
+  "ws": "8.23.2",
+  "os": "linux",
+  "arch": "x64",
+  "sha256": {
+    "load.mjs": "eb7651965b47fc4e3183bd8d53ff0b8c72e149de31a21293b95fa0c39fe998c7",
+    "server.js": "a4f10298985266205da6dd0f4f03f4b621e5786302d9298f10f87554f8b7afcf",
+    "protocol.js": "83be24b7a2488159e4ebdd28a5ffdde5bff146ec4db2bf11b73f353e185ea224",
+    "beacons.js": "8ad8a9c9cce335d0c35b6748409defd0aa6c649e0c8fdef150cf3fd76456386e",
+    "../journey/voyage.js": "b49f4fef8324f64b247d8dc83179130c5ba0ccdb197ebce8566c621d3e767e54"
+  },
+  "hz": 15,
+  "seats": 8,
+  "warmup": 15,
+  "frames": 60,
+  "results": [
+    {
+      "rooms": 1,
+      "players": 8,
+      "joinMs": 48.386,
+      "overflowCloseCode": 4001,
+      "sendWindowMs": 3995.143,
+      "phaseLatenessMs": {
+        "samples": 480,
+        "p50": 0.989,
+        "p95": 19.322,
+        "p99": 28.056,
+        "max": 44.603
+      },
+      "updatesSent": 480,
+      "expectedPeerUpdates": 3360,
+      "observedPeerUpdates": 3185,
+      "skippedPeerPct": 5.208,
+      "sendToPeerMs": {
+        "samples": 3185,
+        "p50": 35.018,
+        "p95": 65.624,
+        "p99": 74.286,
+        "max": 91.996
+      },
+      "peerUpdateGapMs": {
+        "samples": 3129,
+        "p50": 66.376,
+        "p95": 108.038,
+        "p99": 135.681,
+        "max": 153.584
+      },
+      "peakAgeMs": {
+        "samples": 3129,
+        "p50": 104.118,
+        "p95": 136.998,
+        "p99": 157.754,
+        "max": 174.313
+      },
+      "worstReceiverP95Ms": 65.904,
+      "finalPeerPaths": 56,
+      "closeMs": 27.602,
+      "after": {
+        "sockets": 0,
+        "rooms": 0,
+        "players": 0
+      }
+    },
+    {
+      "rooms": 8,
+      "players": 64,
+      "joinMs": 53.005,
+      "overflowCloseCode": 4001,
+      "sendWindowMs": 3991.077,
+      "phaseLatenessMs": {
+        "samples": 480,
+        "p50": 1.031,
+        "p95": 21.065,
+        "p99": 22.914,
+        "max": 23.551
+      },
+      "updatesSent": 3840,
+      "expectedPeerUpdates": 26880,
+      "observedPeerUpdates": 25879,
+      "skippedPeerPct": 3.724,
+      "sendToPeerMs": {
+        "samples": 25879,
+        "p50": 34.57,
+        "p95": 64.663,
+        "p99": 69.403,
+        "max": 70.694
+      },
+      "peerUpdateGapMs": {
+        "samples": 25431,
+        "p50": 66.299,
+        "p95": 73.305,
+        "p99": 136.083,
+        "max": 136.728
+      },
+      "peakAgeMs": {
+        "samples": 25431,
+        "p50": 102.604,
+        "p95": 133.712,
+        "p99": 149.905,
+        "max": 158.571
+      },
+      "worstReceiverP95Ms": 65.679,
+      "finalPeerPaths": 448,
+      "closeMs": 15.275,
+      "after": {
+        "sockets": 0,
+        "rooms": 0,
+        "players": 0
+      }
+    },
+    {
+      "rooms": 32,
+      "players": 256,
+      "joinMs": 170.767,
+      "overflowCloseCode": 1013,
+      "sendWindowMs": 3992.032,
+      "phaseLatenessMs": {
+        "samples": 480,
+        "p50": 1.086,
+        "p95": 18.28,
+        "p99": 24.438,
+        "max": 29.425
+      },
+      "updatesSent": 15360,
+      "expectedPeerUpdates": 107520,
+      "observedPeerUpdates": 100009,
+      "skippedPeerPct": 6.986,
+      "sendToPeerMs": {
+        "samples": 100009,
+        "p50": 37.889,
+        "p95": 72.766,
+        "p99": 87.364,
+        "max": 108.77
+      },
+      "peerUpdateGapMs": {
+        "samples": 98217,
+        "p50": 67.487,
+        "p95": 128.33,
+        "p99": 138.115,
+        "max": 172.668
+      },
+      "peakAgeMs": {
+        "samples": 98217,
+        "p50": 108.107,
+        "p95": 151.034,
+        "p99": 160.862,
+        "max": 193.573
+      },
+      "worstReceiverP95Ms": 83.976,
+      "finalPeerPaths": 1792,
+      "closeMs": 35.86,
+      "after": {
+        "sockets": 0,
+        "rooms": 0,
+        "players": 0
+      }
+    }
+  ]
+}

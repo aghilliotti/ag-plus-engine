@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         executable_path=os.getenv("CHROME"),
         args=["--enable-unsafe-swiftshader"]
     )
-    for name in ["Genesis", "Journey", "Velocity", "Field"]:
+    for name in ["Start", "Genesis", "Journey", "Velocity", "Field"]:
         filename = name + ".html"
         html = (root / filename).read_bytes()
         assert sha256(html).hexdigest() == checksums[filename]
@@ -24,7 +24,13 @@ with sync_playwright() as pw:
         url = "http://localhost/"+filename
         page.route(url,lambda route:route.fulfill(content_type="text/html; charset=utf-8",body=html))
         page.goto(url)
-        if name == "Genesis":
+        if name == "Start":
+            assert "{{version}}" not in page.content()
+            assert set(page.locator("a").evaluate_all("(links)=>links.map(a=>a.getAttribute('href'))")) == {f for f in checksums if f.endswith(".html") and f!=filename}
+            page.screenshot(path=str(root.parent / "Start-desktop.png"),full_page=True)
+            page.set_viewport_size({"width":360,"height":760})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        elif name == "Genesis":
             expect(page.locator("#tree button").first).to_be_visible()
             page.locator("#prompt").fill("Volcano with a cave, collect 3 gems")
             page.locator("#make").click()

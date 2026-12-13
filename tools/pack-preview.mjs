@@ -55,6 +55,14 @@ for (const name of entries) {
   );
 }
 if (!names.length) {
+  const start = read("tools/start.html").replace(
+    "{{version}}",
+    JSON.parse(read("package.json")).version,
+  );
+  writeFileSync(out + "/Start.html", start);
+  hashes.push(
+    createHash("sha256").update(start).digest("hex") + "  Start.html",
+  );
   hashes.push(await packCompare());
   const animated = new Uint8Array(sunwing());
   writeFileSync(out + "/Sunwing.glb", animated);

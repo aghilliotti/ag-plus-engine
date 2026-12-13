@@ -67,3 +67,34 @@ Run `node --test test/connected-replay.test.js` to replay delayed and coalesced 
 
 Run `node --test test/connected.test.js` for real loopback transport, room isolation, reconnection, membership caps, protocol validation, static file restrictions and tab exchange. With Python Playwright and Chromium installed run `python connected/check.py`. Set `CHROME` if using a system browser. The browser test uses Journey's real header, substitutes fixed player poses for the renderer and checks invite, explicit join, movement and departure in both modes.
 Add `--live` to boot two independent WebGL 2 Journey games in software Chromium at saved temple locations and verify the shared win on both HUDs, keyboard movement and departure over the real room connection.
+
+## Relay capacity and pose freshness
+
+Run `node connected/load.mjs` after `npm ci` to produce a JSON report on stdout. The benchmark starts its own relay worker on an ephemeral loopback port. It accepts no target address. Use `node connected/load.mjs --smoke` for a quick 16-player check. Repeating the full command gives independent runs with new Node processes.
+
+One run fills 1, 8, then 32 rooms, eight players per room, in that order. All players send changing poses at a nominal 15 Hz in eight staggered phases. The first 15 updates per sender warm up the room. The next 60 per sender form a four-second sample. Remote recipients match the sequence encoded in yaw to the original sender's pose and timestamp. All senders and receivers share one monotonic clock. The relay uses a separate event loop. The check rejects cross-room data, reordered poses, missing final poses, capacity errors and incomplete cleanup.
+
+- **Send-to-peer age** measures the first remote receipt of a distinct pose, from the sender's WebSocket send call to the recipient's message callback. Each directed pair contributes samples. Self echoes and repeated poses are excluded.
+- **Peak age** measures how old the previously received pose was immediately before replacement. **Gap** measures elapsed time between distinct remote updates. Nearest-rank percentiles use milliseconds.
+- **Skipped** counts missing intermediate observations relative to seven recipients per update. A snapshot contains the latest pose, so multiple incoming poses in a tick can replace one another. This percentage does not measure TCP packet loss.
+- **Cleanup** spans issuing all normal closes through confirming zero open WebSockets, rooms and player records in the relay. This checks lifecycle counters. It cannot establish memory leak freedom.
+
+The load generator and relay share host resources. Scheduling jitter, especially delayed send phases, changes coalescing and freshness. The report includes phase lateness, measured send duration and source hashes. These short local runs exclude browser interpolation, rendering, TLS, real network delays, quest traffic and long sessions. They test operation at the configured cap. A sustained production limit would need deployment-specific testing.
+
+### Recorded runs
+
+Node 24.22.3, ws 8.23.2, Linux x64. Each row uses one run and one tier. The run numbers link to the full measurements.
+
+| Run | Players | Age p50 | Age p95 | Age p99 | Peak age p95 | Skipped | Cleanup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [1](load.json) | 8 | 32.76 | 61.91 | 64.82 | 129.38 | 1.667% | 2.67 |
+| [1](load.json) | 64 | 34.74 | 64.84 | 67.33 | 132.16 | 0.443% | 4.39 |
+| [1](load.json) | 256 | 36.53 | 68.78 | 72.00 | 142.63 | 5.768% | 23.66 |
+| [2](load-2.json) | 8 | 32.96 | 65.07 | 67.11 | 139.80 | 6.667% | 8.10 |
+| [2](load-2.json) | 64 | 35.32 | 67.12 | 81.25 | 142.60 | 5.703% | 9.23 |
+| [2](load-2.json) | 256 | 37.37 | 68.22 | 78.19 | 141.03 | 5.508% | 56.20 |
+| [3](load-3.json) | 8 | 35.02 | 65.62 | 74.29 | 137.00 | 5.208% | 27.60 |
+| [3](load-3.json) | 64 | 34.57 | 64.66 | 69.40 | 133.71 | 3.724% | 15.28 |
+| [3](load-3.json) | 256 | 37.89 | 72.77 | 87.36 | 151.03 | 6.986% | 35.86 |
+
+In each run the relay rejected the ninth member of a full room with code 4001 and connection 257 in a separate room with code 1013. Every final pose reached every intended peer, including all 1,792 directed paths at 256 players. All three lifecycle counters reached zero after each tier.

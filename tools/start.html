@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AG+ Engine · Start</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #0d171b;
+      color: #eff8ef;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      margin: auto;
+      max-width: 1160px;
+      padding: 24px 5%;
+    }
+    header,
+    footer,
+    nav,
+    .lead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    header {
+      padding-bottom: 22px;
+      border-bottom: 1px solid #314349;
+    }
+    header strong {
+      font-size: 23px;
+      letter-spacing: -1px;
+    }
+    small,
+    footer {
+      font-size: 14px;
+      color: #a7bdc3;
+    }
+    header small {
+      font:
+        13px ui-monospace,
+        monospace;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(36px, 5vw, 62px);
+      font-weight: 550;
+      letter-spacing: -0.055em;
+      margin: 28px 0;
+    }
+    h2 {
+      font-size: 34px;
+      font-weight: 580;
+      letter-spacing: -0.04em;
+      line-height: 1.18;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+      display: block;
+      transition: border-color 0.2s;
+    }
+    a:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 4px;
+    }
+    .lead,
+    nav {
+      align-items: stretch;
+    }
+    .lead a,
+    nav a {
+      border: 1px solid #354b50;
+      border-radius: 18px;
+      overflow: hidden;
+      background: #17262c;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .lead a:hover,
+    nav a:hover {
+      border-color: #88efd5;
+    }
+    .lead div {
+      padding: 23px 26px 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .lead svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    p {
+      color: #b3c9c9;
+      margin: 12px 0 20px;
+      max-width: 52ch;
+    }
+    b {
+      margin-top: auto;
+      color: #94efcf;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    b::after {
+      content: " →";
+    }
+    h3 {
+      font-size: 17px;
+      margin: 30px 0 14px;
+      font-weight: 500;
+    }
+    nav a {
+      padding: 18px 20px;
+      border-radius: 12px;
+    }
+    nav b {
+      margin: 0 0 4px;
+    }
+    footer {
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 700px) {
+      .lead,
+      nav {
+        flex-direction: column;
+      }
+      h1 {
+        margin: 22px 0;
+      }
+      header small {
+        font-size: 12px;
+      }
+      .lead div {
+        padding: 20px;
+      }
+      header strong {
+        font-size: 19px;
+      }
+      footer {
+        gap: 6px;
+      }
+    }
+  </style>
+  <header><strong>AG+ Engine</strong><small>{{version}}</small></header>
+  <main>
+    <h1>Choose a starting point</h1>
+    <div class="lead">
+      <a href="Journey.html">
+        <svg viewBox="0 0 500 185" aria-hidden="true">
+          <defs>
+            <linearGradient id="dawn" x2="0" y2="1">
+              <stop stop-color="#ff947b" />
+              <stop offset="1" stop-color="#ffe2a0" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#dawn)" d="M0 0h500v130H0z" />
+          <circle fill="#fffadc" cx="315" cy="88" r="60" />
+          <path
+            fill="#c8847f"
+            d="M0 130V73l70 12 45-40 46 44 24-12 86 53H350l71-57 79 20v37"
+          />
+          <path fill="#357e87" d="M0 113h500v72H0z" />
+          <path
+            fill="#81cbb9"
+            d="M0 121h500v4H0zM0 136h204l-33 3H0zm121 18h170l-87 6z"
+          />
+          <path
+            fill="#ffcf85"
+            d="M277 116h76l-8 6h-69zm-24 11h118l-17 5h-92zm27 8h89l-10 3h-86zm-5 10h46l10 4h-63zm-15 10h74l-46 4zm16 15h28l-11 4z"
+          />
+          <path
+            fill="#21485b"
+            d="M0 0l66 30 26 55 36-9 43 34 20 19H0zM382 117l42-20 31-41 45-20v81z"
+          />
+          <path
+            fill="#163340"
+            d="M0 49l33 23 23 42 53 2 71 30-93-5 32 13L0 165zm500 53-47 11-12 19-46 8 32 5-45 11-46 29h164z"
+          />
+          <g fill="#0d2638">
+            <path d="M95 90l6-45h9l7 48zM92 44l14-11 13 11zM103 36v-9h4v9z" />
+            <path d="M99 46h14v11H99z" fill="#ffe9ae" />
+            <path d="M210 136h43l-10 9h-25zm18-47h2v48h-2z" />
+            <path fill="#fff0bd" d="M226 95l-18 36 18-3z" />
+            <path fill="#f26750" d="M232 100l17 31-17-2z" />
+            <path
+              d="M175 27q13 0 19 7 5-8 20-10-11 6-19 16zM222 40q9 0 13 5 3-6 14-7-10 5-13 11z"
+            />
+          </g>
+        </svg>
+        <div>
+          <h2>EDEN · The Tidekeeper</h2>
+          <p>
+            Explore the islands, bring the ferry home or fly a timed circuit.
+            Open the pause menu for controls and accessibility.
+          </p>
+          <b>Play the adventure</b>
+        </div></a
+      >
+      <a href="Genesis.html">
+        <svg viewBox="0 0 500 185" aria-hidden="true">
+          <defs>
+            <pattern
+              id="grid"
+              width="52"
+              height="26"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M0 0l52 26M52 0L0 26"
+                stroke="#548481"
+                fill="none"
+                stroke-width=".8"
+              />
+            </pattern>
+            <g id="block">
+              <path d="M0 0l52-26L104 0 52 26z" fill="#a6f3c7" />
+              <path d="M0 0l52 26v52L0 52z" fill="#44bfa6" />
+              <path d="M52 26l52-26v52L52 78z" fill="#208280" />
+            </g>
+          </defs>
+          <path fill="#193f45" d="M0 0h500v185H0z" />
+          <path fill="url(#grid)" d="M0 0h500v185H0z" />
+          <use href="#block" x="105" y="94" />
+          <use href="#block" x="293" y="88" />
+          <use href="#block" x="199" y="101" />
+          <use href="#block" x="199" y="46" />
+          <path
+            stroke="#ffe8a7"
+            stroke-width="2"
+            fill="none"
+            d="M195 44l56-28 56 28v58l-56 28-56-28zm0 0 56 28 56-28m-56 28v58"
+          />
+          <path
+            fill="#fff7e2"
+            stroke="#173a40"
+            stroke-width="3"
+            d="M278 99l37 19-16 4 11 17-8 5-11-18-9 13z"
+          />
+        </svg>
+        <div>
+          <h2>Genesis Studio</h2>
+          <p>
+            Start with Tide Lock, edit the switch sequence and export your
+            puzzle. Or generate an island and import the Sunwing butterfly.
+          </p>
+          <b>Open the editor</b>
+        </div></a
+      >
+    </div>
+    <h3>Performance and playtesting</h3>
+    <nav aria-label="Testing tools">
+      <a href="Velocity.html"
+        ><b>Velocity</b><small>Profile a scene across 240 draws.</small></a
+      >
+      <a href="Compare.html"
+        ><b>Compare</b><small>Test four engines on one device.</small></a
+      >
+      <a href="Field.html"
+        ><b>Field tests</b
+        ><small>Observe creators or run a sustained device test.</small></a
+      >
+    </nav>
+  </main>
+  <footer>
+    WebGL 2 required · Solo play works offline
+    <span>See README.txt for online rooms.</span>
+  </footer>
+</html>

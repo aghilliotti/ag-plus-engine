@@ -1,5 +1,4 @@
 """From the repository root with npm ci and Playwright. Use --check for one round."""
-from itertools import permutations
 from pathlib import Path
 from hashlib import sha256
 from statistics import median, mean
@@ -8,16 +7,13 @@ import json, os, sys
 from playwright.sync_api import sync_playwright
 base=Path("benchmarks/columns")
 bundle=Path("dist/columns.js")
-run(["node_modules/.bin/esbuild",str(base/"scene.js"),"--bundle","--minify","--outfile="+str(bundle)],check=True)
-modes=["AG+","Three single","Three tiles"]
-baseline=Path(sys.argv[sys.argv.index("--baseline")+1]) if "--baseline" in sys.argv else None
-if baseline:
-    modes.append("Alpha 2")
-    # Two balanced Latin squares. Every pair of distinct adapters occurs
-    # twice as immediate neighbors, and every adapter starts twice.
-    orders=[[modes[(i+j)%4] for j in (0,1,3,2)] for i in (0,1,2,3,3,2,1,0)]
-else:
-    orders=list(permutations(modes))
+run(["node_modules/.bin/esbuild",str(base/"measure.js"),"--bundle","--minify","--outfile="+str(bundle)],check=True)
+design=json.loads((base/"design.json").read_text())
+modes=design["modes"]
+orders=[[modes[i] for i in order] for order in design["orders"]]
+versions={pkg:json.loads((Path("node_modules")/pkg/"package.json").read_text())["version"]
+          for pkg in ["three","playcanvas","@babylonjs/core"]}
+versions["AG+"]=json.loads(Path("package.json").read_text())["version"]
 reference={}
 trials=[]
 args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"]
@@ -29,11 +25,8 @@ with sync_playwright() as p:
             page=browser.new_page()
             page.route("http://localhost/",lambda r:r.fulfill(content_type="text/html",body="<!doctype html>"))
             page.goto("http://localhost/")
-            if baseline:
-                page.add_script_tag(path=str(baseline))
-                if not page.evaluate("typeof window.AGPlus?.createStage==='function'"):
-                    raise ValueError("Missing baseline renderer")
-            page.add_script_tag(path=str(bundle))
+            page.route("http://localhost/test.js", lambda r:r.fulfill(content_type="text/javascript",path=bundle))
+            page.add_script_tag(url="http://localhost/test.js")
             data=page.evaluate("(mode)=>window.measure(mode)",mode)
             page.close()
             results=data.pop("results")
@@ -59,9 +52,8 @@ for name in reference:
         summary[name][mode]["p95Total"]=round(median(sorted(f["total"] for f in frames)[18] for frames in runs),4)
 print(json.dumps(summary,indent=2))
 if "--check" not in sys.argv:
-    files=[base/"scene.js",base/"run.py",Path("package-lock.json"),bundle]
-    report=dict(browser=browser.version,args=args,metadata=metadata,summary=summary,reference=reference,trials=trials,
+    files=[base/name for name in ["measure.js","adapters.js","scene.js","playcanvas.js","babylon.js","run.py","design.json"]]
+    files += [Path("package-lock.json"),bundle,Path("src/stage.js"),Path("src/scene.js")]
+    report=dict(versions=versions,browser=browser.version,args=args,metadata=metadata,summary=summary,reference=reference,trials=trials,
         sha256={str(path):sha256(path.read_bytes()).hexdigest() for path in files})
-    if baseline:
-        report["baselineSHA256"]=sha256(baseline.read_bytes()).hexdigest()
     Path("dist/columns.json").write_text(json.dumps(report,indent=2)+"\n")

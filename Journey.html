@@ -32,6 +32,7 @@
       <small id="chapter"></small>
       <strong role="status" id="goal"></strong>
       <div id="bearing"></div>
+      <div id="side" hidden></div>
       <div id="challenge" role="status" hidden></div>
     </section>
     <div id="message" role="status" hidden></div>
@@ -44,8 +45,8 @@
     <div id="pad" aria-label="Drag to move"><i></i></div>
     <div id="actions">
       <button id="use" aria-keyshortcuts="E" hidden></button>
-      <div id="hints"><kbd>WASD</kbd> Move <kbd>Space</kbd> Fly <kbd>G</kbd> Guide <kbd>Esc</kbd> Pause</div>
-      <div id="padHints" hidden><kbd>Stick</kbd> Move <kbd>A</kbd> Fly <kbd>X</kbd> Use <kbd>Y</kbd> Guide <kbd>Start</kbd> Pause</div>
+      <div id="hints"><kbd>WASD</kbd> Move <kbd>Space</kbd> <span id="verb">Fly</span> <kbd>G</kbd> Guide <kbd>Esc</kbd> Pause</div>
+      <div id="padHints" hidden><kbd>Stick</kbd> Move <kbd>A</kbd> <span id="padVerb">Fly</span> <kbd>X</kbd> Use <kbd>Y</kbd> Guide <kbd>Start</kbd> Pause</div>
       <div id="flight"><span id="stance">Walk</span><meter id="power" min="0" max="1" value="1" aria-label="Flight energy"></meter></div>
     </div>
     <button id="fly">↑<small id="flyLabel">Fly</small></button>

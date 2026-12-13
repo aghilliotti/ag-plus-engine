@@ -169,8 +169,8 @@
               >.
             </li>
             <li>
-              From a blank scene, import a small self-contained GLB model and
-              add a collectible orb.
+              From a blank scene, import Helix.glb from the preview kit and add
+              a collectible orb.
             </li>
             <li>
               Move the orb, undo the move and recover the project after a
@@ -187,6 +187,14 @@
         <div>
           <fieldset id="sheet">
             <legend>Observation sheet</legend>
+            <label
+              >Session source
+              <select id="source">
+                <option value="unverified">Unverified</option>
+                <option value="observer">Observed first use</option>
+                <option value="synthetic">Practice or automation</option>
+              </select>
+            </label>
             <div id="tasks"></div>
             <div class="buttons">
               <button id="start" class="hot">Start clock</button
@@ -196,9 +204,10 @@
             <output id="elapsed">Ready for a new session</output>
           </fieldset>
           <p>
-            Times reflect when the observer marks each outcome. Downloaded
-            results remain on your device. Reload this page to begin another
-            session.
+            Choose “Observed first use” only for a real first-time creator. Each
+            report gets a random session ID. Times reflect when the observer
+            marks each outcome. Downloaded results remain on your device. Reload
+            this page to begin another session.
           </p>
         </div>
       </section>

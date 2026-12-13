@@ -2,7 +2,29 @@ import * as T from "three";
 import { Scene, boxGeometry } from "../../src/scene.js";
 import { view, createStage } from "../../src/stage.js";
 
-const mesh = boxGeometry(0.73, 1, 0.73);
+// Emission ignores UV and hard-normal seams. Give every adapter the same
+// eight vertices so that vertex reuse is independent of import optimizations.
+function columnsMesh() {
+  const source = boxGeometry(0.73, 1, 0.73);
+  const positions = [],
+    lookup = new Map();
+  const indices = source.indices.map((index) => {
+    const xyz = source.positions.slice(3 * index, 3 * index + 3),
+      key = xyz.join(",");
+    if (!lookup.has(key)) {
+      lookup.set(key, positions.length / 3);
+      positions.push(...xyz);
+    }
+    return lookup.get(key);
+  });
+  if (lookup.size !== 8) throw Error("Expected eight corners");
+  return {
+    positions: new Float32Array(positions),
+    indices,
+    normals: Float32Array.from(positions, (_, i) => (i % 3 === 1 ? 1 : 0)),
+  };
+}
+const mesh = columnsMesh();
 const width = 320,
   height = 180;
 const colors = [
@@ -26,13 +48,13 @@ function level() {
     }
   return rows;
 }
-function native(canvas, items, baseline) {
-  const stage = (baseline?.createStage ?? createStage)(canvas, {
+function native(canvas, items) {
+  const stage = createStage(canvas, {
     sunIntensity: 0,
     ambient: 0,
     background: [0, 0, 0],
   });
-  const scene = new (baseline?.Scene ?? Scene)(),
+  const scene = new Scene(),
     materials = colors.map((emissive) => ({ emissive }));
   items.forEach(({ position, h, material }, i) =>
     scene.add({
@@ -43,7 +65,9 @@ function native(canvas, items, baseline) {
       material: materials[material],
     }),
   );
-  return (camera) => stage.draw(scene, camera);
+  const draw = (camera) => stage.draw(scene, camera);
+  draw.dispose = stage.dispose;
+  return draw;
 }
 function three(canvas, items, tiled) {
   const renderer = new T.WebGLRenderer({
@@ -91,7 +115,7 @@ function three(canvas, items, tiled) {
     batch.computeBoundingSphere();
     scene.add(batch);
   }
-  return (pose) => {
+  const draw = (pose) => {
     camera.projectionMatrix.fromArray(view(pose, width / height).m);
     renderer.render(scene, camera);
     return {
@@ -99,83 +123,12 @@ function three(canvas, items, tiled) {
       drawCalls: renderer.info.render.calls,
     };
   };
-}
-window.measure = async (mode) => {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  document.body.append(canvas);
-  const items = level();
-  const draw =
-    mode === "AG+" || mode === "Alpha 2"
-      ? native(canvas, items, mode === "Alpha 2" ? window.AGPlus : undefined)
-      : three(canvas, items, mode === "Three tiles");
-  const gl = canvas.getContext("webgl2"),
-    debug = gl.getExtension("WEBGL_debug_renderer_info");
-  const renderer = gl.getParameter(
-    debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER,
-  );
-  const results = {};
-  for (const range of ["wide", "near"]) {
-    const n = 20,
-      frames = Array.from(
-        { length: n },
-        () => new Uint8Array(width * height * 4),
-      ),
-      times = [];
-    for (let i = -6; i < n; i++) {
-      const t = (((i + n) % n) * Math.PI * 2) / n;
-      const x = Math.sin(t) * 25,
-        wide = range === "wide";
-      const camera = {
-        eye: [x, wide ? 41 : 8, wide ? 50 : 17],
-        target: [x * 0.8, 2, wide ? 0 : 6],
-        near: 0.2,
-        far: 140,
-        fov: wide ? 0.96 : 0.64,
-      };
-      const start = performance.now();
-      const { drawCalls, triangles } = draw(camera);
-      const submit = performance.now();
-      gl.readPixels(
-        0,
-        0,
-        width,
-        height,
-        gl.RGBA,
-        gl.UNSIGNED_BYTE,
-        frames[Math.max(0, i)],
-      );
-      const end = performance.now();
-      if (gl.getError() || gl.isContextLost()) throw Error("WebGL error");
-      if (i >= 0)
-        times.push({
-          submit: submit - start,
-          total: end - start,
-          drawCalls,
-          triangles,
-        });
-    }
-    const hashes = [];
-    for (const frame of frames) {
-      if (!frame.some((v, i) => i % 4 !== 3 && v > 0))
-        throw Error("Empty image");
-      const hash = await crypto.subtle.digest("SHA-256", frame);
-      hashes.push(
-        Array.from(new Uint8Array(hash), (v) =>
-          v.toString(16).padStart(2, "0"),
-        ).join(""),
-      );
-    }
-    results[range] = { hashes, times };
-  }
-  return {
-    renderer,
-    three: T.REVISION,
-    results,
-    samples: gl.getParameter(gl.SAMPLES),
+  draw.dispose = () => {
+    for (const batch of scene.children) batch.dispose();
+    for (const material of materials) material.dispose();
+    geo.dispose();
+    renderer.dispose();
   };
-};
-
-// Reuse the exact render adapters in the separate frame pacing harness.
-export { level, native, three };
+  return draw;
+}
+export { level, native, three, mesh, colors };

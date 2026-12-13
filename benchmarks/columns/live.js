@@ -1,15 +1,8 @@
-import { level, native, three } from "./scene.js";
+import { level } from "./scene.js";
 import { summarize } from "../../velocity/profiler.js";
 const $ = (s) => document.getElementById(s);
-const modes = ["AG+", "Three single", "Three tiles"];
-const orders = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-];
+import { adapter } from "./adapters.js";
+import { modes, orders } from "./design.json";
 const items = level(),
   views = ["wide", "near"];
 const rows = [];
@@ -53,23 +46,24 @@ function pose(i, view) {
   };
 }
 let active, report, release;
-function setup(mode) {
+async function setup(mode) {
   release?.();
   const canvas = document.createElement("canvas");
   canvas.width = Number($("width").value);
   canvas.height = (canvas.width * 9) / 16;
   $("screen").replaceChildren(canvas);
-  const draw =
-    mode === modes[0]
-      ? native(canvas, items)
-      : three(canvas, items, mode === modes[2]);
+  const draw = await adapter(mode, canvas, items);
   const gl = canvas.getContext("webgl2");
-  release = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
+  release = () => {
+    draw.dispose?.();
+    if (!gl.isContextLost())
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+  };
   return { draw, gl };
 }
-function preview() {
+async function preview() {
   try {
-    const { draw, gl } = setup(modes[0]);
+    const { draw, gl } = await setup(modes[0]);
     draw(pose(6, "near"));
     $("state").textContent = "Ready · 4,608 boxes";
     $("count").textContent =
@@ -102,7 +96,7 @@ async function run(signal) {
     for (const index of order) {
       const mode = modes[index];
       signal.throwIfAborted();
-      const { gl, draw } = setup(mode);
+      const { gl, draw } = await setup(mode);
       samples ??= gl.getParameter(gl.SAMPLES);
       if (
         samples !== gl.getParameter(gl.SAMPLES) ||
@@ -150,7 +144,8 @@ async function run(signal) {
           }
           continue;
         }
-        $("state").textContent = mode + " · " + view + " · Measuring";
+        $("state").textContent =
+          mode + " · " + view + " · Round " + pass + " / " + rounds.length;
         const frames = [];
         let last;
         for (let i = -12; i < 60; i++) {
@@ -174,14 +169,17 @@ async function run(signal) {
           throw Error("Graphics error during timing");
         const { interval, submit, fps } = summarize(frames);
         trials.push({ mode, view, frames, summary: { interval, submit, fps } });
-        $("progress").value = (100 * trials.length) / (rounds.length * 6);
+        $("progress").value =
+          (100 * trials.length) / (rounds.length * modes.length * views.length);
         present(trials);
       }
     }
   return {
-    schema: "ag-columns-live-1",
+    schema: "ag-columns-live-2",
     build: AG_BUILD,
     three: THREE_BUILD,
+    babylon: BABYLON_BUILD,
+    playcanvas: PLAYCANVAS_BUILD,
     width,
     height,
     samples,

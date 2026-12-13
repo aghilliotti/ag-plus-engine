@@ -1,3 +1,5 @@
+import { editLogic } from "./logic.js";
+import { tideLock, copyDoors } from "./doors.js";
 import { refineScene } from "../creation/refine.js";
 import {
   compileGenesis,
@@ -87,6 +89,9 @@ function render(save = true) {
   $("undo").disabled = !undo.length;
   $("redo").disabled = !redo.length;
   $("count").textContent = world.scene.size;
+  $("logic").textContent = project.doors?.length
+    ? "Logic · " + project.doors.length
+    : "Logic";
   if (save) {
     try {
       localStorage.setItem(storage, JSON.stringify(project));
@@ -347,6 +352,15 @@ function inspector() {
     );
   }
   el(root, "b", selected);
+  const rule = project.doors?.find(
+    (r) => r.door === selected || r.switches.includes(selected),
+  );
+  if (rule)
+    button(
+      root,
+      rule.door === selected ? "Edit door logic" : "Switch → " + rule.door,
+      () => $("logic").click(),
+    ).className = "inspect-link";
   const tools = row();
   button(tools, "Duplicate", () => change((p) => branch(p, selected, true)));
   button(tools, "Delete", () => change((p) => branch(p, selected, false)));
@@ -433,9 +447,15 @@ function inspector() {
       choice.add(new Option("Click → toggle visibility", "switch"));
     choice.value = action?.type || "";
     choice.disabled =
-      !!node.solid || s.nodes.some((n) => n.parent === selected);
+      !!rule || !!node.solid || s.nodes.some((n) => n.parent === selected);
     if (choice.disabled)
-      el(root, "small", "Behaviors require a non-solid mesh without children.");
+      el(
+        root,
+        "small",
+        rule
+          ? "Remove this connection in Logic before adding another behavior."
+          : "Behaviors require a non-solid mesh without children.",
+      );
     choice.onchange = () =>
       change((p) => {
         p.actions = p.actions.filter((a) => a.id !== selected);
@@ -798,6 +818,7 @@ $("filter").oninput = hierarchy;
 $("undo").onclick = () => history(undo, redo);
 $("redo").onclick = () => history(redo, undo);
 window.addEventListener("keydown", (e) => {
+  if ($("logic-editor").open) return;
   if (stop && e.key === "Escape") $("play").click();
   if (stop || /INPUT|SELECT/.test(e.target.tagName)) return;
   if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
@@ -807,6 +828,16 @@ window.addEventListener("keydown", (e) => {
 });
 for (const b of document.querySelectorAll("[data-add]"))
   b.onclick = () => add(b.dataset.add);
+$("logic").onclick = () => {
+  const start = revision;
+  pauseScrub();
+  editLogic(project, selected, (next, id) => {
+    if (revision !== start) return "The scene has changed. Reopen Logic.";
+    if (!commit(next, id, view)) return $("status").textContent;
+    status("Logic saved · Press Play to test.");
+  });
+};
+$("vault").onclick = () => commit(tideLock(), "Vault door");
 $("sample").onclick = () => commit(beacon(), "Lantern");
 $("blank").onclick = () =>
   commit({ format: "ag-scene-1", nodes: [], meshes: [] });
@@ -945,8 +976,10 @@ document.querySelector("form").onsubmit = async (e) => {
         scene: result.scene,
         actions: result.actions ?? project.actions,
         assets: clone(project.assets),
+        doors: clone(project.doors),
       };
       linkCopies(refined, result.copies ?? []);
+      copyDoors(refined, result.copies ?? []);
       if (commit(refined, result.targetId, view))
         status(result.warning || result.summary);
       return;

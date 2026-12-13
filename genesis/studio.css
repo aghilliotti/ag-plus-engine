@@ -471,3 +471,131 @@ footer span {
 #scrub:hover {
   background: #293343;
 }
+.playing #logic {
+  display: none;
+}
+#logic-editor {
+  border: 1px solid #364155;
+  border-radius: 14px;
+  padding: 23px;
+  width: min(94vw, 830px);
+  background: var(--panel);
+  color: var(--ink);
+}
+#logic-editor::backdrop {
+  background: #030814b0;
+  backdrop-filter: blur(4px);
+}
+#logic-editor p {
+  color: var(--muted);
+}
+.logic-head,
+.logic-actions,
+.logic-tabs,
+.logic-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.logic-head {
+  justify-content: space-between;
+}
+.logic-head span {
+  color: var(--muted);
+}
+.logic-actions {
+  justify-content: flex-end;
+}
+.logic-tabs {
+  overflow: auto;
+}
+.logic-tabs button,
+.inspect-link {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.inspect-link {
+  display: block;
+  margin: 6px 0;
+  color: var(--pop);
+}
+.circuit {
+  display: grid;
+  gap: 36px;
+  grid-template-columns: 1.25fr 0.75fr 1fr;
+  align-items: center;
+  padding: 28px 0;
+}
+.circuit-part,
+.circuit-gate,
+.logic-empty {
+  border: 1px solid var(--edge);
+  background: #111721;
+  border-radius: 10px;
+  padding: 14px;
+  display: grid;
+  gap: 11px;
+  min-width: 0;
+}
+.circuit-gate {
+  background: #133732;
+  border-color: #256357;
+  position: relative;
+}
+.circuit-gate h2,
+.circuit-part h2 {
+  color: var(--pop);
+}
+.circuit-gate::before,
+.circuit-gate::after {
+  content: "";
+  height: 2px;
+  width: 37px;
+  top: 50%;
+  background: #3d9987;
+  position: absolute;
+}
+.circuit-gate::before {
+  right: 100%;
+}
+.circuit-gate::after {
+  left: 100%;
+}
+.logic-line {
+  min-width: 0;
+}
+.logic-line button {
+  padding: 4px 7px;
+}
+.logic-line i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.logic-line select {
+  flex: 1;
+}
+#logic-editor .logic-error {
+  color: #ffbe99;
+}
+@media (max-width: 690px) {
+  .circuit {
+    grid-template-columns: 1fr;
+    gap: 19px;
+  }
+  .circuit-gate::before,
+  .circuit-gate::after {
+    width: 2px;
+    height: 20px;
+    left: 50%;
+  }
+  .circuit-gate::before {
+    top: auto;
+    bottom: 100%;
+  }
+  .circuit-gate::after {
+    top: 100%;
+  }
+}

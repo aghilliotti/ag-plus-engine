@@ -21,6 +21,18 @@ Watch Rock, marked with a triangle on the middle island, offers an optional clim
 
 Walk into the sea to swim. Release flight to refill your energy. Solving a song refills the meter. A wrong note resets only that song. Sound is optional. At the end, keep exploring or start a new voyage.
 
+## The Last Ferry
+
+On the west side of South Haven, a child waits beside the bell with two bowls of soup. Find Nima by the red dot on the chart, or open **Pause → The Last Ferry · Journal → Track the ferry** for directions. This optional rescue is available before or after the main ending. You can hide its directions and return to the temples at any time.
+
+1. Talk to Nima, retrieve the torn sail at Mending Bell and follow the floating wood north to her father’s boat. Interact at each stop with E, gamepad X or the on-screen prompt.
+2. Take the helm and steer with your usual movement controls. Your boat coasts when you release them. Use the flight control to raise sail for speed. Ease off before narrow passages and turn toward open water if the hull touches shore.
+3. Follow the arrow and chart through five bells in order. The next bell glows teal and visited bells turn gold. The text bearing and **G** or gamepad **Y** give the next direction. No timer or audio cue is required.
+4. A bell saves the crossing at that mooring. Use **Pause → Drop anchor** to return to the last stop and leave the boat. Reloading mid-crossing also places you at the last stop. Board there to resume. If you leave before the first bell, you retain the cloth and can rig the boat again.
+5. Bring the passengers home to earn a ferry pass. Outside a climb or flight trial, use **Pause → Ferry pass · Journal → Call ferry to South Haven** to return with full energy. The pass lasts for this voyage. Visit Nima after the crossing, read the unlocked journal pages or finish the main journey for an extra scene in the ending.
+
+The chapter and tracking preference share the existing voyage save. Older saves start with the ferry still missing. The route, boat and crew of the ferry are local to each player. Connected players see one another’s avatars.
+
 ## Kite Run
 
 Choose **Kite Run · Flight trial** from Pause or find the gold pennant east of the lanterns at South Haven. Your voyage stays at the spot where you entered. The flight circuit uses its own boost meter and does not apply crew or story upgrades. You can return to your voyage from the pause menu at any time.
@@ -46,6 +58,6 @@ Progress saves locally every two simulation seconds, at milestones, on pause and
 
 The game uses the [procedural archipelago](../docs/journey-world.md), AG+ native WebGL 2, and adaptive resolution. Use `?quality=high` for HDR and water reflections or `?profile` for the frame profiler. Standard quality targets 45 frames per second and caps the drawing buffer at 1.28 million pixels. High quality targets 60 with a 2.07 million pixel cap. These are configuration targets, not measured rates.
 
-Run `node --test test/journey.test.js test/journey-world.test.js test/journey-access.test.js test/journey-kite.test.js` for routes, terrain, energy, collisions, guest lifecycle and save checks. With the server running, install Python Playwright and run `python journey/check.py` and `python journey/access-check.py`. The second uses simulated Gamepad API input in Chromium to check flight, menu navigation, disconnection, reduced motion, saved preferences, a temple song and the ending. The separate `python journey/kite-check.py` test steers by reading the visible directions, earns gold, reloads, and checks that the reverse circuit opens. Set `CHROME` to an existing Chromium executable or install Chromium with Playwright. `JOURNEY_URL` overrides the server URL. The browser check uses fresh local checkpoints to test shrine and ending controls. Node tests traverse the full routes.
+Run `node --test test/journey.test.js test/journey-world.test.js test/journey-access.test.js test/journey-kite.test.js test/journey-ferry.test.js` for routes, terrain, energy, collisions, guest lifecycle and save checks. With the server running, install Python Playwright and run `python journey/check.py` and `python journey/access-check.py`. The second uses simulated Gamepad API input in Chromium to check flight, menu navigation, disconnection, reduced motion, saved preferences, a temple song and the ending. The separate `python journey/kite-check.py` test steers by reading the visible directions, earns gold, reloads, and checks that the reverse circuit opens. The rescue check, `python journey/ferry-check.py`, follows the visible bearings from a fresh save, drops anchor, reloads and brings the passengers home. Set `CHROME` to an existing Chromium executable or install Chromium with Playwright. `JOURNEY_URL` overrides the server URL. The browser check uses fresh local checkpoints to test shrine and ending controls. Node tests traverse the full routes.
 
 The six base islands stay resident. Nearby habitat details stream in and out. Terrain height and gateposts affect movement. Plants, stones and wildlife are decorative. Flight is an assisted glide. The trial clock, finale clock and elapsed voyage display use simulation time, which advances more slowly on devices below ten frames per second.

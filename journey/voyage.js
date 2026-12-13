@@ -1,3 +1,4 @@
+import { ferryStage, arrived } from "./ferry.js";
 // Coordinates are in native scene units with north along negative Z.
 export const sites = {
   port: { x: 0, z: 22, name: "South Haven" },
@@ -44,6 +45,8 @@ export function begin() {
     route: [],
     done: false,
     summit: false,
+    ferry: 0,
+    follow: false,
   };
 }
 export function available(run) {
@@ -120,6 +123,8 @@ export function restore(data) {
       if (id === "port" || !open(run, id)) return fresh;
       run.route.push(id);
     }
+    run.ferry = ferryStage(s.ferry);
+    run.follow = run.ferry < arrived && s.follow === true;
     if (s.done && !run.route.includes("crown")) return fresh;
     return {
       ...run,

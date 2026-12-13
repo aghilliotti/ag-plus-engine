@@ -303,7 +303,8 @@ function mount(root) {
             const result = summarize(intervalsMs, uploads, windowMs);
             const report = {
               format: "ag-orbit-1",
-              sdk: "10.8.0",
+              sdk: "10.9.0-alpha.4",
+              ...(navigator.webdriver && { source: "synthetic" }),
               settings,
               device,
               finalVisible: visible,

@@ -36,6 +36,29 @@ The model adapter samples node transforms, morph targets and skeletal deformatio
 
 **New scene** followed by **+ Terrain patch** places 121 solid tiles on a shared grid under the camera target. Sculpt starts automatically. Click a tile to raise it, Shift-click to lower it or tick Lower on touch screens. Choose a brush radius in tile widths. Each press changes one ring of tiles with linear falloff and preserves the height of each bottom face. Undo reverses one press. The patch is a group, so you can move it as a unit from its inspector. A patch uses unit boxes and has stepped surfaces. Add new patches only where there is room to avoid overlap.
 
+## Build a door puzzle
+
+Open **Tide Lock · Puzzle** and press **Play**. The pearls above the amber switches give their order. Press the right switch, then the left. A wrong click resets the sequence and clears the green lights. When the vault opens, click the floating coral heart. Stop and play again to reset the puzzle. Undo returns to your previous scene.
+
+To build a puzzle from scratch, add one box and two orbs. Space the objects apart so each can be clicked. Select the box, open **Logic**, then follow the connections from left to right.
+
+1. Pick one orb as **Switch 1**. Use **+ Switch** for the second. Use the up arrow to reorder switches or × to remove one.
+2. Choose **All** to require every switch in any order, **Any** to accept a single press or **In order** to enforce the list from top to bottom. An incorrect press in an ordered puzzle clears that rule’s progress.
+3. Choose the box in **Open door**. Applying the rule enables its solid collider. When the condition is met, the door disappears and the collider is removed for the rest of that play session. Removing the rule in the editor leaves the box solid.
+4. Use **+ Add rule** for a separate circuit. **Apply logic** commits all changes in one undo step. Cancel or Escape discards them. An inspector link on each connected object reopens its rule. The same logic runs in exported games. Use Restart to restore switches, doors and collectibles.
+
+A project supports up to 32 rules and eight distinct switches per rule. Doors and switches must be visible mesh leaves with no other actions or links. Deleting any endpoint removes its rule. Duplicating a whole branch containing every endpoint copies the circuit. Individual copies remain unconnected. Choose stationary, unobstructed objects and test your route. The editor validates links. You still need to check that players can reach each switch.
+
+Rules live in the optional project-level `doors` array alongside `actions`. For example, Tide Lock uses this rule.
+
+```json
+{
+  "door": "Vault door",
+  "switches": ["East switch", "West switch"],
+  "mode": "sequence"
+}
+```
+
 ## Link a switch
 
 Add two non-solid boxes. Select the first, choose **Click → toggle visibility** in Gameplay and pick the second box in the target list. In Play, click the first box to show or hide the second one. This changes the mesh's visibility. It does not change lighting or physics. The target must be a different non-solid mesh leaf with no collection behavior. Copying a group keeps its internal switch connections. Deleting a target removes the switch action from the source.
@@ -77,3 +100,5 @@ Genesis accepts JSON files up to 16 MiB. It targets small native scenes with box
 - `python genesis/check.py` exercises the editor in Chromium with Playwright and Pillow. The test creates a textured GLB fixture, verifies magenta pixels through save and reload and checks a selection edit using Refine. Set CHROME to the browser path. Add `GENESIS_FILE=1` to test the packed editor too. The test opens the standalone game as in-memory HTML with networking disabled.
 
 - `GENESIS_FILE=1 python genesis/animation-check.py` generates Sunwing, compares the two poses, verifies recovery and rest-pose undo, then checks for actual image changes in the exported HTML player with networking disabled.
+
+- `node test/genesis-doors.test.js` checks collision release, ordered resets, references and duplication. `python genesis/logic-check.py` solves Tide Lock in both the source editor and a temporary bundled editor, tests rule editing and undo, then checks offline play and restart. This script does not write to `dist`.

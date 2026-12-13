@@ -10,6 +10,10 @@ const rows = [
   ["win", "Collect offline"],
 ];
 let started, report, clock;
+if (navigator.webdriver) {
+  $("source").value = "synthetic";
+  $("source").disabled = true;
+}
 const tasks = rows.map(([id, title]) => {
   const label = document.createElement("label");
   label.textContent = title;
@@ -37,6 +41,7 @@ function seconds() {
 $("start").onclick = () => {
   started = performance.now();
   $("start").disabled = true;
+  $("source").disabled = true;
   $("finish").disabled = false;
   for (const { choice } of tasks) choice.disabled = false;
   const update = () => {
@@ -52,17 +57,24 @@ $("finish").onclick = () => {
   for (const { choice } of tasks) choice.disabled = true;
   report = {
     schema: "ag-creator-1",
+    source: navigator.webdriver ? "synthetic" : $("source").value,
+    sessionId: Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join(""),
     durationSeconds,
     tasks: tasks.map((row) => row.task),
   };
   const success = report.tasks.filter((t) => t.outcome === "unaided").length;
-  $("elapsed").textContent =
-    success +
-    " of " +
-    tasks.length +
-    " tasks unaided in " +
-    durationSeconds +
-    " seconds";
+  const observed = report.tasks.filter(
+    (t) => t.outcome !== "unobserved",
+  ).length;
+  $("elapsed").textContent = [
+    observed
+      ? success + " of " + observed + " observed tasks unaided"
+      : "No tasks observed",
+    tasks.length - observed + " unobserved",
+    durationSeconds + " s",
+  ].join(" · ");
   $("save").disabled = false;
 };
 $("save").onclick = () => {

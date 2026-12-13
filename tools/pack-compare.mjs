@@ -9,6 +9,12 @@ export async function packCompare() {
     entryPoints: ["benchmarks/columns/live.js"],
     bundle: true,
     define: {
+      PLAYCANVAS_BUILD: JSON.stringify(
+        JSON.parse(read("node_modules/playcanvas/package.json")).version,
+      ),
+      BABYLON_BUILD: JSON.stringify(
+        JSON.parse(read("node_modules/@babylonjs/core/package.json")).version,
+      ),
       AG_BUILD: JSON.stringify(JSON.parse(read("package.json")).version),
       THREE_BUILD: JSON.stringify(
         JSON.parse(read("node_modules/three/package.json")).version,
@@ -24,6 +30,12 @@ export async function packCompare() {
         read("LICENSE") +
         "\n" +
         read("node_modules/three/LICENSE") +
+        "\n" +
+        read("node_modules/playcanvas/LICENSE") +
+        "\nBundled Babylon.js components, minified for this page.\n" +
+        read("node_modules/@babylonjs/core/NOTICE.md") +
+        "\n" +
+        read("node_modules/@babylonjs/core/license.md") +
         "\n*/",
     },
   });

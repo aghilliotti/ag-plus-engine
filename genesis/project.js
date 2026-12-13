@@ -1,3 +1,4 @@
+import { validateDoors, copyDoors } from "./doors.js";
 import { compileGenesis, discardUnused, linkCopies } from "./assets.js";
 // An envelope leaves native scene documents portable across tools.
 export function loadProject(data, sdk, cache) {
@@ -53,6 +54,7 @@ export function loadProject(data, sdk, cache) {
       throw Error("Behaviors need a non-solid mesh without children.");
     ids.add(action.id);
   }
+  validateDoors(project);
   return { project, compiled };
 }
 
@@ -84,6 +86,10 @@ export function branch(project, id, copy) {
     project.actions = project.actions.filter(
       (a) => !ids.has(a.id) && !ids.has(a.target),
     );
+    if (project.doors)
+      project.doors = project.doors.filter(
+        (r) => !ids.has(r.door) && !r.switches.some((k) => ids.has(k)),
+      );
     discardUnused(project);
     return s.nodes[0]?.id;
   }
@@ -108,6 +114,10 @@ export function branch(project, id, copy) {
           ? { target: names.get(a.target) ?? a.target }
           : {}),
       });
+  copyDoors(
+    project,
+    Array.from(names, ([source, copy]) => ({ source, copy })),
+  );
   linkCopies(
     project,
     Array.from(names, ([source, copy]) => ({ source, copy })),

@@ -3,21 +3,16 @@ import { readFileSync } from "node:fs";
 import { summarize } from "../../velocity/profiler.js";
 
 const data = JSON.parse(readFileSync(process.argv[2], "utf8"));
-assert.equal(data.schema, "ag-columns-live-1");
-for (const version of [data.build, data.three])
+assert.equal(data.schema, "ag-columns-live-2");
+for (const version of [data.build, data.three, data.babylon, data.playcanvas])
   assert.match(version, /^\d+\.\d+\.\d+/);
 assert.ok([320, 960, 1280, 1920].includes(data.width));
 assert.equal(data.height, (data.width * 9) / 16);
 assert.ok(Number.isInteger(data.samples) && data.samples >= 0);
-const orders = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-];
-assert.ok([1, 6].includes(data.orders.length));
+const { orders, modes } = JSON.parse(
+  readFileSync(new URL("./design.json", import.meta.url)),
+);
+assert.ok([1, orders.length].includes(data.orders.length));
 assert.deepEqual(data.orders, orders.slice(0, data.orders.length));
 const views = ["wide", "near"];
 for (const view of views) {
@@ -25,13 +20,13 @@ for (const view of views) {
   for (const hash of hashes) assert.match(hash, /^[0-9a-f]{64}$/);
   assert.equal(new Set(hashes).size, 4);
 }
-assert.equal(data.trials.length, data.orders.length * 6);
+assert.equal(data.trials.length, data.orders.length * modes.length * 2);
 let n = 0;
 for (const index of data.orders.flat())
   for (const view of views) {
     const row = data.trials[n++];
     assert.equal(row.view, view);
-    assert.equal(row.mode, ["AG+", "Three single", "Three tiles"][index]);
+    assert.equal(row.mode, modes[index]);
     assert.equal(row.frames.length, 60);
     for (const [i, f] of row.frames.entries()) {
       assert.ok(
@@ -63,6 +58,10 @@ console.log(
   data.height,
   "for AG+",
   data.build,
-  "and Three.js",
+  "Babylon.js",
+  data.babylon,
+  "PlayCanvas",
+  data.playcanvas,
+  "Three.js",
   data.three,
 );

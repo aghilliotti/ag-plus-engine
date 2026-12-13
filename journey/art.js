@@ -1,3 +1,4 @@
+import { ferryArt } from "./ferry-art.js";
 import { launchPoint } from "./kite.js";
 import { sites, cliff } from "./voyage.js";
 
@@ -437,6 +438,23 @@ export function dress(scene, world, { boxGeometry, sphereGeometry }) {
     else if (ghostVisible) scene.set(racer, { visible: false });
     ghostVisible = !!ghost;
   }
+  const showFerry = ferryArt(scene, world, {
+    put,
+    group,
+    turn,
+    roll,
+    ball,
+    box,
+    cone,
+    dark,
+    white,
+    stone,
+    jade,
+    russet,
+    gold,
+    sun,
+    turquoise,
+  });
   const self = pilgrim([1, 0.044, 0.012]);
   const shadow = put(
     undefined,
@@ -452,6 +470,7 @@ export function dress(scene, world, { boxGeometry, sphereGeometry }) {
     behindTower = false;
   return (run, y, t, mode, neighbors) => {
     showCourse(mode);
+    showFerry(run.ferry, mode.boat, t);
     // Cut away the tower while the chase camera passes through its back.
     const blocked =
       run.z < cliff.z - 1 &&

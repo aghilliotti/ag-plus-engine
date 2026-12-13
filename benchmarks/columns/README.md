@@ -4,26 +4,28 @@
 
 ## Chromium 156 with SwiftShader and four samples per pixel
 
-The near view took 16.11 ms on AG+ Alpha 3 and 21.69 ms on the faster Three.js r187 configuration. Per-instance culling rejected most boxes outside the camera frustum there. In the wide view Three.js had a small lead within the uncertainty of the test. Both Three.js adapters had lower CPU submission times than AG+ on both paths. Alpha 3 improved the observed median over Alpha 2 for each view, though both intervals for that comparison include a tie.
+Alpha 4 took 15.41 ms in the near view, 32.7% less time than the fastest alternative in this run (Three tiles at 22.91 ms). Per-instance culling rejected most boxes outside the camera frustum. Wide results were close. Three single led by 0.23 ms over AG+, within the uncertainty of the measurement. CPU submission remains an opportunity for improvement. Both Three.js configurations and Babylon.js had lower median submission times in both views.
 
 | View | Adapter | Submit (ms) | Total (ms) | Total p95 (ms) | Triangles |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Near | AG+ | 0.420 | 16.11 | 28.35 | 14,358 |
-| Near | Alpha 2 | 0.553 | 19.30 | 32.65 | 14,358 |
-| Near | Three single | 0.210 | 31.16 | 43.25 | 55,296 |
-| Near | Three tiles | 0.295 | 21.69 | 34.20 | 31,219 |
-| Wide | AG+ | 0.655 | 36.20 | 46.50 | 53,027 |
-| Wide | Alpha 2 | 0.765 | 40.08 | 48.50 | 53,027 |
-| Wide | Three single | 0.260 | 35.37 | 48.15 | 55,296 |
-| Wide | Three tiles | 0.488 | 36.37 | 46.50 | 55,296 |
+| Near | AG+ | 0.4875 | 15.41 | 27.50 | 14,358 |
+| Near | Three single | 0.2250 | 28.35 | 41.50 | 55,296 |
+| Near | Three tiles | 0.2925 | 22.91 | 34.75 | 31,219 |
+| Near | Babylon.js | 0.3325 | 28.72 | 41.80 | 55,296 |
+| Near | PlayCanvas | 0.4925 | 29.23 | 42.75 | 55,296 |
+| Wide | AG+ | 0.5025 | 34.81 | 44.00 | 53,027 |
+| Wide | Three single | 0.2200 | 34.58 | 44.05 | 55,296 |
+| Wide | Three tiles | 0.4925 | 34.66 | 44.45 | 55,296 |
+| Wide | Babylon.js | 0.4000 | 35.33 | 45.70 | 55,296 |
+| Wide | PlayCanvas | 0.4700 | 34.98 | 44.75 | 55,296 |
 
-Figures are medians of eight trial means, except the p95 column which uses the median of the eight nearest-rank trial percentiles. All corresponding images agreed. Repeated poses are included along the same sinusoidal pan in each run.
+Figures are medians of ten trial means. The p95 column uses the median of ten nearest-rank trial percentiles. All corresponding images agreed. The sinusoidal camera path includes repeated poses.
 
-The estimated AG+ / Three tiles ratio of median total time was 0.743 for the near view (95% interval 0.633–0.932). AG+ / Three single was 1.023 for the wide view (0.912–1.130). The [paired bootstrap](paired.py) resamples eight entire groups of four adapters with replacement 10,000 times. These exploratory percentile intervals describe variation within one host session. They cannot account for hardware variation or systematic differences between adapters.
+The [paired bootstrap](paired.py) resamples ten complete five-adapter groups with replacement 10,000 times. The AG+ / Three tiles ratio of median total times was 0.673 for the near view (95% interval 0.615–0.761). AG+ / Three single was 1.007 for the wide view (0.954–1.091). All four wide-view intervals included a tie. These exploratory percentile intervals describe variation within one host session. They cannot account for hardware variation or systematic differences between adapters. Inspect all comparisons before drawing conclusions.
 
 ## On your device
 
-Run `npm run build:preview` and open dist/preview/Compare.html, or extract the preview ZIP. Use Quick for a compatibility check. For a measurement, close other apps, keep the tab visible, run Full and save JSON. Record device, browser, refresh rate, power settings and thermal conditions separately. Both paths must pass four exact image checks per renderer before timing. A driver that rounds differently can fail this strict check. Each path has 12 warmups and 60 draws scheduled via animation callbacks. Full runs all six orders. The saved report includes 59 intervals for each 60-draw trial. It excludes timed readbacks, so the values cannot be compared directly with the table above.
+Run `npm run build:preview` and open dist/preview/Compare.html, or extract the preview ZIP. Use Quick for a compatibility check. For a measurement, close other apps, keep the tab visible, run Full and save JSON. Record device, browser, refresh rate, power settings and thermal conditions separately. Both paths must pass four exact image checks per renderer before timing. A driver that rounds differently can fail this strict check. Each path has 12 warmups and 60 draws scheduled via animation callbacks. Full runs ten balanced orders, totaling 6,000 measured draws. The saved report includes 59 intervals for each 60-draw trial. It excludes timed readbacks, so the values cannot be compared directly with the table above.
 
 Verify a downloaded file with `node benchmarks/columns/check-live.mjs columns-960.json`. This checks the reported order, dimensions, hash format, frame counts and summary calculations. It cannot authenticate device or image data.
 
@@ -34,21 +36,25 @@ Use Node 24, Python with Playwright and a local Chromium installation. Run from 
 ```sh
 npm ci
 export CHROME=/usr/bin/chromium
-git show 56f807f:ag-native.js > /tmp/ag-a2.js
-python benchmarks/columns/run.py --baseline /tmp/ag-a2.js
+python benchmarks/columns/run.py
 python benchmarks/columns/check.py dist/columns.json
 python benchmarks/columns/paired.py dist/columns.json
+python benchmarks/columns/report.py dist/columns.json > dist/columns-report.html
 ```
 
-For a source ZIP without Git history, use ag-native.js from the Alpha 2 source archive for the baseline. The runner starts each trial on a fresh page. With Alpha 2 it runs two balanced blocks of four orders, with each adapter in each slot twice. Without `--baseline` it runs all six permutations of three adapters. Add `--check` for a single order without writing a report. The validation command checks source fingerprints, coverage and summary arithmetic. A new browser run is required to recheck pixels.
+Add `--check` for one order without writing a report. The [design](design.json) uses five rotations and their reversals, shuffled with Python seed 8841. Each adapter occupies every slot twice and precedes every other adapter twice within orders. Every trial starts a fresh browser page. The validation command checks coverage, source fingerprints and summary arithmetic. Pixel verification requires running the browser again.
 
 ## What the adapters draw
 
-The 96 × 48 grid uses 4,608 static boxes of varying height with three emissive materials. The wide camera sees almost the whole grid. The near camera sees a smaller area. The same source geometry, world transforms, projection, antialiasing request, black background, depth function and tone mapping are used at 320 × 180. Lighting, shadows, animation and postprocessing are excluded.
+The 96 × 48 grid uses 4,608 static boxes of varying height with three emissive materials. The wide camera sees almost the whole grid. The near camera sees a smaller area. The same eight-vertex mesh with 36 indices, world transforms, projection, antialiasing request, black background, depth function and tone mapping are used at 320 × 180. Lighting, shadows, animation and postprocessing are excluded.
 
-- AG+ uses the WebGL 2 stage, native scene graph, per-instance visibility and automatic material batching. This build lets the shader compiler omit lighting work when all illumination except material emission is disabled.
-- Three single uses one InstancedMesh per material. Three tiles splits the same instances into 12 × 12 cells with per-material bounding spheres for frustum culling. Both use a ShaderMaterial specialized for these opaque emissive boxes and the shared camera projection. The comparison tests these implementations. It does not compare arbitrary material systems or all possible optimizations.
+- AG+ uses the WebGL 2 stage, native scene graph, per-instance visibility and automatic material batching. The WebGL 2 stage selects an opaque emission shader with all other illumination disabled.
+- Three single uses one InstancedMesh per material. Three tiles splits the same instances into 12 × 12 cells with per-material bounding spheres for frustum culling. Both use a ShaderMaterial specialized for these opaque emissive boxes and the shared camera projection. The version is Three.js 0.187.0.
+- [Babylon.js 9.39.0](babylon.js) uses static thin instances in three material groups with a frozen camera projection matrix updated in place.
+- [PlayCanvas 2.24.4](playcanvas.js) renders three instanced mesh batches using AppBase and the antialiased WebGL 2 default framebuffer. Its additional multisample target is disabled. Draw counts use the device counter and triangles use known geometry and instance counts. Manual palette ordering resolves equal depth ties consistently.
 
-Each view starts with six warmup draws, then twenty timed draws. Submission ends after the render call. Total time includes synchronous full-frame RGBA readback. SHA-256 hashes are computed after timing and checked against the first AG+ sequence for each view. Warmups, construction and hashing are excluded. The report retains the matching reference hashes and all 1,280 timing records. Hash parity measures agreement between the adapters, not correctness against independent ground truth.
+These adapters use custom shaders for equivalent emission and tone mapping. Other culling schemes, materials and workloads can change rankings. The current test shares vertices at seams across every adapter. Earlier reports used a different mesh and should be analyzed separately.
+
+Each view starts with six warmup draws, then twenty timed draws. Submission ends after the render call. Total time includes synchronous full-frame RGBA readback. SHA-256 hashes are computed after timing and checked against the first AG+ sequence for each view. Warmups, construction and hashing are excluded. The report retains the matching reference hashes and all 2,000 timing records. Hash parity measures agreement between the adapters, not correctness against independent ground truth.
 
 Short runs on a shared software renderer cannot predict real display FPS, sustained performance, power usage or GPU timings on a player's device.

@@ -128,7 +128,7 @@
     }
     td,
     th {
-      padding: 10px 0;
+      padding: 6px 0;
       border-bottom: 1px solid #354345;
     }
     th {
@@ -177,7 +177,7 @@
         font-size: 14px;
       }
       table {
-        font-size: 13px;
+        font-size: 12px;
       }
     }
   </style>
@@ -193,7 +193,7 @@
       <div class="group">
         <select id="series" aria-label="Test length">
           <option value="1">Quick · 1 order</option>
-          <option value="6">Full · 6 orders</option>
+          <option value="10">Full · 10 orders</option>
         </select>
         <select id="width" aria-label="Resolution">
           <option>320</option>
@@ -236,9 +236,9 @@
       </article>
     </section>
     <p>
-      Compare native AG+ against Three.js using one batch per material or
-      smaller tiled batches. Run the full test for balanced ordering. Keep this
-      tab visible and avoid other workloads.
+      Compare native AG+ against Babylon.js, PlayCanvas and two Three.js
+      configurations. Run the full test for balanced ordering. Keep this tab
+      visible and avoid other workloads.
     </p>
     <details>
       <summary>How the comparison works</summary>
@@ -246,8 +246,8 @@
         Each adapter draws two paths. We compare full RGBA images at four
         positions per path before timing. Then 12 warmup draws precede 60
         measured draws per path, with one draw per animation callback. Frames
-        are never read back during timing. The full test rotates through every
-        ordering and reports the median of six trial statistics.
+        are never read back during timing. The full test balances trial
+        positions and reports the median of ten trial statistics.
       </p>
       <p>
         CPU measures the time spent submitting a draw, including driver waits.
