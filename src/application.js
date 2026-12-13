@@ -137,8 +137,7 @@ function application(
       lastFrame = undefined;
       resolution?.reset(resolution.scale);
       runtime.pause();
-    }
-    else if (runtime.paused) {
+    } else if (runtime.paused) {
       stage?.resetHistory?.();
       runtime.resume();
     }

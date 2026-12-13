@@ -14,7 +14,8 @@
 border-radius:50%;box-shadow:0 0 22px #ff972980,inset 0 0 14px #ff981255}
 #marker span{position:absolute;white-space:nowrap;bottom:-28px;left:50%;transform:translateX(-50%);
 font:600 12px system-ui;text-shadow:0 1px 5px black}
-#marker.turn{border:0;box-shadow:none;font:28px system-ui;text-align:center;line-height:52px;text-shadow:0 1px 3px #132637}
+#marker.turn{border:0;box-shadow:none;text-align:center}
+#marker.turn span{bottom:22px;background:#08192dcc;border-radius:16px;padding:7px 10px}
 #missionText{font-size:clamp(19px,3vw,38px);margin:4px 0}
 #brake,#boost{touch-action:none;user-select:none}
 #mode{border-color:#ffd7a5;color:#ffdfb7}
@@ -24,7 +25,7 @@ header>div:last-child{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-e
 @media(max-width:470px){header{padding:12px 2%}header b{font-size:19px}header button{font-size:12px;padding:0 8px;min-height:40px}footer{padding:12px 3%;font-size:13px}#readout{top:100px;font-size:11px}#pilot button{padding:0 12px}#mode{white-space:nowrap}}
 @media(max-height:480px){header,footer{padding:8px 3%}footer{flex-direction:row;align-items:end}.transport{width:auto}#missionText{font-size:16px}#titleBlock small,#guide{display:none}h1{font-size:26px}}
 </style>
-<canvas id=mountains aria-label="Summit alpine terrain flight. Drag to look around."></canvas>
+<canvas tabindex="0" id=mountains aria-label="Summit alpine terrain flight. Drag to look around."></canvas>
 <div id=hud><header><div><b>AG<i>+</i></b> <small> &nbsp; ENGINE / SUMMIT</small></div><div><button id=mode aria-pressed=false>Fly</button><button id=weather aria-label="Change weather">Live sky</button><button id=night aria-pressed=false>Aurora</button> <button id=stats aria-pressed=false>Tiles</button> <button id=hide>Hide</button></div></header>
 <div id=mission hidden><div id=marker><span></span></div></div>
 <div id=readout hidden></div>

@@ -944,7 +944,12 @@
             dx += u * slope;
             dz += v * slope;
           }
-          positions[k + 1] = h * fade;
+          // Saturate overlapping wakes below the capture plane. Scale the
+          // analytic slope by the derivative of the same height function.
+          const crest = Math.tanh(h / 0.11);
+          dx *= 1 - crest * crest;
+          dz *= 1 - crest * crest;
+          positions[k + 1] = 0.11 * crest * fade;
           const inv = 1 / Math.sqrt(1 + fade * fade * (dx * dx + dz * dz));
           normals[k] = -dx * fade * inv;
           normals[k + 1] = inv;
@@ -1417,6 +1422,7 @@
                 roughness: 0.27,
                 distortion: 0.014,
                 tolerance: 0.14,
+                clipBias: 0.12,
               }
             : undefined,
         sun: [0.52, 0.57, -0.98],

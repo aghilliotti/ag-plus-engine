@@ -210,7 +210,7 @@ void main(){
   #ifdef REFLECTION
   if(mirrorPass){
     // Bias the clip plane to keep shallow receiver ripples out of the capture.
-    if(P.y<=mirrorSettings.x+min(.01,mirrorDetails.x*.4))discard;
+    if(P.y<=mirrorSettings.x+mirrorDetails.y)discard;
   }else if(mode!=2){
     c=agMirror(c,P,n,v,roughness);
   }
@@ -821,9 +821,10 @@ function partition(order, front, back, test, match = true) {
 // Both renderers supply the reflected VP before WebGPU depth remapping.
 export function reflectionTest(matrix, reflection) {
   const frustum = planes(matrix);
-  // Leave half the shader clip bias as slack for floating-point error.
+  // Leave slack below the shader clip plane for floating-point error.
   const height = Math.fround(reflection.height);
-  const floor = height + Math.min(0.005, reflection.tolerance * 0.2);
+  const bias = Math.fround(reflection.clipBias);
+  const floor = height + bias - Math.min(0.005, bias * 0.5);
   // Bound clip-coordinate roundoff even when large world and camera
   // translations cancel. Use one conservative margin for all six planes.
   const scale = (i) =>
@@ -1105,7 +1106,7 @@ function renderer(gl, settings) {
         roughness,
         distortion,
       );
-      gl.uniform2f(main.u.mirrorDetails, tolerance, 0);
+      gl.uniform2f(main.u.mirrorDetails, tolerance, reflection.clipBias);
     }
     if (environment)
       initialBytes = bindEnvironment(gl, main.id, environment, 7, owner);

@@ -6,7 +6,7 @@ permissions:
   contents: read
 concurrency:
   group: alpine-graphics-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   graphics:
     runs-on: ubuntu-24.04
@@ -28,10 +28,13 @@ jobs:
           python -m playwright install --with-deps chromium
           python -c "from playwright.sync_api import sync_playwright as pw; p=pw().start(); print('CHROME='+p.chromium.executable_path);p.stop()" >> "$GITHUB_ENV"
           npm run build
+          cp ag-native.js "$RUNNER_TEMP/ag-native-10.7.js"
           cp dist/ag-*.js ./
           node tools/pack-showcase.mjs
       - name: Pixel tests on both backends
-        run: node --test test/reflection.test.js
+        run: |
+          node --test test/reflection.test.js
+          python benchmarks/reflection-load.py "$RUNNER_TEMP/ag-native-10.7.js"
       - name: Engine tests and portable SDK
         run: |
           node --test --test-concurrency=2
@@ -42,11 +45,11 @@ jobs:
         run: python -u benchmarks/alpine.py
       - name: Play the release scenes
         run: |
-          python benchmarks/lux.py
-          python benchmarks/iris-native.py
-          python benchmarks/beacon-native.py
-          python eden/verify.py
-          python eden/recovery.py
+          python -u benchmarks/lux.py
+          python -u benchmarks/iris-native.py
+          python -u benchmarks/beacon-native.py
+          python -u eden/verify.py
+          python -u eden/recovery.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,6 +57,7 @@ jobs:
           path: |
             dist/*.tgz
             dist/*-check.json
+            dist/reflection-load.json
             dist/showcase/
             dist/ag-*.js
             dist/alpine*.jpg

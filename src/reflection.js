@@ -16,6 +16,7 @@ export function prepareReflection(options) {
     roughness = 0.18,
     distortion = 0.018,
     tolerance = 0.06,
+    clipBias,
     maxBytes = 64 * 1024 * 1024,
   } = options;
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
@@ -27,6 +28,8 @@ export function prepareReflection(options) {
     roughness: range(roughness, 0, 1, "roughness"),
     distortion: range(distortion, 0, 0.5, "distortion"),
     tolerance: range(tolerance, 0.0001, 10, "tolerance"),
+    clipBias: clipBias === undefined ? Math.min(0.01, tolerance * 0.4) :
+      range(clipBias, 0, 10, "clipBias"),
     maxBytes,
   });
 }

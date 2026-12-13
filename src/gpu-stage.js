@@ -451,7 +451,7 @@ fn shade(s:Surface,front:bool)->vec4f {
   let face=${capture ? "-" : ""}cross(dpdy(s.pos),dpdx(s.pos));
   let back=front==(s.flags.x<0.);
   if((back && s.flags.z==0.) || s.flags.w>0.){discard;}
-  ${capture ? "if(s.pos.y<=mirror.settings.x+min(.01,mirror.details.x*.4)){discard;}" : ""}
+  ${capture ? "if(s.pos.y<=mirror.settings.x+mirror.details.y){discard;}" : ""}
   var n=normalize(select(select(s.normal,-s.normal,back),face,s.flags.y>0.));
   let v=normalize(frame.eye-s.pos);
 
@@ -1860,6 +1860,7 @@ function stage(
           mirror.roughness,
           mirror.distortion,
           mirror.tolerance,
+          mirror.clipBias,
         ],
         16,
       );

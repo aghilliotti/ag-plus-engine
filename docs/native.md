@@ -8,6 +8,10 @@ Both stages support [shadowed atmosphere and grid-based indirect light](illumina
 
 For browsers without WebGL 2 or WebGPU, the optional [software renderer](software-stage.md) draws the same scene into a 2D canvas with simplified shading.
 
+## Alpine preview
+
+[Terrain-following flight, deterministic weather and adaptive resolution](alpine.md) are available in the development build. Use the preview package or rebuild the sources before trying them. The browser links on this page serve the 10.7 release.
+
 ## Start in a browser
 
 Save [ag-native.js](https://ag-plus-engine.aghilliotti.chatgpt.site/ag-native.js) beside an HTML file with this content. A direct file open works offline.

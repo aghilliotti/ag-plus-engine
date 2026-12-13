@@ -53,6 +53,7 @@ function toggleMode() {
   $("label").textContent = free ? "ALPINE RUN" : "STREAMED TERRAIN";
   $("home").click();
   if (paused) $("pause").click();
+  if (free) canvas.focus({preventScroll:true});
 }
 $("mode").onclick = toggleMode;
 $("weather").onclick = () => {
@@ -377,7 +378,7 @@ try {
   });
   window.summit = { inspect: () => info && ({ ...info,
     mode: free ? "flight" : "tour", sky: modes[skyIndex], scale: pacing.scale,
-    run: free ? { ...run.state(), ...run.target(), time: run.state().time } : null,
+    run: free ? { ...run.target(), ...run.state() } : null,
   }) };
   if (!test && location.hash === "#fly") toggleMode();
   if (test) {

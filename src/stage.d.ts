@@ -22,6 +22,8 @@ export interface PlanarReflection {
   roughness?: number;
   distortion?: number;
   tolerance?: number;
+  /** Height above the reflection plane to clip from the capture in world units. */
+  clipBias?: number;
   /** Separate RGBA16F and depth target budget, 64 MiB by default. */
   maxBytes?: number;
 }

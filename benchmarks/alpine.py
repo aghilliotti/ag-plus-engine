@@ -42,7 +42,6 @@ with sync_playwright() as p:
       }
     }""")
     preview(page, "flight")
-    page.keyboard.down("ArrowRight")
     page.locator("#pause").click()
     page.keyboard.down("ArrowRight")
     page.wait_for_function("summit.inspect().run.yaw > 0.01")

@@ -2,6 +2,12 @@
 
 Browser game runtime and rendering lab · MIT · v10.7.0
 
+## Alpine development build
+
+[Build the five demos and try free flight](docs/alpine.md) · [Graphics checks](https://github.com/aghilliotti/ag-plus-engine/actions/workflows/graphics.yml)
+
+The preview adds weather, terrain-following flight, adaptive resolution and mirror culling. The links below open the 10.7 public release. The generated HTML and SDK in the preview bundle come from this branch.
+
 ## Try the updated demos
 
 - [LUX Ultra · The Sun Vault](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?quality=ultra) · Align three linked lenses. Watch the stained glass move in the marble. Press U to switch quality, L to compare lighting or [download the offline game](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux-offline.html).

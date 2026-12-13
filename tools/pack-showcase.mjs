@@ -20,3 +20,8 @@ for (const [page, target] of [
     throw Error("Missing script in " + target);
   writeFileSync(join(out, target), offline);
 }
+copyFileSync("LICENSE", join(out, "LICENSE.txt"));
+copyFileSync("docs/alpine.md", join(out, "Guide.md"));
+mkdirSync(join(out, "captures"), { recursive: true });
+for (const shot of ["rain-alpine.jpg", "summit-alpine.jpg"])
+  copyFileSync(join("docs/captures",shot), join(out, "captures",shot));
