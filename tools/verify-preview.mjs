@@ -10,6 +10,7 @@ try {
   for (const args of [
     ["benchmarks/preview.py"],
     ["field/ai-check.py", "dist/preview/AI.html"],
+    ["journey/playtest-check.py", "dist/preview/Playtest.html"],
     ["benchmarks/columns/live.py"],
     ["genesis/check.py"],
     ["genesis/animation-check.py"],

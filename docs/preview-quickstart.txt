@@ -1,6 +1,6 @@
 AG+ Engine 10.9 Alpha 6
 
-Extract the entire folder and open Start.html. Keep all eight HTML files together.
+Extract the entire folder and open Start.html. Keep all nine HTML files together.
 Use a recent browser with WebGL 2 enabled. No server is required for solo play.
 If your browser blocks file URLs, serve this folder from localhost.
 
@@ -51,6 +51,10 @@ AI.html
   Run the offline study to test 12 prompts. Comparing with a supported
   browser model is optional and may require a separate model download.
   Save JSON to retain results.
+
+Playtest.html
+  Observe an EDEN playthrough with consent. Save the local report before
+  leaving. Use a separate browser profile for each new player.
 
 Field.html
   Use the observation form to record a creator session or scroll down to

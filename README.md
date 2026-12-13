@@ -15,7 +15,9 @@ Run `npm ci` and `npm run connected` with Node 22.12 or newer. Open one of these
 | [Field tests](http://127.0.0.1:8787/Field.html) | Observe a first-time creator or measure frame pacing for 20 minutes. | [Field guide](docs/field-study.md) |
 | AI study | Open `dist/preview/AI.html` after the preview build. Test 12 prompts for editable output and compare a supported browser model with offline generation. | [Protocol](docs/ai-study.md) |
 
-For standalone HTML files, run `npm run build:preview` and open `dist/preview/Start.html`. Keep all eight pages together. Play Prism Clock and open `Prism.json` in Genesis to edit its three levels. Online rooms require the server. The [preview notes](docs/preview.md) describe verification and remaining work. The public links below refer to the previous 10.8 release.
+For standalone HTML files, run `npm run build:preview` and open `dist/preview/Start.html`. Keep all nine pages together. Play Prism Clock and open `Prism.json` in Genesis to edit its three levels. Online rooms require the server. The [preview notes](docs/preview.md) describe verification and remaining work. The public links below refer to the previous 10.8 release.
+
+For a portable research kit, run `node tools/pack-study.mjs` after the preview build. Open [the study guide](STUDY.md) and use the pages and Node analyzers in `dist/study`. The [scene CPU benchmark](benchmarks/scene-motion/README.md) measures moving mesh updates separately from rendering.
 
 ## Alpine
 

@@ -68,6 +68,15 @@ if (!names.length) {
   hashes.push(await packCompare());
   const game = await prism();
   for (const [file, data] of [
+    [
+      "Playtest.html",
+      read("Playtest.html").replaceAll(
+        "{{journeyHash}}",
+        createHash("sha256")
+          .update(read(out + "/Journey.html"))
+          .digest("hex"),
+      ),
+    ],
     ["Prism.json", JSON.stringify(game)],
     ["Prism.html", standalone(game, sdk)],
   ]) {

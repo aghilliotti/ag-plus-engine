@@ -26,7 +26,7 @@ with sync_playwright() as p:
     expect(page.locator("#save")).to_be_enabled()
     with page.expect_download() as saved:
         page.locator("#save").click()
-    subprocess.run(["node", "benchmarks/columns/check-live.mjs", str(saved.value.path())], check=True)
+    subprocess.run(["node", "benchmarks/columns/check-live.mjs", str(saved.value.path())], cwd=os.environ.get("AG_STUDY_DIR"), check=True)
     report=json.loads(saved.value.path().read_text())
     assert report["motion"]=="full" and report["movers"]==4608
     page.locator("#motion").select_option("partial")

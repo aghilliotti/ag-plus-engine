@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+    />
+    <link rel="icon" href="data:," />
+    <title>EDEN playtest · AG+ Engine</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --mint: #89efcf;
+        --line: #344544;
+        --muted: #aac0be;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0d1517;
+        color: #eef7f4;
+        font: 16px/1.55 system-ui;
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: 0 5% 50px;
+      }
+      header,
+      .row,
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      header {
+        padding: 24px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 22px;
+        letter-spacing: -1px;
+      }
+      .tag {
+        color: var(--mint);
+        font: 14px monospace;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .test {
+        color: #ffcf78;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6%;
+        margin: 44px 0;
+      }
+      h1,
+      h2 {
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.1;
+        margin: 14px 0;
+      }
+      h1 {
+        font-size: clamp(40px, 5vw, 64px);
+      }
+      h2 {
+        font-size: 30px;
+      }
+      p,
+      small {
+        color: var(--muted);
+        max-width: 64ch;
+      }
+      .panel,
+      dialog {
+        background: #172323;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 22px;
+        min-width: 0;
+      }
+      dialog {
+        max-width: min(90%, 420px);
+      }
+      dialog::backdrop {
+        background: #040909ba;
+      }
+      button,
+      select {
+        font: inherit;
+        border-radius: 6px;
+        background: #21312f;
+        color: inherit;
+        border: 1px solid #49605b;
+        padding: 10px 14px;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      .hot {
+        background: var(--mint);
+        color: #102621;
+        border-color: transparent;
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:not(:disabled):hover {
+        border-color: var(--mint);
+        filter: brightness(1.12);
+      }
+      :focus-visible {
+        outline: 3px solid #ffcf78;
+        outline-offset: 4px;
+      }
+      .line {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .line button {
+        padding: 8px 16px;
+      }
+      .row {
+        justify-content: flex-start;
+      }
+      #clock {
+        font: clamp(46px, 6vw, 72px)/1.5 monospace;
+        letter-spacing: -3px;
+        font-variant-numeric: tabular-nums;
+      }
+      output {
+        color: var(--mint);
+        font: 18px monospace;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        padding-top: 24px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 840px) {
+        .split {
+          grid-template-columns: 1fr;
+          gap: 20px;
+          margin: 24px 0;
+        }
+        .panel {
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>AG+ / Field tests</strong><span class="tag" id="mode"></span>
+      </header>
+      <div class="split">
+        <section>
+          <div class="tag">EDEN · The Tidekeeper</div>
+          <h1>First voyage</h1>
+          <div id="intro">
+            <p>
+              Keep this sheet out of the player’s view. Use a fresh game profile
+              for each participant. Ask for consent before you begin.
+            </p>
+            <p>
+              Tell the player “Explore at your own pace. You may stop at any
+              time.” Start when they can control the character. Let them choose
+              the route.
+            </p>
+            <p>For a rehearsal, open this file with <code>?test=1</code>.</p>
+          </div>
+          <div id="tracking" hidden>
+            <div id="clock" role="timer">00:00.0</div>
+            <div class="tag" id="phase"></div>
+            <p>
+              Mark the first deliberate move, flight or interaction. Count
+              separate episodes of expressed confusion and hints given. Use − to
+              correct a count.
+            </p>
+            <p>
+              Stop when the ending appears or the player stops trying. Cancel
+              interrupted or withdrawn sessions.
+            </p>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="tag" id="code">Observer sheet</div>
+          <div id="ready">
+            <h2>Ready to observe?</h2>
+            <p>
+              Each session gets a random code. This page stores only the
+              observations you mark and elapsed times. It cannot see the game.
+            </p>
+            <button class="hot" id="start">Start session</button>
+          </div>
+          <div id="session" hidden>
+            <div class="line">
+              <button class="hot" id="action">First meaningful action</button>
+              <output id="first">Unobserved</output>
+              <button id="undo" hidden>Undo mark</button>
+            </div>
+            <div class="line">
+              Confusion
+              <div class="row">
+                <button
+                  id="lessConfusion"
+                  aria-label="Remove confusion episode"
+                >
+                  −
+                </button>
+                <output id="confusion">0</output
+                ><button id="addConfusion" aria-label="Add confusion episode">
+                  +
+                </button>
+              </div>
+            </div>
+            <div class="line">
+              Help given
+              <div class="row">
+                <button id="lessHelp" aria-label="Remove hint">−</button>
+                <output id="help">0</output
+                ><button id="addHelp" aria-label="Add hint">+</button>
+              </div>
+            </div>
+            <label class="line"
+              >First temple solved
+              <select id="route">
+                <option value="unobserved">Unobserved</option>
+                <option value="shell-first">Shell first</option>
+                <option value="wind-first">Wind first</option>
+                <option value="neither">Neither</option>
+              </select>
+            </label>
+            <div id="live">
+              <p>Stop the clock at the observed outcome.</p>
+              <div class="row">
+                <button class="hot" id="completed">Completed</button
+                ><button id="stalled">Stalled</button>
+              </div>
+            </div>
+            <div id="review" hidden>
+              <label class="line"
+                >Outcome
+                <select id="outcome">
+                  <option value="completed">Completed</option>
+                  <option value="stalled">Stalled</option>
+                </select>
+              </label>
+              <label class="line"
+                >Voluntary replay
+                <select id="replay">
+                  <option value="unobserved">Unobserved</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </label>
+              <label class="line"
+                >Enjoyment (1–10)
+                <select id="enjoyment">
+                  <option value="">Unobserved</option>
+                </select>
+              </label>
+              <p>
+                Wait for a spontaneous restart before asking how much they
+                enjoyed the game. Leave missing responses unobserved.
+              </p>
+              <button id="finish" class="hot">Save observation</button>
+            </div>
+            <p><button id="cancel">Cancel session</button></p>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <div class="line">
+          <span id="status" role="status">No saved observations</span
+          ><button id="export" disabled>Export JSON</button>
+        </div>
+        <p>
+          The download includes all saved sessions from this page. Reloading or
+          closing the page clears the sheet. Export before leaving.
+        </p>
+      </footer>
+    </main>
+    <dialog id="discard" aria-labelledby="question">
+      <h2 id="question">Discard this session?</h2>
+      <p>
+        Previous observations will stay on this sheet. A running clock continues
+        until you discard.
+      </p>
+      <div class="row">
+        <button id="keep" autofocus>Keep session</button
+        ><button id="drop">Discard session</button>
+      </div>
+    </dialog>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const hash = "{{journeyHash}}";
+      const build = hash.startsWith("{{") ? "unknown" : hash;
+      const synthetic = Boolean(
+        navigator.webdriver || new URLSearchParams(location.search).has("test"),
+      );
+      $("mode").textContent = synthetic
+        ? "Synthetic · Test mode"
+        : "Observer · Local only";
+      $("mode").classList.toggle("test", synthetic);
+      const sessions = [];
+      let current, startTime, timer;
+      const elapsed = () =>
+        Math.max(0, Math.round(performance.now() - startTime));
+      const format = (ms) => {
+        const pad = (n) => String(Math.floor(n)).padStart(2, "0");
+        return (
+          pad(ms / 60000) +
+          ":" +
+          pad((ms / 1000) % 60) +
+          "." +
+          Math.floor((ms / 100) % 10)
+        );
+      };
+      for (let n = 1; n <= 10; n++)
+        $("enjoyment").add(new Option(String(n), String(n)));
+      function mark(ms) {
+        current.firstActionMs = ms;
+        $("first").textContent = ms === null ? "Unobserved" : format(ms);
+        $("action").hidden = ms !== null || current.durationMs !== null;
+        $("undo").hidden = ms === null;
+      }
+      function count(field, delta) {
+        current[field] = Math.max(0, current[field] + delta);
+        $(field).textContent = current[field];
+        $("less" + field[0].toUpperCase() + field.slice(1)).disabled =
+          current[field] === 0;
+      }
+      for (const name of ["Help", "Confusion"]) {
+        $("add" + name).onclick = () => count(name.toLowerCase(), 1);
+        $("less" + name).onclick = () => count(name.toLowerCase(), -1);
+      }
+      function recording(active) {
+        $("ready").hidden = $("intro").hidden = active;
+        $("tracking").hidden = $("session").hidden = !active;
+        $("export").disabled = active || !sessions.length;
+        $("code").textContent = active ? current.code : "Observer sheet";
+      }
+      $("start").onclick = () => {
+        let code;
+        do {
+          const bytes = crypto.getRandomValues(new Uint8Array(3));
+          code =
+            "P-" +
+            Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
+              .join("")
+              .toUpperCase();
+        } while (sessions.some((s) => s.code === code));
+        current = {
+          code,
+          synthetic,
+          durationMs: null,
+          firstActionMs: null,
+          confusion: 0,
+          help: 0,
+        };
+        startTime = performance.now();
+        $("clock").textContent = format(0);
+        timer = setInterval(
+          () => ($("clock").textContent = format(elapsed())),
+          100,
+        );
+        $("phase").textContent = "In progress";
+        for (const field of ["route", "replay", "enjoyment"])
+          $(field).selectedIndex = 0;
+        count("confusion", 0);
+        count("help", 0);
+        mark(null);
+        $("review").hidden = true;
+        $("live").hidden = false;
+        recording(true);
+        $("action").focus();
+      };
+      $("action").onclick = () => mark(elapsed());
+      $("undo").onclick = () => mark(null);
+      for (const result of ["completed", "stalled"])
+        $(result).onclick = () => {
+          current.durationMs = elapsed();
+          clearInterval(timer);
+          $("clock").textContent = format(current.durationMs);
+          $("phase").textContent = "Stopped · Review";
+          $("live").hidden = $("action").hidden = true;
+          $("review").hidden = false;
+          $("outcome").value = result;
+          $("outcome").focus();
+        };
+      function reset(message) {
+        clearInterval(timer);
+        current = null;
+        recording(false);
+        $("status").textContent = message + " · " + sessions.length + " saved";
+        $("start").focus();
+      }
+      $("finish").onclick = () => {
+        if (
+          $("route").value === "neither" &&
+          $("outcome").value === "completed"
+        ) {
+          $("route").setCustomValidity(
+            "Completion requires both temples. Choose the first one solved or Unobserved.",
+          );
+          $("route").reportValidity();
+          return;
+        }
+        sessions.push({
+          ...current,
+          route: $("route").value,
+          outcome: $("outcome").value,
+          replay: $("replay").value,
+          enjoyment: Number($("enjoyment").value) || null,
+        });
+        reset(current.code);
+      };
+      $("route").onchange = $("outcome").onchange = () =>
+        $("route").setCustomValidity("");
+      $("cancel").onclick = () => $("discard").showModal();
+      $("keep").onclick = () => $("discard").close();
+      $("drop").onclick = () => {
+        $("discard").close();
+        $("route").setCustomValidity("");
+        reset("Session discarded");
+      };
+      $("export").onclick = () => {
+        const data =
+          JSON.stringify(
+            { schema: "eden-playtest/1", build, synthetic, sessions },
+            null,
+            2,
+          ) + "\n";
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([data], { type: "application/json" }),
+        );
+        a.download =
+          "eden-" +
+          (synthetic ? "synthetic-" : "") +
+          sessions[0].code +
+          ".json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      };
+    </script>
+  </body>
+</html>

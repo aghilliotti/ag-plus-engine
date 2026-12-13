@@ -2,6 +2,7 @@
 from hashlib import sha256
 from pathlib import Path
 import os
+import subprocess
 from playwright.sync_api import sync_playwright, expect
 
 root = Path("dist/preview")
@@ -28,8 +29,11 @@ with sync_playwright() as pw:
             assert "{{version}}" not in page.content()
             assert set(page.locator("a").evaluate_all("(links)=>links.map(a=>a.getAttribute('href'))")) == {f for f in checksums if f.endswith(".html") and f!=filename}
             page.screenshot(path=str(root.parent / "Start-desktop.png"),full_page=True)
-            page.set_viewport_size({"width":360,"height":760})
-            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            for width in [320, 360, 701, 768, 940, 941, 1100]:
+                page.set_viewport_size({"width":width,"height":760})
+                assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                assert page.evaluate("""[...document.querySelectorAll('a,small,b')].every(
+                    e=>!e.clientWidth || e.scrollWidth <= e.clientWidth+1)"""),width
         elif name == "Genesis":
             expect(page.locator("#tree button").first).to_be_visible()
             page.locator("#prompt").fill("Volcano with a cave, collect 3 gems")
@@ -57,6 +61,7 @@ with sync_playwright() as pw:
                 page.locator("#save").click()
             import json
             result = json.loads(saved.value.path().read_text())
+            subprocess.run(["node","field/analyze.mjs",saved.value.path()], cwd=os.environ.get("AG_STUDY_DIR"), check=True, stdout=subprocess.DEVNULL)
             assert result["tasks"][0]["outcome"] == "unaided"
             assert result["tasks"][-1]["outcome"] == "unobserved"
             expect(page.locator("#labStart")).to_be_enabled()

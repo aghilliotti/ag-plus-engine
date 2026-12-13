@@ -26,7 +26,15 @@ def bundle():
 def save(page, locator):
     with page.expect_download() as download:
         locator.click()
-    return json.loads(download.value.path().read_text())
+    path = download.value.path()
+    report = json.loads(path.read_text())
+    if "trials" in report:
+        audit = json.loads(subprocess.check_output(
+            ["node", "field/ai-report.mjs", str(path)], cwd=os.environ.get("AG_STUDY_DIR", ROOT)))
+        replay, = audit["reports"]
+        assert replay["automation"] and replay["summary"] == report["summary"]
+        assert replay["replayedProjects"] >= 12
+    return report
 
 
 def check(browser, packed):

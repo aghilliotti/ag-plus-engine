@@ -26,12 +26,26 @@ Each requested field earns one point for an exact match. An exact prompt satisfi
 
 G1 measures this generator’s supported vocabulary and editability. It does not measure aesthetic quality, independent creator success, speech comprehension, general game development ability or superiority over other engines. Changing the generated naming convention or palette requires reviewing the scorer and versioning the study.
 
+## Audit saved reports offline
+
+Use the source checkout matching the tested build. From its root, run
+
+```sh
+node field/ai-report.mjs AG-Genesis-G1-*.json > audit.json
+```
+
+The analyzer uses Node alone. It checks the frozen corpus, metadata, trial order and completion status. It rebuilds the offline reference from all 12 prompts and compares each saved offline or fallback project against its reference, rounding numbers to nine decimal places for browser math differences. It reimports every valid project, including model outputs, reruns the edit and rule checks and recomputes scores. A mismatched project, trial or summary, unreadable file or file larger than 8 MiB causes a nonzero exit with no partial results. A different generator revision may fail the reference comparison.
+
+Each entry identifies the one-based input position and file SHA-256. Byte-identical files count once. Reports remain separate because repeated trials may come from the same device. `offlineMatches` includes valid fallbacks. `replayedProjects` covers every successful import. `misses` lists unmet fields, failures and fallbacks by prompt and requested path. A cancelled report covers only its completed attempts. Failed attempts have no saved project to recheck.
+
+**A successful replay cannot authenticate a device or prove that a model ran.** WebDriver-flagged reports carry an automation warning. Simulated responses and edited metadata can also appear in unflagged reports. Corroborate provenance with the original device notes before interpreting any comparison. No model calls or downloads occur during replay.
+
 ## Reproduce the checks
 
 Run these commands from the repository root with Node, Python Playwright and Chromium available. Supply the actual Chromium executable path.
 
 ```sh
-node --test test/ai-study.test.js
+node --test test/ai-study.test.js test/ai-report.test.js
 CHROME=/usr/bin/chromium python field/ai-check.py
 CHROME=/usr/bin/chromium python field/ai-check.py dist/preview/AI.html
 ```
