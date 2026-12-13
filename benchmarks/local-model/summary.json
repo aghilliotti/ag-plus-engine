@@ -1,0 +1,152 @@
+{
+  "input": "7edeb49123e6764297a1e48f1e54c857e554b857f013ac4b9ad7261ce65c6525",
+  "model": "Qwen2.5-0.5B-Instruct-Q4_K_M",
+  "engine": "wllama 4.0.0",
+  "threads": 3,
+  "loadMs": 2086.695000000298,
+  "medianRequestMs": 2522.0900000007823,
+  "totalRequestMs": 34944.20500000194,
+  "corpus": "G1",
+  "generatorVersion": "10.9.0-alpha.7",
+  "status": "complete",
+  "planned": 24,
+  "paired": true,
+  "availability": "available",
+  "automation": true,
+  "offlineMatches": 12,
+  "replayedProjects": 24,
+  "summary": {
+    "local": {
+      "attempts": 12,
+      "validOutputs": 12,
+      "validWithoutFallback": 12,
+      "fallbacks": 0,
+      "errors": 0,
+      "exact": 12,
+      "passed": 70,
+      "checks": 70,
+      "fraction": 1
+    },
+    "ai": {
+      "attempts": 12,
+      "validOutputs": 12,
+      "validWithoutFallback": 12,
+      "fallbacks": 0,
+      "errors": 0,
+      "exact": 1,
+      "passed": 47,
+      "checks": 70,
+      "fraction": 0.6714285714285714
+    },
+    "validPairs": 12,
+    "modelHigher": 0,
+    "tied": 1,
+    "localHigher": 11
+  },
+  "misses": [
+    {
+      "id": "G01",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "focus",
+        "count",
+        "collectibles"
+      ]
+    },
+    {
+      "id": "G02",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "count"
+      ]
+    },
+    {
+      "id": "G03",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "collectibles"
+      ]
+    },
+    {
+      "id": "G04",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "props",
+        "count"
+      ]
+    },
+    {
+      "id": "G05",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "biome",
+        "focus",
+        "count",
+        "collectibles"
+      ]
+    },
+    {
+      "id": "G06",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "focus",
+        "waterfall"
+      ]
+    },
+    {
+      "id": "G07",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "time",
+        "props",
+        "count",
+        "collectibles"
+      ]
+    },
+    {
+      "id": "G08",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "biome",
+        "props",
+        "bridge"
+      ]
+    },
+    {
+      "id": "G09",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "bridge"
+      ]
+    },
+    {
+      "id": "G10",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "count"
+      ]
+    },
+    {
+      "id": "G12",
+      "requested": "ai",
+      "reason": "fields",
+      "fields": [
+        "collectibles"
+      ]
+    }
+  ],
+  "warnings": [
+    "WebDriver detected. Treat as automated QA, potentially simulated."
+  ],
+  "warning": "Saved replies reproduce the reported projects. Replay cannot establish model identity or execution provenance."
+}

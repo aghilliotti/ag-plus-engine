@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Local model lab · Genesis G1 QA</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --mint: #74f0cf;
+        --ink: #e9eef4;
+        --muted: #a8bdc7;
+        --edge: #2b4049;
+        --panel: #141f29;
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: #0b131b;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(
+          ellipse at 78% 0%,
+          #17434566,
+          transparent 55%
+        );
+      }
+      main,
+      header {
+        width: min(1100px, 92%);
+        margin: auto;
+      }
+      header,
+      .actions,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+      }
+      header {
+        padding: 1rem 0;
+        border-bottom: 1px solid var(--edge);
+      }
+      .brand {
+        font-weight: 680;
+        font-size: 1.25rem;
+        letter-spacing: -0.03em;
+      }
+      svg,
+      a {
+        color: var(--mint);
+      }
+      a {
+        text-underline-offset: 0.24em;
+      }
+      .code,
+      .number {
+        font:
+          600 0.8rem/1.5 ui-monospace,
+          monospace;
+        letter-spacing: 0.1em;
+        color: var(--mint);
+      }
+      .number {
+        margin-right: 0.75rem;
+      }
+      main {
+        padding: clamp(1.25rem, 3vw, 2.5rem) 0;
+      }
+      h1,
+      h2,
+      p,
+      pre {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(2rem, 5vw, 3rem);
+        line-height: 1.15;
+        letter-spacing: -0.045em;
+      }
+      h2 {
+        font-size: 1.1rem;
+        letter-spacing: -0.015em;
+      }
+      p {
+        color: var(--muted);
+        margin-top: 0.4rem;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+        gap: 1rem;
+      }
+      section {
+        min-width: 0;
+        border: 1px solid var(--edge);
+        border-radius: 14px;
+        padding: clamp(1rem, 2vw, 1.5rem);
+        background: var(--panel);
+      }
+      .model {
+        margin: 1.55rem 0 1rem;
+      }
+      .model .actions {
+        margin-top: 1rem;
+      }
+      input,
+      textarea,
+      pre {
+        background: #0b141e;
+        color: var(--ink);
+        border: 1px solid var(--edge);
+        border-radius: 8px;
+        min-width: 0;
+      }
+      input,
+      textarea,
+      button {
+        font: inherit;
+      }
+      input {
+        padding: 0.3rem;
+        flex: 1 1 20rem;
+        width: 100%;
+        color: var(--muted);
+      }
+      button,
+      input::file-selector-button {
+        font:
+          600 0.94rem/1.4 system-ui,
+          sans-serif;
+        border: 1px solid #3d555f;
+        border-radius: 7px;
+        padding: 0.7rem 1rem;
+        color: var(--ink);
+        background: #233540;
+        cursor: pointer;
+      }
+      input::file-selector-button {
+        padding: 0.38rem 0.7rem;
+        margin-right: 0.8rem;
+      }
+      button:enabled:hover,
+      input::file-selector-button:hover {
+        background: #334c5b;
+      }
+      button.primary {
+        background: var(--mint);
+        color: #052923;
+        border-color: transparent;
+      }
+      button.primary:enabled:hover {
+        background: #afffe8;
+      }
+      button:disabled,
+      input:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      :focus-visible {
+        outline: 3px solid #fbbf71;
+        outline-offset: 3px;
+      }
+      output {
+        display: block;
+        color: var(--mint);
+        margin-top: 0.8rem;
+        overflow-wrap: anywhere;
+      }
+      textarea {
+        display: block;
+        resize: vertical;
+        width: 100%;
+        padding: 0.85rem;
+        margin: 1rem 0;
+        min-height: 7rem;
+      }
+      .study {
+        border-top: 1px solid var(--edge);
+        margin-top: 1.4rem;
+        padding-top: 1.2rem;
+      }
+      .study .actions {
+        margin-top: 0.9rem;
+      }
+      #stop:enabled {
+        color: #ffbaac;
+        border-color: #9f5d53;
+      }
+      .result {
+        display: flex;
+        flex-direction: column;
+      }
+      pre {
+        flex: 1;
+        margin-top: 1rem;
+        padding: 1rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font:
+          0.87rem/1.65 ui-monospace,
+          monospace;
+        min-height: 11rem;
+        max-height: 60vh;
+        overflow: auto;
+      }
+      pre:empty::before {
+        content: "Compare the two recipes, then save your preferred scene.";
+        color: var(--muted);
+      }
+      #result {
+        min-height: 18rem;
+      }
+      .result p {
+        margin-top: 1rem;
+      }
+      @media (max-width: 780px) {
+        .workspace {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .actions button {
+          flex: 1 1 auto;
+        }
+      }
+    </style>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 32 32"
+          width="28"
+          fill="currentColor"
+        >
+          <path d="M0 28 15 2l3 5L6 28zm10 0 10-17 3 5-4 7h10l3 5z" /></svg
+        >Genesis
+      </div>
+      <span class="code">G1 QA &nbsp; / &nbsp; CPU · WASM</span>
+    </header>
+    <main>
+      <h1>Local model lab</h1>
+      <p>
+        Test scene generation on your CPU using WebAssembly. Prompts stay on
+        this device. This lab runs independently of built-in browser AI.
+      </p>
+      <section class="model">
+        <h2>
+          <label for="file"
+            ><span class="number">01</span>Qwen2.5 0.5B Instruct Q4_K_M
+            GGUF</label
+          >
+        </h2>
+        <p>
+          Supply the model file separately (about 491 MB). The lab never
+          downloads it automatically.
+        </p>
+        <div class="actions">
+          <input type="file" id="file" accept=".gguf" />
+          <button id="load" class="primary">Load model</button>
+        </div>
+        <output id="status" aria-live="polite" aria-atomic="true"
+          >Choose a local GGUF file to begin.</output
+        >
+      </section>
+      <div class="workspace">
+        <section>
+          <h2>
+            <label for="prompt"
+              ><span class="number">02</span>Describe a scene</label
+            >
+          </h2>
+          <textarea id="prompt" maxlength="1000" rows="4">
+A tropical island with a hidden cave and six palms. Collect two gems.</textarea>
+          <div class="actions">
+            <button id="make" class="primary" disabled>Compare scenes</button>
+            <button id="project" disabled>Save project</button>
+            <button id="rules" disabled>Save rules version</button>
+          </div>
+          <div class="study">
+            <h2>Prompt study</h2>
+            <p>
+              Run 12 fixed prompts. The offline parser was tuned on this set.
+              Model accuracy varies.
+            </p>
+            <div class="actions">
+              <button id="run" disabled>Compare 12 prompts</button>
+              <button id="stop" disabled>Stop</button>
+              <button id="report" disabled>Save study</button>
+            </div>
+          </div>
+        </section>
+        <section class="result">
+          <h2><span class="number">03</span>Results</h2>
+          <pre id="result" tabindex="0" aria-label="Results"></pre>
+          <p>
+            To edit a saved scene, launch
+            <a href="/Genesis.html" target="_blank" rel="noopener">Genesis</a>
+            and choose <strong>Open</strong> to import the project JSON.
+          </p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -52,7 +52,7 @@ Keep a copy of the previous installation. Serve the preview on its own origin. S
 
 In Journey use **Pause → Graphics** for Lite, Standard or High. The [gameplay trace](../benchmarks/journey-perf/README.md) includes a separate fixed-resolution experiment. The WebGL stage now has a specialized shader for common lit surfaces and skips zero-energy lights when uploading the light list.
 
-Prism demonstrates [optional level checkpoints](genesis.md). Complete a room and reopen the game to try Resume. For assisted generation open AI.html and run the [editable project study](ai-study.md). The offline run matched 64 of 70 requirements and produced 12 editable scenes. Nine matched every requested field. Live browser model quality remains unmeasured.
+Prism demonstrates [optional level checkpoints](genesis.md). Complete a room and reopen the game to try Resume. For assisted generation open AI.html and run the [editable project study](ai-study.md). The offline run matched 64 of 70 requirements and produced 12 editable scenes. Nine matched every requested field. The built-in Prompt API remains unmeasured. See the [WebAssembly model lab](../benchmarks/local-model/README.md) for the separate Qwen study.
 
 ## Upgrade and rollback
 

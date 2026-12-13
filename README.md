@@ -19,6 +19,8 @@ For standalone HTML files, run `npm run build:preview` and open `dist/preview/St
 
 For a portable research kit, run `node tools/pack-study.mjs` after the preview build. Open [the study guide](STUDY.md) and use the pages and Node analyzers in `dist/study`. The [scene CPU benchmark](benchmarks/scene-motion/README.md) measures moving mesh updates separately from rendering.
 
+For optional GPU-independent inference, see the [local model lab](benchmarks/local-model/README.md). It compares Qwen and the offline generator, then exports editable projects. The lab requires a separate model file.
+
 ## Alpine
 
 [Play the arcade](https://ag-plus-engine.aghilliotti.chatgpt.site/AG-Plus-Arcade.html) · [Build all five demos](docs/alpine.md) · [Test reflections on your device](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#mirror-device) · [Graphics checks](https://github.com/aghilliotti/ag-plus-engine/actions/workflows/graphics.yml)

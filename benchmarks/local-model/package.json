@@ -1,0 +1,9 @@
+{
+  "name": "ag-browser-inference-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@wllama/wllama": "4.0.0"
+  }
+}
