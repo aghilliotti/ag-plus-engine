@@ -841,7 +841,7 @@ function manage() {
       const game = editLevels(campaign, op, index, value);
       if (!applyCampaign(game)) throw Error($("status").textContent);
       if (op === "append" || op === "duplicate") dialog.close();
-      else if (op !== "title") manage();
+      else if (op !== "title" && op !== "checkpoints") manage();
     } catch (error) {
       dialog.querySelector(".level-warning").textContent = error.message;
     }

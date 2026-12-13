@@ -146,6 +146,7 @@ export async function prism() {
   return validateGame({
     format: "genesis-game-1",
     title: "Prism Clock",
+    checkpoints: true,
     active: 0,
     levels: [tide, fire, sunDial()],
   });

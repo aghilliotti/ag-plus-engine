@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import assert from "node:assert/strict";
 const base = mkdtempSync(join(tmpdir(), "AG SDK install "));
-const file = process.argv[2];
+const [file, previous] = process.argv.slice(2);
 if (!file) throw Error("Expected a local .tgz path");
 const run = (cmd, args) =>
   execFileSync(cmd, args, {
@@ -22,25 +22,36 @@ try {
     join(base, "package.json"),
     '{"name":"independent-consumer","private":true,"type":"module"}',
   );
-  run("npm", [
-    "install",
-    "--offline",
-    "--ignore-scripts",
-    "--no-audit",
-    "--no-fund",
-    resolve(file),
-  ]);
-  const lock = JSON.parse(readFileSync(join(base, "package-lock.json")));
-  assert.deepEqual(Object.keys(lock.packages), [
-    "",
-    "node_modules/ag-plus-native",
-  ]);
-  const cli = (...args) =>
-    JSON.parse(run(join(base, "node_modules/.bin/ag-scene"), args));
-  cli("init", "scene.json");
-  assert.equal(cli("check", "scene.json").triangles, 12);
-  assert.ok(cli("pack", "scene.json", "portable.html").ok);
-  const source = `
+  const versions = [];
+  for (const archive of previous ? [previous, file, previous, file] : [file]) {
+    run("npm", [
+      "install",
+      "--offline",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      resolve(archive),
+    ]);
+    const lock = JSON.parse(readFileSync(join(base, "package-lock.json")));
+    assert.deepEqual(Object.keys(lock.packages), [
+      "",
+      "node_modules/ag-plus-native",
+    ]);
+    const cli = (...args) =>
+      JSON.parse(run(join(base, "node_modules/.bin/ag-scene"), args));
+    const version = lock.packages["node_modules/ag-plus-native"].version;
+    assert.equal(
+      JSON.parse(
+        readFileSync(join(base, "node_modules/ag-plus-native/package.json")),
+      ).version,
+      version,
+    );
+    versions.push(version);
+    // Keep the consumer's original scene throughout upgrade and rollback.
+    if (versions.length === 1) cli("init", "scene.json");
+    assert.equal(cli("check", "scene.json").triangles, 12);
+    assert.ok(cli("pack", "scene.json", `portable-${versions.length}.html`).ok);
+    const source = `
  import {createWeatherCycle,createFlightMotor,createFrameGovernor,createIrradianceVolume,GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
  import {createSoftwareStage} from "ag-plus-native/software"
  import {generateScene} from "ag-plus-native/creation"
@@ -96,19 +107,34 @@ try {
  app.resetHistory()
  app.dispose()
  `;
-  writeFileSync(join(base, "consumer.mjs"), source);
-  run(process.execPath, ["consumer.mjs"]);
-  if (process.env.TSC) {
-    writeFileSync(join(base, "consumer.mts"), source);
-    run(process.env.TSC, [
-      "--strict",
-      "--noEmit",
-      "--target",
-      "es2022",
-      "--module",
-      "nodenext",
-      "consumer.mts",
-    ]);
+    writeFileSync(join(base, "consumer.mjs"), source);
+    run(process.execPath, ["consumer.mjs"]);
+    if (process.env.TSC) {
+      writeFileSync(join(base, "consumer.mts"), source);
+      run(process.env.TSC, [
+        "--strict",
+        "--noEmit",
+        "--target",
+        "es2022",
+        "--module",
+        "nodenext",
+        "consumer.mts",
+      ]);
+    }
+  }
+  if (previous) {
+    assert.notEqual(versions[0], versions[1]);
+    assert.deepEqual(versions.slice(2), versions.slice(0, 2));
+    for (let i = 1; i <= 2; i++) {
+      assert.deepEqual(
+        readFileSync(join(base, `portable-${i}.html`)),
+        readFileSync(join(base, `portable-${i + 2}.html`)),
+      );
+    }
+    console.log(
+      "Reproduced both HTML exports after package changes",
+      versions.join(" → "),
+    );
   }
   console.log(
     "Offline install, empty npm cache, no dependencies, executable CLI and headless scene passed." +

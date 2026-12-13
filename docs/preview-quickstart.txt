@@ -1,6 +1,6 @@
-AG+ Engine 10.9 Alpha 5
+AG+ Engine 10.9 Alpha 6
 
-Extract the entire folder and open Start.html. Keep all seven HTML files together.
+Extract the entire folder and open Start.html. Keep all eight HTML files together.
 Use a recent browser with WebGL 2 enabled. No server is required for solo play.
 If your browser blocks file URLs, serve this folder from localhost.
 
@@ -8,6 +8,7 @@ Journey.html
   Follow the gold diamonds. Use WASD or the arrow keys, hold Space to fly
   and press E to interact. Play the songs with 1, 2 and 3. Try Watch Rock
   on the central island. Escape opens the menu and accessibility controls.
+  Pause and choose Graphics to switch between Lite, Standard and High.
   Press M to chart the islands. Click a destination and set a waypoint.
   Look for a child by the west bell at South Haven to begin The Last Ferry.
   Choose Kite Run from the menu to fly through eight rings. Finish East
@@ -18,11 +19,13 @@ Journey.html
 Prism.html
   Solve three rooms in order. The hints refer to pearl counts, dot counts
   and the hours on a clock. Collect the gem in each room to advance.
+  Resume starts at the last room unlocked if your browser allows storage.
+  Restart game or winning the campaign clears that checkpoint.
   Open Prism.json in Genesis to inspect or edit the whole game.
 
 Genesis.html
   Choose Levels to add, import or reorder up to 12 rooms. Play starts
-  at the current room. Exported games always start at the first room.
+  at the current room. Enable checkpoints to let players resume.
   Try "Desert shrine puzzle, code 3-1-2. Collect two gems." to generate
   an editable combination lock. The AI toggle is optional.
 
@@ -43,6 +46,11 @@ Genesis.html
 Velocity.html
   Run a 240-draw trace. Choose 480 x 270 on slower devices. Save JSON to keep
   individual timings on this device. GPU queries depend on driver support.
+
+AI.html
+  Run the offline study to test 12 prompts. Comparing with a supported
+  browser model is optional and may require a separate model download.
+  Save JSON to retain results.
 
 Field.html
   Use the observation form to record a creator session or scroll down to

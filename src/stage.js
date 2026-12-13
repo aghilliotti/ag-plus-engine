@@ -200,6 +200,7 @@ void main(){
   float metallic=metal,roughness=rough,ao=1.;
   vec3 emissive=emission;
   float alpha=opacity;
+  #ifndef SIMPLE_SURFACE
   if((mapMask&1)!=0){
     vec4 albedo=texture(baseMap,UV);
     color*=albedo.rgb;
@@ -213,6 +214,7 @@ void main(){
   if((mapMask&4)!=0)n=mappedNormal(n);
   if((mapMask&8)!=0)ao=mix(1.,texture(aoMap,UV).r,occlusionStrength);
   if((mapMask&16)!=0)emissive*=texture(emissiveMap,UV).rgb;
+  #endif
   #ifdef EMISSION_ONLY
   vec3 c=emissive;
   #else
@@ -235,7 +237,9 @@ void main(){
   vec3 c=emissive+direct+ambient*ao*(sky*color*(1.-metallic)+spec);
   #endif
   #endif
+  #ifndef SIMPLE_SURFACE
   if((mode==1 && alpha<cutoff) || (mode==2 && alpha<=0.))discard;
+  #endif
   #ifdef IRRADIANCE
   c+=ao*color*(1.-metallic)*agBounce(P,n);
   #endif
@@ -1135,7 +1139,44 @@ function renderer(gl, settings) {
     !reflection &&
     !irradiance &&
     !atmosphere;
+  // No image maps or cutouts means depth rejection can precede expensive
+  // lighting and fog. Blends with positive constant alpha still draw last.
+  let simple, source;
+  function simplePass() {
+    if (simple) return simple;
+    simple = program(
+      gl,
+      owner,
+      source.replace(
+        "#version 300 es",
+        "#version 300 es\n#define SIMPLE_SURFACE",
+      ),
+    );
+    gl.useProgram(simple.id);
+    gl.uniform1i(simple.u.bones, 6);
+    if (atmosphere)
+      gl.uniform4fv(gl.getUniformLocation(simple.id, "agFog[0]"), atmosphere);
+    return simple;
+  }
   function mainPass() {
+    if (
+      !emissionOnly &&
+      !settings.hdr &&
+      !shadows &&
+      !environment &&
+      !irradiance &&
+      groups.size
+    ) {
+      for (const g of groups)
+        if (
+          g.visible &&
+          (g.mask ||
+            g.material.alphaMode === "MASK" ||
+            (g.blend && !((g.material.opacity ?? 1) > 1e-30)))
+        )
+          return main;
+      return simplePass();
+    }
     if (!emissionOnly || settings.hdr || transparent.length) return main;
     for (const g of groups)
       if (
@@ -1185,10 +1226,10 @@ function renderer(gl, settings) {
     main = program(
       gl,
       owner,
-      fragment.replace(
+      (source = fragment.replace(
         "#version 300 es",
         ["#version 300 es", ...flags.map((f) => "#define " + f)].join("\n"),
-      ),
+      )),
       temporal
         ? vertex.replace("#version 300 es", "#version 300 es\n#define TEMPORAL")
         : vertex,
@@ -1554,12 +1595,12 @@ function renderer(gl, settings) {
     const active = mainPass();
     const u = active.u;
     gl.useProgram(active.id);
-    if (active === main) {
+    if (active !== solid) {
       gl.uniform3fv(u.sun, sun);
       gl.uniform1f(u.ambient, ambient);
       gl.uniform1f(u.sunIntensity, settings.sunIntensity);
     }
-    const lightData = lights ? bindLights(gl, main.id, scene) : undefined;
+    const lightData = lights ? bindLights(gl, active.id, scene) : undefined;
     if (shadow && groups.size) {
       gl.activeTexture(gl.TEXTURE0 + maps.length);
       gl.bindTexture(gl.TEXTURE_2D, shadow.texture);
@@ -1662,7 +1703,7 @@ function renderer(gl, settings) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     post?.prepare(u);
     gl.uniformMatrix4fv(u.camera, false, raster);
-    if (active === main) gl.uniform3fv(u.eye, camera.eye);
+    if (active !== solid) gl.uniform3fv(u.eye, camera.eye);
     for (const g of groups) {
       if (g.geometry.skin) stats.gpuSkins += g.count;
       if (!g.visible || g.blend) continue;
@@ -1747,10 +1788,12 @@ export function createStage(canvas, options = {}) {
     sunIntensity = 1,
     shadows = false,
     shadowSize = 1024,
+    antialias = true,
     skinning = "gpu",
     lights,
     environment,
   } = options;
+  if (typeof antialias !== "boolean") throw TypeError("Invalid antialias");
   if (typeof shadows !== "boolean" || finite(ambient, "ambient") < 0)
     throw RangeError("Invalid shadows or ambient");
   if (skinning !== "gpu" && skinning !== "cpu")
@@ -1792,7 +1835,7 @@ export function createStage(canvas, options = {}) {
   };
   const gl = canvas.getContext("webgl2", {
     alpha: false,
-    antialias: true,
+    antialias,
     depth: true,
   });
   if (!gl) throw Error("Stage requires WebGL 2");

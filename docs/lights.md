@@ -37,4 +37,8 @@ For a loaded glTF model, pass `{ lights: model.lights }` to the stage and draw `
 
 Use one world unit per meter for photometric distances. Point and spot lights use inverse-square attenuation with a minimum denominator of 0.0001. Exactly at the source the direction is undefined and the shader skips that light. A finite range multiplies the contribution by `max(0, 1 - (distance / range)^4)`. Spot intensity fades smoothly between the two cone edges. Node scale leaves range and intensity unchanged.
 
-These lights add direct illumination to the existing sun and ambient term. Only the built-in sun casts shadows on [WebGL 2](stage.md) and [WebGPU](gpu-shadows.md). Every shaded fragment loops over the supplied lights, so remove unused entries to reduce work. Both renderers support point, spot and directional lights.
+These lights add direct illumination to the existing sun and ambient term. Only the built-in sun casts shadows on [WebGL 2](stage.md) and [WebGPU](gpu-shadows.md). Both renderers support point, spot and directional lights.
+
+WebGL 2 omits lights whose three packed RGB energy channels are exactly zero. A dormant lamp still counts toward the 16-light input limit and its fields and node references are validated on every draw. Changing its intensity back to a positive value restores it in the original order, provided its color has a nonzero channel at GPU precision. The mirror cache compares the same active light data as the shader. Moving a dormant light by changing only its local position leaves the light key unchanged. Editing a scene node can still invalidate the mirror through the scene revision.
+
+Journey uses this behavior when the player has no star. The shader visits the directional light and two port lamps. Carrying the star enables a fourth light. WebGPU continues to receive the complete packed list. Remove permanently unused entries to save validation and transform work on either backend.

@@ -6,7 +6,7 @@ export interface GPULOD {
   /** Triangle indices into the original vertex streams. */
   indices: Uint16Array | Uint32Array;
 }
-export interface GPUStageOptions extends StageOptions {
+export interface GPUStageOptions extends Omit<StageOptions, "antialias"> {
   /** Stage-owned GPU buffer, material image and depth allocation budget. Defaults to 256 MiB. */
   maxBytes?: number;
   /** Opt into timestamp-query if the adapter supports it. Defaults to false. */

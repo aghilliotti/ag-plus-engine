@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { prepareLights } from "../src/lights.js";
+import { prepareLights, prepareLightData } from "../src/lights.js";
 import { Scene } from "../src/scene.js";
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
@@ -86,8 +86,12 @@ test("live light data follows parent transforms, local offsets and program repla
   });
   bind(gl, program, scene);
   assert.equal(lookups, 2);
+  assert.equal(count, 1);
+  assert.deepEqual(data, [0, 0, 0, -1, 0, -1, 0, 0, 1, 1, 1, 0]);
+  // The shared CPU packer still validates and transforms every entry. Only
+  // the WebGL transfer excludes the dormant lamp.
   assert.deepEqual(
-    data,
+    Array.from(prepareLightData(lights)(scene), (n) => n || 0),
     [2, 11, 0, 5, 0, 0, 1, 0, 0, 0, 0, 2, 0, 0, 0, -1, 0, -1, 0, 0, 1, 1, 1, 0],
   );
   lights[1].intensity = -1;
@@ -100,6 +104,64 @@ test("live light data follows parent transforms, local offsets and program repla
   assert.equal(lookups, 4);
   assert.equal(count, 0);
   assert.equal(uploads, 2);
+});
+
+test("WebGL packs only nonzero RGB energy and preserves order across toggles", () => {
+  const lights = [
+    { type: "spot", intensity: 0 },
+    { type: "point", color: [0, 0, 1] },
+    { type: "point", color: [0, 0, 0] },
+    { type: "directional", color: [1, 0, 0] },
+    { type: "point", color: [0, 1, 0], intensity: 1e-30 },
+  ];
+  const program = {};
+  let count,
+    uploads = 0,
+    payload;
+  const gl = {
+    getUniformLocation(_, key) {
+      return key;
+    },
+    uniform1i(_, value) {
+      count = value;
+    },
+    uniform4fv(_, packet, start, size) {
+      payload = packet.slice(start, start + size);
+      uploads++;
+    },
+  };
+  const bind = prepareLights(lights);
+  function check(colors) {
+    const key = bind(gl, program);
+    assert.equal(count, colors.length);
+    assert.equal(key.length, 12 * count);
+    if (count > 0) assert.deepEqual(payload, key);
+    for (const [i, color] of colors.entries()) {
+      const offset = i * 12 + 8;
+      assert.deepEqual(key.slice(offset, offset + 3), new Float32Array(color));
+    }
+  }
+  check([
+    [0, 0, 1],
+    [1, 0, 0],
+    [0, 1e-30, 0],
+  ]);
+  lights[0].intensity = 3;
+  lights[2].color = [0, 0.25, 0];
+  check([
+    [3, 3, 3],
+    [0, 0, 1],
+    [0, 0.25, 0],
+    [1, 0, 0],
+    [0, 1e-30, 0],
+  ]);
+  lights.forEach((light) => (light.intensity = 0));
+  check([]);
+  assert.equal(uploads, 2);
+  lights[3].intensity = 0.25;
+  check([[0.25, 0, 0]]);
+  lights[0].range = -1;
+  assert.throws(() => bind(gl, program), /range/);
 });
 
 function render(prepareLights, lightGLSL, radianceGLSL) {
@@ -158,6 +220,11 @@ function render(prepareLights, lightGLSL, radianceGLSL) {
     sample({ ...spot, direction: [Math.sqrt(3), 0, -1] }),
     sample({ ...spot, direction: [0, 0, 1] }),
     sample(directional),
+    sample({ ...spot, intensity: 0 }, point, {
+      ...directional,
+      color: [0, 0, 0],
+    }),
+    sample(...Array(16).fill({ ...point, intensity: 0 })),
     sample(...Array(16).fill({ ...directional, intensity: 0.125 })),
     sample(),
   ];
@@ -200,7 +267,7 @@ with sync_playwright() as p:
     assert.ifError(run.error);
     assert.equal(run.status, 0, run.stderr);
     const samples = JSON.parse(run.stdout);
-    const expected = [1, 0.25, 0, 15 / 16, 0, 1, 0.5, 0, 1, 1, 0];
+    const expected = [1, 0.25, 0, 15 / 16, 0, 1, 0.5, 0, 1, 1, 0, 1, 0];
     assert.equal(samples.length, expected.length);
     assert.ok(samples[0] > 145 && samples[0] < 170);
     expected.forEach((ratio, i) =>

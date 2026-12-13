@@ -40,7 +40,7 @@ ARGS = ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
 SAVE = "ag.eden.tidekeeper.v1"
 
 
-def run():
+def run(quality="standard"):
     errors, checkpoints = [], []
     sources = {"benchmarks/journey-perf/run.py": fingerprint(Path(__file__).read_bytes())}
     with sync_playwright() as pw:
@@ -64,7 +64,9 @@ def run():
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.add_init_script(GATE)
-        page.goto("http://localhost/Journey.html?profile")
+        page.goto("http://localhost/Journey.html?profile&quality="+quality)
+        if page.locator("#sea").get_attribute("data-quality") != quality:
+            raise ValueError("Wrong graphics preset")
         if not page.locator("#loading").is_hidden() or errors:
             raise RuntimeError([page.locator("#loading").text_content(), errors])
         renderer = page.evaluate("""() => {
@@ -110,7 +112,7 @@ def run():
             raise ValueError(errors)
         report = dict(schema="journey-perf/1", browser=browser.version, args=ARGS,
                       renderer=renderer, viewport=VIEW, warmup=WARMUP, tail=TAIL,
-                      stepMs=100, quality="standard", checkpoints=checkpoints,
+                      stepMs=100, quality=quality, checkpoints=checkpoints,
                       trace=trace, sources=sources)
         browser.close()
     report["summary"] = summarize(report)
@@ -120,10 +122,14 @@ def run():
 
 
 if __name__ == "__main__":
-    dest = ROOT / "dist/journey-perf.json"
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--quality", choices=["standard","lite"], default="standard")
+    quality=parser.parse_args().quality
+    dest = ROOT / ("dist/journey-lite.json" if quality=="lite" else "dist/journey-perf.json")
     dest.parent.mkdir(exist_ok=True)
     try:
-        report = run()
+        report = run(quality)
     except Exception as error:
         print("FAIL", error, file=sys.stderr)
         raise

@@ -22,12 +22,12 @@ vec3 agLights(vec3 P,vec3 n,vec3 v,vec3 color,float metallic,float roughness){
       float d2=dot(delta,delta);
       if(d2<=0.) continue;
       float d=sqrt(d2);
-      L=delta/d;
       if(source.w>0.){
         if(d>=source.w) continue;
         float q=d/source.w;
         attenuation=1.-q*q*q*q;
       }
+      L=delta/d;
       attenuation/=max(d2,.0001);
       if(energy.w>0.){
         vec3 chord=axis.xyz+L;
@@ -157,7 +157,7 @@ export function prepareLightData(lights = []) {
 
 export function prepareLights(lights = []) {
   const collect = prepareLightData(lights);
-  let previous, count, values;
+  let previous, count, values, active;
   return (gl, program, scene) => {
     const data = collect(scene);
     if (previous !== program) {
@@ -165,8 +165,19 @@ export function prepareLights(lights = []) {
       values = gl.getUniformLocation(program, "agLightData[0]");
       previous = program;
     }
-    gl.uniform1i(count, lights.length);
-    if (lights.length) gl.uniform4fv(values, data, 0, lights.length * 12);
-    return data;
+    // All entries have been validated and transformed. Drop only sources
+    // whose three packed energy channels are exactly zero. Keep addition
+    // order and use the same active prefix for reflection cache keys.
+    let length = 0;
+    for (let i = 0; i < data.length; i += 12) {
+      if (!data[i + 8] && !data[i + 9] && !data[i + 10]) continue;
+      if (length !== i) data.copyWithin(length, i, i + 12);
+      length += 12;
+    }
+    gl.uniform1i(count, length / 12);
+    if (length) gl.uniform4fv(values, data, 0, length);
+    if (length === data.length) return data;
+    if (active?.length !== length) active = data.subarray(0, length);
+    return active;
   };
 }

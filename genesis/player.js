@@ -1,3 +1,4 @@
+import { checkpointKey, checkpointStore, chooseStart } from "./checkpoints.js";
 import { doorRuntime } from "./doors.js";
 import { compileGenesis, decodeAssets } from "./assets.js";
 // Standalone functions below are also embedded into an exported game.
@@ -206,6 +207,7 @@ export function runGame(
   report,
   start = 0,
   borrow = null,
+  saveCheckpoint = null,
 ) {
   const levels = game.format === "genesis-game-1" ? game.levels : [game];
   let timer,
@@ -240,6 +242,7 @@ export function runGame(
       clearTimeout(timer);
       won = true;
       next.hidden = true;
+      saveCheckpoint?.(0);
       report("Game complete · " + levels.length + " levels");
     }
   }
@@ -271,6 +274,7 @@ export function runGame(
           if (!complete || !next) return report(message);
           won = true;
           if (index === levels.length - 1) return advance();
+          saveCheckpoint?.(index + 1);
           report("Level complete · Next up · " + levels[index + 1].title);
           next.hidden = false;
           timer = setTimeout(advance, 1200);
@@ -278,6 +282,7 @@ export function runGame(
         assets,
         compiled,
       );
+      saveCheckpoint?.(index);
     } catch (error) {
       leave();
       report("Could not start " + level.title + " · " + error.message);
@@ -313,8 +318,16 @@ aside>small,aside>b{display:none}
 #run{bottom:5px;right:5px}
 #run button{font-size:12px;padding:6px}
 }
+#run output:not(:empty){display:block;color:#c5eada;font-size:12px;max-width:250px;margin:3px 4px;line-height:1.3}
+dialog{max-width:min(350px,80vw);padding:22px;border:1px solid #465f7a;border-radius:16px;background:#152233;color:#f3f7fb;overflow-wrap:anywhere}
+dialog::backdrop{background:#070f1ecc}
+dialog h2{margin:0;font-size:21px}
+dialog p{color:#c7d5e7;line-height:1.55}
+dialog button{margin:5px 6px 0 0;font:inherit;font-weight:600;cursor:pointer;color:#132c2b;background:#92fada;border:0;padding:11px 15px;border-radius:7px}
+dialog button:last-child{background:#32465e;color:#fff}
+button:focus-visible{outline:3px solid #ffbf5b;outline-offset:2px}
 </style>
-<canvas></canvas><aside><b></b><span></span><small>Drag to look · WASD to fly · Q/E down/up</small></aside><div id="run"></div>
+<canvas tabindex="-1" aria-label="Game"></canvas><aside><b></b><span role="status"></span><small>Drag to look · WASD to fly · Q/E down/up</small></aside><div id="run"></div>
 <script type="application/json" id="data">${payload}</script>
 <script>${sdk}\n</script>
 <script>
@@ -325,6 +338,9 @@ const pose=${pose};
 const doorRuntime=${doorRuntime};
 const play=${play};
 const runGame=${runGame};
+const checkpointKey=${checkpointKey};
+const checkpointStore=${checkpointStore};
+const chooseStart=${chooseStart};
 const game=JSON.parse(document.getElementById("data").textContent);
 document.title=document.querySelector('b').textContent=game.title;
 const canvas=document.querySelector("canvas");
@@ -335,7 +351,19 @@ const report=text=>document.querySelector("span").textContent=text;
 const assets=new Map();
 const levels=game.format==="genesis-game-1"?game.levels:[game];
 await decodeAssets(levels.flatMap(l=>l.assets??[]),AGPlus,assets);
-runGame(canvas,game,assets,document.getElementById("run"),report);
+const controls=document.getElementById("run");
+let store,info,start=0;
+if(game.checkpoints===true&&levels.length>1){
+  info=document.createElement("output");
+  info.setAttribute("role","status");
+  const notify=text=>{info.textContent=text};
+  try{
+    store=checkpointStore(await checkpointKey(game),levels.length,notify);
+    start=await chooseStart(game,store.initial);
+  }catch{store=undefined;notify("Local saves unavailable. Playing without saving.")}
+}
+runGame(canvas,game,assets,controls,report,start,null,store?.save);
+if(info)controls.append(info);
 }catch(error){report(error.message)}})();
 </script></html>`;
 }

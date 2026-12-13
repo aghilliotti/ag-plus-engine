@@ -26,11 +26,18 @@ export function levelMenu(game, act) {
     input.maxLength = 72;
     input.value = game.title;
     input.onchange = () => act("title", game.active, input.value);
+    const label = el(root, "label");
+    const checkpoints = el(label, "input");
+    checkpoints.type = "checkbox";
+    checkpoints.checked = game.checkpoints === true;
+    label.append("Save level checkpoints in exported games");
+    checkpoints.onchange = () =>
+      act("checkpoints", game.active, checkpoints.checked);
   }
   el(
     root,
     "p",
-    "Play starts at the selected level. Exported games start at level 1. Finish all objectives to advance, or choose Continue in a free exploration scene.",
+    "Play starts at the selected level. New games start at level 1. Checkpoints let returning players resume on the same browser. Finish all objectives to advance, or choose Continue in a free exploration scene.",
   );
   const list = el(root, "div", "", "level-list");
   game.levels.forEach((level, i) => {

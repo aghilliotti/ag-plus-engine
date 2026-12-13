@@ -16,10 +16,10 @@ if (sdk !== read("dist/ag-native.js"))
 const names = process.argv.slice(2);
 const entries = names.length
   ? names
-  : ["Genesis", "Journey", "Velocity", "Field"];
+  : ["Genesis", "Journey", "Velocity", "Field", "AI"];
 const hashes = [];
 for (const name of entries) {
-  if (!["Genesis", "Journey", "Velocity", "Field"].includes(name))
+  if (!["Genesis", "Journey", "Velocity", "Field", "AI"].includes(name))
     throw Error("Unknown app");
   const page = read(name + ".html");
   const module = /<script type="module" src="([^"]+)"><\/script>/;

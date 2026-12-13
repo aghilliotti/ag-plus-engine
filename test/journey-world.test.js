@@ -195,6 +195,7 @@ test("Reduced motion freezes atmospheric animation while streaming follows the p
 });
 
 for (const [quality, n, rate] of [
+  ["lite", 33, 10],
   ["standard", 65, 20],
   ["high", 97, 30],
 ]) {
@@ -245,7 +246,7 @@ for (const [quality, n, rate] of [
       world.update(21, point);
       world.update(65.014, point);
       assert.deepEqual(mesh.positions, previous);
-      world.stream.dispose();
+      world.stream?.dispose();
     },
   );
 }
@@ -272,4 +273,42 @@ test("High profile bakes bounded indirect light and the carried star follows the
   assert.equal(star.intensity, 0);
   assert.deepEqual(field.data, data);
   world.stream.dispose();
+});
+
+test("Lite reduces scenery and upload budgets while retaining all island shells, currents and weather", async () => {
+  const standard = new AG.Scene(),
+    lite = new AG.Scene();
+  const options = stageOptions("lite");
+  const full = createWorld(standard, AG, stageOptions());
+  const low = createWorld(lite, AG, options);
+  await full.stream.idle();
+  assert.equal(low.stream, null);
+  assert.equal(options.lights.length, 1);
+  assert.equal(options.atmosphere, undefined);
+  assert.ok(lite.size < standard.size * 0.7);
+  assert.equal(low.height, full.height);
+  const ocean = (scene) =>
+    scene.update().find(({ mesh }) => mesh.revision !== undefined).mesh;
+  assert.ok(
+    ocean(lite).positions.byteLength <
+      0.3 * ocean(standard).positions.byteLength,
+  );
+  const shells = (scene) =>
+    scene
+      .update()
+      .filter(
+        ({ mesh }) =>
+          mesh.positions.length === 48 * 6 * 3 &&
+          mesh.positions[1] !== mesh.positions[7] &&
+          mesh.positions[1] > 0,
+      )
+      .map(({ mesh, matrix }) => [mesh.positions, matrix]);
+  assert.equal(shells(lite).length, 18);
+  assert.deepEqual(shells(lite), shells(standard));
+  for (const t of [1, 89, 126, 175]) {
+    const position = [-25, 1, -4];
+    assert.deepEqual(low.update(t, position), full.update(t, position));
+    assert.ok(options.lights[0].direction.every(Number.isFinite));
+  }
+  full.stream.dispose();
 });

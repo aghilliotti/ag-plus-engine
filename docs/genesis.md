@@ -18,9 +18,18 @@ Objects may share materials. Changing an object's material makes its own copy. D
 2. Use the level selector above Scene to change scenes. **Copy**, **Remove**, the arrow buttons and **Import JSON** in Levels modify the order or membership. Import JSON appends an existing single-level project or native scene. The main **Open** button replaces the entire game. Undo covers edits, order changes, imports and removals. Switching the editor view alone does not create a history entry.
 3. Use **Play** to start from the current level. Use **Levels → Play from level 1** to test the whole game. Click the central gold star. After 1.2 seconds, Beacon Isle loads. Collect its three sunstones to reach Tide Lock, open the vault and collect the heart. You should see **Game complete**.
 4. **Retry level** resets this level, including doors and pickups. **Restart game** starts the first level again. **Stop** returns to the level you were editing. In an exploration level without collectibles or doors, use **Continue** or **Finish** to leave. Buttons for progression stay hidden until the player has met all objectives in a challenge level.
-5. **Save JSON** downloads editable levels and the current editor selection. **Export HTML** embeds all scenes and runs from level 1, even when another level is selected. Player progress lasts until restart or page reload.
+5. **Save JSON** downloads editable levels and the current editor selection. **Export HTML** embeds all scenes. New games start at level 1 even when another level is selected. By default, progress lasts until restart or page reload.
 
 A multi-level game uses the `genesis-game-1` format with a `title`, a zero-based `active` editor index and an ordered `levels` array. Each level is a complete `genesis-1` project with its own node IDs, camera, lights, actions and asset bindings. A single level saves in the original format. Up to 12 levels fit in one game. Keep the complete JSON file under 16 MiB. GLB budgets are shared by the game, including repeated files across levels. Save a JSON backup when the browser cannot retain the local copy.
+
+## Remember progress between visits
+
+In a project with two or more levels, open **Levels**, enable **Save level checkpoints in exported games**, then export HTML. The option is off by default. It travels with the game JSON as `"checkpoints": true`. Testing with Play in the editor leaves exported checkpoints alone.
+
+- The exported game saves the next level as soon as the current objective is complete, including during the transition. Free exploration scenes save on Continue. Partial collections, door state, camera position and time within a level are not saved.
+- Reopen the same game in the same browser profile and origin. Choose **Resume** to start the unlocked level from the beginning. Enter on the focused Resume button or Escape resumes. **Start fresh** or **Restart game** removes this game's current checkpoint. Winning the final level also clears it.
+- The browser stores a small versioned record containing the level index, level count and a SHA-256 fingerprint key. The key is derived from the serialized campaign, excluding the selected editing level and checkpoint toggle. Changing the title, order, assets, revision or scene content produces a separate save. Identical copies on the same origin share a save. An older build's record stays available to that build until cleared.
+- Use HTTPS or localhost for consistent browser storage and Web Crypto support. Offline HTML plays without a server. Storage for local files depends on browser policy and may change when you move or rename the file. A warning appears if the browser blocks storage or a different tab changes the record. Play continues. No checkpoint is sent to a server.
 
 ## Import a GLB
 
@@ -114,3 +123,5 @@ Genesis accepts JSON files up to 16 MiB. It targets small native scenes with box
 - `node test/genesis-doors.test.js` checks collision release, ordered resets, references and duplication. `python genesis/logic-check.py` solves Tide Lock in both the source editor and a temporary bundled editor, tests rule editing and undo, then checks offline play and restart. This script does not write to `dist`.
 
 - `node test/genesis-levels.test.js` checks JSON compatibility and campaign editing. `python genesis/levels-check.py` creates and reopens a three-level game in both source and temporary bundled editors. It checks automatic victory transitions, manual exploration, replay and an offline standalone export.
+
+- `node test/genesis-checkpoints.test.js` checks save isolation, limits, stale writes and failures. `python genesis/checkpoints-check.py` runs a bundled editor and exported game with Chromium networking disabled. It verifies keyboard resume, a fresh start, campaign revision isolation and blocked storage.

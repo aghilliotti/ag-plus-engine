@@ -621,7 +621,7 @@ footer span {
 #level-menu label {
   margin-top: 12px;
 }
-#level-menu label input {
+#level-menu label input:not([type="checkbox"]) {
   flex: 1;
 }
 .level-item,

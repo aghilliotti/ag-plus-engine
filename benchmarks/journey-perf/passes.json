@@ -1,0 +1,4928 @@
+{
+  "schema": "journey-passes/1",
+  "sources": {
+    "benchmarks/journey-perf/passes.py": "1a41c9a675c4c869e03d74958add9d9e1faf75d3aaaf556300dd6518ed50b04d",
+    "ag-native.js": "25c1d253e8ab47976d5f69edd30e018b87dd93e23681ee23480ccc708f1ea29f",
+    "world/living.js": "bfffdd4a4e3c7e602d9ab9ba732878b0f5efddd3d6960486d35b758a821ab602",
+    "journey/art.js": "3e6f9958996ca8e8f112efc621731eaf5a3380d66789ea646d35a65200c1859d",
+    "journey/ferry-art.js": "bbe4fdf6271426b4100bf23d2664be27b9e8afe5ba26e5450dcd9a7b7fe0ae23",
+    "journey/kite.js": "02f37b4aaf48ae6260b10fa9a8bc8cb3a81bec13f29a570925d1c29af4b94807",
+    "journey/voyage.js": "85a8f7c639d2c33afc166e119dcbb212d45c84e001b1ce784ef90a6c9e8f4bcc",
+    "journey/ferry.js": "0dd697e2cae4d7c093201615ea21f249d7803029b596215e55539986e2db7ee5"
+  },
+  "args": [
+    "--enable-unsafe-swiftshader",
+    "--use-angle=swiftshader"
+  ],
+  "views": {
+    "harbor": [
+      0,
+      22,
+      7.2
+    ],
+    "temple": [
+      -25.173001,
+      -3.173001,
+      12
+    ]
+  },
+  "size": [
+    320,
+    180
+  ],
+  "frames": 3,
+  "warmup": 2,
+  "blocks": [
+    [
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.3,
+              "totalMs": 90.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.1,
+              "totalMs": 91.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 2,
+              "totalMs": 109.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.2,
+              "totalMs": 60.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1.6,
+              "totalMs": 63.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 81.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.5,
+              "totalMs": 81.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.5,
+              "totalMs": 89,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 68.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 49.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 49.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 65.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.4,
+              "totalMs": 26.1,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 23.3,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 21.8,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 15.8,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 15.4,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 18.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.3,
+              "totalMs": 43.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 43.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 43.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1,
+              "totalMs": 28.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 29.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 42.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1,
+              "totalMs": 42.3,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 47.9,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 37.6,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 23.9,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 24.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 40,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 36.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 34.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 52.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 40.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 30.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 44.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 40.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 59.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 45.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 45.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 29.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 29.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.9,
+              "totalMs": 38.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 35.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 38.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 21.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 21.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 32.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.5,
+              "totalMs": 96.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.3,
+              "totalMs": 92,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.5,
+              "totalMs": 90.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 69.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 48.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 63.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.6,
+              "totalMs": 51.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 2,
+              "totalMs": 47.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 62.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1,
+              "totalMs": 39.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1.7,
+              "totalMs": 32,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 48.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 93.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 95.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 94.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 73.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 72.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 53.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 45.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 40.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 56.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.2,
+              "totalMs": 35.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 21.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 21.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 17.6,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 18.6,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 17.2,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.4,
+              "totalMs": 13.4,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.3,
+              "totalMs": 13,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 13.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 21.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 20.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 20,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 12.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 13.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 12.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 32.5,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 48.1,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 31.4,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.2,
+              "totalMs": 25.8,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.3,
+              "totalMs": 24.5,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 25.1,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 36.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 35.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 52,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 42.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 26.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 26.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.7,
+              "totalMs": 43.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 41.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.1,
+              "totalMs": 48.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 37.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 57.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 35.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.9,
+              "totalMs": 49.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.9,
+              "totalMs": 60.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 54.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 33.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 23.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 22.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 83.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 93.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 95.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1,
+              "totalMs": 75,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1.3,
+              "totalMs": 70,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1.5,
+              "totalMs": 57.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 40.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 37.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 49.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.3,
+              "totalMs": 25.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 28.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 22,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 94.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 90.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 95.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 5.8,
+              "totalMs": 59.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 66.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 55.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.9,
+              "totalMs": 43.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 38.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 50,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 29.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 48.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 29.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 22.2,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 21.8,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 44.5,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 15.5,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 15.7,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 17,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 40.1,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 54.1,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 39.8,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 27.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 26.1,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 41.5,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1,
+              "totalMs": 38,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.1,
+              "totalMs": 35.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.4,
+              "totalMs": 38.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1,
+              "totalMs": 29.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 41.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 30.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 2.7,
+              "totalMs": 37.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.4,
+              "totalMs": 28.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 32.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 17.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 28,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 16.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.9,
+              "totalMs": 45.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 49,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 40.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 26.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 38.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 26.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 3.9,
+              "totalMs": 42.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 40.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 35.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.6,
+              "totalMs": 29,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 47.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 43.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 112.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 99.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 97.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 77.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 64.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 47,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 51.9,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 40.2,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 54.2,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.3,
+              "totalMs": 31.5,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 35.1,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 25.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 89.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 102.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 85.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 69.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 50.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 67.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 22.5,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 22.2,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 22.5,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.3,
+              "totalMs": 17.8,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 18.4,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 17.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.2,
+              "totalMs": 28.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 44.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.2,
+              "totalMs": 30.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 33.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 17.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 17.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.1,
+              "totalMs": 34.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.4,
+              "totalMs": 31.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 46.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 41.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 25.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 26,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1,
+              "totalMs": 27.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 26.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 38,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 35.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 31.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 32.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1,
+              "totalMs": 42.9,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 34.3,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 45.9,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 22.2,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 39.4,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 25.4,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 40.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 38.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 35.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 30,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 43.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 33.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 20.4,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 20.3,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 20.5,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.4,
+              "totalMs": 30.7,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 16.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 18.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 65.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 86.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 87.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 71.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 76.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 52.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 89.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 93.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 96.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 72.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 48.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 65.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.2,
+              "totalMs": 39.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 38.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.5,
+              "totalMs": 47.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1,
+              "totalMs": 44.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 31.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 47.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.5,
+              "totalMs": 47,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 1.7,
+              "totalMs": 55.5,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 43.2,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 29.9,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 40.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 25.8,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.2,
+              "totalMs": 38.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 33.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 42.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 19.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 25.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 20.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 26.9,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 23.9,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 23.5,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 16.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 16.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 16.4,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 43.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 44.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 55.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 27.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 26.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 36.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 74.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 90.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 93.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.7,
+              "totalMs": 54.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 61.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 70.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 48.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 47.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 62.2,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 42,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.4,
+              "totalMs": 30.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 30.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 93.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 89.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 104.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 64.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 49,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 74.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.6,
+              "totalMs": 38.6,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 54.4,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 39,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.1,
+              "totalMs": 29.9,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 27.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 40.1,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1,
+              "totalMs": 22.9,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 1.4,
+              "totalMs": 21,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 19.7,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.9,
+              "totalMs": 15.8,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 15.2,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 15.4,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 30.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 36.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 34.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 32.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1.1,
+              "totalMs": 43.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 27.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 63.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 136.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 64.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.3,
+              "totalMs": 45,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 63.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1,
+              "totalMs": 57.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 23.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 22.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 20,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 17.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1.3,
+              "totalMs": 21.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 14.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 74.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 58,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 73.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 70,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 42,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 55.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 27.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 27,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 27.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 17.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 22.6,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 19.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1,
+              "totalMs": 43.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 2.3,
+              "totalMs": 36.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 36.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 22.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 39.5,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 23.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "mode": "liteNoAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.5,
+              "totalMs": 25.6,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 1.9,
+              "totalMs": 25.8,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 1.5,
+              "totalMs": 26.4,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 15.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 23.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 15.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "standard",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.3,
+              "totalMs": 87.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.5,
+              "totalMs": 91.6,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 1.3,
+              "totalMs": 91.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.3,
+              "totalMs": 75.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 50.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 65.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "lite",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 1.2,
+              "totalMs": 44.6,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 38,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 39.2,
+              "triangles": 30345,
+              "calls": 69,
+              "visible": 788,
+              "instances": 999,
+              "uploaded": 22284
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 26.6,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 35.9,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 25.3,
+              "triangles": 15692,
+              "calls": 59,
+              "visible": 353,
+              "instances": 999,
+              "uploaded": 18060
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAtmosphere",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.9,
+              "totalMs": 86.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 89.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 71.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 1.4,
+              "totalMs": 52,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 64.1,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 1.1,
+              "totalMs": 75.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noAA",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 0,
+        "antialias": false,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 38.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 38.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 51.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.5,
+              "totalMs": 41.8,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 28.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.8,
+              "totalMs": 30.4,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "noLights",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 2.3,
+              "totalMs": 47.5,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 63.7,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 46.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 29.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 28.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.5,
+              "totalMs": 43.7,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "emissionOnly",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 37.9,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 35.1,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 49.4,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.6,
+              "totalMs": 20.9,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 31.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.6,
+              "totalMs": 22,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      },
+      {
+        "mode": "neither",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "samples": 4,
+        "antialias": true,
+        "alpha": false,
+        "depth": true,
+        "frames": {
+          "harbor": [
+            {
+              "submitMs": 0.7,
+              "totalMs": 42.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 48.8,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            },
+            {
+              "submitMs": 0.9,
+              "totalMs": 50.3,
+              "triangles": 48284,
+              "calls": 74,
+              "visible": 1084,
+              "instances": 1411,
+              "uploaded": 64204
+            }
+          ],
+          "temple": [
+            {
+              "submitMs": 0.8,
+              "totalMs": 23.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 24.3,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            },
+            {
+              "submitMs": 0.7,
+              "totalMs": 26.2,
+              "triangles": 28537,
+              "calls": 64,
+              "visible": 477,
+              "instances": 1411,
+              "uploaded": 56908
+            }
+          ]
+        }
+      }
+    ]
+  ],
+  "browser": "156.0.8078.79",
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "samples": 4,
+  "images": {
+    "standard": {
+      "harbor": [
+        {
+          "hash": "7c6f10c7da95fb1e23bbb136b3333267709d1bf8d042dc8d9d2ac333e54813f3",
+          "changed": 0,
+          "sum": 0,
+          "max": 0
+        },
+        {
+          "hash": "19c1ff683022f45fba649e90b6211bf690a5717e581f3c54450d691432e36e8d",
+          "changed": 0,
+          "sum": 0,
+          "max": 0
+        },
+        {
+          "hash": "bf7440c96557ec4cef72109e5f6c8f78cdec6161ee864a5402b5a29b804682fa",
+          "changed": 0,
+          "sum": 0,
+          "max": 0
+        }
+      ],
+      "temple": [
+        {
+          "hash": "58986c29cf7263c89ebab076dddcd96c750805a0eecfddd62b6ad9632abec09a",
+          "changed": 0,
+          "sum": 0,
+          "max": 0
+        },
+        {
+          "hash": "3dcd0e24533773e5d9c013993ecea9ed9eded226ad4985781fef36009e205e13",
+          "changed": 0,
+          "sum": 0,
+          "max": 0
+        },
+        {
+          "hash": "e5328bbe0d3f8c49e22d5f441394b87db9b81b45ea9da9d43da0e1914e7d7b90",
+          "changed": 0,
+          "sum": 0,
+          "max": 0
+        }
+      ]
+    },
+    "noAtmosphere": {
+      "harbor": [
+        {
+          "hash": "395ec6f42b979d578fa78f15d416e11707b37afc96380e4e1d82b8f5e2b79205",
+          "changed": 57600,
+          "sum": 2163926,
+          "max": 134
+        },
+        {
+          "hash": "940c28295dcc746b1e499a01f6365d62253e4fe64badd9afc09fb8bf90ed64bd",
+          "changed": 57600,
+          "sum": 2163985,
+          "max": 134
+        },
+        {
+          "hash": "a25baf7898c638a2c76e0f08267e340a22b770d1598f8b1a1bf80d41b0808fbb",
+          "changed": 57600,
+          "sum": 2165739,
+          "max": 134
+        }
+      ],
+      "temple": [
+        {
+          "hash": "3ef094ed259635dbd0de87242dd8a4bd06f7c2b8462a69842419400b902dbb96",
+          "changed": 57600,
+          "sum": 1948977,
+          "max": 133
+        },
+        {
+          "hash": "ac929527b2e13bcfb5c38144148d326ef46991cb5df04ddaaff082c9aa5003d5",
+          "changed": 57600,
+          "sum": 1949254,
+          "max": 133
+        },
+        {
+          "hash": "6d4fdf75c0f7b056f8871ff42670bf73b30c59b9dcbfdad0c446092fdd1774cd",
+          "changed": 57600,
+          "sum": 1950116,
+          "max": 133
+        }
+      ]
+    },
+    "liteNoAA": {
+      "harbor": [
+        {
+          "hash": "f6e9bad049367cf9e73e35624ffbec5399289660ea8c954c975f843e4f28bf43",
+          "changed": 57600,
+          "sum": 2991386,
+          "max": 217
+        },
+        {
+          "hash": "83036339b034a147f3dd1c40f54f2dbd04da12ad870fae70142353b8bfde9915",
+          "changed": 57600,
+          "sum": 2992214,
+          "max": 226
+        },
+        {
+          "hash": "60c671d83554cd9ea27c36cea3edf02e3474306d33a3b6e2c36ea1befd00bdb9",
+          "changed": 57600,
+          "sum": 2989616,
+          "max": 217
+        }
+      ],
+      "temple": [
+        {
+          "hash": "8442299396409996eb150858d9f8d6c48b6f0e8d9e83657659c11b1bcf8ad528",
+          "changed": 57600,
+          "sum": 2734704,
+          "max": 219
+        },
+        {
+          "hash": "8942a841cca5bbd10f045fe8d06dced8fdcb6c1c8c93c4dc86681e63695697e9",
+          "changed": 57600,
+          "sum": 2734782,
+          "max": 205
+        },
+        {
+          "hash": "db3558a85909336340d458ae4686d07c3d67b6f17f3bd66721aae6d40cbe9eb5",
+          "changed": 57600,
+          "sum": 2730697,
+          "max": 205
+        }
+      ]
+    },
+    "noLights": {
+      "harbor": [
+        {
+          "hash": "6c99ef1096ba2f1b612db8e987ba9fb8569776e7532bbf232f22dd2db9bd59ea",
+          "changed": 46890,
+          "sum": 6077104,
+          "max": 111
+        },
+        {
+          "hash": "16e69f2e43379f2f5352621e8302c3895109783ae6da90517a034a3a5610e659",
+          "changed": 46906,
+          "sum": 6077370,
+          "max": 111
+        },
+        {
+          "hash": "d2ff4186c0b8b611e8aeed013ad44943ab9db24d87d5b2675c1f14dc3579a421",
+          "changed": 46898,
+          "sum": 6076654,
+          "max": 111
+        }
+      ],
+      "temple": [
+        {
+          "hash": "372900c3c646b286b72c62e5269401a461383a31ba3f991c267bee9388975838",
+          "changed": 44764,
+          "sum": 5914249,
+          "max": 112
+        },
+        {
+          "hash": "20d66d23fe949978979669b32362e27ab1cf0cb5f8b75fa9d0b39c209952ec97",
+          "changed": 44765,
+          "sum": 5912220,
+          "max": 112
+        },
+        {
+          "hash": "ffa7984c511beee86777e596615eae2cc517fc68845688f0dfb2271eacd330dc",
+          "changed": 44756,
+          "sum": 5910455,
+          "max": 112
+        }
+      ]
+    },
+    "lite": {
+      "harbor": [
+        {
+          "hash": "70b895f0406f75c509923896709a57b1f6123f16028159883ee3816624eb3503",
+          "changed": 57600,
+          "sum": 2422104,
+          "max": 202
+        },
+        {
+          "hash": "8da9dc999e5500e8ee8c03a0d0e617de1244e428e4918036e2c43700ea5df085",
+          "changed": 57600,
+          "sum": 2423618,
+          "max": 220
+        },
+        {
+          "hash": "5c15e88bdd770be79a5e676688c66af72aa0e0622d915c361c057aded7a9fda7",
+          "changed": 57600,
+          "sum": 2420044,
+          "max": 202
+        }
+      ],
+      "temple": [
+        {
+          "hash": "a54b3239c18f62b02f3e2fdaede62d1db472c510cb60804beb3ae1ba30a2bc43",
+          "changed": 57600,
+          "sum": 2342673,
+          "max": 219
+        },
+        {
+          "hash": "2fbe27f5df382e521a1117a1ce77a5e6dfbdee64d109d8eb8a52276c4fbba648",
+          "changed": 57600,
+          "sum": 2343478,
+          "max": 204
+        },
+        {
+          "hash": "89f49b3558d011501c5129b3dee62bd2b15039f3a92707fc3807d78772a04a34",
+          "changed": 57600,
+          "sum": 2344424,
+          "max": 203
+        }
+      ]
+    },
+    "neither": {
+      "harbor": [
+        {
+          "hash": "2554147df876b3d40d8a308e8271da86206cd6e0afd32d5d8a467b4b28c52f3d",
+          "changed": 57600,
+          "sum": 8768464,
+          "max": 134
+        },
+        {
+          "hash": "b79814374151a48bdb9fc589132d88581871b623e4b10f2a1df11feaa1d7c581",
+          "changed": 57600,
+          "sum": 8768461,
+          "max": 134
+        },
+        {
+          "hash": "fc3cd193a0bd1ed82f5ca14a6f045b824d4850b8dfd838b38705992160a8d5ad",
+          "changed": 57600,
+          "sum": 8769530,
+          "max": 134
+        }
+      ],
+      "temple": [
+        {
+          "hash": "5254c0bac0f7dec763cb0f2843eb97b1984837ea07f78cd5fc00768620122079",
+          "changed": 57600,
+          "sum": 8550035,
+          "max": 133
+        },
+        {
+          "hash": "19377e388df0aa2c6a07bebdfffc84035cad8cd188c3097f55821c509210b37d",
+          "changed": 57600,
+          "sum": 8547613,
+          "max": 133
+        },
+        {
+          "hash": "8090c2a93e12104443b9f1948a5104b38ad158b5e57f5f72ddbf9913bd0b6a3e",
+          "changed": 57600,
+          "sum": 8546270,
+          "max": 133
+        }
+      ]
+    },
+    "noAA": {
+      "harbor": [
+        {
+          "hash": "c2ae281732ebd6fe5156922c7a88174854d8686f19e433e49c734d7b1e07bd47",
+          "changed": 16128,
+          "sum": 812101,
+          "max": 207
+        },
+        {
+          "hash": "7f08a1381a18d17a146b65e6620a1ff2c96811bf0443b66929069a40d035b527",
+          "changed": 16252,
+          "sum": 816518,
+          "max": 207
+        },
+        {
+          "hash": "e5aacf1e6e89cef7447c6c93ad6fa9a99b970ae528872c9683f775c92caf9ab1",
+          "changed": 16219,
+          "sum": 818682,
+          "max": 207
+        }
+      ],
+      "temple": [
+        {
+          "hash": "e6d984622239959d5cc922ae7d3945e855169689806e6941a2537ee4901ae322",
+          "changed": 14004,
+          "sum": 650090,
+          "max": 192
+        },
+        {
+          "hash": "846c8e80e4ca6f4bb834cb4f70f56f1eafcc9f1e439a2c66a32579f13177f3fb",
+          "changed": 14023,
+          "sum": 650421,
+          "max": 184
+        },
+        {
+          "hash": "903e36ab4815159c7ffb65175c85a07bff0dcec242228bbb0b913862c1101931",
+          "changed": 13993,
+          "sum": 646079,
+          "max": 184
+        }
+      ]
+    },
+    "emissionOnly": {
+      "harbor": [
+        {
+          "hash": "7736e991789f9e7fee149bb7ea34c43594b1e8237504ff9154fefa1c6ceed525",
+          "changed": 57600,
+          "sum": 20251014,
+          "max": 238
+        },
+        {
+          "hash": "37f7f68323aa0e3570d2031c156975b112a7fd4ba41466fe990bf7fc1b5c642c",
+          "changed": 57600,
+          "sum": 20253349,
+          "max": 238
+        },
+        {
+          "hash": "acdc1ff9e424256cf0e9096059be79f247193cea3bf8ebd8ea578ad7ff725f6a",
+          "changed": 57600,
+          "sum": 20251981,
+          "max": 238
+        }
+      ],
+      "temple": [
+        {
+          "hash": "5871f9fd5bd94ee289a18f1979ae8e7fe563fcfc84d9b9ce854e2b17599141e7",
+          "changed": 57600,
+          "sum": 19497638,
+          "max": 234
+        },
+        {
+          "hash": "be48de214007efb75b33492801aabb5ed39ec9d6ff09498cf057dfc66593c103",
+          "changed": 57600,
+          "sum": 19494796,
+          "max": 234
+        },
+        {
+          "hash": "c1faa8952237fb6b518355fded8729e709adabb3e26bf60f711d560a59105fb2",
+          "changed": 57600,
+          "sum": 19492660,
+          "max": 234
+        }
+      ]
+    }
+  },
+  "summary": {
+    "harbor": {
+      "standard": {
+        "meanTriangles": 48284,
+        "meanCalls": 74,
+        "submitMs": 0.75,
+        "totalMs": 92.8833,
+        "deltaMs": 0.0,
+        "wins": 0,
+        "changedPct": 0.0,
+        "rgbMAE": 0.0,
+        "maxError": 0
+      },
+      "noAtmosphere": {
+        "meanTriangles": 48284,
+        "meanCalls": 74,
+        "submitMs": 0.7833,
+        "totalMs": 86.5333,
+        "deltaMs": -5.25,
+        "wins": 6,
+        "changedPct": 100.0,
+        "rgbMAE": 12.5263,
+        "maxError": 134
+      },
+      "noLights": {
+        "meanTriangles": 48284,
+        "meanCalls": 74,
+        "submitMs": 1.0333,
+        "totalMs": 44.85,
+        "deltaMs": -48.2167,
+        "wins": 8,
+        "changedPct": 81.4201,
+        "rgbMAE": 35.1681,
+        "maxError": 111
+      },
+      "neither": {
+        "meanTriangles": 48284,
+        "meanCalls": 74,
+        "submitMs": 0.75,
+        "totalMs": 44.1667,
+        "deltaMs": -51.4,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 50.7455,
+        "maxError": 134
+      },
+      "emissionOnly": {
+        "meanTriangles": 48284,
+        "meanCalls": 74,
+        "submitMs": 0.7167,
+        "totalMs": 35.9667,
+        "deltaMs": -59.1667,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 117.1997,
+        "maxError": 238
+      },
+      "noAA": {
+        "meanTriangles": 48284,
+        "meanCalls": 74,
+        "submitMs": 0.8,
+        "totalMs": 41.5,
+        "deltaMs": -51.3,
+        "wins": 8,
+        "changedPct": 28.1244,
+        "rgbMAE": 4.7209,
+        "maxError": 207
+      },
+      "lite": {
+        "meanTriangles": 30345,
+        "meanCalls": 69,
+        "submitMs": 0.8333,
+        "totalMs": 43.3,
+        "deltaMs": -49.15,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 14.0158,
+        "maxError": 220
+      },
+      "liteNoAA": {
+        "meanTriangles": 30345,
+        "meanCalls": 69,
+        "submitMs": 0.5333,
+        "totalMs": 23.0667,
+        "deltaMs": -68.6667,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 17.3094,
+        "maxError": 226
+      }
+    },
+    "temple": {
+      "standard": {
+        "meanTriangles": 28537,
+        "meanCalls": 64,
+        "submitMs": 0.9167,
+        "totalMs": 62.2833,
+        "deltaMs": 0.0,
+        "wins": 0,
+        "changedPct": 0.0,
+        "rgbMAE": 0.0,
+        "maxError": 0
+      },
+      "noAtmosphere": {
+        "meanTriangles": 28537,
+        "meanCalls": 64,
+        "submitMs": 0.7167,
+        "totalMs": 62.8,
+        "deltaMs": 0.5167,
+        "wins": 3,
+        "changedPct": 100.0,
+        "rgbMAE": 11.2815,
+        "maxError": 133
+      },
+      "noLights": {
+        "meanTriangles": 28537,
+        "meanCalls": 64,
+        "submitMs": 0.6333,
+        "totalMs": 34.1333,
+        "deltaMs": -27.1667,
+        "wins": 8,
+        "changedPct": 77.7112,
+        "rgbMAE": 34.2147,
+        "maxError": 112
+      },
+      "neither": {
+        "meanTriangles": 28537,
+        "meanCalls": 64,
+        "submitMs": 0.7167,
+        "totalMs": 28.35,
+        "deltaMs": -32.9667,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 49.4674,
+        "maxError": 133
+      },
+      "emissionOnly": {
+        "meanTriangles": 28537,
+        "meanCalls": 64,
+        "submitMs": 0.6333,
+        "totalMs": 22.4,
+        "deltaMs": -39.75,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 112.8185,
+        "maxError": 234
+      },
+      "noAA": {
+        "meanTriangles": 28537,
+        "meanCalls": 64,
+        "submitMs": 0.7167,
+        "totalMs": 34.6833,
+        "deltaMs": -27.55,
+        "wins": 8,
+        "changedPct": 24.3171,
+        "rgbMAE": 3.755,
+        "maxError": 192
+      },
+      "lite": {
+        "meanTriangles": 15692,
+        "meanCalls": 59,
+        "submitMs": 0.5667,
+        "totalMs": 30.0667,
+        "deltaMs": -32.45,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 13.5621,
+        "maxError": 219
+      },
+      "liteNoAA": {
+        "meanTriangles": 15692,
+        "meanCalls": 59,
+        "submitMs": 0.45,
+        "totalMs": 16.5167,
+        "deltaMs": -45.15,
+        "wins": 8,
+        "changedPct": 100.0,
+        "rgbMAE": 15.8183,
+        "maxError": 219
+      }
+    }
+  }
+}

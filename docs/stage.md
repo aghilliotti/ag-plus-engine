@@ -140,3 +140,9 @@ With Chromium installed, run `CHROME=/usr/bin/chromium node --test test/stage-so
 For non-temporal WebGL 2 scenes with at least 128 draw items and static rigid meshes, the stage keeps a slot for each item in scene order. This order remains stable when the frustum partitions the draw batches. When a controller moves a node, the stage checks its mesh, material and transform handedness before updating the bounds. If the item count, mesh, material or handedness changes, it rebuilds the assignments. Skinned geometry, mutable vertex streams and temporal histories use the full synchronization path.
 
 This saves repeated material and geometry lookups. The scene graph still computes world transforms, and the stage still culls and uploads changed visible instances. See the moving instance comparison in the engine repository under `benchmarks/columns` for timings including those costs and the camera-path image checks.
+
+## Sampling and lit surfaces
+
+Pass `{ antialias: false }` to request a WebGL 2 context without multisampling. The default request is true. This option applies when the context is first created. Check `canvas.getContext("webgl2").getContextAttributes().antialias` for the actual setting. Switching settings requires a fresh canvas.
+
+The stage can use a simpler shader for untextured materials with opaque or positive constant blend coverage. Masked and zero-opacity blend surfaces, textures, shadows, HDR, irradiance or environment effects can require the full path. The optimized shader omits texture sampling and fragment discard. Compare the same scene on target hardware before choosing a sampling policy.

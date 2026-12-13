@@ -20,6 +20,7 @@ export function gameAssets(game) {
 export function validateGame(game) {
   if (
     game.format !== "genesis-game-1" ||
+    (game.checkpoints !== undefined && typeof game.checkpoints !== "boolean") ||
     typeof game.title !== "string" ||
     !Array.isArray(game.levels) ||
     !game.levels.length ||
@@ -99,6 +100,10 @@ export function editLevels(game, op, index, value) {
       else if (active === dest) active = index;
       break;
     }
+    case "checkpoints":
+      if (levels.length < 2)
+        throw Error("Checkpoints need at least two levels.");
+      return validateGame({ ...game, checkpoints: value });
     case "title":
       title = value.trim().slice(0, 72) || "Untitled";
       break;
@@ -106,7 +111,9 @@ export function editLevels(game, op, index, value) {
       throw Error("Unknown level edit.");
   }
   if (levels.length === 1) title = levels[0].title;
-  return validateGame({ ...game, levels, active, title });
+  const next = { ...game, levels, active, title };
+  if (levels.length === 1) delete next.checkpoints;
+  return validateGame(next);
 }
 
 export function starRoom() {

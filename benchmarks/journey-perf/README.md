@@ -10,6 +10,8 @@ Use Python 3.10 or later with Playwright and Chromium. Run from the repository r
 CHROME=/usr/bin/chromium python benchmarks/journey-perf/run.py
 python benchmarks/journey-perf/check.py dist/journey-perf.json
 python test/journey-perf-check.py dist/journey-perf.json
+CHROME=/usr/bin/chromium python benchmarks/journey-perf/run.py --quality lite
+python benchmarks/journey-perf/check.py dist/journey-lite.json
 ```
 
 The runner exits unsuccessfully on a bad checkpoint, page error, missing draw, changed input file or inconsistent trace. It writes a report only after validation. The checker recalculates the route statistics and compares SHA-256 hashes with the local files. The last command verifies that corrupt reports are rejected. A passing result establishes route completion and internally consistent telemetry. It does not certify a performance target.
@@ -35,15 +37,27 @@ The profiler uses the real browser clock throughout. After warmup the runner res
 
 Compare `submitMs`, `gpuMs`, `interval`, `triangles`, `visible`, `drawCalls` and `uploadedBytes` across segments. Submit covers the stage call only. Intervals also include game logic, UI, browser scheduling and rendering backpressure. GPU timer samples arrive asynchronously and missing values are excluded. The times can overlap. A large GPU interval on SwiftShader points to work in the software renderer. It cannot identify a specific shader, estimate physical-device performance or establish causation from triangle counts alone. Repeat runs and compare fixed workloads on physical hardware before drawing wider conclusions.
 
-## Recorded Alpha 5 route
+## Recorded Alpha 6 route
 
-[Raw trace and checksums](results.json) · Chromium 156, SwiftShader, WebGL 2, 320 × 180. This is one run on a shared software renderer. All six gameplay checkpoints passed. The route averaged 10.17 draws per second and missed the 45 Hz frame budget on 59 of 62 measured intervals. The median CPU draw submission took 0.70 ms. The median graphics timer reading was 88.09 ms across 67 available samples. These results warrant investigating rendering cost on physical devices before attributing slow frames to the game simulation.
+Chromium 156 with SwiftShader and WebGL 2. Each preset completed all six checkpoints once. Both missed the 45 Hz target on 60 of 62 intervals. Lite changes both resolution and scenery. See the [fixed-resolution study](passes.md) for the effects of individual changes.
 
-| Segment | Draws | Median interval (ms) | p95 interval (ms) | Median triangles | Mean uploaded bytes per draw |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Harbor | 8 | 106.90 | 141.50 | 48,835 | 64,020 |
-| Crossing | 16 | 109.20 | 141.80 | 44,995 | 74,898 |
-| Channel | 14 | 96.30 | 192.50 | 39,938 | 60,058 |
-| Landing | 8 | 95.40 | 104.20 | 35,494 | 59,804 |
-| Temple | 10 | 92.70 | 152.20 | 31,567 | 57,580 |
-| Departure | 12 | 85.10 | 187.70 | 32,018 | 66,003 |
+| Preset | Buffer | Draws/s | Median interval (ms) | p95 (ms) | Median triangles | Mean uploaded bytes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| [Standard](results.json) | 320 × 180 | 11.79 | 87.1 | 111.1 | 39,469 | 64,671 |
+| [Lite](lite.json) | 288 × 162 | 22.18 | 41.6 | 62.5 | 21,453 | 20,461 |
+
+## Matching images across SDKs
+
+Rebuild the same workload with the pinned dependencies. Outside a Git checkout, extract ag-native.js from the Alpha 5 source archive instead of the first command.
+
+```sh
+git show b80c710:ag-native.js > /tmp/alpha5-sdk.js
+CHROME=/usr/bin/chromium python benchmarks/journey-perf/pixels.py /tmp/alpha5-sdk.js ag-native.js > dist/journey-pixels.json
+```
+
+Both SDKs render the same Alpha 6 scenery at six poses in separate 320 × 180 contexts. The test compared every RGBA byte in 108 frame pairs including warmups. All matched. The table reports median total time in milliseconds per six poses for eight paired rounds per preset after one warmup. First renderer alternates in ABBA blocks. Timing covers stage draw and synchronous readback, excluding world updates and comparisons. These [paired results](pixels.json) apply only to this sample on SwiftShader.
+
+| Preset | Alpha 5 | Alpha 6 | Faster rounds for Alpha 6 |
+| --- | ---: | ---: | ---: |
+| Standard | 496.70 | 438.20 | 8/8 |
+| High | 853.60 | 816.85 | 4/8 |

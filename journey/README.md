@@ -65,7 +65,17 @@ Progress saves locally every two simulation seconds, at milestones, on pause and
 
 ## Graphics and checks
 
-The game uses the [procedural archipelago](../docs/journey-world.md), AG+ native WebGL 2, and adaptive resolution. Use `?quality=high` for HDR and water reflections or `?profile` for the frame profiler. Standard quality targets 45 frames per second and caps the drawing buffer at 1.28 million pixels. High quality targets 60 with a 2.07 million pixel cap. These are configuration targets, not measured rates.
+Open **Pause → Graphics** to change presets without leaving the voyage, climbing wall, crossing or flight trial. Your selection persists separately in `ag.eden.graphics.v1`. An explicit `?quality=lite`, `?quality=standard` or `?quality=high` overrides that preference on launch. The default is Standard. Add `&profile` to a preset link to inspect the live frame profiler.
+
+The [procedural archipelago](../docs/journey-world.md) uses AG+ native WebGL 2. Adaptive resolution affects the 3D scene. The map and text remain at their usual resolution. The targets below guide resolution adjustments and do not guarantee frame rates.
+
+| Preset | Target | Pixel cap | Visual tradeoffs |
+| --- | ---: | ---: | --- |
+| Lite | 45 fps | 460,800 | One moving sun, no mist or local lights, fewer plants, birds and distant rocks. Waves use a 33 × 33 grid at 10 Hz. |
+| Standard | 45 fps | 1,280,000 | Mist, lantern lighting, streaming wildflowers and 65 × 65 waves at 20 Hz. |
+| High | 60 fps | 2,073,600 | Adds HDR bloom, shadows, reflections, indirect lighting and 97 × 97 waves at 30 Hz. |
+
+With a local server running, use `CHROME=/usr/bin/chromium JOURNEY_GRAPHICS_CAPTURE=/tmp/eden-graphics python journey/graphics-check.py` to take both South Haven screenshots and compare equal flight steps. Omit `JOURNEY_GRAPHICS_CAPTURE` to skip screenshots. The check drives the same twelve 100 ms simulation steps at 1280 × 720 using Chromium and SwiftShader. It checks travel and save equivalence, the profiler counters and switching mid-trial. In a development run, Lite drew about 28,604 triangles per frame against 47,311 in Standard and used 460,645 pixels against 921,600. These are draw workloads. For frame timing use the [Journey benchmark](../benchmarks/journey-perf/README.md).
 
 Run `node --test test/journey.test.js test/journey-world.test.js test/journey-access.test.js test/journey-kite.test.js test/journey-ferry.test.js test/journey-atlas.test.js` for routes, terrain, energy, collisions, guest lifecycle and save checks. With the server running, install Python Playwright and run `python journey/check.py` and `python journey/access-check.py`. The second uses simulated Gamepad API input in Chromium to check flight, menu navigation, disconnection, reduced motion, saved preferences, a temple song and the ending. The separate `python journey/kite-check.py` test steers by reading the visible directions, earns gold, reloads, and checks that the reverse circuit opens. The rescue check, `python journey/ferry-check.py`, follows the visible bearings from a fresh save, drops anchor, reloads and brings the passengers home. Run `python journey/atlas-check.py` for the island chart, custom pins, narrow screens and saved discoveries. Set `CHROME` to an existing Chromium executable or install Chromium with Playwright. `JOURNEY_URL` overrides the server URL. The browser check uses fresh local checkpoints to test shrine and ending controls. Node tests traverse the full routes.
 

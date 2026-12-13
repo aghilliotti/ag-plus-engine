@@ -1,6 +1,6 @@
-# AG+ 10.9.0-alpha.5
+# AG+ 10.9.0-alpha.6
 
-This branch combines the fifth preview of Genesis, EDEN Journey, Connected and Velocity with an offline field study kit. The stable reference is commit `8eebbdf`. Published 10.8 media and benchmarks describe that release. The public site has separate source and capture checks. Use the preview build for this branch. Refresh and review all affected release evidence before attempting a site release.
+This branch combines the sixth preview of Genesis, EDEN Journey, Connected and Velocity with an offline field study kit. The stable reference is commit `8eebbdf`. Published 10.8 media and benchmarks describe that release. The public site has separate source and capture checks. Use the preview build for this branch. Refresh and review all affected release evidence before attempting a site release.
 
 ## Verify from a clean checkout
 
@@ -13,7 +13,7 @@ npm run build:preview
 node --test --test-concurrency=2
 node tools/verify-preview.mjs
 node tools/pack-native.mjs dist
-node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.5.tgz
+node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.6.tgz
 (cd dist/preview && sha256sum -c SHA256SUMS)
 ```
 
@@ -39,10 +39,29 @@ See the [columns comparison](../benchmarks/columns/README.md) for a reproducible
 | Creation | Six editable themes, multi-object prompt editing, playable combination puzzles, arrays and lighting, local keyword recipes and an optional constrained browser model | Test actual model downloads and inference on supported hardware, broader generation and unseen task evaluation |
 | Connected | Opt-in eight-player relay, Twin Beacons co-op with brief reconnect recovery and same-browser tabs, [256 simulated players on loopback](../connected/README.md) | Additional shared progression, synchronization during loss, public-network and sustained capacity tests |
 | EDEN | Six-island chart with saved waypoints, two routes, The Last Ferry rescue quest, two Kite Run circuits with saved ghosts, optional pearl, climbing, flight, swimming, saves, endings, gamepad input and accessibility controls | Blind playtests, performance on phones, more authored environments and narrative |
-| Release | Offline preview pages with checksums, portable SDK, automated browser tests | Public site evidence refresh, independent reproductions, accessibility review and rollback rehearsal |
+| Release | Offline preview pages with checksums, portable SDK, automated browser tests | Public site evidence refresh, independent reproductions, accessibility review and production rollback rehearsal |
 
 See the [production plan](../ENGINE-PLAN.md) for the full acceptance criteria. The [alpha 1 timing report](motion-timing.md) includes a camera-pan readback regression and the follow-up comparison. Upload volume alone cannot predict display speed. No universal ranking follows from these tests.
 
 ## Rollback and saves
 
 Keep a copy of the previous installation. Serve the preview on its own origin. Save Genesis JSON backups before testing. The older editors do not read Genesis projects and the older games do not read Journey saves. Return to the original server and origin to use the older release. No automatic data migration is performed.
+
+## Alpha 6 changes
+
+In Journey use **Pause → Graphics** for Lite, Standard or High. The [gameplay trace](../benchmarks/journey-perf/README.md) includes a separate fixed-resolution experiment. The WebGL stage now has a specialized shader for common lit surfaces and skips zero-energy lights when uploading the light list.
+
+Prism demonstrates [optional level checkpoints](genesis.md). Complete a room and reopen the game to try Resume. For assisted generation open AI.html and run the [editable project study](ai-study.md). The offline run matched 64 of 70 requirements and produced 12 editable scenes. Nine matched every requested field. Live browser model quality remains unmeasured.
+
+## Upgrade and rollback
+
+After building the new preview and SDK, put the two previous archives in a separate directory. The following commands assume the parent directory contains the Alpha 5 downloads.
+
+```sh
+CHROME=/usr/bin/chromium python benchmarks/upgrade.py ../AG-Plus-Preview-Alpha5.zip
+TSC=/absolute/path/to/tsc node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.6.tgz ../ag-plus-native-10.9.0-alpha.5.tgz
+```
+
+Both checks exercised Alpha 5 → 6 → 5 → 6. The browser check reused one isolated offline localhost origin. It restored a three-level Prism project, enabled checkpoints, edited a title on the old release and reopened it on the new one. It also checked EDEN position, heading, route, completion flag and nondecreasing time after a short flight. The SDK check reinstalled the two tarballs in a disposable consumer project, checked package versions and the original scene, ran the consumer with strict TypeScript and reproduced both HTML exports byte for byte.
+
+These checks cover local compatibility only. The old player cannot offer the new checkpoint feature. Back up the project JSON and keep the previous standalone HTML before updating. Local file storage depends on browser policy. Production cache changes, public infrastructure rollback and other release pairs remain untested.

@@ -47,6 +47,8 @@ export interface HDROptions {
   maxBytes?: number;
 }
 export interface StageOptions {
+  /** WebGL 2 default framebuffer only. Defaults to true when creating a fresh context. */
+  antialias?: boolean;
   /** Dynamic local or directional lights. At most 16. */
   lights?: readonly Light[];
   environment?: Environment;

@@ -519,6 +519,59 @@ function openAtlas() {
   });
 }
 $("openChart").onclick = openAtlas;
+const qualityKey = "ag.eden.graphics.v1";
+const presets = new Map([
+  ["lite", "Lite"],
+  ["standard", "Standard"],
+  ["high", "High"],
+]);
+let quality = new URLSearchParams(location.search).get("quality");
+if (!quality) {
+  try {
+    quality = localStorage.getItem(qualityKey);
+  } catch {}
+}
+if (!presets.has(quality)) quality = "standard";
+let rebuildGraphics;
+function graphics() {
+  show(
+    "Current · " + presets.get(quality),
+    "Graphics",
+    "Lite uses fewer pixels and simpler scenery. Standard adds mist, local lights and wildflowers. High adds reflections, shadows and bloom. Switching keeps your current activity.",
+    [
+      [
+        "Back",
+        () => {
+          resume();
+          pause();
+        },
+      ],
+      ...Array.from(presets, ([key, name]) => [
+        name,
+        () => {
+          if (quality !== key) rebuildGraphics(key);
+          quality = key;
+          let message = name + " graphics";
+          try {
+            localStorage.setItem(qualityKey, key);
+          } catch {
+            message += " · This visit only";
+          }
+          // Keep an explicit launch override accurate across a reload.
+          const url = new URL(location.href);
+          if (url.searchParams.has("quality")) {
+            url.searchParams.set("quality", key);
+            try {
+              history.replaceState(history.state, "", url);
+            } catch {}
+          }
+          resume();
+          notify(message);
+        },
+      ]),
+    ],
+  );
+}
 function pause() {
   if (menu.open || finale || atlasModal.open) return;
   if (boat) {
@@ -530,6 +583,7 @@ function pause() {
       [
         ["Resume sailing", resume],
         ["Accessibility", settings],
+        ["Graphics · " + presets.get(quality), graphics],
         ["Island chart", openAtlas],
         ["Read journal", () => logbook()],
         ["Drop anchor", dropAnchor],
@@ -545,6 +599,7 @@ function pause() {
       [
         ["Resume", resume],
         ["Accessibility", settings],
+        ["Graphics · " + presets.get(quality), graphics],
         ["Island chart", openAtlas],
         ["Restart circuit", () => startTrial(trial.reverse, trial.practice)],
         ["Back to voyage", leaveTrial],
@@ -564,6 +619,7 @@ function pause() {
     [
       [run.done ? "Keep exploring" : "Resume", resume],
       ["Accessibility", settings],
+      ["Graphics · " + presets.get(quality), graphics],
       ["Island chart", openAtlas],
       [
         "Directions",
@@ -1118,21 +1174,38 @@ function hud(mode, peers) {
 function launch() {
   const canvas = $("sea"),
     AG = globalThis.AGPlus;
-  const high = new URLSearchParams(location.search).get("quality") === "high";
-  const scene = new AG.Scene(),
-    options = stageOptions(high ? "high" : "standard");
-  const world = createWorld(scene, AG, options),
-    animate = dress(scene, world, AG);
-  const stage = profileStage(
-    AG.createStage(canvas, options),
-    canvas,
-    "Journey",
-    "webgl2",
-  );
-  const governor = AG.createFrameGovernor({
-    targetFPS: high ? 60 : 45,
-    maxPixels: high ? 2073600 : 1280000,
-  });
+  // The simulation, crew, audio and input live outside this renderer. Switching
+  // quality never reconstructs the trip from a save or restarts a flight.
+  let scene, world, animate, stage, governor;
+  rebuildGraphics = (key) => {
+    const nextScene = new AG.Scene();
+    const options = stageOptions(key);
+    const nextWorld = createWorld(nextScene, AG, options);
+    const nextAnimate = dress(nextScene, nextWorld, AG);
+    const nextStage = AG.createStage(canvas, options);
+    world?.stream?.dispose();
+    stage?.dispose();
+    scene = nextScene;
+    world = nextWorld;
+    animate = nextAnimate;
+    stage = profileStage(nextStage, canvas, "Journey", "webgl2");
+    governor = AG.createFrameGovernor(
+      key === "lite"
+        ? {
+            targetFPS: 45,
+            maxPixels: 460800,
+            maxDPR: 1,
+            maxScale: 0.8,
+            minScale: 0.45,
+          }
+        : {
+            targetFPS: key === "high" ? 60 : 45,
+            maxPixels: key === "high" ? 2073600 : 1280000,
+          },
+    );
+    canvas.dataset.quality = key;
+  };
+  rebuildGraphics(quality);
   discover(run);
   atlas = atlasUI(world.height, (pin) => {
     clearInput();

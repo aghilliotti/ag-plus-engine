@@ -57,6 +57,25 @@ export function heightAt(x, z) {
 
 export function stageOptions(quality = "standard") {
   const high = quality === "high";
+  if (quality === "lite") {
+    // Retain the animated key light and the emissive sky, but skip the
+    // volumetric pass and local lights. Brighter fill protects night travel.
+    return {
+      lite: true,
+      background: [0.056, 0.268, 0.753],
+      sun: [-0.4, 0.76, -0.35],
+      sunIntensity: 0.12,
+      ambient: 0.28,
+      lights: [
+        {
+          type: "directional",
+          direction: [0.48, -0.83, 0.25],
+          intensity: 2.8,
+          color: [1, 0.91, 0.74],
+        },
+      ],
+    };
+  }
   return {
     background: [0.056, 0.268, 0.753],
     sun: [-0.4, 0.76, -0.35],
@@ -365,8 +384,8 @@ function meadow([cx, cz, h, angle]) {
 // Two crossing wave trains. Dispersion uses the deep-water relation
 // omega² = g * |k|. Update only the indexed vertices at a fixed cadence.
 // Water remains below the shoreline and above the distant ocean floor.
-function swell(high, clock) {
-  const n = high ? 97 : 65;
+function swell(high, clock, lite) {
+  const n = high ? 97 : lite ? 33 : 65;
   const positions = new Float32Array(n * n * 3);
   const indices = new Uint16Array((n - 1) * (n - 1) * 6);
   const mesh = { revision: 0, positions, indices };
@@ -392,7 +411,7 @@ function swell(high, clock) {
     phase[4 * i + 2] = sin(-0.56 * x);
     phase[4 * i + 3] = cos(-0.56 * x);
   }
-  const rate = high ? 30 : 20;
+  const rate = high ? 30 : lite ? 10 : 20;
   let previous = -1,
     previousMode;
   const sample = new Float32Array(4);
@@ -437,6 +456,7 @@ function swell(high, clock) {
 }
 
 export function createWorld(scene, AG = globalThis.AGPlus, options) {
+  const lite = options?.lite === true;
   const rand = randomStream();
   const clock = AG.createWeatherCycle({ period: 168 });
   const weather = new Float32Array(4);
@@ -574,6 +594,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
             turn((0.045 + 0.105 * weather[0]) * sin(t * 2.1 + px)),
           ),
         );
+        if (lite) continue;
         for (let k = 0; k < 3; k++)
           add(
             pebble,
@@ -601,7 +622,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
         [scale * 0.52, scale * 0.86, scale * 0.52],
         yaw(angle),
       );
-      if (j % 2 === 1)
+      if (!lite && j % 2 === 1)
         add(pebble, flower, [px, y + scale * 0.61, pz], [0.17, 0.24, 0.17]);
     }
     // Scatter tiny meadow vignettes outside the usable square.
@@ -609,7 +630,8 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
       const a = rand() * tau,
         px = x + cos(a) * 6.86,
         pz = z + sin(a) * 6.86;
-      if (Math.max(abs(px - x), abs(pz - z)) < 5.9) continue;
+      if ((lite && j % 3 !== 0) || Math.max(abs(px - x), abs(pz - z)) < 5.9)
+        continue;
       add(ellipse, shade, [px, h + 0.009, pz], [0.66, 1, 0.37]);
       add(leaves[0], greens[j % 2], [px, h, pz], [0.25, 0.43, 0.25], yaw(j));
       for (let k = 0; k < 3; k++)
@@ -642,7 +664,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     });
     options.irradiance = volume;
   }
-  const sea = swell(high, clock);
+  const sea = swell(high, clock, lite);
   const water = paint([0.001, 0.148, 0.258], 0.214);
   add(sea.mesh, water);
   const deep = faces();
@@ -671,7 +693,10 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     );
   }
   // Misty basalt towers outside the navigable sea.
-  const basalt = paint([0.034, 0.091, 0.141]);
+  // A cooler fill separates the distant stacks where Lite omits mist.
+  const basalt = lite
+    ? paint([0.035, 0.105, 0.18], 0.84, [0.008, 0.034, 0.086])
+    : paint([0.034, 0.091, 0.141]);
   const moss = paint([0.058, 0.218, 0.104]);
   for (let j = 0; j < 31; j++) {
     const a = (j * tau) / 31,
@@ -680,6 +705,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
       z = r * sin(a),
       h = 4 + rand() ** 2 * 25;
     for (let k = 0; k < 3; k++) {
+      if (lite && k > 0) continue;
       const s = h * (1 - k * 0.23);
       add(
         rock,
@@ -697,7 +723,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
       y = 9 + rand() * 15;
     const w = 8 + rand() * 11;
     const id = add(pebble, cloud, [x, y, z], [w, 2.9, 7]);
-    for (let j = 0; j < 4; j++)
+    for (let j = 0; j < (lite ? 2 : 4); j++)
       add(
         pebble,
         cloud,
@@ -724,7 +750,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     positions: feather.positions.map((v, i) => (i % 3 === 0 ? -v : v)),
   };
   const white = paint([0.93, 0.87, 0.72]);
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < (lite ? 4 : 16); i++) {
     const cx = 12.4 * (i % 2 ? 1 : -1),
       cz = 14 * (i % 4 < 2 ? 1 : -1) - 4;
     const bird = add(pebble, white, [0, 0, 0], [0.112, 0.098, 0.31]);
@@ -871,7 +897,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     return [light, sunset];
   }
   const [sun, star, ...lamps] = options?.lights?.slice(0, 4) ?? [];
-  const stream = habitats(scene, AG);
+  const stream = lite ? null : habitats(scene, AG);
   function update(
     t,
     position,
@@ -885,7 +911,7 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     }
     const x = position.x ?? position[0],
       z = position.z ?? position[2];
-    stream.update([x, 0, z]);
+    stream?.update([x, 0, z]);
     clock(t, mode, weather);
     const [light, sunset] = evening(t, x, z);
     sea.advance(t, mode);

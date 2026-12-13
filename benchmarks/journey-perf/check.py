@@ -65,7 +65,7 @@ def validate(report):
     require(report["schema"] == "journey-perf/1" and report["status"] == "pass",
             "Unsupported or failed run")
     require(report["viewport"] == VIEW and report["stepMs"] == 100 and
-            report["quality"] == "standard" and report["warmup"] == WARMUP and
+            report["quality"] in ("standard", "lite") and report["warmup"] == WARMUP and
             report["tail"] == TAIL, "Configuration changed")
     sources = report["sources"]
     require({"Journey.html", "journey/game.js", "journey/voyage.js", "ag-native.js",
@@ -100,7 +100,7 @@ def validate(report):
     previous = None
     for i, frame in enumerate(frames):
         require(frame["id"] == i and frame["contextLost"] is False
-                and (frame["width"], frame["height"]) == (320, 180),
+                and (frame["width"], frame["height"]) == ((288,162) if report["quality"]=="lite" else (320,180)),
                 f"Invalid draw {i}")
         for key in ("triangles", "drawCalls", "uploadedBytes", "instances", "visible", "culled"):
             require(type(frame[key]) is int and frame[key] >= 0, f"Invalid {key} in draw {i}")

@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Genesis prompt study · AG+</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #132d28;
+        --muted: #49625b;
+        --rule: #c2d2cd;
+        --accent: #d2fa86;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f8f3;
+        color: var(--ink);
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(1060px, 92%);
+        margin: auto;
+        padding: 0 0 4rem;
+      }
+      header,
+      nav,
+      .line,
+      .controls,
+      .trial {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header,
+      .line {
+        justify-content: space-between;
+      }
+      header {
+        border-bottom: 1px solid var(--rule);
+        padding: 23px 0;
+      }
+      header b {
+        letter-spacing: -0.04em;
+        font-size: 22px;
+      }
+      header b:before {
+        content: "";
+        display: inline-block;
+        width: 17px;
+        height: 17px;
+        background: #198467;
+        clip-path: polygon(48% 0, 100% 100%, 0 100%);
+        margin-right: 8px;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 4px;
+      }
+      nav {
+        font-size: 14px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        letter-spacing: -0.05em;
+        line-height: 1.08;
+        font-weight: 550;
+      }
+      h1 {
+        font-size: clamp(34px, 5vw, 60px);
+        margin: 0.8rem 0;
+      }
+      h2 {
+        font-size: 28px;
+      }
+      p {
+        color: var(--muted);
+        max-width: 72ch;
+      }
+      .intro {
+        padding: 2.6rem 0 1.8rem;
+      }
+      .label,
+      .code {
+        font:
+          13px/1.4 ui-monospace,
+          monospace;
+      }
+      .label {
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .run {
+        padding: 1.65rem;
+        background: var(--ink);
+        color: #fff;
+        border-radius: 14px;
+      }
+      .run p {
+        color: #c6dbd2;
+        font-size: 14px;
+      }
+      .run .label {
+        color: var(--accent);
+      }
+      .run label {
+        display: flex;
+        align-items: start;
+        gap: 9px;
+        max-width: 66ch;
+        margin-top: 1rem;
+        font-size: 14px;
+      }
+      input {
+        accent-color: #a6ef70;
+        flex: none;
+        height: 18px;
+        width: 18px;
+        margin: 2px 0;
+      }
+      button {
+        color: inherit;
+        background: transparent;
+        border: 1px solid #879e95;
+        cursor: pointer;
+        padding: 11px 16px;
+        border-radius: 7px;
+        font: 600 14px system-ui;
+      }
+      button.hot {
+        background: var(--accent);
+        color: #102c21;
+        border-color: transparent;
+      }
+      button:disabled {
+        opacity: 0.52;
+        cursor: default;
+      }
+      button:hover:enabled {
+        box-shadow: inset 0 0 0 2px currentColor;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .controls {
+        margin: 1rem 0;
+      }
+      progress {
+        display: block;
+        width: 100%;
+        height: 6px;
+        accent-color: var(--accent);
+        margin: 1.1rem 0 0.7rem;
+      }
+      section {
+        padding-top: 2.4rem;
+      }
+      .grid {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 20px 0;
+      }
+      .metrics {
+        border: 1px solid var(--rule);
+        padding: 18px;
+        border-radius: 10px;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 1rem 0 0;
+        gap: 9px;
+      }
+      dt,
+      small {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      dd {
+        font-size: 24px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.035em;
+        margin: 0;
+      }
+      details {
+        border-top: 1px solid var(--rule);
+        padding: 1rem 0;
+      }
+      summary {
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 550;
+      }
+      summary .code {
+        color: var(--muted);
+        margin-right: 1rem;
+      }
+      .trial {
+        margin: 12px 0 0 2rem;
+        font-size: 14px;
+      }
+      .trial button {
+        padding: 4px 10px;
+        font-size: 13px;
+      }
+      .bad {
+        color: #9a361d;
+      }
+      #results {
+        margin-top: 1.25rem;
+      }
+      #pairing {
+        margin-top: 1rem;
+      }
+      #rules {
+        font-size: 14px;
+        margin-top: 1rem;
+      }
+      @media (max-width: 600px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .controls {
+          gap: 9px;
+        }
+        .trial {
+          margin-left: 0;
+        }
+        .run {
+          padding: 18px;
+        }
+        .intro {
+          padding-top: 1.6rem;
+        }
+        nav {
+          gap: 10px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>AG+ / Field</b>
+        <nav>
+          <a href="Genesis.html">Genesis</a
+          ><a href="Field.html">Creator &amp; device tests</a>
+        </nav>
+      </header>
+      <div class="intro">
+        <div class="label">Study G1 · Scene generation</div>
+        <h1>How well did Genesis follow the prompt?</h1>
+        <p>
+          Test 12 fixed descriptions against 70 requirements. Each scene must
+          load, survive an edit and open again. Compare the offline parser with
+          the same prompts on a supported local model.
+        </p>
+      </div>
+      <div class="run">
+        <div class="line">
+          <span class="label">On-device model</span
+          ><b id="availability">Checking availability…</b>
+        </div>
+        <div class="controls">
+          <button id="offline" class="hot">Run offline</button>
+          <button id="paired" disabled>Compare with on-device AI</button>
+          <button id="stop" hidden>Stop study</button>
+        </div>
+        <p id="notice">
+          The offline run never creates a model. The study uses fixed prompts
+          and keeps reports on this device.
+        </p>
+        <label id="consent" hidden
+          ><input id="allow" type="checkbox" />Allow the browser to download the
+          local model for this comparison. The download may take several
+          gigabytes.</label
+        >
+        <progress
+          id="progress"
+          aria-label="Study progress"
+          max="12"
+          value="0"
+        ></progress>
+        <p role="status" id="state">Ready to start</p>
+      </div>
+      <section>
+        <div class="line">
+          <h2>Results</h2>
+          <button id="save" disabled>Save report JSON</button>
+        </div>
+        <div class="grid">
+          <div class="metrics">
+            <b>Offline parser</b>
+            <div id="localStats">Awaiting a run</div>
+          </div>
+          <div class="metrics">
+            <b>On-device AI</b>
+            <div id="aiStats">No model results</div>
+          </div>
+        </div>
+        <p id="pairing"></p>
+        <p id="rules">
+          Each requested field earns one point. Invalid scenes and model
+          fallbacks earn zero. Only valid pairs with a model response enter the
+          comparison. This study measures prompt fidelity and editability. It
+          does not assess artistic quality or creator preference.
+        </p>
+      </section>
+      <section>
+        <h2>Prompt review</h2>
+        <div id="results">
+          <p>
+            Descriptions appear after the run. Open each row to inspect
+            differences or download an editable project for Genesis.
+          </p>
+        </div>
+      </section>
+    </main>
+    <script src="ag-native.js"></script>
+    <script type="module" src="field/ai.js"></script>
+  </body>
+</html>
