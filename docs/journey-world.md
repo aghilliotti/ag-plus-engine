@@ -4,7 +4,7 @@
 
 ## Use the archipelago in a scene
 
-Load the native browser script and import the scenery from a module. Serve the project root over HTTP. Pass a fresh options object to each world and use that same object when creating the stage. The world animates the first directional light in place.
+Load the native browser script and import the scenery from a module. Serve the project root over HTTP. Pass a fresh options object to each world and use that same object when creating the stage. The world owns the first four lights and, in high quality, attaches the irradiance volume during construction. Create the world before calling `createStage`.
 
 ```js
 import { createWorld, stageOptions } from "./world/living.js";
@@ -42,6 +42,27 @@ The standard profile uses direct lighting and two-step aerial perspective. The h
 
 Run `node --test test/journey-world.test.js` for landing zones, channels, beach triangle agreement, weather and deterministic seeking.
 
+## Water and lighting
+
+Two crossing wave trains displace an indexed ocean grid. Their angular frequencies follow the deep-water dispersion relation ω² = g |k|. Rain increases amplitude. The visual waves stay above the deep-water backdrop and below the beach foam, while movement always uses sea level. These are surface waves without currents or fluid simulation.
+
+| Profile | Grid | Wave updates per simulation second | Shading |
+| --- | ---: | ---: | --- |
+| Standard | 65 × 65 | Up to 20 | Faceted |
+| High | 97 × 97 | Up to 30 | Analytic normals and planar reflection |
+
+Wave samples use absolute simulation ticks. Resuming after a pause does not require stepping through missed samples. With reduced motion enabled, the water holds its pose. The same positions, normals and indices are reused throughout the voyage.
+
+South Haven has two warm point lights. As daylight fades, both lamps brighten. The fifth argument enables a third point light at the carried star, 2.55 units above the character. Pass the player's actual height while flying or swimming.
+
+```js
+world.update(seconds, [x, y, z], "cycle", reducedMotion, carryingStar);
+```
+
+The directional light changes angle, intensity and color with the 252-second sky cycle. The built-in sun supplies a weaker fixed component for shadowing and atmospheric scattering. Its shadow direction stays fixed. The stylized day and night lighting does not simulate an astronomical location.
+
+High quality also bakes three diffusion passes over the six island shells and beach rocks. `world.bake` reports 4,704 cells and 18,816 encoded bytes. That size excludes the temporary working buffers. Daylight scales the indirect light in sixteen steps. Only the intensity changes after the initial bake. Moving characters, local lights, water and streamed details receive lighting but do not contribute to the baked field.
+
 ## Stream nearby island details
 
 The native `WorldStream` builds an island's grass, flowers and beach starfish when the player approaches within 20 horizontal units of its center. An island remains eligible until 24 units, reducing repeated loads near the boundary. When more than three islands qualify, the three closest win. The six islands use distinct deterministic seeds. Leaving and revisiting a beach restores its original pattern.
@@ -59,3 +80,6 @@ CHROME=/usr/bin/chromium python test/journey-world-browser.py
 ```
 
 The check uses one stage and an overhead camera to inspect the meadow and beach. It checks renderer mesh residency, compares all 480 × 288 RGBA pixels on the return to South Haven, tracks live WebGL buffers across repeated circuits and checks disposal. The player and landmarks are excluded to isolate scenery. This does not establish identical pixels for every camera. A separate chase-camera check in SwiftShader showed small differences near the distant skyline after teleporting.
+
+
+A second stage uses the high profile to compare the same view at night with the star light off and on, then in daylight. It checks that shadows, reflections and HDR postprocessing ran, that switching on the star brightened the scene without refreshing irradiance and that switching to daylight refreshed the field. The reported pixel counts use a red-channel increase greater than eight code values. These checks detect missing effects and resource leaks. They do not measure frame rate or visual preference.

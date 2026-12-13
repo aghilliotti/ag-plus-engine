@@ -60,8 +60,8 @@ export function stageOptions(quality = "standard") {
   return {
     background: [0.056, 0.268, 0.753],
     sun: [-0.4, 0.76, -0.35],
-    sunIntensity: 0.19,
-    ambient: 0.27,
+    sunIntensity: 0.12,
+    ambient: 0.236,
     lights: [
       {
         type: "directional",
@@ -69,11 +69,25 @@ export function stageOptions(quality = "standard") {
         intensity: 2.8,
         color: [1, 0.91, 0.74],
       },
+      {
+        type: "point",
+        range: 8,
+        color: [1, 0.68, 0.2],
+        intensity: 0,
+        position: [0, 0, 0],
+      },
+      ...[-3, 3].map((x) => ({
+        type: "point",
+        range: 6.5,
+        color: [1, 0.43, 0.072],
+        intensity: 0,
+        position: [x, 3.7, 22],
+      })),
     ],
     atmosphere: {
       density: 0.009,
-      color: [0.124, 0.39, 0.67],
-      strength: 0.057,
+      color: [0.055, 0.184, 0.375],
+      strength: 0.046,
       steps: high ? 6 : 2,
       heightFalloff: 0.06,
       maxDistance: 150,
@@ -321,6 +335,59 @@ function meadow([cx, cz, h, angle]) {
   return { nodes, bytes };
 }
 
+// Two crossing wave trains. Dispersion uses the deep-water relation
+// omega² = g * |k|. Update only the indexed vertices at a fixed cadence.
+// Water remains below the shoreline and above the distant ocean floor.
+function swell(high, clock) {
+  const n = high ? 97 : 65;
+  const positions = new Float32Array(n * n * 3);
+  const indices = new Uint16Array((n - 1) * (n - 1) * 6);
+  const mesh = { revision: 0, positions, indices };
+  if (high) mesh.normals = new Float32Array(positions.length);
+  for (let i = 0, k = 0; i < n * n; i++) {
+    const col = i % n,
+      row = Math.floor(i / n);
+    positions[i * 3] = (128 * col) / (n - 1) - 64;
+    positions[i * 3 + 2] = (128 * row) / (n - 1) - 64;
+    if (col === n - 1 || row === n - 1) continue;
+    indices.set([i, i + n, i + n + 1, i + n + 1, i + 1, i], k);
+    k += 6;
+  }
+  const a = Math.sqrt(9.81 * Math.hypot(0.87, 0.59)),
+    b = Math.sqrt(9.81 * Math.hypot(-0.56, 1.25));
+  const rate = high ? 30 : 20;
+  let previous = -1,
+    previousMode;
+  const sample = new Float32Array(4);
+  function advance(t, mode) {
+    const tick = Math.floor(t * rate);
+    if (tick === previous && mode === previousMode) return;
+    previous = tick;
+    previousMode = mode;
+    const time = tick / rate,
+      scale = 0.68 + 0.29 * clock(time, mode, sample)[1];
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i],
+        z = positions[i + 2];
+      const p = 0.87 * x + 0.59 * z - a * time,
+        q = -0.56 * x + 1.25 * z - b * time;
+      positions[i + 1] = -0.05 + scale * (0.03 * sin(p) + 0.019 * sin(q));
+      if (high) {
+        const u = 0.03 * scale * cos(p),
+          v = 0.019 * scale * cos(q);
+        const dx = 0.87 * u - 0.56 * v,
+          dz = 0.59 * u + 1.25 * v;
+        const inv = 1 / Math.sqrt(1 + dx * dx + dz * dz);
+        mesh.normals[i] = -dx * inv;
+        mesh.normals[i + 1] = inv;
+        mesh.normals[i + 2] = -dz * inv;
+      }
+    }
+    mesh.revision++;
+  }
+  return { mesh, advance, rate };
+}
+
 export function createWorld(scene, AG = globalThis.AGPlus, options) {
   const rand = randomStream();
   const clock = AG.createWeatherCycle({ period: 168 });
@@ -507,26 +574,29 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     }
   }
 
-  const sea = faces();
-  // Small oblique facets catch light and bend the reflected view.
-  const wave = (x, z) => [
-    x,
-    -0.038 + 0.018 * sin(1.91 * x + 0.71 * z) + 0.014 * cos(2.8 * z - 0.44 * x),
-    z,
-  ];
-  for (let z = -64; z < 64; z += 1.5)
-    for (let x = -64; x < 64; x += 2.5)
-      sea.quad(
-        wave(x, z),
-        wave(x, z + 1.5),
-        wave(x + 2.5, z + 1.5),
-        wave(x + 2.5, z),
-      );
+  // Bake diffuse bounce once, before adding the animated ocean. Retain only
+  // the stable island shells and the beach rocks as irradiance occluders.
+  const high = Boolean(options?.reflection);
+  let bake;
+  if (high) {
+    const volume = AG.createIrradianceVolume({
+      size: [28, 6, 28],
+      min: [-42, -2, -42],
+      max: [42, 10, 42],
+      intensity: 0.48,
+      normalBias: 0.88,
+    });
+    const staticMeshes = new Set([...ringMeshes, rock]);
+    bake = volume.update(scene, {
+      lights: [options.lights[0]],
+      iterations: 3,
+      occluders: ({ mesh }) => staticMeshes.has(mesh),
+    });
+    options.irradiance = volume;
+  }
+  const sea = swell(high, clock);
   const water = paint([0.001, 0.148, 0.258], 0.214);
-  const seaId = add(sea.finish(), water);
-  motion(seaId, (write, t) =>
-    write([0.49 * sin(t * 0.65), 0, 0.33 * cos(t * 0.82)]),
-  );
+  add(sea.mesh, water);
   const deep = faces();
   deep.quad(
     [-180, -0.11, -180],
@@ -752,9 +822,15 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     }
     return [light, sunset];
   }
-  const sun = options?.lights?.[0];
+  const [sun, star, ...lamps] = options?.lights?.slice(0, 4) ?? [];
   const stream = habitats(scene, AG);
-  function update(t, position, mode = "cycle", reducedMotion = false) {
+  function update(
+    t,
+    position,
+    mode = "cycle",
+    reducedMotion = false,
+    carryingStar = false,
+  ) {
     if (reducedMotion) {
       t = 0;
       mode = "clear";
@@ -764,9 +840,23 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     stream.update([x, 0, z]);
     clock(t, mode, weather);
     const [light, sunset] = evening(t, x, z);
+    sea.advance(t, mode);
+    const daylight = weather[3] * light;
+    if (high)
+      options.irradiance.setIntensity((0.48 * Math.round(daylight * 16)) / 16);
+    if (star) {
+      star.position[0] = x;
+      star.position[1] = (position.y ?? position[1] ?? heightAt(x, z)) + 2.55;
+      star.position[2] = z;
+      star.intensity = carryingStar ? 7 + 13 * (1 - daylight) : 0;
+      for (const lamp of lamps) lamp.intensity = 2 + 13 * (1 - daylight);
+    }
     if (sun) {
-      sun.intensity = (0.2 + 2.6 * light) * weather[3] ** 2;
-      sun.direction[0] = 0.54 * cos((t * tau) / 168);
+      sun.intensity = (0.134 + 3.12 * light) * weather[3] ** 2;
+      const orbit = (t * tau) / 252;
+      sun.direction[0] = 0.36 * cos(orbit) - 0.76 * sin(orbit);
+      sun.direction[1] = -0.3 - 0.63 * Math.abs(cos(orbit));
+      sun.direction[2] = 0.34;
       sun.color[0] =
         (0.42 + 0.58 * light + 1.2 * sunset) * (1 - 0.36 * weather[1]);
       sun.color[1] = 0.73 + 0.18 * light - 0.31 * sunset;
@@ -777,5 +867,5 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     return weather;
   }
   update(0, [0, 0, 22]);
-  return { update, height: heightAt, stream };
+  return { update, height: heightAt, stream, bake };
 }

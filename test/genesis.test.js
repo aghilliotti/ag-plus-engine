@@ -242,3 +242,163 @@ test("Malformed GLBs and stale part mappings fail without keeping new cache entr
   assert.throws(() => loadProject(project, sdk, cache), /geometry reference/);
   cache.get(asset.data).dispose();
 });
+
+test("Sunwing joints are replayable, isolated between previews, and persist clip controls", async () => {
+  const { sunwing } = await import("../genesis/sample.mjs");
+  const project = {
+    format: "genesis-1",
+    title: "Sunwing",
+    actions: [],
+    scene: { format: "ag-scene-1", nodes: [], meshes: [] },
+  };
+  const data = encodeAsset(sunwing());
+  const asset = { name: "Sunwing.glb", data, parts: [] },
+    cache = new Map();
+  await decodeAssets([asset], sdk, cache);
+  const model = cache.get(data);
+  const root = placeModel(project, asset, model, [0, 0, 0], 3, unique);
+  assert.deepEqual(
+    model.animations.map((c) => c.name),
+    ["Hover", "Bank"],
+  );
+  assert.equal(asset.clip, 0);
+  const one = compileGenesis(project, sdk, cache);
+  const p = (world) => Array.from(world.scene.update()[0].mesh.positions);
+  const rest = p(one);
+  one.seekModels(0.23);
+  const pose = p(one);
+  assert.notDeepEqual(pose, rest);
+  one.seekModels(0.87);
+  one.seekModels(0.23);
+  assert.deepEqual(p(one), pose);
+  const second = JSON.parse(JSON.stringify(project));
+  second.assets[0].clip = 1;
+  second.assets[0].speed = 2;
+  second.assets[0].loop = false;
+  const two = loadProject(second, sdk, cache).compiled;
+  assert.deepEqual(p(two), rest);
+  two.seekModels(0.23);
+  assert.notDeepEqual(p(two), pose);
+  two.seekModels(1.21);
+  assert.deepEqual(p(two), rest);
+  assert.deepEqual(p(one), pose);
+  const linkCount = asset.links.length;
+  const copy = branch(project, root, true);
+  assert.equal(asset.links.length, 2 * linkCount);
+  const three = loadProject(project, sdk, cache).compiled;
+  three.seekModels(0.2);
+  assert.equal(three.scene.update().length, 2 * one.scene.update().length);
+  branch(project, copy, false);
+  assert.equal(asset.links.length, linkCount);
+  asset.clip = null;
+  assert.equal(loadProject(project, sdk, cache).compiled.seekModels, undefined);
+  asset.clip = 3;
+  assert.throws(() => loadProject(project, sdk, cache), /clip/);
+  asset.clip = 0;
+  asset.speed = -1;
+  assert.throws(() => loadProject(project, sdk, cache), /clip/);
+  asset.speed = 1;
+  asset.links[0].target = "unknown";
+  assert.throws(() => loadProject(project, sdk, cache), /animation link/);
+  model.dispose();
+});
+
+test("Model sampling combines authored placement with source translation and morph weights", async () => {
+  const project = {
+    format: "genesis-1",
+    title: "Blend",
+    actions: [],
+    scene: { format: "ag-scene-1", meshes: [], nodes: [] },
+  };
+  const positions = [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    deltas = [0, 0, 0, 0, 0, 0, 0, 0, 1];
+  const binary = new Float32Array([
+    ...positions,
+    ...deltas,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    1,
+  ]);
+  const doc = {
+    asset: { version: "2.0" },
+    nodes: [{ mesh: 0 }],
+    meshes: [
+      {
+        primitives: [
+          { attributes: { POSITION: 0 }, targets: [{ POSITION: 1 }] },
+        ],
+      },
+    ],
+    buffers: [{ byteLength: binary.byteLength }],
+    bufferViews: [0, 9, 18, 20, 26].map((offset, i) => ({
+      buffer: 0,
+      byteOffset: offset * 4,
+      byteLength: [36, 36, 8, 24, 8][i],
+    })),
+    accessors: ["VEC3", "VEC3", "SCALAR", "VEC3", "SCALAR"].map((type, i) => ({
+      type,
+      bufferView: i,
+      count: i < 2 ? 3 : 2,
+      componentType: 5126,
+      ...(i === 0
+        ? { min: [0, 0, 0], max: [1, 1, 0] }
+        : i === 1
+          ? { min: [0, 0, 0], max: [0, 0, 1] }
+          : i === 2
+            ? { min: [0], max: [1] }
+            : {}),
+    })),
+    animations: [
+      {
+        samplers: [
+          { input: 2, output: 3 },
+          { input: 2, output: 4 },
+        ],
+        channels: [
+          { sampler: 0, target: { node: 0, path: "translation" } },
+          { sampler: 1, target: { node: 0, path: "weights" } },
+        ],
+      },
+    ],
+  };
+  const encoded = new TextEncoder().encode(JSON.stringify(doc));
+  const length = (encoded.length + 3) & ~3;
+  const out = new Uint8Array(length + 28 + binary.byteLength);
+  new Uint32Array(out.buffer, 0, 5).set([
+    0x46546c67,
+    2,
+    out.length,
+    length,
+    0x4e4f534a,
+  ]);
+  out.fill(32, 20, 20 + length);
+  out.set(encoded, 20);
+  new Uint32Array(out.buffer, 20 + length, 2).set([
+    binary.byteLength,
+    0x004e4942,
+  ]);
+  out.set(new Uint8Array(binary.buffer), 28 + length);
+  const asset = { name: "Blend.glb", data: encodeAsset(out.buffer), parts: [] },
+    cache = new Map();
+  await decodeAssets([asset], sdk, cache);
+  const model = cache.get(asset.data);
+  placeModel(project, asset, model, [0, 0, 0], 2, unique);
+  const node = project.scene.nodes.find((n) => n.mesh);
+  node.position[0] = 5;
+  const world = compileGenesis(project, sdk, cache);
+  world.seekModels(0.5);
+  assert.equal(world.scene.get(node.id).position[0], 6);
+  assert.equal(world.scene.update()[0].mesh.positions[8], 0.5);
+  world.seekModels(0.25);
+  assert.equal(world.scene.get(node.id).position[0], 5.5);
+  assert.equal(world.scene.update()[0].mesh.positions[8], 0.25);
+  assert.equal(model.scene.update()[0].mesh.positions[8], 0);
+  model.dispose();
+});

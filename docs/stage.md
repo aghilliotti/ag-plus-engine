@@ -124,3 +124,13 @@ Use `skinning: "cpu"` for a reference or for a tiny mesh with many joints. The s
 - During context loss, draws return `contextLost: true` with zero counters. The next draw after restoration rebuilds resources. The stage owns WebGL state and installs no frame loop. `dispose()` releases stage resources and listeners, is safe to repeat and rejects later draws. Callers own the canvas and source images.
 
 Run `node --test test/stage.test.js` for setup and lifecycle validation. With Python Playwright available, set `CHROME` to a Chromium executable to include offline WebGL 2 pixel, batching, material channel, skinning, churn and context restoration checks.
+
+## Broad views and emissive solids
+
+The stage can skip some per-instance plane tests when the camera moves across an unchanged scene. For batches of at least 128 objects with more than half previously visible, it caches a box around the object centers. If the corner least favorable to a frustum plane is inside, every center passes that plane and the nonnegative object half-extents can only improve the result. Other planes retain the ordinary per-instance test. Scene or geometry changes invalidate this cache. Reflection culling still uses its own camera and margins.
+
+For opaque scenes lit entirely by material emission, set `sunIntensity: 0` and `ambient: 0`. When there are no lights, environment, shadows, reflections, irradiance, atmosphere or HDR, the stage can select a position-only shader. It keeps the same projection and display transform, with no material discard. Visible textures, alpha masks, blends or GPU skinning select the full shader instead.
+
+For at least 16 instances of a small static mesh, the position-only path may allocate an alternate index buffer. It points coincident positions to the same vertex across UV and normal seams. A box can therefore reference eight positions instead of 24. Submitted triangle count, triangle order and winding stay unchanged. The stage limits this optimization to 4,096 vertices and 32,768 indices and requires at least 20% fewer distinct positions. The extra upload contributes to `uploadedBytes`. The original indices remain available for the full shader.
+
+With Chromium installed, run `CHROME=/usr/bin/chromium node --test test/stage-solid.test.js` to compare 16 views against smaller batches using the full shader. The test checks color bytes, visible counts, triangle counts and the actual index streams as a masked mesh enters and leaves the scene.

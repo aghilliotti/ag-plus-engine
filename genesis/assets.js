@@ -64,13 +64,95 @@ export async function decodeAssets(assets, sdk, cache) {
 export function compileGenesis(project, sdk, cache) {
   const world = sdk.compileScene(project.scene);
   if (!project.assets?.length) return world;
-  const byMesh = new Map();
+  const byMesh = new Map(),
+    players = [],
+    bound = new Set();
+  function multiply([x, y, z, w], [a, b, c, d]) {
+    return [
+      w * a + x * d + y * c - z * b,
+      w * b + y * d + z * a - x * c,
+      w * c + z * d + x * b - y * a,
+      w * d - x * a - y * b - z * c,
+    ];
+  }
+  // Each compiled world owns animated arrays. The decoded GLB is shared by
+  // history snapshots and serves only as a temporary SDK pose evaluator.
+  function player(asset, model, items) {
+    if (asset.clip == null) return;
+    const clip = model.animations[asset.clip],
+      speed = asset.speed ?? 1;
+    if (
+      !Number.isInteger(asset.clip) ||
+      !clip ||
+      !Number.isFinite(speed) ||
+      speed < 0.1 ||
+      speed > 4 ||
+      (asset.loop !== undefined && typeof asset.loop !== "boolean") ||
+      !Array.isArray(asset.links) ||
+      asset.links.length > project.scene.nodes.length
+    )
+      throw Error("Invalid GLB clip or playback controls.");
+    const links = asset.links.map(({ source, target }) => {
+      if (
+        bound.has(target) ||
+        !world.scene.has(target) ||
+        !model.scene.has(source)
+      )
+        throw Error("Broken GLB animation link.");
+      bound.add(target);
+      const ref = model.scene.get(source),
+        local = world.scene.get(target);
+      const [x, y, z, w] = ref.rotation;
+      return {
+        source,
+        write: world.scene.bindTransform(target),
+        offset: local.position.map((v, i) => v - ref.position[i]),
+        factor: local.scale.map((v, i) => v / ref.scale[i]),
+        rotation: multiply(local.rotation, [-x, -y, -z, w]),
+      };
+    });
+    const dynamic = [];
+    for (const row of items.values()) {
+      if (row.mesh.revision === undefined) continue;
+      const source = row.mesh,
+        mesh = { ...source };
+      for (const key of ["positions", "normals", "tangents"])
+        if (source[key]) mesh[key] = source[key].slice();
+      dynamic.push({ source, mesh });
+      items.set(row.id, { ...row, mesh });
+    }
+    const animator = new sdk.SceneAnimator(model.scene);
+    players.push((seconds) => {
+      try {
+        animator.play(clip, { loop: asset.loop ?? true, at: seconds * speed });
+        model.scene.update();
+        for (const a of links) {
+          const n = model.scene.get(a.source);
+          a.write(
+            n.position.map((x, i) => x + a.offset[i]),
+            multiply(a.rotation, n.rotation),
+            n.scale.map((v, i) => v * a.factor[i]),
+          );
+        }
+        for (const { source, mesh } of dynamic) {
+          mesh.positions.set(source.positions);
+          if (mesh.normals) mesh.normals.set(source.normals);
+          if (mesh.tangents) mesh.tangents.set(source.tangents);
+          mesh.revision++;
+        }
+      } finally {
+        animator.stop({ restore: true });
+        model.scene.update();
+      }
+    });
+  }
   let vertices = 0,
     indices = 0;
   for (const asset of project.assets) {
     const model = cache?.get(asset.data);
     if (!model) throw Error("GLB data has not finished loading.");
     const items = new Map(model.scene.update().map((item) => [item.id, item]));
+    player(asset, model, items);
     for (const part of asset.parts) {
       const item = items.get(part.node);
       if (
@@ -97,6 +179,10 @@ export function compileGenesis(project, sdk, cache) {
   }
   world.scene.update();
   world.rebuildColliders();
+  if (players.length)
+    world.seekModels = (seconds) => {
+      for (const sample of players) sample(seconds);
+    };
   return world;
 }
 
@@ -190,6 +276,10 @@ export function placeModel(project, asset, model, position, diameter, unique) {
   for (const light of model.lights) {
     (scene.lights ??= []).push({ ...light, node: insert(light.node) });
   }
+  if (model.animations.length) {
+    asset.clip = 0;
+    asset.links = Array.from(ids, ([source, target]) => ({ source, target }));
+  }
   (project.assets ??= []).push(asset);
   return group;
 }
@@ -197,8 +287,11 @@ export function placeModel(project, asset, model, position, diameter, unique) {
 export function discardUnused(project) {
   if (!project.assets?.length) return;
   const used = new Set(project.scene.nodes.map((n) => n.mesh));
-  const deleted = new Set();
+  const deleted = new Set(),
+    nodes = new Set(project.scene.nodes.map((n) => n.id));
   for (const asset of project.assets) {
+    if (asset.links)
+      asset.links = asset.links.filter((l) => nodes.has(l.target));
     asset.parts = asset.parts.filter((part) => {
       if (used.has(part.mesh)) return true;
       deleted.add(part.mesh);
@@ -207,4 +300,16 @@ export function discardUnused(project) {
   }
   project.assets = project.assets.filter((asset) => asset.parts.length);
   project.scene.meshes = project.scene.meshes.filter((m) => !deleted.has(m.id));
+}
+
+export function linkCopies(project, copies) {
+  for (const a of project.assets ?? []) {
+    if (!a.links) continue;
+    const sources = new Map(a.links.map((l) => [l.target, l.source]));
+    for (const { source, copy } of copies)
+      if (sources.has(source)) {
+        a.links.push({ source: sources.get(source), target: copy });
+        sources.set(copy, sources.get(source));
+      }
+  }
 }

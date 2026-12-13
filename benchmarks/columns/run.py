@@ -10,17 +10,29 @@ base=Path("benchmarks/columns")
 bundle=Path("dist/columns.js")
 run(["node_modules/.bin/esbuild",str(base/"scene.js"),"--bundle","--minify","--outfile="+str(bundle)],check=True)
 modes=["AG+","Three single","Three tiles"]
+baseline=Path(sys.argv[sys.argv.index("--baseline")+1]) if "--baseline" in sys.argv else None
+if baseline:
+    modes.append("Alpha 2")
+    # Two balanced Latin squares. Every pair of distinct adapters occurs
+    # twice as immediate neighbors, and every adapter starts twice.
+    orders=[[modes[(i+j)%4] for j in (0,1,3,2)] for i in (0,1,2,3,3,2,1,0)]
+else:
+    orders=list(permutations(modes))
 reference={}
 trials=[]
 args=["--enable-unsafe-swiftshader","--use-angle=swiftshader"]
 metadata=None
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv("CHROME"),args=args)
-    for order in permutations(modes):
+    for order in orders:
         for mode in order:
             page=browser.new_page()
             page.route("http://localhost/",lambda r:r.fulfill(content_type="text/html",body="<!doctype html>"))
             page.goto("http://localhost/")
+            if baseline:
+                page.add_script_tag(path=str(baseline))
+                if not page.evaluate("typeof window.AGPlus?.createStage==='function'"):
+                    raise ValueError("Missing baseline renderer")
             page.add_script_tag(path=str(bundle))
             data=page.evaluate("(mode)=>window.measure(mode)",mode)
             page.close()
@@ -50,4 +62,6 @@ if "--check" not in sys.argv:
     files=[base/"scene.js",base/"run.py",Path("package-lock.json"),bundle]
     report=dict(browser=browser.version,args=args,metadata=metadata,summary=summary,reference=reference,trials=trials,
         sha256={str(path):sha256(path.read_bytes()).hexdigest() for path in files})
+    if baseline:
+        report["baselineSHA256"]=sha256(baseline.read_bytes()).hexdigest()
     Path("dist/columns.json").write_text(json.dumps(report,indent=2)+"\n")

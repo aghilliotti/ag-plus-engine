@@ -1,6 +1,6 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · 10.9.0-alpha.2
+Browser game runtime and rendering lab · MIT · 10.9.0-alpha.3
 
 ## Play, build and measure
 
@@ -8,12 +8,13 @@ Run `npm ci` and `npm run connected` with Node 22.12 or newer. Open one of these
 
 | Application | Try it | Guide |
 | --- | --- | --- |
-| [EDEN · The Tidekeeper](http://127.0.0.1:8787/Journey.html) | Find two temples, climb Watch Rock and guide the fleet home. Open Crew to travel with friends on the same server. | [Playing](journey/README.md) · [Networking](connected/README.md) · [Scenery](docs/journey-world.md) |
+| [EDEN · The Tidekeeper](http://127.0.0.1:8787/Journey.html) | Guide the fleet home or race your ghost in Kite Run. Open Crew to travel with friends on the same server. | [Playing](journey/README.md) · [Networking](connected/README.md) · [Scenery](docs/journey-world.md) |
 | [Genesis Studio](http://127.0.0.1:8787/Genesis.html) | Type “Tropical island with a waterfall and a cave at sunset. Collect 3 gems.” Select Generate, Play and Export HTML. | [Editing](docs/genesis.md) · [Generation](docs/creation.md) |
 | [Velocity](http://127.0.0.1:8787/Velocity.html) | Run a fixed camera path or inspect real play with the profiler. Save the raw frames locally. | [Profiler](docs/velocity.md) · [Transfer measurements](docs/motion-uploads.md) · [Timing](docs/motion-timing.md) |
+| [Compare](http://127.0.0.1:8787/Compare.html) | Run `npm run build:preview` first. Compare AG+ against two Three.js configurations on the same device. | [Results and method](benchmarks/columns/README.md) |
 | [Field tests](http://127.0.0.1:8787/Field.html) | Observe a first-time creator or measure frame pacing for 20 minutes. | [Field guide](docs/preview.md) |
 
-For standalone HTML files, run `npm run build:preview` and open the files in `dist/preview`. Keep the four pages together for the links from Velocity. Online rooms require the server. The [preview notes](docs/preview.md) describe verification and remaining work. The public links below refer to the previous 10.8 release.
+For standalone HTML files, run `npm run build:preview` and open the files in `dist/preview`. Keep the five pages together for the links from Velocity. Online rooms require the server. The [preview notes](docs/preview.md) describe verification and remaining work. The public links below refer to the previous 10.8 release.
 
 ## Alpine
 

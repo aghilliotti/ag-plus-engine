@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Columns · AG+ Engine</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #101517;
+      color: #f0f4ec;
+      margin: auto;
+      max-width: 1220px;
+      padding: 0 4% 48px;
+      font: 16px/1.55 system-ui;
+    }
+    header,
+    nav,
+    .bar,
+    .group,
+    footer {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    header,
+    .bar,
+    footer {
+      justify-content: space-between;
+    }
+    header {
+      padding: 22px 0;
+      border-bottom: 1px solid #384443;
+    }
+    strong {
+      font-size: 21px;
+      letter-spacing: -1px;
+    }
+    a {
+      color: #9be9ce;
+      text-decoration: none;
+    }
+    h1 {
+      font-weight: 500;
+      font-size: clamp(40px, 5vw, 62px);
+      letter-spacing: -0.055em;
+      margin: 22px 0;
+    }
+    h2 {
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      font-size: 24px;
+      margin: 0 0 8px;
+    }
+    select,
+    button {
+      color: inherit;
+      font: inherit;
+      font-size: 15px;
+      border: 1px solid #455351;
+      background: #202b2c;
+      padding: 10px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:disabled,
+    select:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    #start {
+      background: #95ebcb;
+      color: #102321;
+      font-weight: 600;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+    }
+    article,
+    figure {
+      margin: 0;
+      background: #192224;
+      border: 1px solid #354345;
+      border-radius: 12px;
+      overflow: hidden;
+      min-width: 0;
+    }
+    article,
+    footer {
+      padding: 18px;
+    }
+    #screen {
+      background: #000;
+      aspect-ratio: 16/9;
+      position: relative;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+    progress {
+      display: block;
+      width: 100%;
+      height: 6px;
+      accent-color: #95ebcb;
+    }
+    p,
+    small {
+      color: #adbfbc;
+    }
+    p {
+      max-width: 90ch;
+      font-size: 15px;
+    }
+    table {
+      width: 100%;
+      font-size: 14px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      border-collapse: collapse;
+    }
+    td,
+    th {
+      padding: 10px 0;
+      border-bottom: 1px solid #354345;
+    }
+    th {
+      font-weight: 500;
+      color: #b7c9c4;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    label {
+      font-size: 14px;
+      color: #b7c9c4;
+    }
+    small {
+      font-size: 13px;
+    }
+    #state {
+      font-size: 14px;
+    }
+    details {
+      margin-top: 24px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    @media (max-width: 960px) {
+      section {
+        grid-template-columns: 1fr;
+      }
+      .group {
+        margin-bottom: 16px;
+        gap: 8px;
+      }
+    }
+    @media (max-width: 450px) {
+      article {
+        padding: 12px;
+      }
+      button,
+      select {
+        padding: 9px;
+        font-size: 14px;
+      }
+      nav {
+        font-size: 14px;
+      }
+      table {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <strong>AG+ / Compare</strong>
+      <nav>
+        <a href="Velocity.html">Profiler</a><a href="Field.html">Field tests</a>
+      </nav>
+    </header>
+    <div class="bar">
+      <h1>Columns</h1>
+      <div class="group">
+        <select id="series" aria-label="Test length">
+          <option value="1">Quick · 1 order</option>
+          <option value="6">Full · 6 orders</option>
+        </select>
+        <select id="width" aria-label="Resolution">
+          <option>320</option>
+          <option selected>960</option>
+          <option>1280</option>
+          <option>1920</option>
+        </select>
+        <button id="start">Run test</button
+        ><button id="save" disabled>Save JSON</button>
+      </div>
+    </div>
+    <section>
+      <figure>
+        <div id="screen"></div>
+        <progress
+          id="progress"
+          value="0"
+          max="100"
+          aria-label="Test progress"
+        ></progress>
+        <footer>
+          <output id="state">Preparing 4,608 boxes…</output
+          ><small id="count"></small>
+        </footer>
+      </figure>
+      <article>
+        <h2>Frame pacing</h2>
+        <small>Median draw rate and 95th percentile times in ms</small>
+        <table>
+          <thead>
+            <tr>
+              <th>View / adapter</th>
+              <th>Draws/s</th>
+              <th>Interval</th>
+              <th>CPU</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </article>
+    </section>
+    <p>
+      Compare native AG+ against Three.js using one batch per material or
+      smaller tiled batches. Run the full test for balanced ordering. Keep this
+      tab visible and avoid other workloads.
+    </p>
+    <details>
+      <summary>How the comparison works</summary>
+      <p>
+        Each adapter draws two paths. We compare full RGBA images at four
+        positions per path before timing. Then 12 warmup draws precede 60
+        measured draws per path, with one draw per animation callback. Frames
+        are never read back during timing. The full test rotates through every
+        ordering and reports the median of six trial statistics.
+      </p>
+      <p>
+        CPU measures the time spent submitting a draw, including driver waits.
+        Intervals include browser scheduling and display refresh limits. Draw
+        rate does not measure screen presentation. The JSON includes per-frame
+        measurements, dimensions and pixel hashes. All data stays local.
+      </p>
+    </details>
+    <script>
+      /*BUNDLE*/
+    </script>
+  </body>
+</html>

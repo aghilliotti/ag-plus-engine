@@ -219,8 +219,11 @@ test("Twin Beacons requires continuous simultaneous occupancy by fresh participa
   shell.updated = 3700;
   assert.equal(game.tick(players, 3700).remaining, 1);
   shell.updated = 4600;
-  assert.equal(game.tick(players, 4600).wind, false);
-  assert.equal(step(4700).remaining, 3);
+  const lost = game.tick(players, 4600);
+  assert.equal(lost.wind, false);
+  assert.equal(lost.paused, true);
+  assert.equal(step(4700).remaining, 1);
+  // A stalled server invalidates the partial hold even if both players return.
   assert.equal(step(7700).remaining, 3);
   step(8700);
   step(9700);
@@ -276,4 +279,35 @@ test("beacon opt-in, disconnect reset, reward, late join and clean room reuse", 
   a.enlist(true);
   await until(() => a.status().challenge?.shell);
   assert.equal(a.status().challenge.won, false);
+});
+
+test("loopback drop pauses a shared hold and recovers the win across a full-room outage", async (t) => {
+  const { create, sockets } = await fixture(t);
+  const a = create(),
+    b = create();
+  a.update({ x: -25, y: 1, z: -4 });
+  b.update({ x: 25, y: 1, z: -4 });
+  b.join(a.join());
+  await until(() => a.status().count === 2 && b.status().count === 2);
+  a.enlist(true);
+  b.enlist(true);
+  await until(() => a.status().challenge?.remaining === 2);
+  sockets[1].terminate();
+  await until(() => a.status().challenge?.paused === true);
+  assert.equal(a.status().challenge.remaining, 2);
+  await until(() => b.status().challenge?.wind === true);
+  assert.equal(b.status().challenge.remaining, 2);
+  await until(() => a.status().challenge?.won && b.status().challenge?.won);
+  for (const socket of sockets) if (socket.readyState === 1) socket.terminate();
+  await until(
+    () =>
+      a.status().state === "reconnecting" &&
+      b.status().state === "reconnecting",
+  );
+  assert.equal(b.status().challenge, null);
+  // Keep both devices away from temples. A fresh hold cannot explain the win.
+  a.update({ x: 1, y: 1, z: 1 });
+  b.update({ x: 0, y: 1, z: 0 });
+  await until(() => a.status().challenge?.won && b.status().challenge?.won);
+  await until(() => a.peers()[0]?.x === 0 && b.peers()[0]?.x === 1);
 });

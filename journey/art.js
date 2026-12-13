@@ -1,3 +1,4 @@
+import { launchPoint } from "./kite.js";
 import { sites, cliff } from "./voyage.js";
 
 const PI = Math.PI,
@@ -292,10 +293,15 @@ export function dress(scene, world, { boxGeometry, sphereGeometry }) {
       id,
       move({ x, y, z, yaw }, time, mode = {}, light = false) {
         scene.set(id, { position: [x, y, z], rotation: turn(yaw) });
-        const boost = Boolean(mode.beacon && mode.flying);
+        const boost = mode.flying
+          ? mode.beacon
+            ? turquoise
+            : mode.laurel
+              ? gold
+              : null
+          : null;
         if (boost !== boosted) {
-          for (const id of wings)
-            scene.set(id, { material: boost ? turquoise : robe });
+          for (const id of wings) scene.set(id, { material: boost || robe });
           boosted = boost;
         }
         if (carried !== light) {
@@ -338,6 +344,99 @@ export function dress(scene, world, { boxGeometry, sphereGeometry }) {
       },
     };
   }
+  const dock = group([
+    launchPoint.x,
+    world.height(launchPoint.x, launchPoint.z),
+    launchPoint.z,
+  ]);
+  put(dock, [0, 1.6, 0], [0.09, 3.2, 0.09], jade);
+  put(dock, [0, 3.22, 0], [1.02, 1.02, 0.22], gold, box, roll(PI / 4));
+  put(dock, [0, 3.22, 0.12], [0.55, 0.55, 0.12], turquoise, box, roll(PI / 4));
+  for (let i = 0; i < 3; i++)
+    put(
+      dock,
+      [0.28, 0.89 + i * 0.6, 0],
+      [0.51, 0.31, 0.12],
+      russet,
+      box,
+      roll(0.19),
+    );
+  // Reposition just two hoops as each gate is crossed. The first is lit,
+  // the second shows the turn beyond it. The ghost is a translucent kite.
+  const racer = group([0, 0, 0]);
+  scene.set(racer, { visible: false });
+  const kite = { ...turquoise, opacity: 0.47, alphaMode: "BLEND" };
+  put(racer, [0, 0.92, 0], [0.66, 0.66, 0.66], kite, box, roll(PI / 4));
+  for (const sign of [-1, 1]) {
+    put(
+      racer,
+      [sign * 0.87, 0.94, 0],
+      [1.33, 0.16, 0.7],
+      kite,
+      box,
+      roll(sign * 0.22),
+    );
+    put(racer, [sign * 0.21, 0.96, 0.95], [0.07, 0.07, 1.76], kite);
+  }
+  const hoops = [0, 1].map((preview) => {
+    const id = group([0, 0, 0]);
+    scene.set(id, { visible: false });
+    for (let i = 0; i < 24; i++) {
+      const a = (i * PI) / 12;
+      if (preview && i % 2) continue;
+      put(
+        id,
+        [2.65 * sin(a), 2.65 * cos(a), 0],
+        [0.655, i % 6 ? 0.155 : 0.36, 0.22],
+        preview ? turquoise : i % 3 ? gold : sun,
+        box,
+        roll(-a),
+      );
+    }
+    if (!preview)
+      for (const sign of [-1, 1])
+        put(
+          id,
+          [sign * 0.21, 3.49, 0],
+          [0.72, 0.23, 0.2],
+          sun,
+          box,
+          roll(sign * 0.72),
+        );
+    return id;
+  });
+  let lastGate,
+    ghostVisible = false;
+  function showCourse(mode) {
+    const trial = mode.trial;
+    const gate = trial?.gates[trial.gate];
+    if (lastGate !== gate) {
+      lastGate = gate;
+      for (let i = 0; i < 2; i++) {
+        const point = trial?.gates[trial.gate + i];
+        if (!point) {
+          scene.set(hoops[i], { visible: false });
+          continue;
+        }
+        const previous = trial.gates[trial.gate + i - 1] ?? launchPoint;
+        const a = Math.atan2(point.x - previous.x, point.z - previous.z);
+        scene.set(hoops[i], {
+          position: [point.x, 7, point.z],
+          visible: true,
+          rotation: turn(a),
+        });
+      }
+    }
+    const ghost = mode.ghost;
+    if (ghost)
+      scene.set(racer, {
+        visible: true,
+        position: [ghost.x, 6, ghost.z],
+        rotation: turn(ghost.yaw),
+      });
+    else if (ghostVisible) scene.set(racer, { visible: false });
+    ghostVisible = !!ghost;
+  }
   const self = pilgrim([1, 0.044, 0.012]);
   const shadow = put(
     undefined,
@@ -352,6 +451,7 @@ export function dress(scene, world, { boxGeometry, sphereGeometry }) {
     previousSummit,
     behindTower = false;
   return (run, y, t, mode, neighbors) => {
+    showCourse(mode);
     // Cut away the tower while the chase camera passes through its back.
     const blocked =
       run.z < cliff.z - 1 &&

@@ -193,3 +193,83 @@ test("Reduced motion freezes atmospheric animation while streaming follows the p
   assert.ok(world.update(89, [25, 0, -4])[1] > 0.8);
   world.stream.dispose();
 });
+
+for (const [quality, n, rate] of [
+  ["standard", 65, 20],
+  ["high", 97, 30],
+]) {
+  test(
+    quality +
+      " ocean preserves its topology, samples absolute time and responds to rain",
+    () => {
+      const scene = new AG.Scene();
+      const world = createWorld(scene, AG, stageOptions(quality));
+      const { mesh } = scene
+        .update()
+        .find(({ mesh }) => mesh.revision !== undefined);
+      assert.equal(mesh.positions.length, n * n * 3);
+      assert.equal(mesh.indices.length, 6 * (n - 1) ** 2);
+      const topology = mesh.indices;
+      const point = [24, 0, 14];
+      world.update(1, point, "clear");
+      const first = mesh.positions.slice(),
+        revision = mesh.revision;
+      world.update(1 + 0.3 / rate, point, "clear");
+      assert.equal(mesh.revision, revision);
+      world.update(1, point, "rain");
+      assert.equal(mesh.revision, revision + 1);
+      const rms = (p) =>
+        Math.sqrt(
+          p.reduce(
+            (sum, v, i) => sum + (i % 3 === 1 ? (v + 0.05) ** 2 : 0),
+            0,
+          ) /
+            (n * n),
+        );
+      assert.ok(rms(mesh.positions) > rms(first) * 1.25);
+      for (let i = 1; i < mesh.positions.length; i += 3) {
+        assert.ok(mesh.positions[i] < 0 && mesh.positions[i] > -0.11);
+        if (n === 97)
+          assert.ok(
+            Math.abs(Math.hypot(...mesh.normals.subarray(i - 1, i + 2)) - 1) <
+              1e-6,
+          );
+      }
+      world.update(2, point, "clear");
+      assert.notDeepEqual(mesh.positions, first);
+      world.update(1, point, "clear");
+      assert.deepEqual(mesh.positions, first);
+      assert.equal(mesh.indices, topology);
+      world.update(65.01, point);
+      const previous = mesh.positions.slice();
+      world.update(21, point);
+      world.update(65.014, point);
+      assert.deepEqual(mesh.positions, previous);
+      world.stream.dispose();
+    },
+  );
+}
+test("High profile bakes bounded indirect light and the carried star follows the player", () => {
+  const opts = stageOptions("high"),
+    scene = new AG.Scene(),
+    world = createWorld(scene, AG, opts);
+  const [sun, star, lamp] = opts.lights,
+    field = opts.irradiance;
+  assert.equal(world.bake.cells, 4704);
+  assert.equal(world.bake.bytes, 18816);
+  assert.ok(world.bake.occupied > 0 && world.bake.lit > 0);
+  const data = field.data.slice();
+  const noon = lamp.intensity;
+  const heading = [...sun.direction];
+  assert.equal(star.intensity, 0);
+  world.update(126, [5, 2, 17], "clear", false, true);
+  assert.deepEqual(star.position, [5, 4.55, 17]);
+  assert.ok(star.intensity > 0 && lamp.intensity > noon);
+  assert.notDeepEqual(sun.direction, heading);
+  assert.equal(field.uniforms[3], 0);
+  world.update(252, { x: -2, z: 22 }, "clear");
+  assert.ok(field.uniforms[3] > 0);
+  assert.equal(star.intensity, 0);
+  assert.deepEqual(field.data, data);
+  world.stream.dispose();
+});

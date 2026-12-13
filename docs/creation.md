@@ -27,11 +27,31 @@ Use **Refine** beside **Generate** to make one undoable edit to a selection or a
 | Remove glow | Clear emission on the selection |
 | Paint selected #ac32e4 | Apply a six-digit sRGB color using the offline parser |
 
-Use one target per request. Double quotes preserve a name that includes spaces, punctuation or action words. Bare names work at the start of a command after the verb. The offline parser uses the current selection when you omit the target. Use an explicit name or the word “selected” to invoke on-device AI. For exact color codes, leave AI unchecked. Unknown names in quotes and unrecognized offline instructions fail without committing a change.
+Double quotes preserve a name that includes spaces, punctuation or action words. Bare names work at the start of a command after the verb. The offline parser uses the current selection when you omit the target. Use an explicit name or the word “selected” to invoke on-device AI. For exact color codes, leave AI unchecked. Unknown names in quotes and unrecognized offline instructions fail without committing a change.
 
-Movement uses parent axes. Right is +X, up is +Y and forward is −Z. A single edit can translate up to 100 units per axis, change yaw by up to 360 degrees and scale uniformly by 0.1–10 times. Finishes include matte, glossy and metallic. Recoloring a glowing surface keeps its peak emission unless you request a glow change. Finishes apply to mesh descendants. The editor copies shared materials when an outside object still uses them. Light color and intensity stay unchanged. A light attached to a moved group follows its transform.
+Movement uses parent axes. Right is +X, up is +Y and forward is −Z. A single edit can translate up to 100 units per axis, change yaw by up to 360 degrees and scale uniformly by 0.1–10 times. Finishes include matte, glossy and metallic. Recoloring a glowing surface keeps its peak emission unless you request a glow change. Finishes apply to mesh descendants. The editor copies shared materials when an outside object still uses them. Material edits leave light color and intensity unchanged. A light attached to a moved group follows its transform.
 
-The target is resolved before model inference. Only the edit description with the resolved selector removed and a fixed instruction go to the local language model. The scene document is never included. A valid model response contains bounded transform values and material choices. The response cannot choose a target, add or delete objects, or modify scripts. Invalid replies fall back to the offline parser. Inspect the result before saving, since a model can still misunderstand an instruction.
+The target is resolved before model inference. Only the edit description with the resolved selector removed and a fixed instruction go to the local language model. The scene document is never included. A valid model response contains bounded transform values, material choices or parameters for an explicitly requested layout. The response cannot choose targets, authorize copies on its own, delete objects or modify scripts. Invalid replies fall back to the offline parser. Inspect the result before saving, since a model can still misunderstand an instruction.
+
+### Arrange groups and lights
+
+Name several independent objects in double quotes, or use a quoted prefix followed by a space and a star. The prefix `"pines *"` selects the topmost matching groups in document order. Quoted lists use the order you give them. Selecting a group and one of its children together is rejected to avoid moving the child twice.
+
+| Example | Effect |
+| --- | --- |
+| Paint "pines 1" and "pines 2" glossy cyan | Change both groups in one undo step |
+| Align "pines *" on Z | Give all matching trees the first tree’s Z coordinate |
+| Space "pines *" along X by 3 | Set successive X positions 3 units apart, retaining Y and Z |
+| Arrange "pines *" in a circle radius 5 | Place these groups around their mean X/Z position, preserving height |
+| Repeat "Treasure" 2 times right 2 | Make two additional groups, including their collection objectives |
+| Repeat selected 5 times in a circle radius 3 | Form a six-object ring with the original on its positive X edge |
+| Set "Portal" light intensity to 8 | Set intensity on lights attached within the portal branch |
+| Tint "Portal" lights cyan | Change the attached lights while keeping intensities and mesh colors |
+| Set all lights intensity to 1 | Include unbound lights such as the scene’s directional light |
+
+Use one layout or lighting command per edit. Objects for a layout must share a parent. A ring array starts with one object. A linear array can copy several branches together. New roots keep their orientation. Names, groups, light bindings and internal switch targets follow each copy. A switch pointing outside the copied branches keeps its original target. Arrays do not check for collisions, so inspect the result in Play.
+
+The limits are 64 target roots, 1–24 additional copies, a distance or radius of 0.01–100, and light intensity of 0–1,000. Each request can add at most 4,096 nodes within the native document limits of 100,000 nodes and 16 lights. The editor also enforces its embedded asset budgets. A failed edit leaves the original project intact.
 
 ## Two ways to choose a recipe
 
@@ -81,13 +101,13 @@ The native package also exposes `ag-plus-native/creation` and `ag-plus-native/cr
 import { refineScene } from "./creation/refine.js"
 
 const result = await refineScene(project.scene, 'Move "Shrine" up 0.5', {
-  selectedId: "Shrine"
+  selectedId: "Shrine", actions: project.actions
 })
-const nextProject = { ...project, scene: result.scene }
+const nextProject = { ...project, scene: result.scene, actions: result.actions }
 console.log(result.targetId, result.edit, result.summary)
 ```
 
-`refineScene` accepts the same `useAI` and `signal` options as generation. It expects a valid native scene. Compile the returned document before replacing your live scene. Genesis already handles compilation, undo, and discarding work when the project changes while a model is answering.
+`refineScene` accepts the same `useAI` and `signal` options as generation. It expects a valid native scene. Pass `selectedIds` to transform multiple selected objects and `actions` to replicate behaviors. The returned `copies` list maps every source node to every generated copy, including descendants. Genesis uses it for embedded animation bindings. The `layout` property describes any arrangement or light edit. Compile the returned document before replacing your live scene. Genesis already handles compilation, undo, and discarding work when the project changes while a model is answering.
 
 ## Verify
 

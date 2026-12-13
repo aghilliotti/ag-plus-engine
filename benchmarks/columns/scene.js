@@ -26,13 +26,13 @@ function level() {
     }
   return rows;
 }
-function native(canvas, items) {
-  const stage = createStage(canvas, {
+function native(canvas, items, baseline) {
+  const stage = (baseline?.createStage ?? createStage)(canvas, {
     sunIntensity: 0,
     ambient: 0,
     background: [0, 0, 0],
   });
-  const scene = new Scene(),
+  const scene = new (baseline?.Scene ?? Scene)(),
     materials = colors.map((emissive) => ({ emissive }));
   items.forEach(({ position, h, material }, i) =>
     scene.add({
@@ -107,8 +107,8 @@ window.measure = async (mode) => {
   document.body.append(canvas);
   const items = level();
   const draw =
-    mode === "AG+"
-      ? native(canvas, items)
+    mode === "AG+" || mode === "Alpha 2"
+      ? native(canvas, items, mode === "Alpha 2" ? window.AGPlus : undefined)
       : three(canvas, items, mode === "Three tiles");
   const gl = canvas.getContext("webgl2"),
     debug = gl.getExtension("WEBGL_debug_renderer_info");
@@ -176,3 +176,6 @@ window.measure = async (mode) => {
     samples: gl.getParameter(gl.SAMPLES),
   };
 };
+
+// Reuse the exact render adapters in the separate frame pacing harness.
+export { level, native, three };

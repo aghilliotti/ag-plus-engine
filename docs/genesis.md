@@ -18,9 +18,19 @@ Use **+ GLB** or drop a self-contained binary glTF 2.0 file on the viewport. Gen
 
 Try **Refine** with “Move selected up 1” or “Turn selected 45 degrees”. Edits preserve the imported geometry. Choose **Generate** to replace the entire project. Undo reverses either change. Original GLB bytes travel inside saved project JSON and exported HTML, including metadata. Only distribute assets you have the rights to share.
 
-- See the [native model subset](model.md) for supported geometry, embedded PNG/JPEG maps and lights. Imported meshes use their default visible pose, including initial morphs and skinning. Source clips are not played. Apply Genesis motion to mesh leaves as needed.
+- See the [native model subset](model.md) for supported geometry, embedded PNG/JPEG maps and lights. The editor shows the default pose until Motion or Play runs. Animated imports start with the first available clip enabled.
 - Up to eight GLBs fit in a project, totaling 3 MiB before base64 encoding. Each file may expand to 512 nodes. Together the initial poses may have 500,000 vertices, one million triangles and eight megapixels of decoded textures. Normal SDK limits also apply. Duplicate instances share decoded geometry, with an overall ceiling of two million GLB vertices and four million GLB triangles including copies.
 - A GLB primitive can have an axis-aligned solid collider when it has nonzero extent on all three world axes. Switch off that option for flat geometry. An import failure leaves the open project intact. Save JSON if the browser reports insufficient local storage.
+
+## Animate a GLB
+
+1. Try the included Sunwing butterfly. To generate it locally, run `node genesis/sample.mjs Sunwing.glb` from the repository root. The script writes its output to the given path and replaces an existing file there. The original model and script are MIT licensed.
+2. In **New scene**, use **+ GLB** to load Sunwing. In **Embedded assets**, choose **Hover** or **Bank**. Hover articulates two separate wing joints while the body rises and turns. Bank follows a slower arc. Select **Rest pose** to turn the clip off.
+3. Press the small play button by **Motion** to preview. The timeline runs for at least ten seconds and expands to fit longer clips. Drag the slider to sample an exact time. Returning to zero shows the authored pose. Set the speed and clear Loop to hold the last key after the clip ends.
+4. **Play** runs the same animation in the game. Save JSON preserves clip, speed and loop settings, as do history, local recovery and HTML export. Copies made with Duplicate and Refine follow the same clip. Import the file again to pick a different clip for another instance.
+5. To arrange a flock, select the Sunwing outer group and use **Refine** with “Repeat selected 2 times right 3”. Move the view back to see all three and use **Set start view** before exporting.
+
+The model adapter samples node transforms, morph targets and skeletal deformation through the native scene animator. Dynamic vertices are evaluated on the CPU and copied into private geometry so previewing cannot change an editor snapshot. Large rigs can be expensive. Edit the outer group for placement. Child transform edits are relative to their source pose. Genesis behaviors on a leaf override the clip's position and rotation on that leaf. Collision boxes stay at rest, so keep moving meshes non-solid. A rig authoring interface, bone editing, animation blending and per-clip keyframe editing are outside this preview.
 
 ## Sculpt a playable terrain patch
 
@@ -32,13 +42,14 @@ Add two non-solid boxes. Select the first, choose **Click → toggle visibility*
 
 ## Project format
 
-`genesis-1` wraps an `ag-scene-1` scene. For projects without GLBs, pass the scene field to `AGPlus.compileScene`. Projects with GLBs also contain an `assets` list. Each entry contains a file name in `name`, base64 GLB bytes in `data` and a `parts` list linking scene mesh IDs to imported primitive node IDs. The native scene stores a unit box proxy for each part. Use the Genesis compiler to replace proxies and rebuild collision bounds before rendering.
+`genesis-1` wraps an `ag-scene-1` scene. For projects without GLBs, pass the scene field to `AGPlus.compileScene`. Projects with GLBs also contain an `assets` list. Each entry contains a file name in `name`, base64 GLB bytes in `data` and a `parts` list linking scene mesh IDs to imported primitive node IDs. The native scene stores a unit box proxy for each part. Animated assets also store local node links, a zero-based clip index or null for rest, optional speed and a loop flag. Projects imported before clip support will need their GLB reimported to create these links. Use the Genesis compiler to replace proxies and rebuild collision bounds before rendering.
 
 ```js
 import { decodeAssets, compileGenesis } from "./genesis/assets.js";
 const cache = new Map();
 await decodeAssets(project.assets ?? [], AGPlus, cache);
 const world = compileGenesis(project, AGPlus, cache);
+world.seekModels?.(0.25); // Absolute time in seconds
 // Dispose the renderer before releasing the image resources.
 for (const model of cache.values()) model.dispose();
 ```
@@ -64,3 +75,5 @@ Genesis accepts JSON files up to 16 MiB. It targets small native scenes with box
 
 - `node --test test/genesis.test.js` checks project validation, material ownership, subtree edits and script escaping.
 - `python genesis/check.py` exercises the editor in Chromium with Playwright and Pillow. The test creates a textured GLB fixture, verifies magenta pixels through save and reload and checks a selection edit using Refine. Set CHROME to the browser path. Add `GENESIS_FILE=1` to test the packed editor too. The test opens the standalone game as in-memory HTML with networking disabled.
+
+- `GENESIS_FILE=1 python genesis/animation-check.py` generates Sunwing, compares the two poses, verifies recovery and rest-pose undo, then checks for actual image changes in the exported HTML player with networking disabled.

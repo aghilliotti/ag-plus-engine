@@ -127,15 +127,17 @@ export function mountLobby(api, container = document.body) {
     const quest = s.challenge;
     $("#progress").textContent = !quest
       ? ""
-      : quest.won
-        ? "Both beacons lit. Your wings are ready."
-        : quest.shell && quest.wind
-          ? "Hold both temples · " + quest.remaining + "s"
-          : quest.shell
-            ? "Shell lit · Reach Wind Temple"
-            : quest.wind
-              ? "Wind lit · Reach Shell Temple"
-              : "Waiting for both temples";
+      : quest.paused
+        ? "Signal lost · Hold your position"
+        : quest.won
+          ? "Both beacons lit. Your wings are ready."
+          : quest.shell && quest.wind
+            ? "Hold both temples · " + quest.remaining + "s"
+            : quest.shell
+              ? "Shell lit · Reach Wind Temple"
+              : quest.wind
+                ? "Wind lit · Reach Shell Temple"
+                : "Waiting for both temples";
     $("strong").textContent = s.room;
     if (!joined) $("#copy").textContent = "Copy invite";
     note.textContent = joined

@@ -1,4 +1,4 @@
-import { compileGenesis, discardUnused } from "./assets.js";
+import { compileGenesis, discardUnused, linkCopies } from "./assets.js";
 // An envelope leaves native scene documents portable across tools.
 export function loadProject(data, sdk, cache) {
   const project =
@@ -108,6 +108,10 @@ export function branch(project, id, copy) {
           ? { target: names.get(a.target) ?? a.target }
           : {}),
       });
+  linkCopies(
+    project,
+    Array.from(names, ([source, copy]) => ({ source, copy })),
+  );
   return names.get(id);
 }
 

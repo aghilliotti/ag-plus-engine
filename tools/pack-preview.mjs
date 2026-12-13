@@ -1,3 +1,5 @@
+import { sunwing } from "../genesis/sample.mjs";
+import { packCompare } from "./pack-compare.mjs";
 // Standalone preview builds. The published site has its own capture and benchmark gates.
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -53,6 +55,12 @@ for (const name of entries) {
   );
 }
 if (!names.length) {
+  hashes.push(await packCompare());
+  const animated = new Uint8Array(sunwing());
+  writeFileSync(out + "/Sunwing.glb", animated);
+  hashes.push(
+    createHash("sha256").update(animated).digest("hex") + "  Sunwing.glb",
+  );
   const model = readFileSync("dist/helix-0.glb");
   writeFileSync(out + "/Helix.glb", model);
   hashes.push(createHash("sha256").update(model).digest("hex") + "  Helix.glb");

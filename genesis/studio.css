@@ -453,3 +453,21 @@ footer span {
   color: var(--pop);
   font-size: 12px;
 }
+#models {
+  max-height: 175px;
+}
+#models select {
+  width: 100%;
+  font-size: 12px;
+}
+#scrub {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  width: 23px;
+  color: var(--pop);
+  font-size: 14px;
+}
+#scrub:hover {
+  background: #293343;
+}

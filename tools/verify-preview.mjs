@@ -9,9 +9,12 @@ const origin = "http://127.0.0.1:" + server.address().port;
 try {
   for (const args of [
     ["benchmarks/preview.py"],
+    ["benchmarks/columns/live.py"],
     ["genesis/check.py"],
+    ["genesis/animation-check.py"],
     ["benchmarks/creation.py"],
     ["journey/check.py"],
+    ["journey/kite-check.py"],
     ["journey/access-check.py"],
     ["test/journey-world-browser.py"],
     ["connected/check.py", "--live"],

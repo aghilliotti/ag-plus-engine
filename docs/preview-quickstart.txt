@@ -1,6 +1,6 @@
-AG+ Engine 10.9 Alpha 2
+AG+ Engine 10.9 Alpha 3
 
-Extract this folder before opening any page. Keep all four HTML files together.
+Extract this folder before opening any page. Keep all five HTML files together.
 Use a recent browser with WebGL 2 enabled. No server is required for solo play.
 If your browser blocks file URLs, serve this folder from localhost.
 
@@ -8,6 +8,8 @@ Journey.html
   Follow the gold diamonds. Use WASD or the arrow keys, hold Space to fly
   and press E to interact. Play the songs with 1, 2 and 3. Try Watch Rock
   on the central island. Escape opens the menu and accessibility controls.
+  Choose Kite Run from the menu to fly through eight rings. Finish East
+  to unlock Reverse and race your saved ghost on a return visit.
   For online Twin Beacons, use the separate source archive. Run npm ci and
   npm run connected. Join the same online room from two browser profiles.
 
@@ -19,6 +21,10 @@ Genesis.html
   Export HTML creates a separate playable game. Model-based commands
   require a supported browser. The default offline commands use rules.
 
+  For animation, start a new scene. Use + GLB to import Sunwing.glb and
+  select Bank or Hover under Embedded assets. Select the outer group and
+  refine with "Repeat selected 2 times right 3" to make a flock.
+
 Velocity.html
   Run a 240-draw trace. Choose 480 x 270 on slower devices. Save JSON to keep
   individual timings on this device. GPU queries depend on driver support.
@@ -27,3 +33,8 @@ Field.html
   Use the observation form to record a creator session or scroll down to
   measure 10,000 moving boxes over 20 seconds or 20 minutes. Run one test
   at a time. Nothing is uploaded automatically.
+
+Compare.html
+  Choose a width and run Quick to check compatibility. For a comparison,
+  close other apps and run Full with the page visible. Save JSON for your
+  records. A pixel mismatch stops the test before timing.

@@ -91,6 +91,15 @@ def check(browser, directory):
         page.locator("#save").click()
     assert json.loads(download.value.path().read_text()) == project
     page.locator("#redo").click()
+    page.locator("#prompt").fill('Repeat "Treasure" 2 times right 2')
+    page.locator("#refine").click()
+    expect(page.locator("#status")).to_contain_text("repeat")
+    with page.expect_download() as download:
+        page.locator("#save").click()
+    repeated = json.loads(download.value.path().read_text())
+    assert len(repeated["actions"]) == 9
+    assert len(repeated["scene"]["nodes"]) == len(nodes) + 8
+    page.locator("#undo").click()
     with page.expect_download() as download:
         page.locator("#export").click()
     game = directory / "offline.html"

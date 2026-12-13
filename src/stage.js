@@ -87,6 +87,31 @@ const maps = [
   ["emissiveTexture", "emissiveMap", true],
 ];
 
+const displayGLSL = `
+vec3 displayColor(vec3 c){
+  // ACES fit, then the piecewise sRGB output transfer.
+  c=clamp(c,0.,16384.);
+  c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
+  return mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));
+}`;
+
+// With no alpha test or shader discard, hardware can reject hidden
+// fragments before shading. Rigid solids need only positions and transforms.
+const solidVertex = `#version 300 es
+layout(location=0) in vec3 position;
+layout(location=3) in mat4 model;
+uniform mat4 camera;
+void main(){
+  vec4 world=model*vec4(position,1.);
+  gl_Position=camera*world;
+}`;
+const solidFragment = `#version 300 es
+precision highp float;
+uniform vec3 emission;
+layout(location=0) out vec4 pixel;
+${displayGLSL}
+void main(){pixel=vec4(displayColor(emission),1.);}`;
+
 const fragment = `#version 300 es
 precision highp float;
 in vec3 P,N;
@@ -146,6 +171,7 @@ in vec4 priorClip;
 uniform vec2 pixelSize,jitterOffset;
 uniform bool deforming;
 #endif
+${displayGLSL}
 ${radianceGLSL}
 #ifdef LIGHTS
 ${lightGLSL}
@@ -241,10 +267,7 @@ void main(){
   #ifdef HDR
   pixel=vec4(clamp(c,0.,16384.),mode==2?alpha:1.);
   #else
-  // ACES fit, then the piecewise sRGB output transfer.
-  c=clamp(c,0.,16384.);
-  c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
-  pixel=vec4(mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),mode==2?alpha:1.);
+  pixel=vec4(displayColor(c),mode==2?alpha:1.);
   #endif
 }`;
 
@@ -349,7 +372,7 @@ function planes(m) {
   return result;
 }
 function visible(bounds, frustum, threshold = 0) {
-  for (let j = 0; j < 6; j++) {
+  for (let j = 0; j < frustum.length; j++) {
     const p = frustum[j];
     if (
       p[0] * bounds[0] +
@@ -364,6 +387,30 @@ function visible(bounds, frustum, threshold = 0) {
       return false;
   }
   return true;
+}
+
+// Reject a plane once for the entire batch if even its least favorable
+// center is inside. The omitted half-extents in visible() are nonnegative.
+// Build only after a stable frame to avoid scans on changing scenes.
+function batchPlanes(g, frustum) {
+  if (!g.centers) {
+    const c = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (const { box } of g.items)
+      for (let i = 0; i < 3; i++) {
+        c[i] = Math.min(c[i], box[i]);
+        c[i + 3] = Math.max(c[i + 3], box[i]);
+      }
+    g.centers = c;
+  }
+  const c = g.centers;
+  return frustum.filter(
+    (p) =>
+      p[0] * c[p[0] >= 0 ? 0 : 3] +
+        p[1] * c[p[1] >= 0 ? 1 : 4] +
+        p[2] * c[p[2] >= 0 ? 2 : 5] +
+        p[3] <
+      0,
+  );
 }
 
 function meshBounds({
@@ -631,6 +678,36 @@ function mirrorMaterialsChanged(groups) {
   }
   return changed;
 }
+// Position-only shaders can share vertices across UV and normal seams.
+// Keep the original order, winding and index width, and only process small
+// static meshes repeated enough to amortize an extra index stream.
+function positionIndex(gl, geometry, stats) {
+  const { positions, indices } = geometry.mesh;
+  if (
+    geometry.revision !== undefined ||
+    positions.length > 3 * 4096 ||
+    indices.length > 32768
+  )
+    return geometry.index;
+  const ids = new Map();
+  const remap = new Uint32Array(positions.length / 3);
+  for (let i = 0; i < remap.length; i++) {
+    const j = i * 3;
+    const key = positions[j] + "," + positions[j + 1] + "," + positions[j + 2];
+    if (!ids.has(key)) ids.set(key, i);
+    remap[i] = ids.get(key);
+  }
+  if (ids.size > remap.length * 0.8) return geometry.index;
+  const Index = geometry.type === gl.UNSIGNED_SHORT ? Uint16Array : Uint32Array;
+  const compact = new Index(indices.length);
+  for (let i = 0; i < indices.length; i++) compact[i] = remap[indices[i]];
+  const buffer = geometry.owner.make("Buffer");
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, compact, gl.STATIC_DRAW);
+  stats.uploadedBytes += compact.byteLength;
+  return buffer;
+}
+
 function uploadMesh(gl, m, stats) {
   const { positions, normals, uvs } = m.mesh;
   let { indices } = m.mesh;
@@ -754,6 +831,7 @@ function setupGroup(gl, g, stats) {
   gl.bindVertexArray(g.vao);
   if (!m.index) uploadMesh(gl, m, stats);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index);
+  g.index = m.index;
   m.attributes.forEach((handle, i) => {
     if (!handle) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, handle);
@@ -850,7 +928,7 @@ export function reflectionTest(matrix, reflection) {
 function syncGroup(gl, g, inView, inMirror, shadows, stats) {
   if (g.order.length !== g.items.length) g.order = g.items.slice();
   const order = g.order;
-  g.visible = partition(order, 0, order.length, inView);
+  g.visible = inView ? partition(order, 0, order.length, inView) : order.length;
   let count = g.visible;
   if (inMirror && !g.blend) {
     // Lay out [main only, both, mirror only, neither]. Each pass draws a
@@ -1046,7 +1124,26 @@ function renderer(gl, settings) {
     bindings = new Array(maps.length),
     colors = new Map(),
     data = new Map();
-  let sceneRef, revision, projection, lightVP, main, shadow;
+  let sceneRef, revision, projection, lightVP, main, shadow, solid;
+  const emissionOnly =
+    settings.sunIntensity === 0 &&
+    ambient === 0 &&
+    !lights &&
+    !environment &&
+    !shadows &&
+    !reflection &&
+    !irradiance &&
+    !atmosphere;
+  function mainPass() {
+    if (!emissionOnly || settings.hdr || transparent.length) return main;
+    for (const g of groups)
+      if (
+        g.visible &&
+        (g.mask || g.geometry.skin || g.material.alphaMode === "MASK")
+      )
+        return main;
+    return (solid ??= program(gl, owner, solidFragment, solidVertex));
+  }
   function clear() {
     // Failed uploads can interrupt a pass with the program still active.
     gl.useProgram(null);
@@ -1072,10 +1169,6 @@ function renderer(gl, settings) {
     sceneRef = null;
   }
   try {
-    // Let the GLSL compiler drop normal, tangent and BRDF work when
-    // the only possible source of radiance is material emission.
-    const emissionOnly = settings.sunIntensity === 0 && ambient === 0 &&
-      !lights && !environment && !shadows && !reflection && !irradiance && !atmosphere;
     const flags = [
       emissionOnly && "EMISSION_ONLY",
       settings.hdr && "HDR",
@@ -1287,7 +1380,16 @@ function renderer(gl, settings) {
     if (g.material.doubleSided) gl.disable(gl.CULL_FACE);
     else gl.enable(gl.CULL_FACE);
     gl.bindVertexArray(g.vao);
-    gl.uniform1i(u.skinned, geometry.skin ? 1 : 0);
+    let index = geometry.index;
+    if (u === solid?.u && g.count >= 16) {
+      geometry.solidIndex ??= positionIndex(gl, geometry, stats);
+      index = geometry.solidIndex;
+    }
+    if (index !== g.index) {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
+      g.index = index;
+    }
+    if (u.skinned) gl.uniform1i(u.skinned, geometry.skin ? 1 : 0);
     if (geometry.skin) {
       gl.activeTexture(gl.TEXTURE0 + 6);
       gl.bindTexture(gl.TEXTURE_2D, geometry.bones);
@@ -1344,7 +1446,13 @@ function renderer(gl, settings) {
       const inMirror = reflected && reflectionTest(reflected.m, reflection);
       transparent.length = 0;
       for (const g of groups) {
-        syncGroup(gl, g, inView, inMirror, shadows, stats);
+        let accepts = inView;
+        if (changed) g.centers = null;
+        else if (g.count >= 128 && g.visible > g.count / 2) {
+          const partial = batchPlanes(g, frustum);
+          accepts = partial.length ? (box) => visible(box, partial) : null;
+        }
+        syncGroup(gl, g, accepts, inMirror, shadows, stats);
         if (temporal) syncMotion(gl, g, stats);
         if (!g.blend) continue;
         const m = camera.m;
@@ -1401,11 +1509,14 @@ function renderer(gl, settings) {
       uploadVolume(stats);
       if (stats.irradianceBytes) post?.reset();
     }
-    const u = main.u;
-    gl.useProgram(main.id);
-    gl.uniform3fv(u.sun, sun);
-    gl.uniform1f(u.ambient, ambient);
-    gl.uniform1f(u.sunIntensity, settings.sunIntensity);
+    const active = mainPass();
+    const u = active.u;
+    gl.useProgram(active.id);
+    if (active === main) {
+      gl.uniform3fv(u.sun, sun);
+      gl.uniform1f(u.ambient, ambient);
+      gl.uniform1f(u.sunIntensity, settings.sunIntensity);
+    }
     const lightData = lights ? bindLights(gl, main.id, scene) : undefined;
     if (shadow && groups.size) {
       gl.activeTexture(gl.TEXTURE0 + maps.length);
@@ -1509,10 +1620,16 @@ function renderer(gl, settings) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     post?.prepare(u);
     gl.uniformMatrix4fv(u.camera, false, raster);
-    gl.uniform3fv(u.eye, camera.eye);
+    if (active === main) gl.uniform3fv(u.eye, camera.eye);
     for (const g of groups) {
       if (g.geometry.skin) stats.gpuSkins += g.count;
-      if (g.visible && !g.blend) shade(g, g.visible);
+      if (!g.visible || g.blend) continue;
+      if (active === solid) {
+        gl.uniform3fv(u.emission, g.material.emissive ?? [0, 0, 0]);
+        submit(g, g.visible, stats, u);
+        stats.visible += g.visible;
+        stats.batches++;
+      } else shade(g, g.visible);
     }
     if (transparent.length) {
       gl.enable(gl.BLEND);

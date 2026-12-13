@@ -49,6 +49,8 @@ export function validChallenge(c) {
     c.remaining >= 0 &&
     c.remaining <= 3 &&
     c.won === (c.remaining === 0) &&
-    (c.remaining === 3 || (c.shell && c.wind))
+    (c.paused === undefined ||
+      (c.paused === true && !c.won && !(c.shell && c.wind))) &&
+    (c.remaining === 3 || c.paused === true || (c.shell && c.wind))
   );
 }

@@ -64,7 +64,36 @@ window.check = async () => {
   world.stream.dispose();
   stage.dispose();
   if (buffers.size) throw Error('Live buffers after stage disposal');
-  return results;
+  // Use one high-quality view to isolate light from the moving star. Hold
+  // the eye, time and island stream fixed while toggling only that light.
+  const high = stageOptions('high'), sky = new AGPlus.Scene();
+  const night = createWorld(sky,AGPlus,high);
+  const hdr = AGPlus.createStage(canvas,high);
+  async function capture(seconds,star){
+    night.update(seconds,[0,1.2,22],'clear',false,star);
+    await night.stream.idle();
+    const frame = hdr.draw(sky,{
+      near:.12,far:230,eye:[0,8.2,31],target:[0,2.2,18],fov:65*Math.PI/180
+    });
+    if (!frame.reflectionDrawCalls || !frame.shadowDrawCalls || !frame.postDrawCalls)
+      throw Error('High quality passes missing');
+    const pixels = new Uint8Array(canvas.width*canvas.height*4);
+    gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    if (gl.getError()) throw Error('Invalid HDR frame');
+    return {pixels,bytes:frame.irradianceBytes};
+  }
+  const dark = await capture(126,false);
+  const on = await capture(126,true);
+  const day = await capture(0,false);
+  const brighter = (a,b) => a.pixels.reduce((n,v,i)=>n+Number(i%4===0&&v>b.pixels[i]+8),0);
+  const litPixels=brighter(on,dark),dayPixels=brighter(day,dark);
+  if (litPixels<200 || dayPixels<1000) throw Error('Missing light response');
+  if (dark.bytes!==night.bake.bytes || on.bytes!==0 || day.bytes!==night.bake.bytes)
+    throw Error('Unexpected irradiance refresh');
+  night.stream.dispose();
+  hdr.dispose();
+  if (buffers.size) throw Error('Live HDR buffers after stage disposal');
+  return {results,litPixels,dayPixels};
 };
 """
 

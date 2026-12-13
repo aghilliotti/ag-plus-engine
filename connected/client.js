@@ -15,9 +15,9 @@ const validId = (id) => Number.isSafeInteger(id) && id > 0;
 const validSlot = (slot) =>
   Number.isInteger(slot) && slot >= 0 && slot < COLORS.length;
 
-// Smooth the last two snapshots over one tick. Snap teleports, interpolate rotations on the shortest arc.
-export function sample({ start, end, received }, time) {
-  const t = Math.max(0, Math.min(1, (time - received) / interval));
+// Smooth the last two snapshots over one to two ticks. Snap teleports, interpolate rotations on the shortest arc.
+export function sample({ start, end, received, duration = interval }, time) {
+  const t = Math.max(0, Math.min(1, (time - received) / duration));
   const diff = end[3] - start[3];
   const yaw = start[3] + Math.atan2(Math.sin(diff), Math.cos(diff)) * t;
   return [0, 1, 2].map((i) => start[i] + (end[i] - start[i]) * t).concat(yaw);
@@ -26,6 +26,7 @@ export function sample({ start, end, received }, time) {
 export function connectJourney({
   baseURL = globalThis.location?.origin,
   WebSocketClass = globalThis.WebSocket,
+  clock = () => performance.now(),
 } = {}) {
   const remote = new Map(),
     listeners = new Set();
@@ -42,7 +43,7 @@ export function connectJourney({
     status = { ...status, ...patch };
     for (const listener of listeners) listener({ ...status });
   };
-  function clear() {
+  function clear(code = 1000) {
     clearInterval(timer);
     clearTimeout(retry);
     channel?.postMessage({ id: self, leave: true });
@@ -50,7 +51,7 @@ export function connectJourney({
     channel = undefined;
     const old = socket;
     socket = undefined;
-    old?.close();
+    if (old && old.readyState < 2) old.close(code);
     remote.clear();
     last = undefined;
   }
@@ -65,7 +66,21 @@ export function connectJourney({
   function receive({ id, slot, pose }, now) {
     if (id === self || !pose) return;
     const old = remote.get(id);
+    if (old && old.slot === slot && pose.every((v, i) => v === old.end[i])) {
+      old.seen = now;
+      return;
+    }
     const start = old ? sample(old, now) : pose;
+    // Dampen bursts without extending a stop or a teleport. Bound the added
+    // interpolation delay to one extra server tick.
+    const gap = old ? now - old.received : 0;
+    const duration =
+      gap > 0 && gap < interval * 4
+        ? Math.min(
+            interval * 2,
+            Math.max(interval, old.duration * 0.65 + gap * 0.35),
+          )
+        : interval;
     const jump =
       Math.hypot(start[0] - pose[0], start[1] - pose[1], start[2] - pose[2]) >
       5;
@@ -73,6 +88,8 @@ export function connectJourney({
       start: jump ? pose : start,
       end: pose,
       received: now,
+      seen: now,
+      duration,
       slot,
     });
   }
@@ -86,12 +103,16 @@ export function connectJourney({
     } catch {
       return fail("Open Journey from the Connected server.");
     }
-    let welcomed = false;
+    let welcomed = false,
+      receivedAt = clock();
     retry = setTimeout(() => {
-      if (socket === ws) fail("The relay did not respond.");
+      if (socket !== ws) return;
+      if (attempts === 0) fail("The relay did not respond.");
+      else disconnected({ code: 4004 });
     }, 8000);
     ws.onmessage = ({ data }) => {
       if (socket !== ws) return;
+      receivedAt = clock();
       let message;
       try {
         message = JSON.parse(data);
@@ -109,12 +130,19 @@ export function connectJourney({
         const participating = beacons && status.participating;
         if (participating) ws.send(JSON.stringify("beacons:on"));
         let sentAt = 0;
+        const periodic = message.sync === 1;
         timer = setInterval(() => {
+          if (socket !== ws) return;
+          if (periodic && clock() - receivedAt > 5500)
+            return disconnected({ code: 4004 });
           if (!latest || ws.readyState !== 1 || ws.bufferedAmount > 2048)
             return;
           const next = JSON.stringify(latest);
-          const now = performance.now();
-          if (next !== last || (status.participating && now - sentAt >= 500)) {
+          const now = clock();
+          if (
+            next !== last ||
+            now - sentAt >= (status.participating ? 500 : 1000)
+          ) {
             sentAt = now;
             ws.send(next);
             last = next;
@@ -126,7 +154,10 @@ export function connectJourney({
       if (message?.challenge !== undefined) {
         if (!validChallenge(message.challenge))
           return fail("Invalid beacon status.");
-        if (status.participating)
+        if (
+          status.participating &&
+          JSON.stringify(status.challenge) !== JSON.stringify(message.challenge)
+        )
           updateStatus({ challenge: Object.freeze(message.challenge) });
         return;
       }
@@ -141,16 +172,17 @@ export function connectJourney({
         )
       )
         return fail("Invalid snapshot.");
-      const now = performance.now();
+      const now = clock();
       for (const id of remote.keys())
         if (!message.some((p) => p.id === id)) remote.delete(id);
       for (const p of message) receive(p, now);
       if (status.count !== message.length)
         updateStatus({ count: message.length });
     };
-    ws.onclose = ({ code }) => {
+    ws.onclose = disconnected;
+    function disconnected({ code }) {
       if (socket !== ws) return;
-      clear();
+      clear(code === 4004 ? 4004 : 1000);
       if (code === 4001) return fail("Room full. Try a new room.");
       if (code === 4002 || code === 4003)
         return fail("Relay declined this player update.");
@@ -162,7 +194,7 @@ export function connectJourney({
         500 * 2 ** (attempts - 1) + Math.random() * 250,
       );
       updateStatus({ state: "reconnecting", count: 1, challenge: null });
-    };
+    }
   }
   // An explicit same-origin, local-only mode for the static arcade.
   function local() {
@@ -184,14 +216,14 @@ export function connectJourney({
         validPose(data.pose) &&
         (remote.has(data.id) || remote.size < COLORS.length - 1)
       )
-        receive(data, performance.now());
+        receive(data, clock());
       if (status.count !== remote.size + 1)
         updateStatus({ count: remote.size + 1 });
     };
     timer = setInterval(() => {
       send();
       for (const [id, p] of remote)
-        if (performance.now() - p.received > 5000) remote.delete(id);
+        if (clock() - p.seen > 5000) remote.delete(id);
       if (status.count !== remote.size + 1)
         updateStatus({ count: remote.size + 1 });
     }, interval);
@@ -242,7 +274,7 @@ export function connectJourney({
       latest = pack(pose);
     },
     peers() {
-      const now = performance.now();
+      const now = clock();
       return Array.from(remote, ([id, p]) => {
         const [x, y, z, yaw] = sample(p, now);
         return { id, x, y, z, yaw, color: COLORS[p.slot].slice() };

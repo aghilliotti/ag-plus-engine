@@ -1,6 +1,6 @@
-# AG+ 10.9.0-alpha.2
+# AG+ 10.9.0-alpha.3
 
-This branch combines the second preview of Genesis, EDEN Journey, Connected and Velocity with an offline field study kit. The stable reference is commit `8eebbdf`. Published 10.8 media and benchmarks describe that release. The public site has separate source and capture checks. Use the preview build for this branch. Refresh and review all affected release evidence before attempting a site release.
+This branch combines the third preview of Genesis, EDEN Journey, Connected and Velocity with an offline field study kit. The stable reference is commit `8eebbdf`. Published 10.8 media and benchmarks describe that release. The public site has separate source and capture checks. Use the preview build for this branch. Refresh and review all affected release evidence before attempting a site release.
 
 ## Verify from a clean checkout
 
@@ -13,7 +13,7 @@ npm run build:preview
 node --test --test-concurrency=2
 node tools/verify-preview.mjs
 node tools/pack-native.mjs dist
-node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.2.tgz
+node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.3.tgz
 (cd dist/preview && sha256sum -c SHA256SUMS)
 ```
 
@@ -23,18 +23,18 @@ Set TSC to an absolute TypeScript compiler path for the strict consumer check. T
 
 Open Field.html from the extracted preview with Genesis.html beside it. Its observer form measures unaided completion and assisted or stalled steps. Helix.glb provides the same 768-triangle import for each participant. Observers mark outcomes manually and save JSON locally. Leave omitted tasks unobserved. A synthetic run checks form behavior only. The second section runs the [device test](device-lab.md) on this build. Collect each device and session separately. No physical GPU, independent creator or human preference results have been collected in this workspace.
 
-See the [columns comparison](../benchmarks/columns/README.md) for a reproducible moving-camera comparison with Three.js.
+See the [columns comparison](../benchmarks/columns/README.md) for a reproducible moving-camera comparison with Three.js. The offline Compare.html page measures frame intervals and submission time. The command-line test includes a full readback for every timed frame. Keep these reports separate.
 
 ## What to measure next
 
 | Area | Working in this preview | Still to verify or build |
 | --- | --- | --- |
-| Velocity | Bounded traces, WebGL timer queries, explicit resolution, WebGPU submission and GPU timestamp timing, fewer motion uploads | Shader warmup, sustained physical hardware runs and matched engine comparisons |
-| Genesis | Native scene editing, history, recovery, materials, collision, stepped terrain, textured static GLBs, motion preview, switches, export | Rigged GLB editing, shader graphs, general visual logic, migration and independent creator studies |
-| Living world | Procedural islands, bounded detail streaming, daylight and weather, wind, water, birds, optional HDR reflections | Streaming the archipelago, richer animation and interaction, broader lighting and upscaling work |
-| Creation | Six editable themes, prompt editing, local keyword recipes and an optional constrained browser model | Test actual model downloads and inference on supported hardware, broader generation and unseen task evaluation |
-| Connected | Opt-in eight-player relay, Twin Beacons co-op and same-browser tabs | Additional shared progression, synchronization during loss, deployment and capacity tests |
-| EDEN | Two routes, optional pearl, climbing, flight, swimming, saves, endings, gamepad input and accessibility controls | Blind playtests, performance on phones, more authored environments and narrative |
+| Velocity | Bounded traces, WebGL timer queries, explicit resolution, WebGPU submission and GPU timestamp timing, fewer motion uploads | Shader warmup, sustained physical hardware runs and cross-device comparisons |
+| Genesis | Native scene editing, history, recovery, materials, collision, stepped terrain, textured GLBs, skeletal and morph playback, motion preview, switches, export | Rig authoring, animated colliders, shader graphs, general visual logic, migration and independent creator studies |
+| Living world | Procedural islands, bounded detail streaming, daylight and weather, wind, weather-driven waves, harbor lights, birds, optional HDR reflections | Streaming the archipelago, richer animation and interaction, broader lighting and upscaling work |
+| Creation | Six editable themes, multi-object prompt editing, arrays and lighting, local keyword recipes and an optional constrained browser model | Test actual model downloads and inference on supported hardware, broader generation and unseen task evaluation |
+| Connected | Opt-in eight-player relay, Twin Beacons co-op with brief reconnect recovery and same-browser tabs | Additional shared progression, synchronization during loss, deployment and capacity tests |
+| EDEN | Two routes, two Kite Run circuits with saved ghosts, optional pearl, climbing, flight, swimming, saves, endings, gamepad input and accessibility controls | Blind playtests, performance on phones, more authored environments and narrative |
 | Release | Offline preview pages with checksums, portable SDK, automated browser tests | Public site evidence refresh, independent reproductions, accessibility review and rollback rehearsal |
 
 See the [production plan](../ENGINE-PLAN.md) for the full acceptance criteria. The [alpha 1 timing report](motion-timing.md) includes a camera-pan readback regression and the follow-up comparison. Upload volume alone cannot predict display speed. No universal ranking follows from these tests.

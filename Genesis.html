@@ -24,7 +24,7 @@
 <div class="tools"><button id="orbit" aria-pressed="true">Orbit</button><button id="move">Move</button><button id="sculpt">Sculpt</button><button id="focus">Focus</button><button id="home">Reset view</button><button id="capture">Set start view</button></div>
 <div id="brush" hidden><label>Radius <input id="radius" type="range" min="1" max="5" value="2"></label><label><input id="lower" type="checkbox">Lower</label></div><div id="guide">Click to select · Drag to orbit · Scroll to zoom</div>
 <div id="objective"></div></div>
-<div id="timeline"><label for="time">Motion</label><input id="time" type="range" min="0" max="10" step="0.01" value="0"><output id="seconds">0.00 s</output></div>
+<div id="timeline"><button id="scrub" aria-label="Play motion preview">▶︎</button><label for="time">Motion</label><input id="time" type="range" min="0" max="10" step="0.01" value="0"><output id="seconds">0.00 s</output></div>
 <form>
 <div><input id="prompt" aria-label="Scene description" required maxlength="450" placeholder="Describe a scene, e.g. snowy valley with 8 pines…"><button class="primary" id="make">✧ Generate</button><button type="submit" id="refine" title="Edit a selection, e.g. move selected up 1">Refine</button></div>
 <div><label><input type="checkbox" disabled id="ai"> On-device AI</label><small id="availability"></small><small id="hint">Generate replaces · Refine edits</small></div>

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { COLORS, HZ, PATH, validPose, validRoom } from "./protocol.js";
 
-import { TwinBeacons } from "./beacons.js";
+import { TwinBeacons, RECOVERY_MS } from "./beacons.js";
 
 const root = new URL("../", import.meta.url);
 const types = {
@@ -27,6 +27,7 @@ const pages = new Set([
   "Journey.html",
   "Velocity.html",
   "Field.html",
+  "dist/preview/Compare.html",
   "field/study.js",
   "benchmarks/device-lab.js",
   "Genesis.html",
@@ -41,6 +42,7 @@ const directories =
 
 async function serve(req, res) {
   let page = req.url.split("?")[0].slice(1) || "Journey.html";
+  if (page === "Compare.html") page = "dist/preview/Compare.html";
   const type = types[extname(page)];
   if (page === "favicon.ico") return res.writeHead(204).end();
   if (req.method !== "GET" && req.method !== "HEAD")
@@ -85,7 +87,10 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
     ws.handleUpgrade(req, socket, head, (client) => {
       client.on("error", () => client.terminate());
       if (ws.clients.size > maxClients) return client.close(1013, "Relay busy");
+      const now = performance.now();
+      if (rooms.get(key)?.expires <= now) rooms.delete(key);
       const room = rooms.get(key) ?? new Map();
+      room.expires = undefined;
       if (room.size >= COLORS.length) return client.close(4001, "Room full");
       room.beacons ??= new TwinBeacons();
       rooms.set(key, room);
@@ -96,7 +101,7 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
       const player = { id, slot, pose: null, client, alive: true };
       room.set(id, player);
       room.dirty = true;
-      client.send(JSON.stringify({ id, slot, beacons: 1 }));
+      client.send(JSON.stringify({ id, slot, beacons: 1, sync: 1 }));
       let count = 0,
         start = performance.now();
       client.on("pong", () => {
@@ -127,17 +132,36 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
         player.pose = pose;
         room.dirty = true;
       });
-      client.on("close", () => {
+      client.on("close", (code) => {
+        const lost = code === 1006 || code === 4004;
+        const now = performance.now();
+        if (lost) room.beacons.interrupt(player, now);
         room.delete(id);
         room.dirty = true;
-        if (!room.size) rooms.delete(key);
+        if (!room.size) {
+          // Retain objective state only, bounded by the connection budget.
+          if (lost && room.beacons.recoverable && rooms.size <= maxClients)
+            room.expires = now + RECOVERY_MS;
+          else rooms.delete(key);
+        }
       });
     });
   });
 
   const tick = setInterval(() => {
-    for (const room of rooms.values()) {
-      const challenge = room.beacons.tick(room.values(), performance.now());
+    const now = performance.now();
+    for (const [key, room] of rooms) {
+      if (room.expires <= now) {
+        rooms.delete(key);
+        continue;
+      }
+      const challenge = room.beacons.tick(room.values(), now);
+      if (!room.size) continue;
+      const refresh = !(room.refreshAfter > now);
+      if (refresh) {
+        room.dirty = true;
+        room.refreshAfter = now + 1000;
+      }
       let serialized;
       for (const player of room.values()) {
         if (
@@ -147,7 +171,7 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
         )
           continue;
         serialized ??= JSON.stringify({ challenge });
-        if (player.beaconMessage !== serialized) {
+        if (refresh || player.beaconMessage !== serialized) {
           player.client.send(serialized);
           player.beaconMessage = serialized;
         }

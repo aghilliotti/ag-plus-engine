@@ -80,6 +80,10 @@ test("A crew victory boosts only flight and keeps the power out of saves", () =>
   ]) {
     assert.doesNotMatch(beaconStatus(state), /Beacon flight/);
   }
+  assert.match(
+    beaconStatus({ paused: true, shell: true, wind: true }),
+    /Signal lost/,
+  );
   assert.match(beaconStatus({ won: true }), /Beacon flight/);
   for (const run of [s, boosted])
     travel(run, 0.1, 0, 1, false, () => 1, run === boosted);

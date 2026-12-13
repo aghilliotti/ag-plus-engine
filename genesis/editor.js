@@ -1,6 +1,7 @@
 import { refineScene } from "../creation/refine.js";
 import {
   compileGenesis,
+  linkCopies,
   decodeAssets,
   encodeAsset,
   placeModel,
@@ -102,7 +103,7 @@ function render(save = true) {
 function library() {
   $("library").hidden = !project.assets?.length;
   $("models").replaceChildren();
-  for (const asset of project.assets ?? []) {
+  for (const [index, asset] of (project.assets ?? []).entries()) {
     const node = project.scene.nodes.find((n) =>
       asset.parts.some((m) => m.mesh === n.mesh),
     );
@@ -117,6 +118,47 @@ function library() {
       " primitives · " +
       Math.ceil((asset.data.length * 0.75) / 1024) +
       " KiB · Locate in scene";
+    const clips = cache.get(asset.data).animations;
+    if (!clips.length || !asset.links) continue;
+    const choice = el($("models"), "select");
+    choice.setAttribute("aria-label", "Clip for " + asset.name);
+    choice.add(new Option("Rest pose", ""));
+    clips.forEach((clip, i) =>
+      choice.add(
+        new Option(
+          (clip.name || "Clip " + (i + 1)) +
+            " · " +
+            clip.duration.toFixed(2) +
+            "s",
+          String(i),
+        ),
+      ),
+    );
+    choice.value = asset.clip == null ? "" : String(asset.clip);
+    choice.onchange = () =>
+      change((p) => {
+        p.assets[index].clip =
+          choice.value === "" ? null : Number(choice.value);
+      });
+    if (asset.clip == null) continue;
+    const controls = el($("models"), "div");
+    controls.className = "row";
+    const speed = el(controls, "select");
+    speed.setAttribute("aria-label", "Speed for " + asset.name);
+    for (const v of [0.25, 0.5, 1, 1.5, 2, 3, 4])
+      speed.add(new Option(v + "×", String(v)));
+    speed.value = String(asset.speed ?? 1);
+    speed.onchange = () =>
+      change((p) => {
+        p.assets[index].speed = +speed.value;
+      });
+    const loop = el(el(controls, "label", "Loop"), "input");
+    loop.type = "checkbox";
+    loop.checked = asset.loop ?? true;
+    loop.onchange = () =>
+      change((p) => {
+        p.assets[index].loop = loop.checked;
+      });
   }
   if (importing) return;
   // Keep decoded image resources alive for both history stacks.
@@ -484,30 +526,64 @@ const norm = (a) => a.map((v) => v / Math.hypot(...a));
 function position() {
   return [...world.scene.worldMatrix(selected).slice(12, 15)];
 }
-let preview;
+let preview, scrubFrame;
+function pauseScrub() {
+  cancelAnimationFrame(scrubFrame);
+  scrubFrame = undefined;
+  $("scrub").textContent = "▶︎";
+  $("scrub").setAttribute("aria-label", "Play motion preview");
+}
+$("scrub").onclick = () => {
+  if (scrubFrame !== undefined) return pauseScrub();
+  $("scrub").textContent = "Ⅱ";
+  $("scrub").setAttribute("aria-label", "Pause motion preview");
+  let start = performance.now(),
+    at = Number($("time").value);
+  if (at >= Number($("time").max)) at = 0;
+  function tick(now) {
+    $("time").value = at + Math.max(0, now - start) / 1000;
+    $("time").oninput();
+    if (Number($("time").value) >= Number($("time").max)) pauseScrub();
+    else scrubFrame = requestAnimationFrame(tick);
+  }
+  scrubFrame = requestAnimationFrame(tick);
+};
+$("time").onpointerdown = pauseScrub;
+$("time").onkeydown = pauseScrub;
 $("time").oninput = () => {
   const seconds = Number($("time").value);
   $("seconds").textContent = seconds.toFixed(2) + " s";
   if (!seconds) preview = null;
   else {
     if (!preview) {
-      const { scene } = compileGenesis(project, AGPlus, cache);
+      const { scene, seekModels } = compileGenesis(project, AGPlus, cache);
       const actions = project.actions.map((a) => ({
         ...scene.get(a.id),
         ...a,
         write: scene.bindTransform(a.id),
       }));
-      preview = { scene, actions };
+      preview = { scene, actions, seekModels };
     }
+    preview.seekModels?.(seconds);
     pose(preview.actions, seconds);
   }
   draw();
 };
 function clearTime() {
+  pauseScrub();
   preview = null;
   $("time").value = 0;
   $("seconds").textContent = "0.00 s";
-  $("time").disabled = !project.actions.length;
+  $("scrub").disabled = $("time").disabled =
+    !project.actions.length && !world.seekModels;
+  $("time").max = Math.max(
+    10,
+    ...(project.assets ?? []).map((a) =>
+      a.clip == null
+        ? 0
+        : cache.get(a.data).animations[a.clip].duration / (a.speed ?? 1),
+    ),
+  );
 }
 function draw() {
   if (stop || !world) return;
@@ -779,8 +855,10 @@ async function openFile(file, isModel) {
       mode(false);
       status(
         asset.parts.length +
-          " GLB primitives · Static pose" +
-          (model.animations.length ? " · Source clips omitted" : ""),
+          " GLB primitives · " +
+          (model.animations.length
+            ? model.animations.length + " animation clips"
+            : "Static pose"),
       );
     }
   } catch (error) {
@@ -856,11 +934,20 @@ document.querySelector("form").onsubmit = async (e) => {
       const result = await refineScene(project.scene, prompt, {
         useAI: $("ai").checked,
         selectedId: selected,
+        selectedIds: selected ? [selected] : [],
+        actions: project.actions,
       });
       if (current !== revision || stop)
         return status("Scene changed. Refine again to apply this edit.");
       $("filter").value = "";
-      if (commit({ ...project, scene: result.scene }, result.targetId, view))
+      const refined = {
+        ...project,
+        scene: result.scene,
+        actions: result.actions ?? project.actions,
+        assets: clone(project.assets),
+      };
+      linkCopies(refined, result.copies ?? []);
+      if (commit(refined, result.targetId, view))
         status(result.warning || result.summary);
       return;
     }

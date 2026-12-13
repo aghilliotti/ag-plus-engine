@@ -102,13 +102,13 @@ test("Refine supports user-created mesh leaves without a material and longest ex
   compileScene(moved);
 });
 
-test("Refine refuses an unknown target, partial parse, multi-target edit or unsafe range", async () => {
+test("Refine refuses an unknown target, partial parse, overlapping edit or unsafe range", async () => {
   const { scene } = await generateScene("island with palms");
   const snapshot = structuredClone(scene);
   for (const p of [
     'paint "absent" red',
     "paint absent red",
-    'paint "Beacon" and "Terraces" blue',
+    'paint "Beacon" and "Beacon lens" blue',
     'paint "Beacon red',
     "move right 2 then erase the world",
     "move 101 right",

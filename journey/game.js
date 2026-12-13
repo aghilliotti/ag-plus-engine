@@ -1,4 +1,14 @@
 import {
+  launchPoint,
+  clock,
+  medal,
+  trialKey,
+  kiteRun,
+  flyKite,
+  recording,
+  replay,
+} from "./kite.js";
+import {
   accessSettings,
   readController,
   beaconStatus,
@@ -140,6 +150,15 @@ function settings() {
   );
 }
 function guide() {
+  if (trial) {
+    notify(
+      "Ring " +
+        (trial.gate + 1) +
+        " · " +
+        directions(trial.pose, trial.gates[trial.gate]),
+    );
+    return;
+  }
   if (wall) {
     notify(
       $("goal").textContent + " · " + Math.ceil(wall.grip * 100) + "% grip",
@@ -229,7 +248,103 @@ function resume() {
   menu.close();
   clearInput();
 }
+let trial = null,
+  ghost = null;
+function personal(reverse) {
+  try {
+    return replay(localStorage.getItem(trialKey(reverse)), reverse);
+  } catch {
+    return null;
+  }
+}
+const records = [personal(false), personal(true)];
+function startTrial(reverse = false, practice = false) {
+  trial = kiteRun(reverse, practice);
+  ghost = practice ? null : records[Number(reverse)];
+  $("message").hidden = true;
+  resume();
+}
+function leaveTrial() {
+  trial = null;
+  ghost = null;
+  resume();
+}
+function raceMenu() {
+  const line = (name, record) =>
+    name +
+    " · " +
+    (record ? medal(record.tick) + " " + clock(record.tick) : "No time yet");
+  const choices = [["East circuit", () => startTrial()]];
+  if (records[0]) choices.push(["Reverse circuit", () => startTrial(true)]);
+  choices.push(
+    ["Untimed practice", () => startTrial(false, true)],
+    ["Back to voyage", resume],
+  );
+  show(
+    "South Haven · Time trial",
+    "Kite Run",
+    "Steer through eight gold rings in 60 seconds. Move to start. Use flight to boost. Each ring refills your meter. Follow the map and watch the teal ring for your next turn.\n\n" +
+      line("East", records[0]) +
+      "\n" +
+      (records[0]
+        ? line("Reverse", records[1])
+        : "Finish East to unlock Reverse.") +
+      "\nEarn gold in 13 seconds for golden wings.",
+    choices,
+  );
+}
+function raceResult() {
+  const completed = trial;
+  trial = null;
+  ghost = null;
+  const { tick, reverse, outcome, practice, gate } = completed;
+  const slot = Number(reverse);
+  let heading = "Time’s up",
+    lines = [gate + " of 8 rings"];
+  if (outcome === "finish") {
+    chime(4);
+    if (practice) {
+      heading = "Course learned";
+      lines = ["All eight rings cleared. Try a timed run to earn a medal."];
+    } else {
+      heading = medal(tick) + " · " + clock(tick);
+      const existing = personal(reverse);
+      if (existing && (!records[slot] || existing.tick < records[slot].tick))
+        records[slot] = existing;
+      const previous = records[slot];
+      if (!previous || tick < previous.tick) {
+        const tape = recording(completed);
+        records[slot] = replay(tape, reverse);
+        lines.push(
+          previous
+            ? "Personal best by " + clock(previous.tick - tick)
+            : "Your first finish",
+        );
+        if (!previous && !reverse) lines.push("Reverse circuit unlocked.");
+        if (medal(tick) === "Gold")
+          lines.push("Golden wings unlocked for solo exploration.");
+        try {
+          localStorage.setItem(trialKey(reverse), tape);
+        } catch {
+          lines.push("Record available for this visit only.");
+        }
+      } else lines.push("Personal best · " + clock(previous.tick));
+    }
+  }
+  show(
+    reverse ? "Kite Run · Reverse" : "Kite Run · East",
+    heading,
+    lines.join("\n"),
+    [
+      ["Fly again", () => startTrial(reverse, practice)],
+      ["Courses", raceMenu],
+      ["Back to voyage", resume],
+    ],
+  );
+}
 function newGame() {
+  trial = null;
+  ghost = null;
   wall = null;
   run = begin();
   save();
@@ -259,6 +374,20 @@ function victory() {
 }
 function pause() {
   if (menu.open || finale) return;
+  if (trial) {
+    show(
+      "Kite Run · " + (trial.practice ? "Practice" : clock(trial.tick)),
+      "Flight paused",
+      "Use movement to steer. Fly boosts your speed. G or gamepad Y reads the next bearing.",
+      [
+        ["Resume", resume],
+        ["Accessibility", settings],
+        ["Restart circuit", () => startTrial(trial.reverse, trial.practice)],
+        ["Back to voyage", leaveTrial],
+      ],
+    );
+    return;
+  }
   save();
   show(
     conflict
@@ -278,6 +407,7 @@ function pause() {
           guide();
         },
       ],
+      ...(!wall ? [["Kite Run · Flight trial", raceMenu]] : []),
       ...(run.done ? [["See ending", victory]] : []),
       [
         "Start again",
@@ -300,6 +430,14 @@ function pause() {
 $("pause").onclick = pause;
 let melody, index;
 function use() {
+  if (trial) {
+    pause();
+    return;
+  }
+  if (distance(run, launchPoint) <= 2.5 && !approach(run)) {
+    raceMenu();
+    return;
+  }
   if (wall) {
     wall = null;
     clearInput();
@@ -493,7 +631,7 @@ function padActions(state) {
   else if (state.accept && prefs.toggle) latched = !latched;
 }
 const map = $("chart").getContext("2d");
-function chart(peers) {
+function chart(peers, run) {
   const c = map;
   c.setTransform(1, 0, 0, 1, 188, 188);
   c.clearRect(-188, -188, 376, 376);
@@ -515,10 +653,11 @@ function chart(peers) {
   c.fillStyle = "#fff9e4";
   c.textAlign = "center";
   c.fillText("N", 0, -138);
-  const goals = available(run);
+  const goals = trial ? [] : available(run);
   for (const [id, { x, z }] of Object.entries(sites)) {
     circle(x, z, 27, "#497873", "#84aaa0");
     circle(x, z, 19, "#659687");
+    if (trial) continue;
     if (challenge && (id === "wind" || id === "shell")) {
       circle(x, z, 33, "transparent", challenge[id] ? "#aaffeb" : "#fff");
       if (challenge[id]) circle(x, z, 15, "#015949", "#aaffeb");
@@ -543,7 +682,32 @@ function chart(peers) {
       c.fillText("?", x * 3, z * 3 + 8);
     }
   }
-  if (!run.summit && !run.done) {
+  if (trial) {
+    c.beginPath();
+    c.moveTo(run.x * 3, run.z * 3);
+    for (const target of trial.gates.slice(trial.gate))
+      c.lineTo(target.x * 3, target.z * 3);
+    c.strokeStyle = "#e4ebe7";
+    c.lineWidth = 3;
+    c.stroke();
+    for (let i = trial.gate; i < trial.gates.length; i++) {
+      const target = trial.gates[i],
+        active = i === trial.gate;
+      circle(
+        target.x,
+        target.z,
+        active ? 14 : 7,
+        active ? "#ffe074" : "#6dd7ce",
+        "#092b3b",
+      );
+    }
+    const other = ghost?.frames[trial.tick];
+    if (other) circle(other.x, other.z, 9, "#86f9ef", "#0e5754");
+  } else {
+    c.fillStyle = "#ffdf80";
+    c.fillText("⚑", launchPoint.x * 3, launchPoint.z * 3 + 6);
+  }
+  if (!trial && !run.summit && !run.done) {
     c.fillStyle = "#ffdd7a";
     c.fillText("▲", cliff.x * 3, cliff.z * 3 + 6);
   }
@@ -566,6 +730,38 @@ function chart(peers) {
 }
 function hud(mode, peers) {
   const key = padActive ? "X · " : "E · ";
+  $("courseNeedle").hidden = !trial;
+  if (trial) {
+    const { gate, pose, tick, practice, reverse, splits, gates } = trial;
+    const angle = Math.atan2(gates[gate].x - pose.x, pose.z - gates[gate].z);
+    const quarter = Math.PI / 4;
+    $("courseNeedle").style.transform =
+      "rotate(" +
+      (quiet ? Math.round(angle / quarter) * quarter : angle) +
+      "rad)";
+    const time = practice ? "Practice" : tick ? clock(tick) : "Move to start";
+    text("chapter", (reverse ? "Reverse" : "Kite Run") + " · " + time);
+    text("goal", "Ring " + (gate + 1) + " of 8");
+    text("bearing", directions(pose, gates[gate]));
+    const delta = ghost && gate ? splits.at(-1) - ghost.splits[gate - 1] : null;
+    text(
+      "challenge",
+      delta !== null
+        ? (delta < 0 ? "Ahead by " : delta === 0 ? "Level · " : "Behind by ") +
+            clock(Math.abs(delta))
+        : practice
+          ? "No time limit"
+          : "Limit 60 s · Gold 13 s",
+    );
+    $("challenge").hidden = false;
+    text("stance", "Boost");
+    $("power").setAttribute("aria-label", "Boost remaining");
+    $("power").value = pose.energy;
+    text("flyLabel", latched ? "Coast" : "Boost");
+    $("use").hidden = true;
+    chart(peers, pose);
+    return;
+  }
   $("power").setAttribute(
     "aria-label",
     wall ? "Grip remaining" : "Flight energy",
@@ -593,7 +789,7 @@ function hud(mode, peers) {
     $("power").value = wall.grip;
     $("use").hidden = false;
     text("use", key + "Drop");
-    chart(peers);
+    chart(peers, run);
     return;
   }
   const dest = nextStop(run),
@@ -640,13 +836,17 @@ function hud(mode, peers) {
       "use",
       key + (near === "port" ? "Light the lanterns" : sites[near].name),
     );
+  if (!near && distance(run, launchPoint) <= 2.5) {
+    $("use").hidden = false;
+    text("use", key + "Kite Run");
+  }
   if (atCliff(run)) {
     $("use").hidden = false;
     text("use", key + "Climb Watch Rock");
   }
   $("power").value = run.energy;
   text("stance", mode.flying ? "Flight" : mode.swimming ? "Swim" : "Walk");
-  chart(peers);
+  chart(peers, run);
 }
 function launch() {
   const canvas = $("sea"),
@@ -720,7 +920,25 @@ function launch() {
     const dz =
       held("KeyS", "ArrowDown") - held("KeyW", "ArrowUp") + stick[1] + input.z;
     let mode;
-    if (wall) {
+    if (trial) {
+      const before = trial.gate;
+      const boost = prefs.toggle
+        ? latched
+        : keys.has("Space") || wing !== null || input.fly;
+      flyKite(trial, dt, dx, dz, boost);
+      if (trial.outcome) {
+        raceResult();
+        requestAnimationFrame(frame);
+        return;
+      }
+      if (before !== trial.gate) chime(1 + (trial.gate % 3));
+      mode = {
+        flying: true,
+        moving: !!(dx || dz),
+        trial,
+        ghost: quiet ? null : ghost?.frames[trial.tick],
+      };
+    } else if (wall) {
       const move = climb(run, wall, dt, dx, dz, prefs.untimed);
       altitude = wall.rise;
       mode = { moving: move !== "wait", rung: Math.floor(wall.rise) };
@@ -750,32 +968,54 @@ function launch() {
             world.height,
             challenge?.won,
           );
-    const { x, z, yaw } = run;
+    const { x, z, yaw } = trial?.pose ?? run;
     const ground = world.height(x, z);
-    if (!wall)
+    if (!wall && !trial)
       altitude +=
         (Number(Boolean(mode.flying)) * 3.1 - altitude) *
         (1 - Math.exp(-dt * 6));
-    const y =
-      ground +
-      altitude +
-      (quiet
-        ? mode.swimming
-          ? -0.81
-          : 0
-        : mode.swimming
-          ? -0.81 + 0.08 * Math.sin(now * 4)
-          : mode.moving
-            ? 0.07 * Math.abs(Math.sin(now * 12))
-            : 0);
-    world.update(now, [x, y, z], "cycle", quiet);
+    const y = trial
+      ? 6
+      : ground +
+        altitude +
+        (quiet
+          ? mode.swimming
+            ? -0.81
+            : 0
+          : mode.swimming
+            ? -0.81 + 0.08 * Math.sin(now * 4)
+            : mode.moving
+              ? 0.07 * Math.abs(Math.sin(now * 12))
+              : 0);
+    world.update(
+      now,
+      [x, y, z],
+      "cycle",
+      quiet,
+      !trial && !run.done && run.route.includes("crown"),
+    );
     club.update({ x, y, z, yaw });
     const peers = club.peers();
-    mode.beacon = challenge?.won;
-    animate(run, y, quiet ? 0 : now, mode, peers);
+    mode.beacon = !trial && challenge?.won;
+    mode.laurel =
+      !trial &&
+      records.some((record) => record && medal(record.tick) === "Gold");
+    animate(
+      trial
+        ? { ...trial.pose, route: [], done: false, summit: run.summit }
+        : run,
+      y,
+      quiet ? 0 : now,
+      mode,
+      peers,
+    );
     const cameraHeight = quiet ? 1.4 : ground + altitude;
     camera.eye = [x, 7 + cameraHeight, z + 9];
     camera.target = [x, 1 + cameraHeight, z - 4];
+    if (trial) {
+      camera.eye = [x, 22, z + 9];
+      camera.target = [x, 6, z];
+    }
     if (wall) {
       camera.eye = [cliff.x, ground + altitude + 2.7, z + 6];
       camera.target = [cliff.x, ground + altitude + 1.3, z];

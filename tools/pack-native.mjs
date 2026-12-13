@@ -83,6 +83,7 @@ try {
     "creation/refine.d.ts",
     "creation/landscape.js",
     "creation/model.js",
+    "creation/layout.js",
     "src/reflection.js",
     "src/motion-history.js",
     "src/reflection-cache.js",

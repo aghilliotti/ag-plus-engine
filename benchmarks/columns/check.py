@@ -1,4 +1,4 @@
-"""Validate the complete 18-trial report and recalculate its summary."""
+"""Validate the complete report and recalculate its summary."""
 import json
 import math
 import sys
@@ -10,7 +10,13 @@ from statistics import mean, median
 report = json.loads(Path(sys.argv[1]).read_text())
 modes = ["AG+", "Three single", "Three tiles"]
 trials = report["trials"]
-assert [t["mode"] for t in trials] == [m for order in permutations(modes) for m in order]
+if "baselineSHA256" in report:
+    assert report["baselineSHA256"] == "b6cccbefcca6a7426b0337ca0d4ddc1fba847c3a389d98276877d0ad485accf2"
+    modes.append("Alpha 2")
+    expected=[modes[(i+j)%4] for i in (0,1,2,3,3,2,1,0) for j in (0,1,3,2)]
+else:
+    expected=[m for order in permutations(modes) for m in order]
+assert [t["mode"] for t in trials] == expected
 for filename in ("benchmarks/columns/run.py", "benchmarks/columns/scene.js", "package-lock.json", "dist/columns.js"):
     if filename == "dist/columns.js" and not Path(filename).exists():
         continue
@@ -31,4 +37,4 @@ for view in ["near", "wide"]:
         for key in ("submit", "total", "triangles", "drawCalls"):
             assert result[key] == round(median(mean(f[key] for f in frames) for frames in runs), 4)
         assert result["p95Total"] == round(median(sorted(f["total"] for f in frames)[18] for frames in runs), 4)
-print("Verified six orders, 720 frame records, source fingerprints and summary statistics.")
+print(f"Verified {len(trials)} trials, {len(trials)*40} frame records, source fingerprints and summary statistics.")

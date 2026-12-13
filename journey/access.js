@@ -92,6 +92,7 @@ export function directions(from, to) {
 export function beaconStatus(challenge) {
   if (!challenge) return "";
   if (challenge.won) return "Beacon flight · 30% faster";
+  if (challenge.paused) return "Signal lost · Hold position";
   if (challenge.shell && challenge.wind)
     return "Both lit · Hold for " + Math.ceil(challenge.remaining) + " s";
   if (challenge.shell) return "Shell lit · Waiting for Wind";

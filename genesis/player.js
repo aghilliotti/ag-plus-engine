@@ -33,7 +33,11 @@ export function pose(animations, time) {
 }
 
 export function play(canvas, stage, project, report, assets) {
-  const { scene, physics, camera } = compileGenesis(project, AGPlus, assets);
+  const { scene, physics, camera, seekModels } = compileGenesis(
+    project,
+    AGPlus,
+    assets,
+  );
   const held = new Set(),
     abort = new AbortController();
   let count = 0,
@@ -163,6 +167,7 @@ export function play(canvas, stage, project, report, assets) {
       camera.target = camera.target.map((v, i) => v + next[i] - camera.eye[i]);
       camera.eye = next;
     }
+    seekModels?.(time);
     pose(animations, time);
     stage.draw(scene, camera);
     frame = requestAnimationFrame(tick);

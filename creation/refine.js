@@ -1,21 +1,12 @@
+import {
+  applyLayout,
+  palette,
+  layoutSchema,
+  operation,
+  parseLayout,
+  validateLayout,
+} from "./layout.js";
 import { constrainedResponse } from "./model.js";
-
-const palette = {
-  white: "ffffff",
-  black: "11151e",
-  red: "f43533",
-  pink: "ff449f",
-  violet: "985efe",
-  purple: "985efe",
-  blue: "3677ff",
-  cyan: "2fffe2",
-  teal: "0ca59d",
-  green: "51ca68",
-  gold: "ffb635",
-  orange: "ff762f",
-  yellow: "ffe142",
-  silver: "bbc4d8",
-};
 
 const neutral = {
   x: 0,
@@ -78,29 +69,48 @@ function validate(edit, local = false) {
   return edit;
 }
 
-// Resolve a single target before inference. A model cannot choose a different
-// object or return node IDs. Quoted names can include punctuation or verbs.
-function targetFor(scene, text, selectedId) {
+// Resolve names before inference. Neither the model nor a copied behavior can
+// change which existing branch is targeted by a command.
+function targetsFor(scene, text, selectedId, selectedIds, allLights) {
   const quotes = [...text.matchAll(/"([^"]*)"/g)];
-  const named = quotes[0]?.[1];
   if (
-    quotes.length > 1 ||
     (text.match(/"/g) ?? []).length !== quotes.length * 2 ||
-    named === ""
+    quotes.some((m) => !m[1].trim())
   )
-    throw Error("Use one object name in double quotes.");
-  if (named) {
-    const exact = scene.nodes.find((n) => n.id === named);
-    const matches = exact
-      ? [exact]
-      : scene.nodes.filter((n) => n.id.toLowerCase() === named.toLowerCase());
-    if (matches.length !== 1)
-      throw Error("Check the object name and capitalization.");
+    throw Error("Use double quotes around each object name.");
+  if (allLights) {
+    if (quotes.length) throw Error("Choose all lights or name their groups.");
     return {
-      id: matches[0].id,
-      words: text.replace(quotes[0][0], " "),
+      ids: [],
+      words: text.replace(/\ball lights\b/i, "lights"),
       explicit: true,
     };
+  }
+  if (quotes.length) {
+    if (quotes.length > 64) throw Error("Choose at most 64 objects.");
+    const ids = [];
+    for (const [, named] of quotes) {
+      const name = named.toLowerCase();
+      if (name.endsWith(" *")) {
+        const prefix = name.slice(0, -1);
+        const group = scene.nodes.filter((n) =>
+          n.id.toLowerCase().startsWith(prefix),
+        );
+        const matched = new Set(group.map((n) => n.id));
+        if (!group.length) throw Error("No objects match this prefix.");
+        for (const n of group) if (!matched.has(n.parent)) ids.push(n.id);
+      } else {
+        const exact = scene.nodes.find((n) => n.id === named);
+        const matches = exact
+          ? [exact]
+          : scene.nodes.filter((n) => n.id.toLowerCase() === name);
+        if (matches.length !== 1)
+          throw Error("Check the object name and capitalization.");
+        ids.push(matches[0].id);
+      }
+      if (ids.length > 64) throw Error("Choose at most 64 objects.");
+    }
+    return { ids, words: text.replace(/"[^"]*"/g, " "), explicit: true };
   }
   const selected =
     /\b(?:the )?(?:selected(?: object| group| node| item)?|selection|this(?: object| group| node)?|it)\b/i;
@@ -125,15 +135,15 @@ function targetFor(scene, text, selectedId) {
     }
     if (match)
       return {
-        id: match,
+        ids: [match],
         words: prefix + text.slice(prefix.length + match.length),
         explicit: true,
       };
   }
-  if (!scene.nodes.some((n) => n.id === selectedId))
+  if (!selectedIds?.length && !scene.nodes.some((n) => n.id === selectedId))
     throw Error("Select an object or quote its name.");
   return {
-    id: selectedId,
+    ids: selectedIds?.length ? [...selectedIds] : [selectedId],
     words: text.replace(selected, " "),
     explicit: selected.test(text),
   };
@@ -238,13 +248,9 @@ function rotateY(q, degrees) {
   return [c * x + s * z, c * y + s * w, c * z - s * x, c * w - s * y];
 }
 
-function applyMaterial(scene, target, edit) {
-  const children = new Map();
-  for (const n of scene.nodes) {
-    if (!children.has(n.parent)) children.set(n.parent, []);
-    children.get(n.parent).push(n);
-  }
-  const branch = new Set([target]);
+function applyMaterial(scene, roots, edit, children) {
+  const target = roots[0];
+  const branch = new Set(roots);
   for (const node of branch)
     for (const child of children.get(node.id) ?? []) branch.add(child);
   const meshes = [...branch].filter((n) => n.mesh);
@@ -298,8 +304,7 @@ function applyMaterial(scene, target, edit) {
   return meshes.length;
 }
 
-function applyEdit(scene, id, edit) {
-  const node = scene.nodes.find((n) => n.id === id);
+function transform(node, edit) {
   if (edit.x || edit.y || edit.z) {
     const p = node.position ?? [0, 0, 0];
     node.position = [p[0] + edit.x, p[1] + edit.y, p[2] + edit.z];
@@ -307,16 +312,13 @@ function applyEdit(scene, id, edit) {
   if (edit.yaw) node.rotation = rotateY(node.rotation, edit.yaw);
   if (edit.scale !== 1)
     node.scale = (node.scale ?? [1, 1, 1]).map((x) => x * edit.scale);
-  if (edit.color !== "keep" || edit.glow !== "keep" || edit.finish !== "keep")
-    return applyMaterial(scene, node, edit);
-  return 0;
 }
 
 /** Apply a bounded edit to a private copy. Keep every node ID and hierarchy link. */
 export async function refineScene(
   scene,
   prompt,
-  { selectedId, useAI = false, signal } = {},
+  { selectedId, selectedIds, actions, useAI = false, signal } = {},
 ) {
   signal?.throwIfAborted();
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 1000)
@@ -324,27 +326,74 @@ export async function refineScene(
   if (scene?.format !== "ag-scene-1" || !Array.isArray(scene.nodes))
     throw TypeError("Expected a native scene.");
   const copy = structuredClone(scene);
-  const { id, words, explicit } = targetFor(
+  const allLights = /\ball lights\b/i.test(
+    prompt.replace(/["“][^"”]+["”]/g, " "),
+  );
+  const { ids, words, explicit } = targetsFor(
     copy,
     prompt.trim().replace(/[“”]/g, '"'),
     selectedId,
+    selectedIds,
+    allLights,
   );
-  let edit, warning;
+  const index = new Map(copy.nodes.map((n) => [n.id, n]));
+  if (
+    !allLights &&
+    (!ids.length ||
+      ids.length > 64 ||
+      new Set(ids).size !== ids.length ||
+      ids.some((id) => !index.has(id)))
+  )
+    throw Error("Choose 1–64 different objects.");
+  const roots = ids.map((id) => index.get(id));
+  const children = new Map();
+  for (const n of copy.nodes) {
+    if (!children.has(n.parent)) children.set(n.parent, []);
+    children.get(n.parent).push(n);
+  }
+  const branches = new Set(roots);
+  for (const parent of branches)
+    for (const n of children.get(parent.id) ?? []) {
+      if (branches.has(n))
+        throw Error("Choose separate branches without their descendants.");
+      branches.add(n);
+    }
+  const kind = operation(words);
+  if (allLights && kind !== "light" && kind !== "tint")
+    throw Error("Use all lights only for tint or intensity edits.");
+  const nextActions =
+    actions === undefined ? undefined : structuredClone(actions);
+  let edit, layout, warning;
   // Never give a model an opportunity to infer a target from an unknown name.
   if (useAI === true && explicit) {
     try {
-      edit = validate(
-        await constrainedResponse(
-          "Translate this edit of one already selected 3D object into a JSON object. " +
-            "Use relative movement in parent units, positive x right, y up, z back. " +
-            "yaw is degrees around Y. scale is a factor. Keep unmentioned values exactly as in " +
-            JSON.stringify(neutral) +
-            ". Description: " +
-            JSON.stringify(words),
-          schema,
-          signal,
-        ),
-      );
+      if (kind) {
+        layout = validateLayout(
+          kind,
+          await constrainedResponse(
+            "Extract parameters for a " +
+              kind +
+              " operation on already chosen 3D objects. " +
+              "Count means additional copies. Distance is the step size or circle radius. " +
+              "Axis is a direction. Intensity is absolute. Return only JSON for this description: " +
+              JSON.stringify(words),
+            layoutSchema(kind),
+            signal,
+          ),
+        );
+      } else
+        edit = validate(
+          await constrainedResponse(
+            "Translate this edit of one already selected 3D object into a JSON object. " +
+              "Use relative movement in parent units, positive x right, y up, z back. " +
+              "yaw is degrees around Y. scale is a factor. Keep unmentioned values exactly as in " +
+              JSON.stringify(neutral) +
+              ". Description: " +
+              JSON.stringify(words),
+            schema,
+            signal,
+          ),
+        );
     } catch (error) {
       signal?.throwIfAborted();
       if (error?.name === "AbortError") throw error;
@@ -352,13 +401,49 @@ export async function refineScene(
     }
   }
   signal?.throwIfAborted();
-  const mode = edit ? "ai" : "local";
-  edit ??= parseEdit(words);
-  const affected = applyEdit(copy, id, edit);
+  const mode = edit || layout ? "ai" : "local";
+  let affected = 0,
+    copies = [];
+  if (kind) {
+    layout ??= parseLayout(kind, words);
+    ({ affected, copies } = applyLayout(
+      copy,
+      roots,
+      nextActions,
+      layout,
+      children,
+      allLights,
+    ));
+  } else {
+    edit ??= parseEdit(words);
+    for (const node of roots) transform(node, edit);
+    if (edit.color !== "keep" || edit.glow !== "keep" || edit.finish !== "keep")
+      affected = applyMaterial(copy, roots, edit, children);
+  }
+  const label = allLights
+    ? "All lights"
+    : ids.length === 1
+      ? ids[0]
+      : ids.length + " objects";
   const summary =
     (mode === "ai" ? "On-device AI" : "Offline editor") +
     " · " +
-    id +
-    (affected ? " · " + affected + " mesh" + (affected === 1 ? "" : "es") : "");
-  return { scene: copy, mode, warning, summary, targetId: id, edit };
+    label +
+    (kind
+      ? " · " + kind + " (" + affected + ")"
+      : affected
+        ? " · " + affected + " mesh" + (affected === 1 ? "" : "es")
+        : "");
+  return {
+    scene: copy,
+    mode,
+    warning,
+    summary,
+    targetId: ids[0] ?? selectedId ?? copy.nodes[0]?.id ?? "",
+    targetIds: ids,
+    edit: edit ?? { ...neutral },
+    layout,
+    actions: nextActions,
+    copies,
+  };
 }
