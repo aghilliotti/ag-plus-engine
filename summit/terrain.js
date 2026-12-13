@@ -20,7 +20,7 @@ function noise(x, z) {
 }
 export const river = (z) =>
   220 * Math.sin(z * 0.0021) + 125 * Math.sin(z * 0.0035);
-function height(x, z, octaves = 8) {
+export function height(x, z, octaves = 8) {
   let u = x + 240 * (noise(x * 0.002, z * 0.002) - 0.5),
     v = z + 230 * (noise(x * 0.002 + 37, z * 0.002) - 0.5);
   const side = Math.abs(u - river(z));

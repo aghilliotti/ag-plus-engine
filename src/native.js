@@ -22,3 +22,4 @@ export * from "./rigid-world.js";
 export { createIrradianceVolume } from "./illumination.js";
 export * from "./frame-governor.js";
 export * from "./weather-cycle.js";
+export * from "./flight-motor.js";

@@ -36,7 +36,10 @@ jobs:
         run: |
           node --test --test-concurrency=2
           node tools/pack-native.mjs dist
-          node benchmarks/native-install.mjs dist/*.tgz
+          npm install --prefix "$RUNNER_TEMP/ts" --no-fund --no-audit --ignore-scripts typescript@5.9.3
+          TSC="$RUNNER_TEMP/ts/node_modules/.bin/tsc" node benchmarks/native-install.mjs dist/*.tgz
+      - name: Weather and flight
+        run: python -u benchmarks/alpine.py
       - name: Play the release scenes
         run: |
           python benchmarks/lux.py
@@ -53,5 +56,5 @@ jobs:
             dist/*-check.json
             dist/showcase/
             dist/ag-*.js
-            dist/alpine*.png
+            dist/alpine*.jpg
           retention-days: 30

@@ -45,6 +45,7 @@ try {
     "native",
     "frame-governor",
     "weather-cycle",
+    "flight-motor",
     "application",
     "geometry",
     "model",

@@ -41,11 +41,13 @@ try {
   assert.equal(cli("check", "scene.json").triangles, 12);
   assert.ok(cli("pack", "scene.json", "portable.html").ok);
   const source = `
- import {createIrradianceVolume,GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
+ import {createWeatherCycle,createFlightMotor,createFrameGovernor,createIrradianceVolume,GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
  import {createSoftwareStage} from "ag-plus-native/software"
  if (typeof createSoftwareStage!=="function") throw Error("CPU preview unavailable")
+ if (createWeatherCycle()(1,"clear")[1] !== 0 || createFlightMotor({heightAt:()=>0}).advance(1/60).time === 0) throw Error("Outdoor APIs failed")
+ if (createFrameGovernor().size(100,100).width !== 100) throw Error("Frame budget failed")
  const project=compileScene({format:"ag-scene-1",meshes:[],nodes:[]})
- const app=createEngine({...project,step:({scene},dt,actions,tick)=>{scene.set("part",{position:[dt*tick,0,0]})}})
+ const app=createEngine({...project,adaptiveResolution:{targetFPS:60},step:({scene},dt,actions,tick)=>{scene.set("part",{position:[dt*tick,0,0]})}})
  app.scene.add({id:"part",mesh:boxGeometry()})
  const volume=createIrradianceVolume({size:[12,8,12],min:[-2,-1,-2],max:[2,2,2]})
  const field=volume.update(app.scene,{lights:[{type:"point",position:[0,1.7,0],intensity:4}]})
