@@ -1,6 +1,8 @@
 AG+ Engine 10.9 Alpha 7
 
 Extract the entire folder and open Start.html. Keep all ten HTML files together.
+For local testing in the field kit, run node launch.mjs with Node 22.12 or newer.
+Open the printed address on this computer. Keep the same port to reuse saves.
 Use a recent browser with WebGL 2 enabled. No server is required for solo play.
 If your browser blocks file URLs, serve this folder from localhost.
 

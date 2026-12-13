@@ -1,6 +1,6 @@
 # Device lab
 
-Open [Benchmarks → Device lab](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#device-lab) on the device under test. For a local build, run `npm run site` and serve `dist/site` on localhost. WebGPU needs a secure context and a compatible browser and adapter.
+In the extracted Alpha 7 kit, run `node launch.mjs` with Node 22.12 or newer. Open the printed **Device lab** URL on the same computer. It loads [Field.html](../Field.html#device-lab) from loopback. For a source checkout, run `npm ci`, `npm run build:preview` and `node tools/pack-study.mjs`, then use `node dist/study/launch.mjs`. On devices without Node, use a trusted HTTPS copy of the matching kit or open Field.html locally if supported. WebGPU needs a secure context and a compatible browser and adapter. A browser can use a software renderer for either backend. Confirm acceleration separately for every device and backend.
 
 1. Pick WebGL 2 or WebGPU. The test uses the selected backend throughout. If it cannot start, choose another renderer explicitly.
 2. Use **20 seconds** to check a single orbit. Use **20 minutes** for 60 consecutive orbits. Each run adds two seconds of warmup after setup.

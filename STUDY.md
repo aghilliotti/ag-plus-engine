@@ -1,6 +1,6 @@
 # AG+ Alpha 7 field kit
 
-Extract the folder and open **Start.html**. The games and forms work offline in a WebGL 2 browser. Use localhost if your browser restricts local storage. Only the analyst needs Node 22.12 or newer. The included command-line tools require no package installation. Run them from the extracted folder. For a source checkout, run `npm ci`, `npm run build:preview` and `node tools/pack-study.mjs` to produce this kit in `dist/study`.
+Extract the folder and open **Start.html**. The games and forms work offline in a WebGL 2 browser. For a local server, run `node launch.mjs` with Node 22.12 or newer in the extracted folder. It verifies preview files, prints the build digest, and serves only the application pages on this computer. Open the printed address. Stop with Ctrl+C. Keep the same port to reuse saved work. Analysis also requires Node. The included command-line tools require no package installation. Run them from the extracted folder. For a source checkout, run `npm ci`, `npm run build:preview` and `node tools/pack-study.mjs` to produce this kit in `dist/study`.
 
 ## Choose a study
 

@@ -1,9 +1,10 @@
 # Field reports
 
-Use [Field.html](../Field.html) in a preview build to collect local JSON files. Use the analyzer from a source checkout with Node 22 or newer. It reads files locally and makes no requests. Keep raw reports in a separate directory so shell expansion never picks up a previous summary or the label map.
+Use [Field.html](../Field.html) in a preview build to collect local JSON files. Use the included analyzer in the extracted kit or in a source checkout with Node 22 or newer. It reads files locally and makes no requests. Keep raw reports in a separate directory so shell expansion never picks up a previous summary or the label map.
 
 ```sh
 node field/analyze.mjs reports/*.json > summary.json
+# In a source checkout only
 node --test test/field.test.js
 ```
 
@@ -30,7 +31,7 @@ Unlabeled orbit runs stay separate. With labels, groups require matching source,
 
 ## Attach provenance without modifying reports
 
-The first pass lists each file’s SHA-256 digest in `inputs` in argument order. Use exact file digests as keys in a separate JSON object. For `build`, use the SHA-256 of the tested preview’s SHA256SUMS file, or of the exact build archive for other distributions. Use the same convention throughout the study. On Linux, run `sha256sum dist/preview/SHA256SUMS reports/*.json` to inspect both. Labels are optional and can cover a subset of files. The following placeholders illustrate the shape only.
+The first pass lists each file’s SHA-256 digest in `inputs` in argument order. Use exact file digests as keys in a separate JSON object. For `build`, use the SHA-256 of the tested preview’s SHA256SUMS file, or of the exact build archive for other distributions. Use the same convention throughout the study. On Linux, run `sha256sum preview.sha256 reports/*.json` from the extracted kit to inspect both. Labels are optional and can cover a subset of files. The following placeholders illustrate the shape only.
 
 ```json
 {
@@ -57,3 +58,17 @@ The summary labels operator assertions as `declared-observer`, `declared-hardwar
 ## Duplicate handling
 
 The first valid copy counts once. Further copies appear in `inputs` with `duplicateOf`. Creator sheets with the same random ID must agree on task outcomes, elapsed times and duration. Legacy sheets without IDs use those values in fixed task order. Orbit duplicates share the same measured intervals, uploads and configuration. Identical streams can occur by coincidence, especially in synthetic runs. Keep the raw files for review. Different session IDs or modified raw samples cannot prove two independent observations.
+
+## Rehearse the packaged workflow
+
+From a source checkout with Python Playwright and Chromium installed, set CHROME to the browser path when needed. Build the preview, then run the following checks.
+
+```sh
+node tools/pack-study.mjs
+python field/launch-check.py
+python field/creator-check.py
+python field/orbit-check.py
+node dist/study/field/analyze.mjs dist/creator-practice.json dist/orbit-practice/web*.json
+```
+
+The creator rehearsal verifies all seven tasks through the UI. It checks the imported GLB bytes and the project before and after undo, reload and export. The exported game must register the final click. The device check uses real animation callbacks in software-rendered Chromium for each 20-second backend and effects combination. The launcher check opens an actual local server on a temporary port. Run these separately from participant studies. A successful rehearsal verifies the tools only. Neither the timing nor the automated completion counts represent users or physical devices.

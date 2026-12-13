@@ -23,6 +23,13 @@ for (const entry of preview.trimEnd().split("\n")) {
 if (!files.some((s) => s.endsWith("  Playtest.html")))
   throw Error("Run npm run build:preview first");
 add("preview.sha256", preview);
+add(
+  "launch.mjs",
+  readFileSync("field/launch.mjs", "utf8").replace(
+    "{{previewSHA256}}",
+    hash(preview),
+  ),
+);
 for (const name of ["LICENSE", "README.txt"])
   add(name, readFileSync("dist/preview/" + name));
 for (const path of [
