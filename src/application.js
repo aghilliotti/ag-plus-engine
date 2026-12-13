@@ -1,3 +1,4 @@
+import { createFrameGovernor } from "./frame-governor.js";
 import { Runtime } from "./runtime.js";
 import { Scene } from "./scene.js";
 import { PhysicsWorld } from "./physics.js";
@@ -38,6 +39,7 @@ function application(
     graphics,
     lights,
     pixelRatio = 1,
+    adaptiveResolution = false,
     step,
     render,
     hz,
@@ -53,6 +55,13 @@ function application(
     throw TypeError("Expected step callback");
   if (render !== undefined && typeof render !== "function")
     throw TypeError("Expected render callback");
+  if (adaptiveResolution !== false && adaptiveResolution !== true &&
+      (!adaptiveResolution || typeof adaptiveResolution !== "object" ||
+        Array.isArray(adaptiveResolution)))
+    throw TypeError("Expected adaptive resolution options");
+  const resolution = adaptiveResolution === false ? null :
+    createFrameGovernor(adaptiveResolution === true ? {} : adaptiveResolution);
+  let lastFrame;
   let disposed = false,
     stage,
     observer,
@@ -67,6 +76,12 @@ function application(
     playback,
     step: (dt, actions, tick) => step?.(app, dt, actions, tick),
     render: (alpha) => {
+      if (stage && resolution && runtime.running && !suspended) {
+        const now = performance.now();
+        if (lastFrame !== undefined && resolution.sample(now - lastFrame))
+          syncSize(undefined, false);
+        lastFrame = now;
+      }
       render?.(app, alpha);
       if (stage && !disposed) draw();
     },
@@ -79,7 +94,7 @@ function application(
     if (!canvas) return;
     syncSize();
   }
-  function syncSize(rect) {
+  function syncSize(rect, repaint = true) {
     const css = getComputedStyle(canvas);
     const cssW =
       rect?.width ??
@@ -91,8 +106,10 @@ function application(
       canvas.clientHeight -
         parseFloat(css.paddingTop) -
         parseFloat(css.paddingBottom);
-    const width = Math.round(cssW * pixelRatio),
-      height = Math.round(cssH * pixelRatio);
+    if (!(cssW > 0 && cssH > 0)) return;
+    const { width, height } = resolution
+      ? resolution.size(cssW, cssH, pixelRatio)
+      : { width: Math.round(cssW * pixelRatio), height: Math.round(cssH * pixelRatio) };
     if (
       !(width > 0 && height > 0) ||
       (canvas.width === width && canvas.height === height)
@@ -106,7 +123,7 @@ function application(
     // Leave responsive stylesheet values alone if the layout is unchanged.
     if (css.width !== originalW) canvas.style.width = originalW;
     if (css.height !== originalH) canvas.style.height = originalH;
-    if (lastDraw && !suspended) draw();
+    if (repaint && lastDraw && !suspended) draw();
   }
   function draw() {
     requireLive();
@@ -116,8 +133,11 @@ function application(
   }
   function reconcile() {
     const hidden = canvas && (document.hidden || suspended);
-    if (hidden || manual) runtime.pause();
-    else if (runtime.paused) {
+    if (hidden || manual) {
+      lastFrame = undefined;
+      resolution?.reset(resolution.scale);
+      runtime.pause();
+    } else if (runtime.paused) {
       stage?.resetHistory?.();
       runtime.resume();
     }
@@ -127,6 +147,7 @@ function application(
     physics,
     camera,
     runtime,
+    resolution,
     ...(gpu ? { gpu } : {}),
     get stats() {
       return lastDraw;
@@ -149,6 +170,8 @@ function application(
     stop() {
       requireLive();
       runtime.stop();
+      lastFrame = undefined;
+      resolution?.reset(resolution.scale);
       return app;
     },
     pause() {

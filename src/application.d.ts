@@ -1,3 +1,4 @@
+import type { FrameGovernor, FrameGovernorOptions } from "./frame-governor.js";
 import type { Light } from "./lights.js";
 import type { GPUStage, GPUStageStats, GPUStageOptions } from "./gpu-stage.js";
 import { Runtime, Actions, ActionProvider, Replay } from "./runtime.js";
@@ -13,6 +14,8 @@ export interface EngineOptions {
   /** Inherited when spreading a loaded scene. Explicit graphics.lights takes priority. */
   lights?: readonly Light[];
   pixelRatio?: number;
+  /** Opt in to dynamic drawing-buffer resolution for live frames. */
+  adaptiveResolution?: boolean | FrameGovernorOptions;
   step?: (app: Engine, dt: number, actions: Actions, tick: number) => void;
   render?: (app: Engine, alpha: number) => void;
   hz?: number;
@@ -25,6 +28,7 @@ interface EngineBase<T> {
   readonly physics: PhysicsWorld;
   readonly camera: Camera;
   readonly runtime: Runtime;
+  readonly resolution: FrameGovernor | null;
   readonly stats: T | null;
   readonly disposed: boolean;
   draw(): T;

@@ -13,6 +13,8 @@ export interface Camera {
   far?: number;
 }
 export interface PlanarReflection {
+  /** Reuse the last capture across unchanged frames. Disabled by default. */
+  cache?: boolean;
   /** Horizontal plane in world units. Defaults to zero. */
   height?: number;
   /** Resolution relative to the main view, from 0.125 to 1. */
@@ -22,6 +24,8 @@ export interface PlanarReflection {
   roughness?: number;
   distortion?: number;
   tolerance?: number;
+  /** Height above the reflection plane to clip from the capture in world units. */
+  clipBias?: number;
   /** Separate RGBA16F and depth target budget, 64 MiB by default. */
   maxBytes?: number;
 }
@@ -85,6 +89,8 @@ export interface StageStats {
   hdrBytes: number;
   reflectionDrawCalls: number;
   reflectionTriangles: number;
+  /** A valid capture was reused. Reflected draw and triangle counts are zero on a hit. */
+  reflectionReused: boolean;
   /** Color and depth allocation for the reflected view. */
   reflectionBytes: number;
   shadowDrawCalls: number;

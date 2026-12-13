@@ -43,6 +43,9 @@ try {
   for (const folder of ["src", "tools", "docs"]) mkdirSync(join(dir, folder));
   for (const file of [
     "native",
+    "frame-governor",
+    "weather-cycle",
+    "flight-motor",
     "application",
     "geometry",
     "model",
@@ -73,6 +76,7 @@ try {
   }
   for (const file of [
     "src/reflection.js",
+    "src/reflection-cache.js",
     "src/radiance.js",
     "src/post.js",
     "src/gpu-post.js",

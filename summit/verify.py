@@ -97,6 +97,8 @@ with sync_playwright() as p:
     page.click('#pause')
     page.wait_for_function("() => summit.inspect()?.time > 0")
     assert page.evaluate('summit.inspect().zoom') == 1
+    # The Resume label must not push the scrubber away from an active pointer.
+    assert page.locator('#flight').bounding_box() == slider
     # While running, hold the scrubber and drag to a second position.
     # Time must stay pinned until release and then advance from that point.
     page.mouse.move(slider['x'] + slider['width'] * .25,

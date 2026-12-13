@@ -1,0 +1,260 @@
+{
+  "scope": "Submitted work, no timing. Chromium software graphics.",
+  "baseline": "4f35d145e9dd97b51952556a0a23f2d3da0bab04",
+  "candidate": "d2114fa47072e2f6a75beb467605e3a5015085db099cf49c4cb60bdec25ac4ee",
+  "backends": {
+    "WebGL2": {
+      "previous": [
+        {
+          "name": "lit",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "still",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        },
+        {
+          "name": "moved",
+          "peak": 215,
+          "sha256": "169396bb49f3b5205d44d885daffc7779eb54eb5510fd94c8a7e7df0bf3cdf68",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "absent",
+          "peak": 0,
+          "sha256": "586f7cc5ba7b3b6fed5dd4e817a7ce70739e38981754cb1065e50a700e9c88f5",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "restored",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "settled",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        }
+      ],
+      "current": [
+        {
+          "name": "lit",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 12,
+          "draws": 1,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "still",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": true,
+          "triangles": 0,
+          "draws": 0,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        },
+        {
+          "name": "moved",
+          "peak": 215,
+          "sha256": "169396bb49f3b5205d44d885daffc7779eb54eb5510fd94c8a7e7df0bf3cdf68",
+          "reused": false,
+          "triangles": 12,
+          "draws": 1,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "absent",
+          "peak": 0,
+          "sha256": "586f7cc5ba7b3b6fed5dd4e817a7ce70739e38981754cb1065e50a700e9c88f5",
+          "reused": false,
+          "triangles": 0,
+          "draws": 0,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "restored",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 12,
+          "draws": 1,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "settled",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": true,
+          "triangles": 0,
+          "draws": 0,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        }
+      ]
+    },
+    "WebGPU": {
+      "previous": [
+        {
+          "name": "lit",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "still",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        },
+        {
+          "name": "moved",
+          "peak": 215,
+          "sha256": "169396bb49f3b5205d44d885daffc7779eb54eb5510fd94c8a7e7df0bf3cdf68",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "absent",
+          "peak": 0,
+          "sha256": "586f7cc5ba7b3b6fed5dd4e817a7ce70739e38981754cb1065e50a700e9c88f5",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "restored",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "settled",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 6168,
+          "draws": 2,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        }
+      ],
+      "current": [
+        {
+          "name": "lit",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 12,
+          "draws": 1,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "still",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": true,
+          "triangles": 0,
+          "draws": 0,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        },
+        {
+          "name": "moved",
+          "peak": 215,
+          "sha256": "169396bb49f3b5205d44d885daffc7779eb54eb5510fd94c8a7e7df0bf3cdf68",
+          "reused": false,
+          "triangles": 12,
+          "draws": 1,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "absent",
+          "peak": 0,
+          "sha256": "586f7cc5ba7b3b6fed5dd4e817a7ce70739e38981754cb1065e50a700e9c88f5",
+          "reused": false,
+          "triangles": 0,
+          "draws": 0,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "restored",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": false,
+          "triangles": 12,
+          "draws": 1,
+          "shadowTriangles": 6168,
+          "bytes": 57600
+        },
+        {
+          "name": "settled",
+          "peak": 215,
+          "sha256": "c0f4aab7c98c1b0ef805b1caf2b68b788e17edecd37fd510918ed2404fd0b73b",
+          "reused": true,
+          "triangles": 0,
+          "draws": 0,
+          "shadowTriangles": 0,
+          "bytes": 57600
+        }
+      ]
+    }
+  },
+  "chromium": "158.0.8127.0"
+}

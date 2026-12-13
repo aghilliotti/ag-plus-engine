@@ -830,13 +830,141 @@
     // Continue the water past the last signal using an unlit corner of
     // the reflection atlas, keeping the wave normals on the distant sea.
     const ocean = {
-      ...surface([0.001, 0.011, 0.038], 0.29, 0.38),
+      ...surface([0.001, 0.011, 0.038], 0.29, 0.35),
       emissive: [0.78, 0.55, 0.68],
       emissiveTexture: sea.canvas,
       normalTexture: waves(),
     };
     const horizontal = [-Math.SQRT1_2, 0, 0, Math.SQRT1_2];
-    add(plane, ocean, [0, 0, -26], [48, 64, 1], undefined, horizontal);
+    // The atlas stays anchored to the shoreline. Only the nearby strips
+    // stream vertices, with identical samples on their common boundaries.
+    const wakes = Array.from({ length: 4 }, () => ({
+      x: 0,
+      z: 0,
+      start: -Infinity,
+      amplitude: 0,
+      radius: 0,
+    }));
+    let nextWake = 0;
+    function disturbWater(x, z, splash, signal) {
+      const wake = wakes[nextWake];
+      nextWake = (nextWake + 1) % wakes.length;
+      wake.x = x;
+      wake.z = z;
+      wake.start = t + (splash ? 0.25 : 0);
+      wake.radius = splash ? 0 : 0.58;
+      wake.amplitude = splash ? 0.058 : signal ? 0.045 : 0.03;
+    }
+    function waterStrip(strip) {
+      // Quarter-unit spacing across the channel, two outer vertices per
+      // row to continue the flat sea beyond the sheltering headlands.
+      const width = 67,
+        count = width * 33,
+        positions = new Float32Array(count * 3),
+        normals = new Float32Array(count * 3),
+        uvs = new Float32Array(count * 2),
+        indices = new Uint16Array((width - 1) * 32 * 6),
+        front = 6 - strip * 8;
+      let cursor = 0;
+      for (let j = 0; j <= 32; j++) {
+        const z = front - j / 4;
+        for (let i = 0; i < width; i++) {
+          const k = j * width + i,
+            x = i === 0 ? -24 : i === width - 1 ? 24 : (i - 33) / 4;
+          positions[k * 3] = x;
+          positions[k * 3 + 2] = z;
+          normals[k * 3 + 1] = 1;
+          uvs[k * 2] = 0.5 + x / 48;
+          uvs[k * 2 + 1] = (z + 58) / 64;
+          if (j === 32 || i === width - 1) continue;
+          indices[cursor++] = k;
+          indices[cursor++] = k + 1;
+          indices[cursor++] = k + width;
+          indices[cursor++] = k + width;
+          indices[cursor++] = k + 1;
+          indices[cursor++] = k + width + 1;
+        }
+      }
+      const mesh = { positions, normals, uvs, indices, revision: 0 };
+      add(mesh, ocean, [0, 0, 0]);
+      let moving = false;
+      return (focus) => {
+        const active = front > focus - 14 && front - 8 < focus + 6;
+        if (!active && !moving) return;
+        moving = active;
+        for (let k = 0; k < positions.length; k += 3) {
+          const x = positions[k],
+            z = positions[k + 2],
+            // Fade to untouched water outside the visible foreground.
+            fade = Math.max(
+              0,
+              Math.min(
+                1,
+                8 - Math.abs(x),
+                (14 + z - focus) / 5,
+                (6 + focus - z) / 2,
+                z + 58,
+                6 - z,
+              ),
+            );
+          if (fade === 0) {
+            positions[k + 1] = normals[k] = normals[k + 2] = 0;
+            normals[k + 1] = 1;
+            continue;
+          }
+          // Two crossing gravity waves and a short wind-driven ripple.
+          // Differentiate the height field for moving specular glints.
+          const a = 1.1 * x + 2.7 * z - 5.3 * t,
+            b = 3.6 * x - 1.7 * z - 6.25 * t,
+            c = 2.2 * x + 6.8 * z - 8.4 * t,
+            da = 0.019 * Math.cos(a),
+            db = 0.011 * Math.cos(b),
+            dc = 0.006 * Math.cos(c);
+          let h =
+              0.019 * Math.sin(a) + 0.011 * Math.sin(b) + 0.006 * Math.sin(c),
+            dx = 1.1 * da + 3.6 * db + 2.2 * dc,
+            dz = 2.7 * da - 1.7 * db + 6.8 * dc;
+          for (let i = 0; i < wakes.length; i++) {
+            const wake = wakes[i],
+              age = t - wake.start;
+            if (age < 0 || age >= 1.6) continue;
+            const u = x - wake.x,
+              v = z - wake.z,
+              r2 = u * u + v * v,
+              radius = wake.radius + 2.65 * age;
+            if (r2 > (radius + 1.5) ** 2) continue;
+            const r = Math.sqrt(r2 + 0.001),
+              d = r - radius;
+            if (d < -1.5) continue;
+            const envelope =
+                wake.amplitude * (1 - age / 1.6) ** 2 * Math.exp(-3 * d * d),
+              crest = envelope * Math.cos(7 * d),
+              slope = (-6 * d * crest - 7 * envelope * Math.sin(7 * d)) / r;
+            h += crest;
+            dx += u * slope;
+            dz += v * slope;
+          }
+          // Saturate overlapping wakes below the capture plane. Scale the
+          // analytic slope by the derivative of the same height function.
+          const crest = Math.tanh(h / 0.11);
+          dx *= 1 - crest * crest;
+          dz *= 1 - crest * crest;
+          positions[k + 1] = 0.11 * crest * fade;
+          const inv = 1 / Math.sqrt(1 + fade * fade * (dx * dx + dz * dz));
+          normals[k] = -dx * fade * inv;
+          normals[k + 1] = inv;
+          normals[k + 2] = -dz * fade * inv;
+        }
+        mesh.revision++;
+      };
+    }
+    const water = Array.from({ length: 8 }, (_, i) => waterStrip(i));
+    let waterTime = -1;
+    function animateWater(z) {
+      if (waterTime === t) return;
+      waterTime = t;
+      for (const update of water) update(z);
+    }
     add(
       { ...plane, uvs: new Float32Array([0, 0, 0, 1, 0.13, 1, 0.13, 0]) },
       ocean,
@@ -980,6 +1108,9 @@
     function reset() {
       row = lane = checkpoint = misses = elapsed = stun = t = 0;
       started = paused = done = false;
+      for (const wake of wakes) wake.start = -Infinity;
+      nextWake = 0;
+      waterTime = -1;
       jump = null;
       clearParts();
       draw?.resetHistory();
@@ -1008,6 +1139,7 @@
     function fail(why) {
       misses++;
       stun = 0.84;
+      disturbWater(lane * X, tower(row), true, false);
       jump = null;
       message(why + " · Returning to signal " + checkpoint / 5);
     }
@@ -1069,6 +1201,7 @@
             fail("Splash");
             return;
           }
+          disturbWater(lane * X, tower(row), false, row % 5 === 0);
           eject(lane * X, tower(row), row % 5 === 0);
           if (row % 5 === 0) {
             checkpoint = row;
@@ -1176,6 +1309,7 @@
             distance * Math.cos(a),
           ]);
         });
+      animateWater(z);
       movePlayer([x, y + 0.035 * Math.sin(4 * t), z]);
       patrols.forEach((move, i) => move(bot(sentries[i], t)));
       for (const { id, r } of portals)
@@ -1288,6 +1422,7 @@
                 roughness: 0.27,
                 distortion: 0.014,
                 tolerance: 0.14,
+                clipBias: 0.12,
               }
             : undefined,
         sun: [0.52, 0.57, -0.98],

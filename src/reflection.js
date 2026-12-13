@@ -10,23 +10,29 @@ export function prepareReflection(options) {
   if (!options || typeof options !== "object" || Array.isArray(options))
     throw TypeError("Expected reflection options");
   const {
+    cache = false,
     height = 0,
     scale = 0.5,
     strength = 0.65,
     roughness = 0.18,
     distortion = 0.018,
     tolerance = 0.06,
+    clipBias,
     maxBytes = 64 * 1024 * 1024,
   } = options;
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
     throw RangeError("Invalid reflection maxBytes");
+  if (typeof cache !== "boolean") throw RangeError("Invalid reflection cache");
   return Object.freeze({
+    cache,
     height: range(height, -1e6, 1e6, "height"),
     scale: range(scale, 0.125, 1, "scale"),
     strength: range(strength, 0, 1, "strength"),
     roughness: range(roughness, 0, 1, "roughness"),
     distortion: range(distortion, 0, 0.5, "distortion"),
     tolerance: range(tolerance, 0.0001, 10, "tolerance"),
+    clipBias: clipBias === undefined ? Math.min(0.01, tolerance * 0.4) :
+      range(clipBias, 0, 10, "clipBias"),
     maxBytes,
   });
 }

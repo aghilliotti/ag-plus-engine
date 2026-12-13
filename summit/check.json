@@ -1,5 +1,5 @@
 {
-  "version": "10.5.0",
+  "version": "10.8.0",
   "browser": "158.0.8127.0",
   "viewport": [
     640,
@@ -87,7 +87,7 @@
       "textureBytes": 2754700,
       "maxPixelError": 13.70565034938545,
       "zoom": 1,
-      "treeBytes": 1930880,
+      "treeBytes": 1948160,
       "bufferBytes": 5470080
     }
   ],

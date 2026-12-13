@@ -37,8 +37,14 @@ def run(browser,gpu,software=False):
         assert picture!=page.evaluate("document.querySelector('canvas').toDataURL()")
         page.keyboard.press("ArrowDown")
     else:
-        assert start["stats"]["reflectionBytes"] > 0 and start["stats"]["reflectionDrawCalls"] > 0
-        assert start["stats"]["reflectionTriangles"] > 120000 and page.locator("#ultra").is_visible()
+        assert start["stats"]["reflectionBytes"] > 0 and start["mirror"]["draws"] > 0
+        assert start["stats"]["reflectionReused"] and start["stats"]["reflectionDrawCalls"] == 0
+        assert (start["mirror"]["captures"],start["mirror"]["reuses"]) == (1,7), start["mirror"]
+        # The 10.7 full submission drew every opaque triangle (132,839).
+        # Keep the visible vault but skip instances outside the reflected frustum.
+        assert 0 < start["mirror"]["triangles"] < 132839, start["stats"]
+        assert page.locator("#ultra").is_visible()
+        print("Reflected triangles", "WebGPU" if gpu else "WebGL 2", start["mirror"]["triangles"], flush=True)
         assert start["stats"]["temporalSamples"]==8 and start["stats"]["irradianceBytes"]==0
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight")
     assert start["grid"]["lit"]>1000
@@ -74,12 +80,13 @@ def run(browser,gpu,software=False):
         peak=ready()
         assert peak["quality"]=="ultra" and peak["gpu"]==gpu and peak["hdr"], peak
         assert peak["stats"]["reflectionBytes"] > start["stats"]["reflectionBytes"]
-        assert peak["stats"]["reflectionTriangles"] == start["stats"]["reflectionTriangles"]
+        assert peak["mirror"] == start["mirror"], peak["mirror"]
+        assert peak["stats"]["reflectionReused"] and peak["stats"]["reflectionTriangles"] == 0
         assert peak["turns"]==start["turns"]
         ultra=peak["stats"]
     print("LUX", "CPU" if software else "WebGPU" if gpu else "WebGL 2","solved, reset and lighting switched",flush=True)
     page.close()
-    return dict(gpu=gpu,software=software,ultra=ultra,standard=start["stats"],initial=start["grid"],after=final["grid"],moves=final["moves"],hdr=start["hdr"],samples=start["stats"].get("temporalSamples",1),softwareFrame=start["stats"] if software else None)
+    return dict(gpu=gpu,software=software,ultra=ultra,standard=start["stats"],mirror=start["mirror"],ultraMirror=peak["mirror"] if ultra else None,initial=start["grid"],after=final["grid"],moves=final["moves"],hdr=start["hdr"],samples=start["stats"].get("temporalSamples",1),softwareFrame=start["stats"] if software else None)
 
 if __name__=="__main__":
     files=["ag-native.js","ag-software.js","examples/Lux.html","examples/lux.js","examples/vault-geometry.js","benchmarks/lux.py"]

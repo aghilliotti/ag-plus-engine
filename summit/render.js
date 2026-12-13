@@ -7,6 +7,8 @@ uniform vec3 eye;
 uniform vec2 lens,resolution;
 uniform sampler2D noiseMap;
 uniform float flip,time,night;
+// Cloud cover, precipitation, elapsed seconds and available daylight.
+uniform vec4 weather;
 float noise2(vec2 p){return texture(noiseMap,(p+.5)/256.).r;}
 float fbm(vec2 q){
  float v=noise2(q)*.51;
@@ -15,12 +17,45 @@ float fbm(vec2 q){
  return v;
 }
 const vec3 sun=vec3(.318,.312,.895);
+// Project both the view and the incident light onto the same cloud deck.
+vec2 cloudUV(vec3 p,vec3 dir){
+ vec2 xz=p.xz+dir.xz*(max(0.,2500.-p.y)/max(.046,dir.y));
+ return (xz-vec2(19.,6.)*weather.z)*vec2(.00085,.0014);
+}
+float cloudField(vec2 q){
+ mat2 r=mat2(1.66,1.21,-1.21,1.66);
+ return .57*noise2(q)+.29*noise2(r*q)+.14*noise2(r*r*q);
+}
+float cover(float field){
+ float threshold=mix(.91,.13,weather.x);
+ return smoothstep(threshold-.14,threshold+.12,field)*smoothstep(0.,.14,weather.x);
+}
+float sunlight(vec3 p){
+ float shadow=cover(cloudField(cloudUV(p,sun)));
+ return (1.-.74*shadow)*(1.-.68*weather.y)*mix(.32,1.,weather.w);
+}
 vec3 mist(vec3 ray){
  float glow=pow(max(0.,dot(ray,sun)),6.);
- return mix(mix(vec3(.43,.62,.75),vec3(1.,.676,.44),glow),vec3(.073,.179,.274)+glow*.07,night);
+ vec3 horizon=mix(vec3(.43,.62,.75),vec3(1.,.676,.44),glow);
+ horizon=mix(vec3(.46,.33,.37)+glow*vec3(.44,.15,.03),horizon,weather.w);
+ horizon=mix(horizon,vec3(.43,.51,.58)*(.58+.42*weather.w),.34*weather.x+.66*weather.y);
+ return mix(horizon,vec3(.073,.179,.274)+glow*.07,night);
+}
+vec3 atmosphere(vec3 c,vec3 ray,float dist,float altitude){
+ float density=.00019+.00007*weather.x+.0004*weather.y;
+ float air=dist*density*exp(-altitude*.00068);
+ float valley=exp(-abs(altitude-174.-135.*weather.y)*.005)*smoothstep(525.,3000.,dist);
+ float fog=1.-exp(-air-valley*(.34+.55*weather.y));
+ c=mix(c,mist(ray),fog);
+ float shaft=(1.-night)*(1.-weather.y)*weather.w*(1.-.8*weather.x);
+ return c+shaft*vec3(1.,.54,.23)*.019/(distance(ray,sun)+.06);
 }
 vec3 sky(vec3 ray){
  float h=max(.0,ray.y);
+ vec2 uv=cloudUV(eye*vec3(1.,flip,1.),ray);
+ float field=cloudField(uv);
+ float billow=fbm(uv*5.2+field*1.7);
+ float cloud=cover(field+.34*(billow-.5))*smoothstep(.025,.17,h);
  if(night>.5){
    vec3 c=mix(mist(ray),vec3(.006,.012,.052),smoothstep(0.,.65,h));
    vec2 p=ray.xy/(.07+abs(ray.z));
@@ -35,16 +70,20 @@ vec3 sky(vec3 ray){
    float y=p.y-crest;
    float ribbon=(.4+.6*noise2(vec2(wave*220.+time*.85,time*.22)))*exp(-abs(y)*mix(43.,6.,smoothstep(-.03,.0,y)));
    c+=mix(vec3(.01,.79,.54),vec3(.56,.11,.78),smoothstep(0.,.23,y))*ribbon*smoothstep(.02,.2,h);
-   return c;
+   return mix(c,vec3(.041,.079,.135)*(.72+billow*.6),cloud*.88);
  }
  float a=distance(ray,sun);
- vec3 c=mix(mist(ray),vec3(.018,.162,.34),1.-exp(-2.48*h));
- vec2 uv=ray.xz/(h+.031);
- float cloud=fbm(uv*vec2(1.85,4.)+vec2(time*.018,3.));
- float streak=fbm(uv*vec2(2.4,12.)+time*.021);
- c=mix(c,mix(vec3(.53,.6,.71),vec3(1.05,.9,.73),smoothstep(.37,.7,cloud)),smoothstep(.4,.72,.65*cloud+.35*streak)*smoothstep(.07,.24,h)*.93);
- c+=vec3(1.,.58,.26)*(.032/(a+.02)+.22*exp(-a*8.));
- c+=vec3(1.65,1.25,1.)*(1.-smoothstep(.018,.021,a));
+ vec3 zenith=mix(vec3(.044,.069,.16),vec3(.018,.162,.34),weather.w);
+ vec3 c=mix(mist(ray),zenith,1.-exp(-2.48*h));
+ float edge=1.-smoothstep(.35,1.,cloud);
+ float silver=exp(-3.8*a)*(1.-weather.y);
+ vec3 shade=mix(vec3(.58,.66,.78),vec3(.22,.286,.364),weather.y);
+ vec3 top=mix(shade,vec3(1.04,.925,.82),smoothstep(.32,.78,billow)*(1.-.81*weather.y));
+ top+=vec3(1.,.72,.45)*edge*(.13+silver);
+ c=mix(c,top*(.54+.46*weather.w),cloud);
+ float light=(1.-.96*cloud)*(1.-weather.y)*(.55+.45*weather.w);
+ c+=light*vec3(1.,.58,.26)*(.032/(a+.02)+.22*exp(-a*8.));
+ c+=light*vec3(1.65,1.25,1.)*(1.-smoothstep(.018,.021,a));
  return c;
 }
 vec4 grade(vec3 c){
@@ -84,66 +123,75 @@ void main(){
  float grit=fbm(st*.33);
  float bands=fbm(vec2(P.x*.02+P.z*.013,P.y*.12+P.z*.043+2.*macro));
  float block=fbm(st*.008+macro);
+ // Fade fine strata when a pixel spans several metres of scree.
+ float detail=1.-smoothstep(.8,4.,length(fwidth(st)));
+ grit=mix(.5,grit,detail);
  float m=macro*.6+grit*.4;
+ float seams=abs(fract(P.y*.041+P.z*.011+bands*.76+macro*.4)-.5);
+ float cleft=(1.-smoothstep(.026,.14,seams))*detail*(1.-smoothstep(.39,.78,N.y));
  vec3 normal=normalize(N+vec3((macro-.5)*.52,(bands-.52)*.38,(grit-.5)*.75));
  float sunlit=max(0.,dot(normal,sun))*(1.-smoothstep(.02,1.,S.w));
  float snow=smoothstep(388.,680.,P.y+420.*(block-.48)+290.*(macro-.47))*smoothstep(.29,.66,normal.y+.52*(macro-.5)+.24*(bands-.5));
  vec3 rock=mix(vec3(.056,.064,.079),vec3(.405,.325,.264),smoothstep(.18,.86,.32*macro+.54*bands+.14*grit));
+ rock*=1.-.39*cleft;
  float grass=(1.-smoothstep(194.,540.,P.y+block*80.))*smoothstep(.52,.79,normal.y+.29*(grit-.5));
  vec3 ground=mix(rock,mix(vec3(.014,.071,.064),vec3(.27,.298,.123),smoothstep(.34,.76,block+.55*(grit-.48))),grass);
  vec3 base=mix(ground,vec3(.89,.945,1.)*(.92+.18*grit),snow);
  sunlit+=.47*smoothstep(.47,.96,normal.x+.35*normal.y)*smoothstep(390.,940.,P.y);
- vec3 indirect=vec3(.31,.47,.67)*(.52+.5*normal.y);
+ float direct=sunlight(P);
+ sunlit*=direct;
+ float wet=(1.-snow)*max(weather.y,1.-smoothstep(0.,4.,P.y));
+ base*=1.-.25*wet;
+ vec3 indirect=mix(vec3(.31,.47,.67),vec3(.54,.61,.71),weather.x)*(.57+.48*normal.y);
+ indirect*=.62+.38*weather.w;
  vec3 c=base*(indirect+vec3(1.82,.92,.46)*sunlit);
- c+=.036*vec3(1.,.71,.45)*pow(1.-max(.0,dot(normal,-V)),3.);
+ c+=direct*.036*vec3(1.,.71,.45)*pow(1.-clamp(dot(normal,-V),0.,1.),3.);
  c*=.92+.17*m;
  c*=mix(1.17,.64,map.b)*mix(.78,1.21,map.a);
- c+=vec3(.15,.19,.23)*snow*pow(max(.0,dot(reflect(V,normal),sun)),26.);
+ float glint=pow(max(.0,dot(reflect(V,normal),sun)),26.);
+ c+=direct*glint*(vec3(.15,.19,.23)*snow+vec3(.34,.29,.24)*wet);
+ c+=wet*.095*vec3(.53,.7,.85)*pow(1.-clamp(dot(normal,-V),0.,1.),3.);
  if(night>.5)c=base*(vec3(.19,.31,.51)+vec3(.25,.42,.55)*sunlit)+vec3(.01,.015,.035);
- float fog=1.-exp(-dist*.000216*exp(-P.y*.00065));
- float valley=exp(-abs(P.y-174.)*.005)*smoothstep(525.,3000.,dist);
- c=mix(c,mist(V),min(.96,fog+.27*valley));
- c+=(1.-night)*vec3(1.,.54,.23)*.019/(distance(V,sun)+.06);
- outColor=grade(c);
+ outColor=grade(atmosphere(c,V,dist,P.y));
 }`;
 const firV = `
 layout(location=0) in vec4 tree;
 layout(location=1) in float shade;
 out vec2 branch;
 out vec4 tint;
-out float altitude;
+out vec3 world;
 void main(){
  float edge=float(gl_VertexID&1)*2.-1., y=float((gl_VertexID>>1)&1);
  branch=vec2(edge,y);
  vec3 D=tree.xyz-eye*vec3(1.,flip,1.);
  vec3 side=normalize(vec3(D.z,0.,-D.x));
  float seed=fract(tree.x*.43+tree.z*.35);
- vec3 p=tree.xyz+tree.w*(side*(edge*.285+.024*y*y*sin(time*1.2+seed*9.))+vec3(0.,1.16*y-.16,0.));
+ vec3 p=tree.xyz+tree.w*(side*(edge*.285+(.017+.032*weather.y)*y*y*sin(time*1.2+seed*9.+tree.x*.025))+vec3(0.,1.16*y-.16,0.));
  vec3 q=transpose(view)*(p*vec3(1.,flip,1.)-eye);
  gl_Position=vec4(q.xy/lens,1.00016668*q.z-2.00016668,q.z);
- altitude=p.y;
+ world=p;
  tint=vec4(length(D),seed,shade,dot(side,vec3(.318,.312,.895)));
 }`;
 const firF = `
 in vec2 branch;
 in vec4 tint;
-in float altitude;
+in vec3 world;
 out vec4 outColor;
 void main(){
  float y=branch.y,x=branch.x;
  float twigs=noise2(vec2(tint.y*128.+x*4.,y*58.));
- float width=(1.-y)*(.62+.38*fract(y*11.+tint.y)+.45*(twigs-.4));
+ float tier=fract(y*(9.+4.*tint.y)+.14*abs(x)+.18*twigs);
+ float width=(1.-y)*(.58+.42*tier+.45*(twigs-.4));
  if(abs(x)>max(.022,width*smoothstep(.11,.32,y)))discard;
  vec3 ray=normalize(view*vec3((gl_FragCoord.xy/resolution*2.-1.)*lens,1.))*vec3(1.,flip,1.);
  vec3 c=mix(vec3(.009,.037,.049),vec3(.085,.182,.135),y*(twigs+.4));
- c+=vec3(.43,.276,.073)*(1.-tint.z)*max(0.,.28+x*tint.w)*y;
+ float direct=sunlight(world);
+ c*=mix(.74,1.18,tier)*(.69+.31*weather.w);
+ c=mix(vec3(.099,.062,.045),c,smoothstep(.12,.22,y));
+ c+=direct*vec3(.43,.276,.073)*(1.-tint.z)*max(0.,.28+x*tint.w)*y;
  c*=.55+tint.y*.75;
  c*=1.-.65*night;
- float fog=1.-exp(-tint.x*.000216*exp(-altitude*.00065));
- float valley=exp(-abs(altitude-174.)*.005)*smoothstep(525.,3000.,tint.x);
- c=mix(c,mist(ray),min(.96,fog+.27*valley));
- c+=(1.-night)*vec3(1.,.54,.23)*.019/(distance(ray,sun)+.06);
- outColor=grade(c);
+ outColor=grade(atmosphere(c,ray,tint.x,world.y));
 }`;
 const screen = `
 out vec2 uv;
@@ -162,16 +210,30 @@ void main(){
  }
  vec3 p=eye-ray*(eye.y/ray.y);
  vec2 q=p.xz*vec2(.054,.38);
- vec2 rip=vec2(fbm(q+time*.51),fbm(q*.59-time*.21))-.5;
- vec3 r=texture(mirror,uv+rip*vec2(.009,.034)*smoothstep(.01,.16,-ray.y)).rgb;
- vec3 c=mix(vec3(.004,.365,.39)+rip.y*.11,r,.14+.68*pow(1.+ray.y,2.));
- if(night>.5)c=mix(vec3(.006,.096,.147),r,.77);
- c+=(1.-night)*vec3(1.,.81,.56)*1.8*pow(max(0.,dot(normalize(ray*vec3(1.,-1.,1.)+vec3(rip.x*.07,rip.y*.32,0.)),sun)),1400.);
- outColor=grade(c);
+ float t=weather.z;
+ float wind=.75+.38*weather.x+.85*weather.y;
+ vec2 rip=vec2(fbm(q+vec2(t*.51,t*.18)),fbm(q*.59-vec2(t*.21,t*.39)))-.5;
+ // Rain ripples vanish beyond the distance where they can be resolved.
+ float detail=1.-smoothstep(.18,1.3,length(fwidth(q)));
+ vec2 drops=vec2(noise2(q*5.+t*4.),noise2(q.yx*7.-t*5.))-.5;
+ rip=(rip*wind+weather.y*.35*drops*detail)*smoothstep(.003,.08,-ray.y);
+ float direct=sunlight(p);
+ vec3 r=texture(mirror,uv+rip*vec2(.012,.036)).rgb;
+ vec3 n=normalize(vec3(rip.x*.16,1.,rip.y*.27));
+ float fresnel=.08+.82*pow(1.-clamp(dot(-ray,n),0.,1.),4.);
+ vec3 deep=mix(vec3(.008,.265,.309),vec3(.051,.153,.179),weather.y);
+ deep*=.58+.56*direct+.34*rip.y;
+ vec3 c=mix(deep,r,fresnel);
+ if(night>.5)c=mix(vec3(.006,.096,.147),r,.48+.5*fresnel);
+ float glint=max(0.,dot(reflect(ray,n),sun));
+ c+=(1.-night)*direct*vec3(1.,.81,.56)*1.8*pow(glint,1400./wind);
+ // The reflected scene already includes aerial perspective.
+ float veil=(1.-fresnel)*(1.-exp(-length(p-eye)*(.0001+.00027*weather.y)));
+ outColor=grade(mix(c,mist(ray),veil));
 }`;
 export function createView(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
-  if (!gl) throw Error("WebGL 2 is required");
+  if (!gl) throw new DOMException("Summit requires WebGL 2.", "NotSupportedError");
   function pipeline(v, f) {
     const p = gl.createProgram();
     for (const [type, source] of [
@@ -206,6 +268,7 @@ export function createView(canvas) {
       "page",
       "atlas",
       "night",
+      "weather",
     ])
       u[name] = gl.getUniformLocation(p, name);
     return u;
@@ -333,13 +396,14 @@ export function createView(canvas) {
       gl.deleteVertexArray(vao);
       gl.deleteBuffer(b);
     },
-    draw(tiles, { eye, yaw, pitch, time, night, zoom }, texture) {
+    draw(tiles, { eye, yaw, pitch, time, night, zoom, weather }, texture) {
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
       gl.activeTexture(gl.TEXTURE0);
       const w = canvas.width,
         h = canvas.height;
       if (width !== w >> 1 || height !== h >> 1) resize(w >> 1, h >> 1);
+      const conditions = weather ?? [0.38, 0, time, 1];
       const m = basis(yaw, pitch),
         ty = Math.max(0.45, (0.415 * h) / w) / zoom,
         tx = (ty * w) / h,
@@ -355,6 +419,7 @@ export function createView(canvas) {
           gl.uniform1i(u.noiseMap, 1);
           gl.uniform1i(u.atlas, 2);
           gl.uniform1f(u.night, night);
+          gl.uniform4fv(u.weather, conditions);
           gl.uniform1i(u.mirror, 0);
           gl.uniformMatrix3fv(u.view, false, m);
           gl.uniform2f(u.lens, tx, ty);

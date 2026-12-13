@@ -2,9 +2,9 @@
   "lux": {
     "sources": {
       "examples/Lux.html": "2c2f33df3ada3bd86654ad1ac76a64618e06238a3fed3157a5c551620e40a9bd",
-      "examples/lux.js": "50e5b32c6a660d2787d93683219768ba07d682ed158df54baed579753c57ad53",
+      "examples/lux.js": "fcce9269660ee7037e7104578874ff9901c6dad417020ce928deeb62498596d4",
       "examples/vault-geometry.js": "f300248b5cdf9ef5d4b23fe350338cf81d2df5a10cd3099df8c6de9eea18f151",
-      "dist/ag-native.js": "4cacdc98e0ce8593aedc0ac45db2b86351238a9b0da2c402ba96064ca699af74",
+      "dist/ag-native.js": "d2114fa47072e2f6a75beb467605e3a5015085db099cf49c4cb60bdec25ac4ee",
       "dist/ag-software.js": "ec9d254d334e9c27b6dd8d2d6f515c72526303e605d9bbba08acc2b321ca984b",
       "tools/film/lux.py": "41dcedada8c4fac37c2164aa4f8b9db80ef3c329daace553bdc9d8dc60fb505f"
     },
@@ -15,22 +15,50 @@
   },
   "tidefall": {
     "sources": {
-      "dist/Eden.html": "269686111c314f6eb5d44131e4f1690ee03c6d6397bbc9021715e542f880dc10",
+      "dist/Eden.html": "eb19b92c219e036089b24ef1840a0898f078c95d4fc60987e2fcc3c734e20ee4",
       "tools/film/tide.py": "caa33df97566ac4198b2492de6670ccf2de2f4732cda70842c80cd709ad77131"
     },
     "assets": {
-      "tide.jpg": "24a633e4a0b5b5af2173fe834936078a6d17314039960279a2652765e402baef",
-      "thumb-tide.jpg": "270f353478daf913ccb812bd7011c6b203f7ba70a46b9575d711d595909b16af",
-      "tide.mp4": "60737f06efeafa2a629ca83ac071508f94d61471cfc1cd0d96e1acc1b41d6423"
+      "tide.jpg": "004a090006b85e5a84fe494591ab9dd95f53b7eb9ae8bb130426b820615fe2ed",
+      "thumb-tide.jpg": "5058eb82810c38ab2268ab235761e172a62e11a9d515789b46cfed901a7f1d12",
+      "tide.mp4": "d1d25d73b286c33f1426bb9cc9cc2e4aea67d95a61560c2459837c59d5f2d028"
     }
   },
   "summit": {
     "sources": {
-      "dist/Summit.html": "8cea20a4dbe0c2ab18a00772ab888ca44f869dd8501e1cf9cbfcbafa0d74e227",
-      "summit/capture.py": "acb74cdc2a73c0987ad214765300614a6e714a48b3fa4d18bb716af3f5d89114"
+      "dist/Summit.html": "f324070b1d4ab5ab013fc95eeb632403b18ad7cd64c1b5e74b356f2e65b690a0",
+      "summit/capture.py": "acb74cdc2a73c0987ad214765300614a6e714a48b3fa4d18bb716af3f5d89114",
+      "tools/film/summit.py": "e991dc3398a1fb0dbd15682a011dd4d3107c3911d65d116681d194dc2ffcf3ae"
     },
     "assets": {
-      "summit.jpg": "d44cb9b9f4ea1e35d3e30ce711684f88ecc535a9946ee2ce12e6d871ca6dfc99"
+      "summit.jpg": "90f1137a0c98a61c79ffbe47ee8967dc9dc710c241bf63e8aa1a398c7697ac46",
+      "summit.mp4": "88925a75b6bf302572a9d433d79623004865dea9b588e23cf4160b50e04f3a0c"
+    }
+  },
+  "arcade": {
+    "sources": {
+      "dist/Summit.html": "f324070b1d4ab5ab013fc95eeb632403b18ad7cd64c1b5e74b356f2e65b690a0",
+      "dist/Eden.html": "eb19b92c219e036089b24ef1840a0898f078c95d4fc60987e2fcc3c734e20ee4",
+      "dist/ag-native.js": "d2114fa47072e2f6a75beb467605e3a5015085db099cf49c4cb60bdec25ac4ee",
+      "dist/ag-plus.js": "fe9ea6f82908c63f4cfd842b5a8e63445f600a1f552e0d6b9ec7de5b1592659b",
+      "dist/ag-software.js": "ec9d254d334e9c27b6dd8d2d6f515c72526303e605d9bbba08acc2b321ca984b",
+      "examples/Lux.html": "2c2f33df3ada3bd86654ad1ac76a64618e06238a3fed3157a5c551620e40a9bd",
+      "examples/lux.js": "fcce9269660ee7037e7104578874ff9901c6dad417020ce928deeb62498596d4",
+      "examples/vault-geometry.js": "f300248b5cdf9ef5d4b23fe350338cf81d2df5a10cd3099df8c6de9eea18f151",
+      "examples/Beacon.html": "03d243c133f3bc4bab7242d47af6c273882eef4ebe814236e086bdc52affc228",
+      "examples/mesh-gpu.html": "53bd3450956904e89be33b1fdd22f385302fe65fd29dba38c408abfe5ab66bcb",
+      "tools/arcade.html": "489630537da2e2adadf1e4ebf9ce3639b7a0741b70b68d7eae91d1d1d23ee5e1",
+      "tools/arcade.json": "fdda49ef17621a086dba5e019b98c8f8cc181ea42576863a2919d34d030c8df8",
+      "tools/pack-showcase.mjs": "0ab9f2fc2ac965f1c17421cde8f8640da71f830bbbdaae35c07bae1af949e4da",
+      "tools/pack-arcade.mjs": "dfa715b22386637b26badd04ae0e612093136c661267bfe052c670df40084c40",
+      "tools/film/arcade.py": "c439e82179e94d3cc5fb7ac2910bed9e796ea5f5f1618e819ba0bc75ddfc8a7f",
+      "docs/captures/rain-alpine.jpg": "167bad9f1eaf7cf123a24c32ada2b4490041c1bbd9b45f318bf6f2ec91519d23",
+      "docs/captures/summit-alpine.jpg": "a440367a12bd11604f5bf51def951da9c25b15e3d7cbbddf654f5a2bc4948f4e"
+    },
+    "assets": {
+      "alpine-lux.jpg": "86851c02f7144cbd0617cef721d315bd60c690d3d75f216cc68b80a7d1690476",
+      "alpine-iris.jpg": "8a5106d3b7cf465c670be797038a687a2ba6a8254428abe64b91944cf14b49bc",
+      "alpine-beacon.jpg": "d6ace3c7336496c56db67e7035b7206336ebfb8f6ecd8c3582c8c43450b916a2"
     }
   },
   "manta": {
@@ -45,18 +73,18 @@
   },
   "beacon": {
     "sources": {
-      "examples/Beacon.html": "4da6301927ef83d3ad2ebef8947ce1aefce89faea928476bde56e94c5156e731",
-      "dist/ag-plus.js": "2f53b740b05371ebc7d740f6a869e2a5951e26e9b60df5d0d5a8af21397f8609",
+      "examples/Beacon.html": "03d243c133f3bc4bab7242d47af6c273882eef4ebe814236e086bdc52affc228",
+      "dist/ag-plus.js": "fe9ea6f82908c63f4cfd842b5a8e63445f600a1f552e0d6b9ec7de5b1592659b",
       "tools/film/native-demos.py": "796184401d1d5426477e51e504b76780ac63486935a53814ea66669f57832246"
     },
     "assets": {
-      "beacon.jpg": "4c05ec034032a4fc14feec4e1fdf735857d34d14d835f9e6e1fb817341836d27"
+      "beacon.jpg": "bb9dcc027331fbb3b47e366af72280e96594783b359b0370be667712d8b3b89e"
     }
   },
   "iris": {
     "sources": {
-      "examples/mesh-gpu.html": "b11d0be8d0fc9ba42480090404f852600569f0ad2579049ff6daf09303fca326",
-      "dist/ag-plus.js": "2f53b740b05371ebc7d740f6a869e2a5951e26e9b60df5d0d5a8af21397f8609",
+      "examples/mesh-gpu.html": "53bd3450956904e89be33b1fdd22f385302fe65fd29dba38c408abfe5ab66bcb",
+      "dist/ag-plus.js": "fe9ea6f82908c63f4cfd842b5a8e63445f600a1f552e0d6b9ec7de5b1592659b",
       "tools/film/native-demos.py": "796184401d1d5426477e51e504b76780ac63486935a53814ea66669f57832246"
     },
     "assets": {

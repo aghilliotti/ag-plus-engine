@@ -9,6 +9,8 @@ import { sky } from "./sky.js";
 const base = `#version 300 es
 precision highp float;precision highp int;
 uniform float uTime,uCharge,flip,elapsed;
+// Cloud coverage, rainfall, elapsed seconds and daylight.
+uniform vec4 agWeather;
 uniform int mask,uPearls;
 #ifdef AG_TIDE
 const float uTide=1.;
@@ -50,9 +52,62 @@ const screen =
   `
 in vec2 uv;out vec4 color;
 vec3 ray(){return normalize(view*vec3((uv*2.-1.)*fov,1.))*vec3(1,flip,1);}`;
+// Low clouds occupy a horizontal sheet below the high cirrus. Evaluate its
+// optical depth in world coordinates, both from the eye and toward the sun.
+// The two broad octaves also drive shadows, without another shadow texture.
+const banks = `
+vec2 agCloudUV(vec3 P,vec3 D){
+ float scale=mix(1.,5.,uFlight);
+ vec2 hit=P.xz+D.xz*max(0.,49.*scale-P.y)/max(.07,D.y);
+ return (hit/(26.*scale)+vec2(.047,-.019)*agWeather.z+vec2(7.23,24.61))/256.;
+}
+float agDensity(vec2 q){
+ float a=textureLod(noiseMap,q,0.).r;
+ #ifndef AG_FAST
+ float b=textureLod(noiseMap,mat2(1.8,1.14,-1.14,1.8)*q,0.).g;
+ a=mix(a,b,.32);
+ #endif
+ return a-.87+.68*agWeather.x;
+}
+float agTransmission(vec3 P){
+ if(agWeather.x<=0.)return 1.;
+ float depth=agDensity(agCloudUV(P,light));
+ float occlusion=smoothstep(-.12,.22,depth)*smoothstep(0.,.28,agWeather.x);
+ return 1.-occlusion*(.56+.22*agWeather.y);
+}
+`;
+// Composite in front of the planet but behind distant ridges. Keep the
+// original high clouds visible through breaks in the low deck.
+const cloudSky = `
+vec3 agCloudLight(vec3 c,vec3 d){
+ if(agWeather.x<=0.||d.y<=.055)return c;
+ vec2 q=agCloudUV(eye*vec3(1.,flip,1.),d);
+ float depth=agDensity(q);
+ #ifndef AG_FAST
+ vec2 drift=vec2(.00031,.00014)*agWeather.z;
+ depth+=.16*(textureLod(noiseMap,q*5.4+drift,0.).b-.5);
+ depth+=.075*(textureLod(noiseMap,q*12.7+drift,0.).a-.5);
+ #endif
+ float mass=max(0.,depth+.085);
+ float alpha=(1.-exp(-mass*6.8))*smoothstep(.055,.22,d.y)*smoothstep(0.,.28,agWeather.x);
+ float forward=pow(clamp(dot(d,light),0.,1.),14.);
+ float sunward=textureLod(noiseMap,q+light.xz*(.39/256.),0.).r;
+ float rim=exp(-max(0.,mass+.33*(sunward-.5))*5.5);
+ vec3 fill=mix(vec3(.26,.38,.49),vec3(.053,.092,.16),smoothstep(.02,.55,mass));
+ vec3 silver=vec3(1.46,1.16,.83)*(.64+2.35*forward)*rim;
+ vec3 bank=fill+silver*(1.-.63*agWeather.y);
+ bank=mix(vec3(.079,.065,.16)+.13*bank,bank,agWeather.w*(1.-uCharge));
+ return mix(c,bank,alpha);
+}
+`;
+const weatherSky = sky
+  .replace("c=skyClouds(c,d,glare);", "c=agCloudLight(skyClouds(c,d,glare),d);")
+  .replace("c=skyPlanet(c,rd);", "c=agCloudLight(skyPlanet(c,rd),rd);");
 export const background =
   screen +
-  sky +
+  banks +
+  cloudSky +
+  weatherSky +
   weather +
   stormSky +
   `
@@ -100,6 +155,7 @@ void main(){
  gl_Position=project(p);
 }`;
 const shade =
+  banks +
   weather +
   `
 float sun(vec3 p){
@@ -189,10 +245,28 @@ void main(){
    lit=vec3(2.6,1.26,.57)+ion()*2.;
    albedo*=vec3(.57,.73,.83);
  }
+ // Rain collects on upward-facing surfaces. The noise already sampled
+ // for albedo breaks the film into dry islands and runoff.
+ float film=0.;
+ if(agWeather.y>0.&&(m<=2||m==4||m==15)){
+   float pool=smoothstep(.23,.91,N.y+.37*(pat-.5));
+   film=agWeather.y*(.26+.74*pool)*clamp(.91+.43*grain.z,.52,1.);
+   albedo*=mix(vec3(1.),vec3(.59,.69,.74),film);
+   rough=mix(rough,min(rough,m==2?.19:.12),film);
+ }
+ lit*=agTransmission(p);
  vec3 diffuse=albedo*mix(vec3(.12,.19,.23),vec3(.51,.71,.87),.5+.5*N.y);
  vec3 c=diffuse*(.55+.45*smoothstep(-.05,1.2,p.y));
  c+=agDirect(albedo,metal,rough,N,v,light)*shadow*lit;
  if(m==2)c+=albedo*shadow*lit*(.22+.48*pow(max(0.,dot(-v,light)),4.))*(.35+abs(dot(N,light)));
+ #ifndef AG_FAST
+ if(film>0.){
+   float grazing=1.-clamp(dot(v,N),0.,1.);
+   float skyView=smoothstep(-.12,.68,reflect(-v,N).y);
+   vec3 overcast=mix(vec3(.06,.09,.22),vec3(.42,.61,.78),agWeather.w);
+   c+=film*skyView*overcast*(.035+.57*pow(grazing,5.));
+ }
+ #endif
  if(m==3)c=b*2.2;
  if(m>=6&&m<=9)c=b*(m==6?1.7+uCharge*4.:4.)*(1.+.2*sin(uTime*3.+p.y*4.));
  if(m==5)c+=b*pow(1.-max(0.,dot(v,N)),3.)*.7;
@@ -232,7 +306,10 @@ export const opaque = material.replace(
 export const water =
   screen +
   shade +
-  ocean +
+  ocean.replace(
+    "float shadow=mix(sun(p),.85,smoothstep(60.,135.,t));",
+    "float shadow=mix(sun(p),.85,smoothstep(60.,135.,t))*agTransmission(p);",
+  ) +
   `
 void main(){
  vec3 d=ray();if(d.y>=-.001)discard;
@@ -267,10 +344,24 @@ void main(){
  w.y+=.16*sin(1.9*p.x+4.4*p.z+uTime*1.4);
  w+=vec2(.05,.13)*sin(2.3*p.x-5.4*p.z+uTime*2.1+w.y);
  #endif
+ #ifndef AG_FAST
+ // Expand a short-lived capillary ring at each seeded impact. The gradient
+ // perturbs both the reflection and the sun lobe, fading before aliasing.
+ if(agWeather.y>0.&&t<15.){
+   vec2 cellUV=p.xz*2.45;
+   vec3 drop=textureLod(noiseMap,(floor(cellUV)+.5)/256.,0.).rgb;
+   vec2 radial=fract(cellUV)-.5-.35*(drop.xy-.5);
+   float age=fract(agWeather.z*1.81+drop.z);
+   float phase=length(radial)-.29*age;
+   float wave=sin(phase*79.)*exp(-abs(phase)*29.);
+   float fade=agWeather.y*age*(1.-age)*(1.-smoothstep(4.,15.,t));
+   w+=3.8*fade*wave*radial/max(.01,length(radial));
+ }
+ #endif
  vec3 n=normalize(vec3(.055*w.x,1,.078*w.y));
  float f=.07+.93*pow(1.-clamp(dot(-d,n),0.,1.),3.2);
  vec3 refl=decode(clamp(uv+w*vec2(.011,.032)*min(1.,6./t),.001,.999));
- float s=sun(p);
+ float s=sun(p)*agTransmission(p);
  vec3 bed=mix(vec3(.009,.055,.062),vec3(.024,.29,.235),s)*(.7+noiseAt(p.xz*.02)*.6);
  #ifdef AG_TIDE
  {
@@ -290,7 +381,9 @@ void main(){
 export const post =
   screen +
   weather +
-  rain +
+  // Preserve the lightning clock. Ordinary rain follows the weather clock,
+  // which can be frozen independently for reduced motion.
+  rain.replaceAll("uTime", "(uStorm>0.?uTime:agWeather.z)") +
   radianceGLSL +
   `
 void main(){
@@ -316,6 +409,10 @@ void main(){
  c=mix(c,(decode(uv-.028*r)+decode(uv-.056*r)+decode(uv-.084*r))/3.,intensity*.68);
  }
  if(uStorm>0.)c=gradeStorm(c);
+ else if(agWeather.y>0.){
+   vec2 screenPos=(uv-.5)*vec2(px.x/px.y,1.);
+   c+=agWeather.y*streaks(screenPos,1.)*vec3(.18,.29,.39);
+ }
  #ifdef AG_TIDE
  // Filmic split toning. Retain warm highlights against cool water shadows.
  // Increase local contrast around the sunlit arch and blue-hour reflections.

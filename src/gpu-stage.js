@@ -10,9 +10,10 @@ import {
   reflectionSize,
   reflectionWGSL,
 } from "./reflection.js";
+import { reflectionCache } from "./reflection-cache.js";
 import { gpuPose } from "./scene.js";
 import { prepareLightData } from "./lights.js";
-import { view, lightMatrix, projectBox } from "./stage.js";
+import { view, lightMatrix, projectBox, reflectionTest } from "./stage.js";
 import {
   environmentWGSL,
   gpuEnvironmentBytes,
@@ -451,7 +452,7 @@ fn shade(s:Surface,front:bool)->vec4f {
   let face=${capture ? "-" : ""}cross(dpdy(s.pos),dpdx(s.pos));
   let back=front==(s.flags.x<0.);
   if((back && s.flags.z==0.) || s.flags.w>0.){discard;}
-  ${capture ? "if(s.pos.y<=mirror.settings.x+min(.01,mirror.details.x*.4)){discard;}" : ""}
+  ${capture ? "if(s.pos.y<=mirror.settings.x+mirror.details.y){discard;}" : ""}
   var n=normalize(select(select(s.normal,-s.normal,back),face,s.flags.y>0.));
   let v=normalize(frame.eye-s.pos);
 
@@ -523,6 +524,33 @@ function display(x) {
   );
   return y < 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055;
 }
+// Reuse the edit scratch arrays between scene refreshes. The capture draws
+// a stable visible prefix of each opaque batch. Keep the remaining IDs in
+// the suffix so even a simultaneous shadow update sees every caster.
+function partitionCapture(storage, batches, accepts) {
+  const { edited: order, changed: ids, records } = storage;
+  const box = new Float64Array(6);
+  let dirty = storage.captureDirty;
+  for (const batch of batches) {
+    const { geometry, casterStart, count } = batch;
+    const end = casterStart + count;
+    let front = casterStart,
+      back = end;
+    for (let i = casterStart; i < end; i++) {
+      const id = order[i];
+      // Never reject a deformed GPU pose using its source mesh bounds.
+      if (!geometry.skin) projectBox(box, records[id].matrix, geometry.box);
+      const slot = geometry.skin || accepts(box) ? front++ : --back;
+      if (ids[slot] !== id) {
+        dirty = true;
+        ids[slot] = id;
+      }
+    }
+    batch.captureCount = front - casterStart;
+  }
+  return dirty;
+}
+
 function bounds(positions) {
   const result = [];
   for (let i = 0; i < 3; i++) {
@@ -871,6 +899,7 @@ function stage(
   const buffer = (size, usage) =>
     device.createBuffer({ size, usage: usage | U.COPY_DST });
   const uniform = buffer(frame.byteLength, U.UNIFORM);
+  const cache = mirror?.cache ? reflectionCache() : null;
   const temporal = post?.taa && buffer(80, U.UNIFORM);
   const fullDetail = casters || captures;
   const mirrorData = mirror && new Float32Array(24);
@@ -950,6 +979,7 @@ function stage(
     );
   let fieldRevision;
   const whenLost = device.lost.then(() => {
+    cache?.reset();
     lost = true;
   });
   let initial = (env?.payloadBytes ?? 0) + (fog?.byteLength ?? 0);
@@ -1456,20 +1486,15 @@ function stage(
         edited,
         changed,
       } = storage;
-      if (fullDetail) {
-        // Full-detail IDs are independent of the camera survivor ranges.
-        for (let i = 0; i < count; i++) edited[slots[i].cursor++] = i;
-        if (casters) {
-          const boxes = items.map((item, i) => {
-            const batch = slots[i];
-            if (batch.box) return batch;
-            const box = new Float32Array(6);
-            projectBox(box, item.matrix, batch.geometry.box);
-            return { box };
-          });
-          write(light, lightMatrix(frame.subarray(20, 23), [{ items: boxes }]));
-        }
-        write(storage.casterIDs, edited);
+      if (casters) {
+        const boxes = items.map((item, i) => {
+          const batch = slots[i];
+          if (batch.box) return batch;
+          const box = new Float32Array(6);
+          projectBox(box, item.matrix, batch.geometry.box);
+          return { box };
+        });
+        write(light, lightMatrix(frame.subarray(20, 23), [{ items: boxes }]));
       }
       const words = new Uint32Array(data.buffer);
       // A record retains its identity until a transform or material edit.
@@ -1527,6 +1552,12 @@ function stage(
         }
         write(storage.ids, patches.subarray(0, size));
       } else uploadRanges(models, matrices, 64, edited, edits);
+      if (fullDetail) {
+        // The two scratch arrays are now free until the next prepare().
+        for (let i = 0; i < count; i++) edited[slots[i].cursor++] = i;
+        if (mirror) storage.captureDirty = true;
+        else write(storage.casterIDs, edited);
+      }
     }
     // Copy sources after validating all transforms. Invalid or
     // cross-origin sources may throw synchronously.
@@ -1664,6 +1695,8 @@ function stage(
         : storage.renderGroups;
     let active;
     for (const batch of list) {
+      const count = capture ? batch.captureCount : batch.count;
+      if (!count) continue;
       const geometry = batch.geometry;
       const selected = programs[batch.variant];
       if (active !== selected) {
@@ -1703,15 +1736,23 @@ function stage(
           level.buffer,
           level.indices instanceof Uint16Array ? "uint16" : "uint32",
         );
-        if (direct) pass.drawIndexed(level.indices.length, batch.count);
+        if (capture) {
+          reflectionDrawCalls++;
+          reflectionTriangles += (level.indices.length * count) / 3;
+        }
+        if (direct) pass.drawIndexed(level.indices.length, count);
         else pass.drawIndexedIndirect(storage.args, (batch.index + j) * 20);
       }
     }
   }
-  let resident = 0,
+  let reflectionDrawCalls = 0,
+    reflectionTriangles = 0,
+    resident = 0,
     shadowDirty = false;
   function draw(scene, camera = {}) {
     ready();
+    // Only a successfully submitted draw can leave a reusable capture.
+    const valid = cache?.reset();
     const { width, height } = canvas;
     if (
       ![width, height].every(
@@ -1740,12 +1781,13 @@ function stage(
     check(base);
     const { m, eye } = view(camera, width / height);
     const items = skinning === "gpu" ? scene[gpuPose]() : scene.update();
-    if (collect) {
-      const packed = collect(scene);
+    const packed = collect?.(scene);
+    if (packed) {
       frame.set(packed, 28);
       new Uint32Array(frame.buffer)[25] = packed.length / 12;
     }
     uploaded = scattered = paletteBytes = 0;
+    reflectionDrawCalls = reflectionTriangles = 0;
     if (previous !== scene) post?.reset();
     let refresh = previous !== scene || revision !== scene.revision;
     if (!refresh)
@@ -1798,13 +1840,31 @@ function stage(
     }
     if (mirror) resizeMirror(target);
     const sceneView = post?.begin(width, height);
+    // Scene, mesh and pose edits already drive prepare(). Compare the
+    // unjittered camera and packed lights independently of TAA history.
+    const reflectionReused =
+      !!valid &&
+      !refresh &&
+      !shadowDirty &&
+      !irradianceBytes &&
+      cache.matches(width, height, m, eye, packed);
     frame.set(temporal ? post.project(m, width, height, write, temporal) : m);
     frame.set(eye, 16);
     new Uint32Array(frame.buffer)[19] = items.length;
     write(uniform, frame);
-    if (mirror) {
+    if (mirror && !reflectionReused) {
       // Use an unjittered capture and the same VP for projective lookup.
       const reflected = reflectCamera(m, eye, mirror.height);
+      if (
+        storage &&
+        (storage.captureDirty ||
+          reflected.m.some((x, i) => x !== mirrorData[i]))
+      ) {
+        const accepts = reflectionTest(reflected.m, mirror);
+        if (partitionCapture(storage, batches, accepts))
+          write(storage.casterIDs, storage.changed);
+        storage.captureDirty = false;
+      }
       mirrorData.set(reflected.m);
       mirrorData.set(
         [
@@ -1813,6 +1873,7 @@ function stage(
           mirror.roughness,
           mirror.distortion,
           mirror.tolerance,
+          mirror.clipBias,
         ],
         16,
       );
@@ -1851,7 +1912,7 @@ function stage(
       submit(shadowPass, "shadow");
       shadowPass.end();
     }
-    if (mirror && storage) {
+    if (mirror && storage && !reflectionReused) {
       const capture = encoder.beginRenderPass({
         colorAttachments: [
           {
@@ -1923,17 +1984,17 @@ function stage(
     }
     const postDrawCalls = post?.end(encoder, output) ?? 0;
     queue.submit([encoder.finish()]);
+    if (storage) cache?.commit(width, height, m, eye, packed);
     shadowDirty = false;
     uploaded += initial;
     initial = 0;
     frameReady = true;
-    const fullTriangles =
-      updateShadow || mirror
-        ? batches.reduce(
-            (n, b) => n + (b.geometry.levels[0].indices.length * b.count) / 3,
-            0,
-          )
-        : 0;
+    const shadowTriangles = updateShadow
+      ? batches.reduce(
+          (n, b) => n + (b.geometry.levels[0].indices.length * b.count) / 3,
+          0,
+        )
+      : 0;
     return {
       instances: items.length,
       batches: storage?.n ?? 0,
@@ -1944,9 +2005,10 @@ function stage(
       irradianceBytes,
       shadowBytes: casters ? shadowCost + items.length * 4 : 0,
       shadowDrawCalls: updateShadow ? batches.length : 0,
-      shadowTriangles: updateShadow ? fullTriangles : 0,
-      reflectionDrawCalls: mirror ? batches.length : 0,
-      reflectionTriangles: mirror ? fullTriangles : 0,
+      shadowTriangles,
+      reflectionReused,
+      reflectionDrawCalls,
+      reflectionTriangles,
       reflectionBytes: target?.bytes ?? 0,
       environmentBytes: env?.bytes ?? 0,
       hdrBytes: post ? width * height * 4 + colorBytes : 0,
@@ -1986,7 +2048,10 @@ function stage(
   }
   return {
     draw,
-    resetHistory: () => post?.reset(),
+    resetHistory() {
+      cache?.reset();
+      post?.reset();
+    },
     visibleCount: () => readCounts(false),
     visibleCounts: () => readCounts(true),
     whenLost,
@@ -1996,6 +2061,7 @@ function stage(
     dispose() {
       if (dead) return;
       dead = true;
+      cache?.reset();
       previous = null;
       batches = [];
       transparent = [];

@@ -13,7 +13,7 @@ import { cpus, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
-const baseline = "2242e3ffa72abee50a42c36fa88c78e6836b62f8";
+const baseline = "4f35d145e9dd97b51952556a0a23f2d3da0bab04";
 const script = fileURLToPath(import.meta.url);
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const batchSize = 2048,
@@ -119,10 +119,11 @@ if (process.argv[2] === "worker") {
         "post",
         "illumination",
         "reflection",
+        "reflection-cache",
         "radiance",
       ].map((name) => "src/" + name + ".js"),
     ]) {
-      if (file === "src/reflection.js") {
+      if (file === "src/reflection-cache.js") {
         sources[file] = { baseline: null, current: sha(readFileSync(file)) };
         continue;
       }

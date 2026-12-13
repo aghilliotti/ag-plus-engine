@@ -72,3 +72,6 @@ export {
   type DistanceJoint,
 } from "./rigid-world.js";
 export * from "./illumination.js";
+export * from "./frame-governor.js";
+export * from "./weather-cycle.js";
+export * from "./flight-motor.js";

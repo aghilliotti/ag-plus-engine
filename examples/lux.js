@@ -347,6 +347,8 @@
   });
   const mobile = matchMedia("(pointer:coarse)").matches;
   let ultra = query.get("quality") === "ultra";
+  // Keep Ultra and captures fixed. Scale only live adaptive GPU frames.
+  const pacing = AGPlus.createFrameGovernor?.({ minScale: 0.6 });
   function resize() {
     const ratio = Math.min(
       ultra ? Math.max(1.5, devicePixelRatio || 1) : devicePixelRatio || 1,
@@ -355,8 +357,9 @@
           (innerWidth * innerHeight),
       ),
     );
-    canvas.width = Math.max(1, Math.round(innerWidth * ratio));
-    canvas.height = Math.max(1, Math.round(innerHeight * ratio));
+    const scale = ultra || software || test ? 1 : pacing?.scale ?? 1;
+    canvas.width = Math.max(1, Math.round(innerWidth * ratio * scale));
+    canvas.height = Math.max(1, Math.round(innerHeight * ratio * scale));
   }
   let timer;
   function notice(msg) {
@@ -365,7 +368,9 @@
     $("note").textContent = msg;
     timer = setTimeout(() => ($("note").hidden = true), 3200);
   }
+  let mirror;
   async function start() {
+    if (test) mirror = { captures: 0, reuses: 0, triangles: 0, draws: 0 };
     busy = true;
     stage?.dispose();
     if (stage) {
@@ -406,6 +411,7 @@
             reflection: hdr
               ? {
                   height: -0.004,
+                  cache: true,
                   scale: ultra ? 1 : mobile ? 0.5 : 0.75,
                   strength: 0.76,
                   roughness: 0.34,
@@ -552,6 +558,12 @@
       lastWheel = wheel;
     }
     stats = stage.draw(scene, view);
+    if (test && stats.reflectionBytes) {
+      if (stats.reflectionReused) mirror.reuses++;
+      else mirror.captures++;
+      mirror.triangles += stats.reflectionTriangles;
+      mirror.draws += stats.reflectionDrawCalls;
+    }
     if (stats.contextLost) $("status").hidden = false;
     else $("status").hidden = true;
   }
@@ -664,6 +676,7 @@
   }
   $("motion").onclick = () => {
     paused = !paused;
+    pacing?.reset(pacing.scale);
     syncPause();
   };
   $("reset").onclick = reset;
@@ -771,6 +784,10 @@
     console.error(e);
   }
   function frame(now) {
+    if (!test && !busy && !paused && !ultra && !software && pacing?.sample(now - stamp)) {
+      resize();
+      refresh();
+    }
     const dt = Math.min(0.07, (now - stamp) * 0.001);
     stamp = now;
     if (!paused || budget > 0) {
@@ -799,6 +816,7 @@
       get state() {
         return {
           stats,
+          mirror,
           quality: ultra ? "ultra" : mobile ? "mobile" : "desktop",
           grid,
           solved,

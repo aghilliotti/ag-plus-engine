@@ -1,9 +1,11 @@
-# AG+ Engine 10.7.0
+# AG+ Engine 10.8.0
 MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-engine
 
 ## Native 3D projects
 
 Prefer ag-plus-engine/native, or the standalone script https://ag-plus-engine.aghilliotti.chatgpt.site/ag-native.js defining AGPlus. The local ag-plus-native archive installs offline with no dependencies. Do not import adapters for native scenes.
+- Use createFlightMotor({heightAt, initial, clearance}) for terrain-following controls. createWeatherCycle({period,phase}) samples repeatable cloud and rain channels. createEngine and createGPUEngine accept adaptiveResolution:{targetFPS:60,maxPixels:2073600}. See docs/alpine.md.
+- Set reflection.cache=true to reuse a stationary capture across temporal samples on WebGL 2 and WebGPU. A hit reports reflectionReused=true and zero reflected draws. Use scene.set for material changes and resetHistory after cuts.
 - Public guide https://github.com/aghilliotti/ag-plus-engine/blob/main/docs/native.md
 - Types in src/native.d.ts. One WebGL 2 stage per canvas. Share mesh and material identities. Dispose engine, controls and models on teardown.
 - Run node tools/native.mjs init scene.json, check with node tools/native.mjs check scene.json and export with node tools/native.mjs pack scene.json scene.html --script controls.js. The author script receives project, canvas, create and AGPlus in the browser. The script is optional.

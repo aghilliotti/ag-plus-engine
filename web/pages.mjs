@@ -1,5 +1,13 @@
 import { readFileSync } from "node:fs";
 const {runs: luxRuns} = JSON.parse(readFileSync("benchmarks/lux-check.json"));
+const mirrorTest = JSON.parse(readFileSync("benchmarks/reflection-load.json"));
+const mirrorRuns = Object.values(mirrorTest.backends);
+for (const { previous, current } of mirrorRuns) {
+  if (current.length !== 6 || previous.length !== current.length ||
+      !current.every((v,i) => v.sha256 === previous[i].sha256) ||
+      !current[1].reused || !current[5].reused)
+    throw Error("Missing reflection parity evidence");
+}
 const vaultCPU = luxRuns.find(r => r.software);
 const vaultGL = luxRuns.find(r => !r.software && !r.gpu);
 const vaultGPU = luxRuns.find(r => r.gpu);
@@ -69,6 +77,8 @@ const normal = JSON.parse(readFileSync("benchmarks/eden-balanced10.json"));
 const visual = JSON.parse(readFileSync("benchmarks/eden-visual.json"));
 const puzzles = JSON.parse(readFileSync("benchmarks/puzzles.json"));
 const probe = JSON.parse(readFileSync("benchmarks/lumen-software.json"));
+const summit = JSON.parse(readFileSync("summit/check.json"));
+const lastStop = summit.samples.at(-1);
 const orbit = JSON.parse(readFileSync("indirect/check.json"));
 const timingTable = (runs) =>
   runs
@@ -98,7 +108,7 @@ function page(file, title, body) {
   const home = file === "index";
   const description = {
     index:
-      "Solve the Sun Vault in LUX, race in EDEN and build a 3D browser game with the open-source AG+ JavaScript SDK.",
+      "Fly through the mountains in Summit, race in EDEN and build a 3D browser game with the open-source AG+ JavaScript SDK.",
     benchmarks:
       "Profile AG+ with WebGL 2 or WebGPU on your device and compare CPU and rendering measurements with Three.js.",
     docs: "Start a WebGL game with the AG+ JavaScript SDK, inspect textured GLB scenes or create playable puzzles in Forge.",
@@ -109,14 +119,22 @@ function page(file, title, body) {
     join(dir, file + ".html"),
     `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a090d">
-<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${origin}${home ? "tide.jpg" : "eden.jpg"}"><meta property="og:image:alt" content="${home ? views[0].alt : "The golden ring in EDEN’s flooded forest, captured from the engine"}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css"></head>
+<title>${title}</title><meta name="description" content="${description}"><link rel="canonical" href="${url}"><meta property="og:url" content="${url}"><meta property="og:title" content="${title}"><meta property="og:description" content="${description}"><meta property="og:image" content="${origin}${home ? views[0].still : "eden.jpg"}"><meta property="og:image:alt" content="${home ? views[0].alt : "The golden ring in EDEN’s flooded forest, captured from the engine"}"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css"></head>
 <body class="${file}"><a class="skip" href="#content">Skip to content</a><header><div class="wrap head">${brand}<nav id="navigation" aria-label="Main"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="Studio.html">Studio</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
 <div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
 <main id="content" tabindex="-1">${body}</main>
-<footer class="wrap">${brand}<small>AG+ Engine 10.7 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
+<footer class="wrap">${brand}<small>AG+ Engine 10.8 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
   );
 }
 const views = [
+  {
+    still: "summit.jpg",
+    title: "Summit",
+    alt: "The sun breaks over snow peaks above a forest and an alpine lake",
+    copy: "Skim the lake and thread six mountain gates. Boost through the valley before the weather turns.",
+    href: "Summit.html#fly",
+    action: "Fly Summit",
+  },
   {
     still: "tide.jpg",
     title: "Tidefall",
@@ -149,45 +167,35 @@ const views = [
     href: "Eden.html#flight",
     action: "Start flight",
   },
-  {
-    still: "eden-key.webp",
-    title: "The crossing",
-    alt: "AI-generated promotional artwork for EDEN",
-    copy: "Explore the grove that inspired this illustration, then take to the skies above the islands.",
-    href: "Eden.html",
-    action: "Play the grove",
-    art: true,
-  },
 ];
 page(
   "index",
   "AG+ Engine • Open-source browser game engine",
   `
-<section class="hero premiere capture tide" id="premiere" aria-label="EDEN gallery">
+<section class="hero premiere capture motion-shot" id="premiere" aria-label="Game gallery">
 <img class="landscape" fetchpriority="high" src="${views[0].still}" alt="${views[0].alt}">
-<video id="tideClip" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
-<canvas id="motes" aria-hidden="true"></canvas>
+<video id="heroClip" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.7</small></div>
+<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.8</small></div>
 <h1 id="sceneTitle">${views[0].title}</h1>
 <p id="sceneIntro">${views[0].copy}</p>
-<div class="buttons"><a class="button hot" id="scenePlay" href="${views[0].href}">${play}<span>${views[0].action}</span></a><button class="button glass" id="trailer" aria-haspopup="dialog" aria-label="Watch EDEN film, grove and flight">EDEN film <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
+<div class="buttons"><a class="button hot" id="scenePlay" href="${views[0].href}">${play}<span>${views[0].action}</span></a><a class="button glass" href="AG-Plus-Arcade.html">Arcade <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a></div>
 </div>
-<div class="reel"><div class="film-label"><button id="motion" aria-label="Pause atmosphere"><svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true"><path d="M2 1h3v14H2zM9 1h3v14H9z"/></svg></button><div aria-live="polite" aria-atomic="true"><small id="source">EDEN &nbsp;/&nbsp; In-engine capture</small><strong id="sceneIndex">01 <span>/ 05</span></strong></div></div>
-<div class="takes" role="group" aria-label="EDEN views">
+<div class="reel"><div class="film-label"><button id="motion" aria-label="Pause atmosphere"><svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor" aria-hidden="true"><path d="M2 1h3v14H2zM9 1h3v14H9z"/></svg></button><div aria-live="polite" aria-atomic="true"><small id="source">Summit &nbsp;/&nbsp; In-engine capture</small><strong id="sceneIndex">01 <span>/ 05</span></strong></div></div>
+<div class="takes" role="group" aria-label="Game views">
 ${views
   .map(
-    ({ still, title, alt, copy, href, action, art }, i) =>
-      `<button aria-label="${title}, ${art ? "AI key art" : "in-engine capture"}" data-name="${title}" data-still="${still}" data-alt="${alt}" data-intro="${copy}" data-href="${href}" data-action="${action}" aria-pressed="${!i}"><img src="thumb-${still}" alt=""><span>0${i + 1}</span></button>`,
+    ({ still, title, alt, copy, href, action }, i) =>
+      `<button aria-label="${title}, in-engine capture" data-name="${title}" data-still="${still}" data-alt="${alt}" data-intro="${copy}" data-href="${href}" data-action="${action}" aria-pressed="${!i}"><img src="${i ? "thumb-" + still : still}" alt=""><span>0${i + 1}</span></button>`,
   )
   .join("")}
 </div></div></div>
 </section>
 <dialog id="screening" aria-label="EDEN film, grove and flight"><div><small>EDEN &nbsp; / &nbsp; Grove and flight</small><button aria-label="Close film" id="closeFilm">×</button></div><video id="show" aria-label="EDEN forest and flight film" aria-describedby="filmDescription" controls playsinline preload="none" poster="eden.jpg" src="eden.mp4"></video><p id="filmDescription">An in-engine tour of the original flooded grove, followed by a flight through the island course. Music accompanies the film.</p><a href="Eden.html">Play the grove ↗</a></dialog>
 <section class="wrap block" id="lux" aria-labelledby="vault-title">
-<div class="eyebrow">Graphics &nbsp; / &nbsp; 10.7</div>
+<div class="eyebrow">Graphics &nbsp; / &nbsp; 10.8</div>
 <h2 id="vault-title">The Sun Vault</h2>
 <div class="capture-choice" role="group" aria-label="Choose a graphics comparison">
 <button aria-pressed="true" data-pair="light">Lighting</button>
@@ -212,10 +220,10 @@ ${views
 <div class="buttons"><a class="button hot" href="Eden.html#storm">${play}Fly Storm Run</a><button id="stormMotion" class="button glass">Play clip</button></div>
 <small>In-engine footage &nbsp; / &nbsp; Lightning effects</small></div></section>
 <section class="wrap chapters"><div class="eyebrow">Inside EDEN</div><h2>Beyond the gate.</h2>
-<div class="chapter-list"><a href="Eden.html#tide"><img loading="lazy" src="tide.jpg" alt="${views[0].alt}"><small>01 &nbsp; / &nbsp; Water race</small><h3>Tidefall</h3><p>Choose your path through the ruins. Pick up a lens or a blue pearl every five seconds to keep your speed bonus.</p></a>
+<div class="chapter-list"><a href="Eden.html#tide"><img loading="lazy" src="tide.jpg" alt="${views[1].alt}"><small>01 &nbsp; / &nbsp; Water race</small><h3>Tidefall</h3><p>Choose your path through the ruins. Pick up a lens or a blue pearl every five seconds to keep your speed bonus.</p></a>
 <a href="Eden.html"><img loading="lazy" src="eden-night.jpg" alt="Luminous creatures flying out of the gate"><small>02 &nbsp; / &nbsp; Exploration</small><h3>The flooded grove</h3><p>Follow the compass through the water. Gather three golden seeds to wake the gate and release the sky rays.</p></a>
 <a href="Eden.html#flight"><img loading="lazy" src="isles.jpg" alt="The ocean course through the island cliffs"><small>03 &nbsp; / &nbsp; Time trial</small><h3>Flight of the rays</h3><p>Thread 18 rings across 630 meters of open water. Fly through the center to refill your boost. Qualify to race the ghost of your best run.</p></a></div>
-<div class="buttons"><a class="button hot" href="Eden.html#tide">${play}Play Tidefall</a><a class="button glass" href="Eden.html">Visit the grove</a><a class="button glass" href="Eden.html#flight">Start flight &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a><a class="button glass" href="Eden.html" download>${download} Save offline</a></div></section>
+<div class="buttons"><a class="button hot" href="Eden.html#tide">${play}Play Tidefall</a><a class="button glass" href="Eden.html">Visit the grove</a><a class="button glass" href="Eden.html#flight">Start flight &nbsp; <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></a><button class="button glass" id="trailer" aria-haspopup="dialog" aria-label="Watch EDEN film, grove and flight">EDEN film <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button><a class="button glass" href="Eden.html" download>${download} Save offline</a></div></section>
 <section class="lumen" id="lumen"><div class="wrap split">
 <div><div class="eyebrow">Studio Play &nbsp; / &nbsp; Experimental</div><h2>Lumen</h2>
 <p>Guide a moth through a flooded garden. Dodge the sentries and collect every light to open the gate.</p>
@@ -224,15 +232,17 @@ ${views
 </div><a href="Lumen.html"><img loading="lazy" decoding="async" width="1440" height="900" src="lumen.jpg" alt="Play Lumen, an overhead view of the moth among stone ruins and lily pads"></a>
 </div></section>
 <section class="wide beacon" id="beacon"><div class="wrap split"><div><div class="eyebrow">Built with the public SDK</div><h2>Beacon</h2><p>Hop across the archipelago and light all three rings. Watch the rings light up in the water as drones sweep the platforms. Open the source to see the lights, shadows and physics in a single HTML file.</p><div class="buttons"><a href="Beacon.html" class="button hot">${play}Play Beacon</a><a href="${github}/blob/main/examples/Beacon.html" class="button glass">View source</a><a class="button glass" download href="Beacon-offline.html">Save game</a></div></div><a href="Beacon.html"><img loading="lazy" src="beacon.jpg" alt="Play Beacon, a platform game on mechanical islands"></a></div></section>
-<section><div class="wrap split"><div><div class="eyebrow">Create with 10.7</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
+<section><div class="wrap split"><div><div class="eyebrow">Create with 10.8</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos" tabindex="-1"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
+<p>Take Summit, EDEN, LUX, Beacon and Iris with you in one HTML file. Open it in a browser with WebGL 2 to play all five offline.</p>
+<div class="buttons"><a class="button hot" href="AG-Plus-Arcade.html">${play}Open arcade</a><a class="button glass" href="AG-Plus-Arcade.html" download>${download}Save all five</a></div>
 <div class="features">
-<a href="Lux.html" class="feature"><img loading="lazy" src="lux.jpg" alt="The sun wheel illuminates the interior of a vaulted temple"><small>10.7 · Reflections</small><h3>LUX</h3><p>Align three linked lenses. Switch the lighting on and off as you play.</p></a>
-<a href="Summit.html" class="feature"><img loading="lazy" src="summit.jpg" alt="Mountain terrain across a lake"><small>10.5 · Terrain streaming</small><h3>Summit</h3><p>Scrub through a 68-second flight over a forested valley. Pinch to zoom or switch on the aurora.</p></a>
+<a href="Lux.html" class="feature"><img loading="lazy" src="lux.jpg" alt="The sun wheel illuminates the interior of a vaulted temple"><small>10.8 · Reflections</small><h3>LUX</h3><p>Align three linked lenses. Switch the lighting on and off as you play.</p></a>
+<a href="Summit.html#fly" class="feature"><img loading="lazy" src="summit.jpg" alt="Mountain terrain across a lake"><small>10.8 · Free flight</small><h3>Summit</h3><p>Bank through six gates over a mountain lake. Try the course in heavy rain or take a guided tour.</p></a>
 <a href="Manta.html" class="feature"><img loading="lazy" src="manta.jpg" alt="A manta ray gliding through sunbeams"><small>10.5 · Skeletal animation</small><h3>Manta</h3><p>Tap to bank the ray and scatter the shoals. Reveal the 29 joints behind each wingbeat.</p></a>
-<a href="mesh-gpu.html" class="feature"><img loading="lazy" src="iris.jpg" alt="Amber and blue blades around a luminous core"><small>10.7 · Interactive physics</small><h3>Iris</h3><p>Send a pulse through a chamber of mirrored spheres. Drag to follow the reflections.</p></a>
-<a href="Eden.html#tide" class="feature"><img loading="lazy" src="tide.jpg" alt="Floating lanterns on the water at the observatory"><small>EDEN · Water race</small><h3>EDEN Tidefall</h3><p>Dash past the first pair of lanterns. Watch their reflections move and the ripples spread.</p></a>
-<a href="Beacon.html" class="feature"><img loading="lazy" src="beacon.jpg" alt="Blue platforms over a violet sea"><small>10.7 · Platformer</small><h3>Beacon</h3><p>Time each jump between drone patrols. Light each beacon to see its glow spill onto the rocks.</p></a>
+<a href="mesh-gpu.html" class="feature"><img loading="lazy" src="iris.jpg" alt="Amber and blue blades around a luminous core"><small>10.8 · Interactive physics</small><h3>Iris</h3><p>Send a pulse through a chamber of mirrored spheres. Drag to follow the reflections.</p></a>
+<a href="Eden.html#tide" class="feature"><img loading="lazy" src="tide.jpg" alt="Floating lanterns on the water at the observatory"><small>EDEN · Water race</small><h3>EDEN Tidefall</h3><p>Dash past the first pair of lanterns. Watch their reflections move and the ripples spread. Change the sky in Graphics.</p></a>
+<a href="Beacon.html" class="feature"><img loading="lazy" src="beacon.jpg" alt="Blue platforms over a violet sea"><small>10.8 · Platformer</small><h3>Beacon</h3><p>Time each jump between drone patrols. Light each beacon to see its glow spill onto the rocks.</p></a>
 <a href="Orbit.html" class="feature"><img loading="lazy" src="orbit.jpg" alt="A belt of asteroids in Orbit"><small>WebGPU · Indirect rendering</small><h3>Orbit</h3><p>Dive through 65,536 asteroids. The GPU decides which rocks to draw and how much detail each needs.</p></a>
 <a href="Atlas.html" class="feature"><img loading="lazy" src="atlas.jpg" alt="Atlas puzzle board"><small>Blueprint · Playable</small><h3>Atlas</h3><p>Collect stars, slide across ice and push blocks into place. Try three puzzles or request a hint from the solver.</p></a>
 <a href="Forge.html" class="feature"><img loading="lazy" src="forge.jpg" alt="Forge source editor and playable preview"><small>Game editor</small><h3>Forge</h3><p>Edit a puzzle, check that it can be solved and export a playable HTML file. All changes stay local.</p></a>
@@ -255,9 +265,9 @@ page(
   "benchmarks",
   "Benchmarks • AG+ Engine",
   `
-<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.7 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
+<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.8 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
 <p>Time 10,000 moving objects in your browser, compare scene updates with Three.js or measure how fast your device can simulate a stack of boxes.</p>
-<div class="buttons"><a class="button hot" href="#device-lab">Test this device</a><a class="button glass" href="#physics-test">Test physics</a><a class="button glass" href="#lighting">Lighting</a><a class="button glass" href="#quality">Rendering quality</a><a class="button glass" href="#transforms">Compare engines</a><a class="button glass" href="#skinning">Test skinning</a><a class="button glass" href="#device">Game tests</a></div></section>
+<div class="buttons"><a class="button hot" href="#device-lab">Test this device</a><a class="button glass" href="#physics-test">Test physics</a><a class="button glass" href="#mirror-device">Test reflections</a><a class="button glass" href="#lighting">Lighting</a><a class="button glass" href="#quality">Rendering quality</a><a class="button glass" href="#transforms">Compare engines</a><a class="button glass" href="#skinning">Test skinning</a><a class="button glass" href="#device">Game tests</a></div></section>
 <section id="device-lab"></section>
 <section class="wide" id="native-device"><div class="wrap split"><div><div class="eyebrow">Your device / 12 seconds</div><h2>One draw call.</h2>
 <p>We draw 10,000 boxes at 960 × 540. Each pass animates a different number of boxes, from zero to 100 to all 10,000. Keep the tab visible. WebGL 2 falls back to a CPU-only test when unavailable. WebGPU requires a compatible browser. Results stay on your device.</p>
@@ -314,15 +324,31 @@ page(
 <div class="buttons"><a class="button glass" href="native-quality.json">Frame and page data</a><a class="button glass" href="${github}/blob/main/benchmarks/native-quality.py">Verification code</a></div></section>
 <section class="wrap block intro" id="lighting">
 <div class="eyebrow">Lighting / LUX</div><h2>What the mirror costs.</h2>
-<p>The vault floor shows objects outside the main camera’s view. A second camera renders ${number(vaultGL.ultra.reflectionTriangles)} triangles into a color and depth buffer. Ultra increases the resolution of that buffer, uses 4,096 × 4,096 sun shadows and takes 32 samples along each atmospheric ray.</p>
-<table class="times native-times" aria-label="Reflection target bytes and draw calls per frame in LUX"><thead><tr><th>Viewport</th><th>Adaptive<br>bytes</th><th>Ultra<br>bytes</th><th>Ultra<br>draws</th></tr></thead>
-<tbody>${[[vaultGL,"WebGL 2","512 × 288"],[vaultGPU,"WebGPU","328 × 536"]].map(([r,api,res]) => `<tr><th scope="row">${api}<br>${res}</th><td>${number(r.standard.reflectionBytes)}</td><td>${number(r.ultra.reflectionBytes)}</td><td>${r.ultra.reflectionDrawCalls}</td></tr>`).join("")}</tbody></table>
-<p>These figures cover the mirror pass alone. Each row compares two settings on the same viewport. The WebGPU run emulates a phone layout. Chromium used software graphics for both runs. Device frame rates remain unmeasured.</p>
+<p>In a paused LUX scene, the camera takes eight samples to smooth the image. Both renderers capture the reflected room once, then reuse it for the other seven samples. The main camera still draws every frame. Move the camera or turn a lens and the mirror updates.</p>
+<table class="times native-times" aria-label="Mirror work across eight stationary samples in LUX Ultra"><thead><tr><th>Renderer</th><th>Mirror<br>bytes</th><th>First pass<br>triangles</th><th>Later<br>draws</th><th>Reused</th></tr></thead>
+<tbody>${[[vaultGL,"WebGL 2","512 × 288"],[vaultGPU,"WebGPU","328 × 536"]].map(([r,api,res]) => {
+const m = r.ultraMirror;
+if (m.captures !== 1 || m.reuses !== 7 || !r.ultra.reflectionReused || r.ultra.reflectionDrawCalls) throw Error("Review LUX capture counts");
+return `<tr><th scope="row">${api}<br>${res}</th><td>${number(r.ultra.reflectionBytes)}</td><td>${number(m.triangles)}</td><td>${r.ultra.reflectionDrawCalls}</td><td>${m.reuses} / 8</td></tr>`;
+}).join("")}</tbody></table>
+<p>Ultra uses a full-resolution mirror, 4,096 × 4,096 sun shadows and 32 atmospheric samples per ray. Chromium used software graphics in both runs. The portrait viewport simulates a phone layout.</p>
+<h3>Off-camera objects</h3>
+<p>In a separate stress test, most objects sat underwater or outside the mirror’s field of view. The first capture went from ${number(mirrorRuns[0].previous[0].triangles)} reflected triangles in 10.7 to ${number(mirrorRuns[0].current[0].triangles)} in 10.8. The full image matched 10.7 pixel for pixel in all six frames on each backend. This measures submitted geometry. Use the device test below for frame intervals.</p>
 <p>LUX builds its indirect lighting grid from ${number(vaultGL.initial.triangles)} triangles. Light spreads through ${number(vaultGL.initial.cells)} cells over ${vaultGL.initial.iterations} iterations. Each change uploads ${number(vaultGL.initial.bytes)} bytes. The CPU fallback draws ${number(vaultCPU.standard.triangles)} triangles with simpler materials and no mirror. All three paths completed the puzzle.</p>
-<div class="buttons"><a class="button glass" href="/#lux">Compare captures</a><a class="button glass" href="lux-check.json">Lighting checks</a><a class="button glass" href="${github}/blob/main/test/reflection.test.js">Reflection test</a><a class="button glass" href="${github}/blob/main/test/illumination-render.test.js">Lighting test</a></div></section>
+<div class="buttons"><a class="button glass" href="/#lux">Compare captures</a><a class="button glass" href="lux-check.json">Lighting checks</a><a class="button glass" href="reflection-load.json">Pixel hashes</a><a class="button glass" href="${github}/blob/main/test/reflection.test.js">Reflection test</a><a class="button glass" href="${github}/blob/main/test/illumination-render.test.js">Lighting test</a></div></section>
+<section class="wide" id="mirror-device"><div class="wrap split"><div>
+<div class="eyebrow">Your device / Planar reflections</div><h2>Can the mirror skip a frame?</h2>
+<p>Compare redrawing the mirror with reusing its last image. First the scene holds still. Then a moving sphere forces a fresh reflection every frame. Both tests repeat in reverse order.</p>
+<div class="buttons"><select id="mirrorBackend" aria-label="Mirror renderer"><option value="webgl2">WebGL 2</option><option value="webgpu">WebGPU</option></select><button class="button hot" id="mirrorStart">Compare mirrors</button><a class="button glass" id="mirrorSave" hidden download="AG-mirror.json">Save JSON</a></div>
+<p class="probe-caption" id="mirrorInfo" role="status">Keep this tab visible for 544 frames. Results stay on this device.</p></div>
+<div><canvas id="mirrorView" width="640" height="360" style="width:100%;height:auto;border-radius:10px" hidden aria-label="Gold sphere moving above a mirrored floor between blue columns"></canvas>
+<p class="probe-caption">Each pass draws at 640 × 360 with a 320 × 180 mirror. We record the first frame separately, warm up for seven more and measure 60 frame intervals. Intervals include display scheduling and do not measure GPU time.</p></div></div>
+<div class="wrap" id="mirrorResults" hidden><table class="times native-times" aria-label="Mirror frame intervals in milliseconds and total steady mirror triangles"><thead><tr><th>Scene<br>Cache</th><th>First<br>ms</th><th>Median<br>ms</th><th>p95<br>ms</th><th>Mirror<br>triangles</th></tr></thead><tbody id="mirrorRows"></tbody></table>
+<p>First shows both initial frame intervals, after renderer setup. Median, p95 and total mirror triangles cover the 120 measured frames per row. Matching intervals can reflect the display’s refresh limit.</p></div></section>
+<script defer src="mirror-device.js"></script>
 <section class="wrap block intro" id="picking"><div class="eyebrow">CPU / Picking</div><h2>Find the first hit.</h2>
 <p>We fired ${number(picking.batchSize)} rays at each scene. Both versions returned identical hit records, including misses. The first click starts the search index. Both builds expand branches as rays reach them. The picking code is unchanged in this release. The next columns time full batches after warmup.</p>
-<table class="times native-times" aria-label="Median CPU time in milliseconds for first pick and warm batches"><thead><tr><th>Scene</th><th>First<br>10.6 / 10.7</th><th>Batch<br>10.6</th><th>Batch<br>10.7</th></tr></thead>
+<table class="times native-times" aria-label="Median CPU time in milliseconds for first pick and warm batches"><thead><tr><th>Scene</th><th>First<br>10.7 / 10.8</th><th>Batch<br>10.7</th><th>Batch<br>10.8</th></tr></thead>
 <tbody>${Object.entries(picking.summary).map(([key,{baseline:b,current:c}])=>`<tr><th scope="row">${pickNames[key]}</th><td>${b.firstMs.toFixed(2)} / ${c.firstMs.toFixed(2)}</td><td>${b.batchMs.toFixed(2)}</td><td>${c.batchMs.toFixed(2)}</td></tr>`).join("")}</tbody></table>
 <p>Milliseconds in Node ${picking.node}. Five pairs of fresh processes alternated the order. First picks show the median of five timings. Batches show the median of five run medians, each with ${picking.samples} samples after ${picking.warmups} warmups.</p>
 <div class="buttons"><a class="button glass" href="pick-series.json">Ray timings and hashes</a><a class="button glass" href="${github}/blob/main/benchmarks/pick-series.mjs">Run the test</a></div></section>
@@ -355,7 +381,7 @@ page(
 <section class="wrap block intro" id="meridian-current"><div class="eyebrow">Meridian / Three.js ${meridian.threeVersion}</div><h2>Matching every pixel.</h2>
 <p>Meridian uses AG+’s landscape renderer, separate from the native material pipeline. We compared it with two Three.js configurations using the same geometry, shaders and camera paths. All ${meridian.rows.length * 2 * meridian.methodology.framesPerScenario} measured frames passed image and geometry checks.</p>
 <table class="times native-times" aria-label="Meridian sample time in milliseconds, typical mean and p95"><thead><tr><th>Renderer</th><th>Moving</th><th>Fixed</th></tr></thead><tbody>${renderRows}</tbody></table>
-<div class="explain"><p>Milliseconds including a blocking pixel readback at 512 × 288 on Chromium SwiftShader. Each cell shows the median of six trial means above the median of six p95s. Lower is faster. The fixed camera reuses cached work. The test includes the cost of waiting for pixels to return to the CPU. It cannot estimate display FPS or rank the native HDR and WebGPU renderers.</p>
+<div class="explain"><p>Milliseconds including a blocking pixel readback at 512 × 288 on Chromium SwiftShader. Each cell shows the median of six trial means above the median of six p95s. Lower is faster. In the moving view AG+ finished ahead of Three.js batches in ${meridian.paired["Three batch"].moving.agWins} of six trials and separate meshes in ${meridian.paired["Three meshes"].moving.agWins} of six. The fixed camera reuses cached work. An <a href="${github}/blob/d4c002db8bc7c488c6252f44cbf54beeb86baa3d/benchmarks/meridian-current.json">earlier run</a> put Three.js ahead in both columns. Differences this small can change between runs. It cannot estimate display FPS or rank the native HDR and WebGPU renderers.</p>
 <div class="buttons"><a class="button glass" href="meridian-current.json">Rendering samples</a><a class="button glass" href="${github}/blob/main/benchmarks/compare3d.py">Test code</a><a class="button glass" href="#compare">Archived 2D comparisons</a></div></div></section>
 <section class="wide" id="device" tabindex="-1"><div class="wrap split"><div><div class="eyebrow">Current build / EDEN</div><h2>Test your browser.</h2>
 <p>Keep this tab visible for three six-second runs at 960 × 540. Each scene warms up for two seconds. We measure browser frame intervals after warmup. Your screen refresh rate can limit FPS. Results stay on your device.</p>
@@ -364,12 +390,12 @@ page(
 <section class="wrap block intro" id="tidefall"><div class="eyebrow">EDEN / Visibility</div><h2>Fewer triangles. Same image.</h2>
 <p>The renderer skips geometry outside the camera and its reflection. All ${visibility.views.length} test views matched the full scene pixel for pixel in Chromium at ${visibility.viewport.join(" × ")}.</p>
 <table class="times" aria-label="Triangles submitted across all test views"><thead><tr><th>Scene</th><th>Reference</th><th>Current</th><th>Saved</th></tr></thead><tbody>${counts}</tbody></table>
-<div class="explain"><p>Totals include the main and reflection passes. For the grove and flight, we swapped in the previous visibility code and checked two views each. The Tidefall reference draws the entire scene in all nine views. These counts measure work sent to the GPU. Frame time depends on the rest of the renderer too.</p>
+<div class="explain"><p>Totals include the main and reflection passes. For the grove and flight, we swapped in the visibility code from commit 66ea3b5 and checked two views each. The Tidefall reference draws the entire scene in all nine views. These counts measure work sent to the GPU. Frame time depends on the rest of the renderer too.</p>
 <div class="buttons"><a class="button glass" href="tide-cull.json">Counts and pixel hashes</a><a class="button glass" href="tide-check.json">Route tests</a><a class="button glass" href="${github}/blob/main/benchmarks/tide-cull.mjs">Method</a></div></div></section>
 <section class="wrap block intro"><div class="eyebrow">EDEN / Balanced</div><h2>Draw time.</h2>
-<p>We replayed ${current.pairsPerScene} camera positions per scene in the archived EDEN build and the current release. The table shows median draw time including a full pixel readback, using Chromium and SwiftShader software rendering at ${current.viewport.join(" × ")}. Lower times are better.</p>
+<p>We replayed ${current.pairsPerScene} camera positions per scene in the archived EDEN build and 10.8. The newer build renders a different sky and additional weather effects. This comparison includes those costs. The table shows median draw time including a full pixel readback, using Chromium and SwiftShader software rendering at ${current.viewport.join(" × ")}. Lower times are better.</p>
 <table class="times" aria-label="EDEN paired draw time"><thead><tr><th>Scene</th><th>Prior</th><th>Current</th><th>Speedup</th></tr></thead><tbody>${timingTable([current])}</tbody></table>
-<div class="explain"><p>Resampling the same camera pairs 10,000 times gave a middle 95% range of ${ranges[0]} for the grove and ${ranges[1]} for flight. A range spanning 1× leaves the direction uncertain. This single software run excludes simulation, display scheduling and the water race.</p>
+<div class="explain"><p>Resampling the same camera pairs 10,000 times gave a middle 95% range of ${ranges[0]} for the grove and ${ranges[1]} for flight. A range spanning 1× leaves the direction uncertain. The grove took longer. The direction for flight was uncertain. This single software run excludes simulation, display scheduling and the water race.</p>
 <div class="buttons"><a class="button glass" href="tide-balanced.json">Paired samples</a><a href="${github}/tree/${current.baselineCommit}" class="button glass">Prior source</a><a href="${github}/blob/main/benchmarks/eden-speed.py" class="button glass">Method</a><a href="${github}/blob/main/benchmarks/tide-analysis.py" class="button glass">Analysis</a></div></div>
 </section>
 <section class="wrap block intro"><div class="eyebrow">10.0 archive / EDEN</div><h2>Earlier results.</h2><p>These historical results compare the original 10.0 and 4.5 releases across ${speed.pairsPerScene} identical views per scene. They cover the grove and first half of the classic race. Storm Run and later fixes are excluded. Values below 1× indicate a slowdown. Fast uses each release’s Performance preset.</p>
@@ -394,7 +420,7 @@ page(
 <div class="explain"><p id="notes"></p><div class="buttons"><a class="button glass" id="raw" download>Raw JSON</a><a class="button glass" id="method">Methodology</a></div></div>
 </section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">10.0 archive / EDEN</div><h2>Flight test.</h2><p>In ${trials.scenarios.toLocaleString("en-US")} paired simulations, the scripted pilot averaged ${trials.steered[0]} rings against ${trials.neutral[0].toFixed(2)} for zero steering with matched boost. Input rates ranged from 30 to 240 Hz.</p><p>In a separate browser run, our scripted pilot crossed all 18 rings in 19.33 seconds and earned 14,067 points. With steering and boost left idle, the same assist system reached 7 rings and earned 2,379 points. Times use the simulation clock. Chromium also checked replay and simultaneous touch input.</p><div class="buttons"><a class="button glass" href="scenarios.json">Simulations</a><a class="button glass" href="eden-check.json">Browser run</a><a class="button glass" href="${github}/blob/main/eden/verify.py">Test script</a></div></div><div><img src="isles.jpg" alt="Island course" loading="lazy"></div></div></section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">10.0 archive / Summit</div><h2>Terrain in memory.</h2><p>Summit loaded 361 tiles and evicted 201 across four stops. The cache held up to 160 meshes using 5.22 MiB, plus a 2.63 MiB texture array. This excludes shared indices, render targets and driver overhead.</p><div class="buttons"><a class="button glass" href="summit10.json">10.0 flight data</a><a class="button glass" href="summit-current.json">10.7 flight data</a><a class="button glass" href="Summit.html">Fly Summit</a></div></div><img loading="lazy" src="aurora.jpg" alt="Moonrise over the mountains"></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">Summit / Terrain streaming</div><h2>Terrain in memory.</h2><p>Summit loaded ${lastStop.loaded} tiles and evicted ${lastStop.evicted} across four stops. The cache held up to ${lastStop.capacity} meshes using ${(lastStop.bufferBytes/1048576).toFixed(2)} MiB, plus a ${(lastStop.textureBytes/1048576).toFixed(2)} MiB texture array. This excludes shared indices, render targets and driver overhead.</p><div class="buttons"><a class="button glass" href="summit10.json">10.0 flight data</a><a class="button glass" href="summit-current.json">10.8 flight data</a><a class="button glass" href="Summit.html#fly">Fly Summit</a></div></div><img loading="lazy" src="aurora.jpg" alt="Moonrise over the mountains"></div></section>
 <section class="wrap split"><div><div class="eyebrow">Forge / Solver test</div><h2>From seed to game.</h2><p>Of 20,000 randomly generated boards, ${puzzles.solved.toLocaleString("en-US")} had solutions. We replayed and reversed each solution. The eight longest became Vaults, a playable challenge pack.</p><div class="buttons"><a href="Vaults.html" class="button hot">Play Vaults</a><a href="puzzles.json" class="button glass">Results</a></div></div><img loading="lazy" src="atlas.jpg" alt="Puzzle grid"></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">Local test</div><h2>Test your own device.</h2><p>Afterlight checks 12 views for identical pixels before comparing full and paged rendering. Choose Benchmark in the demo and keep the tab active.</p><a href="Afterlight.html" class="button hot">${play} Launch Afterlight</a></div><img src="city.jpg" alt="Afterlight skyline"></div></section>`,
 );
@@ -425,9 +451,12 @@ node tools/native.mjs init scene.json
 node tools/native.mjs check scene.json
 node tools/native.mjs pack scene.json scene.html</code></pre>
 <p>Import <code>ag-plus-engine/native</code> from the full package. The smaller local archive exposes <code>ag-plus-native</code>. Both include typed scene editing, fixed-step replay, triangle picking, world streaming and collision.</p>
+<h2>Fly over terrain.</h2>
+<p>Build a flight controller with <code>createFlightMotor</code>. Pass it your terrain height function to keep a glider above the ground. <code>createWeatherCycle</code> drives clouds and rainfall from simulation time. <code>createFrameGovernor</code> adjusts rendering resolution as frame intervals change.</p>
+<div class="buttons"><a class="button hot" href="Summit.html#fly">Fly Summit</a><a class="button glass" href="${github}/blob/main/docs/alpine.md">Read the guide</a><a class="button glass" href="ag-plus-native-10.8.0.tgz" download>${download}Native SDK 10.8</a></div>
 <h2>Animate a model.</h2>
 <p>When browser graphics APIs are unavailable, the <a href="${github}/blob/main/docs/software-stage.md">optional software renderer</a> draws the same scene into a 2D canvas. <a href="ag-software.js" download>Get the CPU script</a>.</p>
-<p>For a mirror or a lake, set <code>hdr: { taa: true, occlusion: 0.8 }</code> and <code>reflection: { height: 0, scale: 0.5 }</code> on the stage. Use <code>shadowSize</code> to adjust the sun shadow map. <a href="${github}/blob/main/docs/reflections.md">Read the reflection guide</a>.</p>
+<p>For a mirror or a lake, set <code>hdr: { taa: true, occlusion: 0.8 }</code> and <code>reflection: { height: 0, scale: 0.5, cache: true }</code> on the stage. Use <code>shadowSize</code> to adjust the sun shadow map. <a href="${github}/blob/main/docs/reflections.md">Read the reflection guide</a>.</p>
 <p>For shadowed sun shafts, enable <code>shadows</code> and set <code>atmosphere</code> on either stage. To spread light from surfaces, create an irradiance volume, update it with the scene and lights, and pass it to the stage. <a href="${github}/blob/main/docs/illumination.md">See the lighting guide</a> or <a href="Lux.html">play LUX</a>.</p>
 <p>Import a self-contained GLB with up to four joint influences per vertex. Blend between clips and pick the deformed surface. WebGL 2 uses GPU skinning by default and supports cutouts and sorted alpha blending. Geometry queries can still read the current pose on the CPU. Animate up to 64 dense morph targets per mesh. Meshes combining morph targets and skinning deform on the CPU.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/model.md" class="button glass">GLB support</a><a href="${github}/blob/main/docs/animation.md" class="button glass">Play and blend clips</a><a href="${github}/blob/main/docs/skin.md" class="button glass">Skeletal animation</a></div>

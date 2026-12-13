@@ -1,3 +1,6 @@
+import "../tools/check-release.mjs";
+import { execFileSync } from "node:child_process";
+import { packArcade } from "../tools/pack-arcade.mjs";
 import { verifyCaptures } from "./captures.mjs";
 import { createHash } from "node:crypto";
 import {
@@ -66,6 +69,8 @@ writeFileSync(join(dir,"Lux-offline.html"),offline);
 
 for (const name of [
   "lux-check.json",
+  "reflection-load.json",
+  "mirror-device.js",
   "device-lab.js",
   "native-quality.json",
   "native-detail.json",
@@ -110,6 +115,10 @@ for (const report of ["lux-check", "native-check", "native-pipeline", "native-re
       throw Error("Stale " + report + " measurements for " + source);
   }
 }
+const mirrors = JSON.parse(read("benchmarks/reflection-load.json"));
+if (Object.keys(mirrors.backends).sort().join() !== "WebGL2,WebGPU" ||
+    createHash("sha256").update(read("dist/ag-native.js")).digest("hex") !== mirrors.candidate)
+  throw Error("Recheck both reflection backends against the 10.7 SDK");
 const picks = JSON.parse(read("benchmarks/pick-series.json"));
 const pickSources = Object.entries(picks.sources).map(([f, hashes]) => [f, hashes.current]);
 for (const [name, hash] of [...pickSources, ["benchmarks/pick-series.mjs", picks.scriptSHA256]]) {
@@ -224,6 +233,10 @@ const media = [
   "manta.jpg",
   "studio.jpg",
   "summit.jpg",
+  "summit.mp4",
+  "alpine-iris.jpg",
+  "alpine-lux.jpg",
+  "alpine-beacon.jpg",
   "solstice.jpg",
   "iris.jpg",
   ...["city", "meridian", "nova"].flatMap((id) => [id + ".jpg", id + ".mp4"]),
@@ -256,6 +269,8 @@ for (const name of media)
   if (digest(read(join(dir, name))) !== expected[name])
     throw Error("Wrong release asset " + name);
 verifyCaptures(dir);
+packArcade(dir);
+execFileSync(process.execPath, ["tools/pack-native.mjs", dir]);
 const beacon = read("examples/Beacon.html", "utf8").replace(
   '<script src="../ag-plus.js"></script>',
   () =>

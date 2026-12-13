@@ -1,3 +1,4 @@
+import { reflectionCache } from "./reflection-cache.js";
 import { radianceGLSL } from "./radiance.js";
 
 import {
@@ -210,7 +211,7 @@ void main(){
   #ifdef REFLECTION
   if(mirrorPass){
     // Bias the clip plane to keep shallow receiver ripples out of the capture.
-    if(P.y<=mirrorSettings.x+min(.01,mirrorDetails.x*.4))discard;
+    if(P.y<=mirrorSettings.x+mirrorDetails.y)discard;
   }else if(mode!=2){
     c=agMirror(c,P,n,v,roughness);
   }
@@ -342,7 +343,7 @@ function planes(m) {
     }
   return result;
 }
-function visible(bounds, frustum) {
+function visible(bounds, frustum, threshold = 0) {
   for (let j = 0; j < 6; j++) {
     const p = frustum[j];
     if (
@@ -353,7 +354,7 @@ function visible(bounds, frustum) {
         p[4] * bounds[3] +
         p[5] * bounds[4] +
         p[6] * bounds[5] <
-      0
+      threshold
     )
       return false;
   }
@@ -593,6 +594,38 @@ function mirrorTarget(gl, buffers, width, height) {
     throw Error("Incomplete reflection framebuffer");
   return { texture, fbo, width, height };
 }
+// Scene revisions cover material replacement. WebGL also reads uniforms
+// directly from each material on every draw, including mutable RGB arrays.
+function mirrorMaterialsChanged(groups) {
+  let changed = false;
+  let values, index;
+  function check(value) {
+    if (values[index] !== value) {
+      values[index] = value;
+      changed = true;
+    }
+    index++;
+  }
+  for (const g of groups) {
+    if (!g.mirrorCount) continue;
+    values = (g.mirrorMaterial ??= []);
+    index = 0;
+    const m = g.material;
+    for (let i = 0; i < 3; i++) {
+      check(m.color?.[i]);
+      check(m.emissive?.[i]);
+    }
+    check(m.metallic);
+    check(m.roughness);
+    check(m.normalScale);
+    check(m.occlusionStrength);
+    check(m.opacity);
+    check(m.alphaMode);
+    check(m.alphaCutoff);
+    check(m.doubleSided);
+  }
+  return changed;
+}
 function uploadMesh(gl, m, stats) {
   const { positions, normals, uvs } = m.mesh;
   let { indices } = m.mesh;
@@ -799,29 +832,75 @@ function syncMotion(gl, g, stats) {
     stats.uploadedBytes += 64 * n;
   }
 }
-function syncGroup(gl, g, frustum, fullStream, stats) {
-  // The main draw consumes the visible prefix. Shadows and reflections
-  // also need instances outside the camera frustum.
-  // Partition in place. A pan that loses a single object swaps at most
-  // two slots rather than shifting every subsequent instance.
-  if (g.order.length !== g.items.length) g.order = g.items.slice();
-  let front = 0,
-    back = g.order.length;
+// Swap mismatched slots from opposite ends. A pan that loses one instance
+// need not shift the entire stream. Return the boundary between the subsets.
+function partition(order, front, back, test, match = true) {
   while (front < back) {
-    if (visible(g.order[front].box, frustum)) {
+    if (test(order[front].box) === match) {
       front++;
       continue;
     }
     do {
       back--;
-    } while (front < back && !visible(g.order[back].box, frustum));
+    } while (front < back && test(order[back].box) !== match);
     if (front === back) break;
-    const tmp = g.order[front];
-    g.order[front++] = g.order[back];
-    g.order[back] = tmp;
+    const tmp = order[front];
+    order[front++] = order[back];
+    order[back] = tmp;
   }
-  g.visible = front;
-  const count = fullStream ? g.items.length : front;
+  return front;
+}
+
+// Both renderers supply the reflected VP before WebGPU depth remapping.
+export function reflectionTest(matrix, reflection) {
+  const frustum = planes(matrix);
+  // Leave slack below the shader clip plane for floating-point error.
+  const height = Math.fround(reflection.height);
+  const bias = Math.fround(reflection.clipBias);
+  const floor = height + bias - Math.min(0.005, bias * 0.5);
+  // Bound clip-coordinate roundoff even when large world and camera
+  // translations cancel. Use one conservative margin for all six planes.
+  const scale = (i) =>
+    1e-6 *
+    Math.max(
+      Math.abs(matrix[i]),
+      Math.abs(matrix[i + 1]),
+      Math.abs(matrix[i + 2]),
+      Math.abs(matrix[i + 3]),
+    );
+  const x = scale(0),
+    y = scale(4),
+    z = scale(8),
+    w = scale(12);
+  return (box) => {
+    const maxY = Math.abs(box[1]) + box[4];
+    if (box[1] + box[4] < floor - 1e-6 * Math.max(1, maxY)) return false;
+    const padding =
+      w +
+      x * (Math.abs(box[0]) + box[3]) +
+      y * maxY +
+      z * (Math.abs(box[2]) + box[5]);
+    return visible(box, frustum, -padding);
+  };
+}
+
+function syncGroup(gl, g, inView, inMirror, shadows, stats) {
+  if (g.order.length !== g.items.length) g.order = g.items.slice();
+  const order = g.order;
+  g.visible = partition(order, 0, order.length, inView);
+  let count = g.visible;
+  if (inMirror && !g.blend) {
+    // Lay out [main only, both, mirror only, neither]. Each pass draws a
+    // single contiguous range. Motion history still follows the main prefix.
+    // Keep GPU-skinned draws conservative even for extreme palette poses.
+    const skin = g.geometry.skin;
+    g.mirrorOffset = skin ? 0 : partition(order, 0, g.visible, inMirror, false);
+    count = skin
+      ? order.length
+      : partition(order, g.visible, order.length, inMirror);
+    g.mirrorCount = count - g.mirrorOffset;
+  }
+  if (shadows && !g.blend) count = order.length;
   let capacity = g.data.length / 16;
   const oversized = capacity > Math.max(32, 4 * g.items.length);
   if (!count) {
@@ -957,6 +1036,7 @@ function empty(contextLost = false) {
     transparentDrawCalls: 0,
     shadowDrawCalls: 0,
     shadowTriangles: 0,
+    reflectionReused: false,
     reflectionDrawCalls: 0,
     reflectionTriangles: 0,
     reflectionBytes: 0,
@@ -986,6 +1066,7 @@ function renderer(gl, settings) {
   const transparent = [];
   const maxJoints = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const mirrorBuffers = reflection && scope(gl);
+  const cache = reflection?.cache ? reflectionCache() : null;
   let mirror,
     uploadVolume,
     initialBytes = 0,
@@ -1060,7 +1141,7 @@ function renderer(gl, settings) {
         roughness,
         distortion,
       );
-      gl.uniform2f(main.u.mirrorDetails, tolerance, 0);
+      gl.uniform2f(main.u.mirrorDetails, tolerance, reflection.clipBias);
     }
     if (environment)
       initialBytes = bindEnvironment(gl, main.id, environment, 7, owner);
@@ -1263,7 +1344,7 @@ function renderer(gl, settings) {
     stats.drawCalls++;
     stats.triangles += count * (n / 3);
   }
-  function draw(scene, items, camera) {
+  function draw(scene, items, camera, valid) {
     const stats = empty();
     stats.uploadedBytes = initialBytes;
     initialBytes = 0;
@@ -1278,15 +1359,19 @@ function renderer(gl, settings) {
       }
     if (sceneChanged) syncScene(items, scene);
     const changed = updateBounds() || sceneChanged;
+    const reflected =
+      reflection && reflectCamera(camera.m, camera.eye, reflection.height);
     if (
       changed ||
       !projection ||
       camera.m.some((x, i) => x !== projection[i])
     ) {
       const frustum = planes(camera.m);
+      const inView = (box) => visible(box, frustum);
+      const inMirror = reflected && reflectionTest(reflected.m, reflection);
       transparent.length = 0;
       for (const g of groups) {
-        syncGroup(gl, g, frustum, (shadows || reflection) && !g.blend, stats);
+        syncGroup(gl, g, inView, inMirror, shadows, stats);
         if (temporal) syncMotion(gl, g, stats);
         if (!g.blend) continue;
         const m = camera.m;
@@ -1348,7 +1433,7 @@ function renderer(gl, settings) {
     gl.uniform3fv(u.sun, sun);
     gl.uniform1f(u.ambient, ambient);
     gl.uniform1f(u.sunIntensity, settings.sunIntensity);
-    if (lights) bindLights(gl, main.id, scene);
+    const lightData = lights ? bindLights(gl, main.id, scene) : undefined;
     if (shadow && groups.size) {
       gl.activeTexture(gl.TEXTURE0 + maps.length);
       gl.bindTexture(gl.TEXTURE_2D, shadow.texture);
@@ -1392,29 +1477,46 @@ function renderer(gl, settings) {
         gl.drawingBufferWidth,
         gl.drawingBufferHeight,
       );
-      gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
-      if (mirror?.width !== width || mirror.height !== height) {
-        mirrorBuffers.free();
-        mirror = mirrorTarget(gl, mirrorBuffers, width, height);
-      } else gl.bindFramebuffer(gl.FRAMEBUFFER, mirror.fbo);
-      // Sampling an attached texture is invalid even behind a uniform branch.
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.viewport(0, 0, width, height);
-      gl.clearColor(...settings.linearBackground, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const reflected = reflectCamera(camera.m, camera.eye, reflection.height);
-      gl.uniformMatrix4fv(u.camera, false, reflected.m);
-      gl.uniform3fv(u.eye, reflected.eye);
-      gl.uniform1i(u.mirrorPass, 1);
-      if (temporal) {
-        // The mirror is unjittered even before the first history frame.
-        gl.uniform2f(u.pixelSize, 1 / width, 1 / height);
-        gl.uniform2f(u.jitterOffset, 0, 0);
-      }
-      for (const g of groups) if (!g.blend) shade(g, g.count, 0, true);
       stats.reflectionBytes = bytes;
-      stats.reflectionDrawCalls = stats.drawCalls - stats.shadowDrawCalls;
-      stats.reflectionTriangles = stats.triangles - stats.shadowTriangles;
+      const materialChanged = cache && mirrorMaterialsChanged(groups);
+      if (
+        valid &&
+        !materialChanged &&
+        !changed &&
+        !stats.irradianceBytes &&
+        cache.matches(
+          gl.drawingBufferWidth,
+          gl.drawingBufferHeight,
+          camera.m,
+          camera.eye,
+          lightData,
+        )
+      ) {
+        stats.reflectionReused = true;
+      } else {
+        gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
+        if (mirror?.width !== width || mirror.height !== height) {
+          mirrorBuffers.free();
+          mirror = mirrorTarget(gl, mirrorBuffers, width, height);
+        } else gl.bindFramebuffer(gl.FRAMEBUFFER, mirror.fbo);
+        // Sampling an attached texture is invalid even behind a uniform branch.
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.viewport(0, 0, width, height);
+        gl.clearColor(...settings.linearBackground, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix4fv(u.camera, false, reflected.m);
+        gl.uniform3fv(u.eye, reflected.eye);
+        gl.uniform1i(u.mirrorPass, 1);
+        if (temporal) {
+          // The mirror is unjittered even before the first history frame.
+          gl.uniform2f(u.pixelSize, 1 / width, 1 / height);
+          gl.uniform2f(u.jitterOffset, 0, 0);
+        }
+        for (const g of groups)
+          if (g.mirrorCount) shade(g, g.mirrorCount, g.mirrorOffset, true);
+        stats.reflectionDrawCalls = stats.drawCalls - stats.shadowDrawCalls;
+        stats.reflectionTriangles = stats.triangles - stats.shadowTriangles;
+      }
       gl.uniform1i(u.mirrorPass, 0);
       gl.uniformMatrix4fv(u.mirrorVP, false, reflected.m);
       gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
@@ -1479,9 +1581,20 @@ function renderer(gl, settings) {
     stats.textures = colors.size + data.size;
     revision = scene.revision;
     sceneRef = scene;
+    cache?.commit(
+      gl.drawingBufferWidth,
+      gl.drawingBufferHeight,
+      camera.m,
+      camera.eye,
+      lightData,
+    );
     return stats;
   }
-  return { draw, clear, resetHistory: () => post?.reset() };
+  function resetHistory() {
+    cache?.reset();
+    post?.reset();
+  }
+  return { draw, clear, resetHistory, cache };
 }
 
 /** A stage owns its canvas' WebGL 2 state. The caller controls size and timing. */
@@ -1567,6 +1680,7 @@ export function createStage(canvas, options = {}) {
   canvas.addEventListener("webglcontextrestored", onRestore);
   function draw(scene, camera = {}) {
     if (dead) throw Error("Stage disposed");
+    const valid = gpu?.cache?.reset();
     if (lost || gl.isContextLost()) return empty(true);
     if (!scene || typeof scene.update !== "function")
       throw TypeError("Expected a Scene");
@@ -1589,7 +1703,7 @@ export function createStage(canvas, options = {}) {
     if (!Array.isArray(items)) throw TypeError("Expected scene render items");
     try {
       gpu ??= renderer(gl, settings);
-      const stats = gpu.draw(scene, items, projection);
+      const stats = gpu.draw(scene, items, projection, valid);
       return gl.isContextLost() ? empty(true) : stats;
     } catch (error) {
       gpu?.clear();
