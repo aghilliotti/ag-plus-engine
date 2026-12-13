@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer } from "ws";
 import { COLORS, HZ, PATH, validPose, validRoom } from "./protocol.js";
 
+import { TwinBeacons } from "./beacons.js";
+
 const root = new URL("../", import.meta.url);
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -24,6 +26,9 @@ const types = {
 const pages = new Set([
   "Journey.html",
   "Velocity.html",
+  "Field.html",
+  "field/study.js",
+  "benchmarks/device-lab.js",
   "Genesis.html",
   "ag-native.js",
   "ag-software.js",
@@ -82,6 +87,7 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
       if (ws.clients.size > maxClients) return client.close(1013, "Relay busy");
       const room = rooms.get(key) ?? new Map();
       if (room.size >= COLORS.length) return client.close(4001, "Room full");
+      room.beacons ??= new TwinBeacons();
       rooms.set(key, room);
       const occupied = new Set(Array.from(room.values(), (p) => p.slot));
       const slot = COLORS.findIndex((_, i) => !occupied.has(i));
@@ -90,7 +96,7 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
       const player = { id, slot, pose: null, client, alive: true };
       room.set(id, player);
       room.dirty = true;
-      client.send(JSON.stringify({ id, slot }));
+      client.send(JSON.stringify({ id, slot, beacons: 1 }));
       let count = 0,
         start = performance.now();
       client.on("pong", () => {
@@ -108,7 +114,16 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
           try {
             pose = JSON.parse(data.toString());
           } catch {}
+        if (pose === "beacons:on" || pose === "beacons:off") {
+          player.enlisted = pose === "beacons:on";
+          player.beaconMessage = undefined;
+          // Require a fresh pose after every opt-in.
+          player.updated = undefined;
+          return;
+        }
         if (!validPose(pose)) return client.close(4003, "Invalid pose");
+        player.updated = now;
+        if (player.pose && player.pose.every((v, i) => pose[i] === v)) return;
         player.pose = pose;
         room.dirty = true;
       });
@@ -122,6 +137,21 @@ export function createJourneyServer({ maxClients = 256 } = {}) {
 
   const tick = setInterval(() => {
     for (const room of rooms.values()) {
+      const challenge = room.beacons.tick(room.values(), performance.now());
+      let serialized;
+      for (const player of room.values()) {
+        if (
+          !player.enlisted ||
+          player.client.readyState !== 1 ||
+          player.client.bufferedAmount > 16384
+        )
+          continue;
+        serialized ??= JSON.stringify({ challenge });
+        if (player.beaconMessage !== serialized) {
+          player.client.send(serialized);
+          player.beaconMessage = serialized;
+        }
+      }
       if (!room.dirty) continue;
       room.dirty = false;
       const snapshot = JSON.stringify(

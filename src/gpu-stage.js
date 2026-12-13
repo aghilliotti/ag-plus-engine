@@ -1,3 +1,4 @@
+import { createTimestampTimer, timestampBytes } from "./gpu-timing.js";
 import {
   prepareAtmosphere,
   checkVolume,
@@ -648,6 +649,7 @@ export async function createGPUStage(
     skinning = "gpu",
     hdr,
     lods: detailLevels,
+    timestamps = false,
     maxBytes = 256 * 1024 ** 2,
   } = {},
 ) {
@@ -657,6 +659,7 @@ export async function createGPUStage(
     const { size, levels, data } = environment;
     environment = { size, levels, data };
   }
+  if (typeof timestamps !== "boolean") throw TypeError("Invalid timestamps");
   const probe = gpuEnvironmentBytes(environment);
   const highRange = gpuHDRSettings(hdr);
   if (skinning !== "gpu" && skinning !== "cpu")
@@ -695,7 +698,10 @@ export async function createGPUStage(
   const gpu = globalThis.navigator?.gpu;
   const adapter = await gpu?.requestAdapter();
   if (!adapter) throw Error("WebGPU adapter unavailable");
-  const device = await adapter.requestDevice();
+  const timed = timestamps && adapter.features.has("timestamp-query");
+  const device = await adapter.requestDevice(
+    timed ? { requiredFeatures: ["timestamp-query"] } : undefined,
+  );
   try {
     if (dimensions?.some((x) => x > device.limits.maxTextureDimension3D))
       throw RangeError("Irradiance exceeds WebGPU texture limits");
@@ -855,6 +861,7 @@ export async function createGPUStage(
         illuminationBytes,
         shadowSize,
         shadowCost,
+        timed,
         mirror,
         captures,
       },
@@ -890,6 +897,7 @@ function stage(
     illuminationBytes,
     shadowSize,
     shadowCost,
+    timed,
     mirror,
     captures,
   },
@@ -898,6 +906,8 @@ function stage(
     U = GPUBufferUsage;
   const buffer = (size, usage) =>
     device.createBuffer({ size, usage: usage | U.COPY_DST });
+  if (timed && timestampBytes > maxBytes) throw RangeError("WebGPU stage maxBytes exceeded");
+  const timer = timed ? createTimestampTimer(device) : null;
   const uniform = buffer(frame.byteLength, U.UNIFORM);
   const cache = mirror?.cache ? reflectionCache() : null;
   const temporal = post?.taa && buffer(80, U.UNIFORM);
@@ -980,6 +990,7 @@ function stage(
   let fieldRevision;
   const whenLost = device.lost.then(() => {
     cache?.reset();
+    timer?.dispose();
     lost = true;
   });
   let initial = (env?.payloadBytes ?? 0) + (fog?.byteLength ?? 0);
@@ -1770,6 +1781,7 @@ function stage(
     const target = mirror && reflectionSize(mirror, width, height);
     const reflectionBytes = mirror ? target.bytes + 96 + frame.byteLength : 0;
     const base =
+      (timer ? timestampBytes : 0) +
       illuminationBytes +
       shadowCost +
       reflectionBytes +
@@ -1883,16 +1895,23 @@ function stage(
       write(mirrorFrame, frame);
     }
     const encoder = device.createCommandEncoder();
+    // Time the first compute or scene pass through the last output pass.
+    // A full readback ring skips just this sample, never the draw.
+    const sample = timer?.next();
     if (storage) {
       write(storage.args, storage.commands);
       if (scattered) {
-        const update = encoder.beginComputePass();
+        const update = encoder.beginComputePass(
+          sample && { timestampWrites: sample.first },
+        );
         update.setPipeline(patch);
         update.setBindGroup(0, storage.patchGroup);
         update.dispatchWorkgroups(Math.ceil(scattered / 64));
         update.end();
       }
-      const pass = encoder.beginComputePass();
+      const pass = encoder.beginComputePass(
+        sample && !scattered ? { timestampWrites: sample.first } : undefined,
+      );
       pass.setPipeline(filter);
       pass.setBindGroup(0, storage.computeGroup);
       pass.dispatchWorkgroups(Math.ceil(items.length / 64));
@@ -1934,6 +1953,9 @@ function stage(
     }
     const output = context.getCurrentTexture().createView();
     const pass = encoder.beginRenderPass({
+      timestampWrites: storage
+        ? post ? undefined : sample?.last
+        : post ? sample?.first : sample?.both,
       colorAttachments: [
         {
           view: sceneView ?? output,
@@ -1982,7 +2004,8 @@ function stage(
             mesh.palette.size,
           );
     }
-    const postDrawCalls = post?.end(encoder, output) ?? 0;
+    const postDrawCalls = post?.end(encoder, output, sample?.last) ?? 0;
+    sample?.encode(encoder);
     queue.submit([encoder.finish()]);
     if (storage) cache?.commit(width, height, m, eye, packed);
     shadowDirty = false;
@@ -1995,7 +2018,7 @@ function stage(
           0,
         )
       : 0;
-    return {
+    const stats = {
       instances: items.length,
       batches: storage?.n ?? 0,
       transparentDrawCalls,
@@ -2017,6 +2040,9 @@ function stage(
       gpuSkins,
       paletteBytes,
     };
+    if (sample)
+      Object.defineProperty(stats, "gpuTime", { value: sample.read() });
+    return stats;
   }
   async function readCounts(perDraw) {
     ready();
@@ -2052,6 +2078,7 @@ function stage(
       cache?.reset();
       post?.reset();
     },
+    timestamps: !!timer,
     visibleCount: () => readCounts(false),
     visibleCounts: () => readCounts(true),
     whenLost,
@@ -2061,6 +2088,7 @@ function stage(
     dispose() {
       if (dead) return;
       dead = true;
+      timer?.dispose();
       cache?.reset();
       previous = null;
       batches = [];

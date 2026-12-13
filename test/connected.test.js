@@ -1,3 +1,4 @@
+import { TwinBeacons } from "../connected/beacons.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -9,6 +10,7 @@ import {
   HZ,
   makeRoom,
   validRoom,
+  validChallenge,
   pack,
   validPose,
 } from "../connected/protocol.js";
@@ -163,6 +165,7 @@ test("relay rejects invalid data and restricts served files", async (t) => {
     ["{", 4003],
     ["[88,1,2,3]", 4003],
     [JSON.stringify({ id: 1 }), 4003],
+    [JSON.stringify({ challenge: { won: true } }), 4003],
     [Buffer.from("[0,0,0,0]"), 4003],
     ["x".repeat(257), 1009],
   ]) {
@@ -193,4 +196,84 @@ test("relay rejects invalid data and restricts served files", async (t) => {
   ])
     assert.equal((await fetch(origin + path)).status, 404);
   assert.equal((await fetch(origin + "/connected/client.js")).status, 200);
+});
+
+test("Twin Beacons requires continuous simultaneous occupancy by fresh participants", () => {
+  const game = new TwinBeacons();
+  const shell = { enlisted: true, pose: [-25, 1, -4, 0], updated: 0 };
+  const wind = { enlisted: false, pose: [25, 1, -4, 0], updated: 0 };
+  const players = [shell, wind];
+  const step = (t) => {
+    shell.updated = wind.updated = t;
+    return game.tick(players, t);
+  };
+  assert.equal(step(0).wind, false);
+  wind.enlisted = true;
+  assert.equal(step(100).remaining, 3);
+  assert.equal(step(1100).remaining, 2);
+  wind.pose[2] = 0;
+  assert.equal(step(1500).remaining, 3);
+  wind.pose[2] = -4;
+  step(1600);
+  step(2600);
+  shell.updated = 3700;
+  assert.equal(game.tick(players, 3700).remaining, 1);
+  shell.updated = 4600;
+  assert.equal(game.tick(players, 4600).wind, false);
+  assert.equal(step(4700).remaining, 3);
+  assert.equal(step(7700).remaining, 3);
+  step(8700);
+  step(9700);
+  assert.equal(step(10699).won, false);
+  assert.equal(step(10700).won, true);
+  assert.equal(game.tick([], 11700).won, true);
+  assert.equal(validChallenge(step(11701)), true);
+  assert.equal(
+    validChallenge({ remaining: 1, shell: false, wind: false, won: true }),
+    false,
+  );
+});
+
+test("beacon opt-in, disconnect reset, reward, late join and clean room reuse", async (t) => {
+  const { create } = await fixture(t);
+  const a = create(),
+    b = create(),
+    late = create();
+  const room = a.join();
+  assert.equal(a.enlist(true), false);
+  b.join(room);
+  a.update({ x: -25, y: 1, z: -4 });
+  b.update({ x: 25, y: 1, z: -4 });
+  await until(() => a.status().count === 2 && b.status().count === 2);
+  assert.equal(a.enlist(true), true);
+  await until(() => a.status().challenge?.shell);
+  assert.equal(a.status().challenge.wind, false);
+  assert.equal(b.status().challenge, null);
+  b.enlist(true);
+  await until(() => a.status().challenge.remaining === 2);
+  b.leave();
+  await until(() => !a.status().challenge.wind);
+  assert.equal(a.status().challenge.remaining, 3);
+  b.join(room);
+  await until(() => b.status().state === "joined");
+  assert.equal(b.status().participating, false);
+  b.enlist(true);
+  await until(() => a.status().challenge?.won && b.status().challenge?.won);
+  late.join(room);
+  await until(() => late.status().state === "joined");
+  assert.equal(late.status().challenge, null);
+  late.enlist(true);
+  await until(() => late.status().challenge?.won);
+  late.enlist(false);
+  assert.equal(late.status().challenge, null);
+  b.leave();
+  late.leave();
+  await until(() => a.status().count === 1);
+  a.leave();
+  await delay(100);
+  a.join(room);
+  await until(() => a.status().state === "joined");
+  a.enlist(true);
+  await until(() => a.status().challenge?.shell);
+  assert.equal(a.status().challenge.won, false);
 });

@@ -46,6 +46,7 @@ export interface Report {
   schema: "ag-velocity/1";
   label: string;
   backend: Backend;
+  gpuSource: "webgl2-time-elapsed" | "webgpu-timestamp-query" | null;
   target: number;
   userAgent: string;
   capturedAt: string;
@@ -66,6 +67,8 @@ export function instrument<T extends Stage | GPUStage>(
 ): {
   stage: T;
   trace: ReturnType<typeof createTrace>;
+  /** Wait up to timeout ms for pending WebGPU samples. Defaults to 1000. */
+  flush(timeout?: number): Promise<void>;
   report(label: string, target?: number): Report;
 };
 export function profileStage<T extends Stage | GPUStage>(

@@ -286,11 +286,18 @@ export function dress(scene, world, { boxGeometry, sphereGeometry }) {
       roll(PI / 4),
     );
     scene.set(star, { visible: false });
-    let carried = false;
+    let carried = false,
+      boosted = false;
     return {
       id,
       move({ x, y, z, yaw }, time, mode = {}, light = false) {
         scene.set(id, { position: [x, y, z], rotation: turn(yaw) });
+        const boost = Boolean(mode.beacon && mode.flying);
+        if (boost !== boosted) {
+          for (const id of wings)
+            scene.set(id, { material: boost ? turquoise : robe });
+          boosted = boost;
+        }
         if (carried !== light) {
           carried = light;
           scene.set(star, { visible: light });

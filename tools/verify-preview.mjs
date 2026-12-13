@@ -12,6 +12,8 @@ try {
     ["genesis/check.py"],
     ["benchmarks/creation.py"],
     ["journey/check.py"],
+    ["journey/access-check.py"],
+    ["test/journey-world-browser.py"],
     ["connected/check.py", "--live"],
     ["velocity/check.py"],
   ]) {

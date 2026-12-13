@@ -1,4 +1,4 @@
-"""Verify the three standalone applications using a browser with no network."""
+"""Verify the standalone applications using a browser with no network."""
 from hashlib import sha256
 from pathlib import Path
 import os
@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         executable_path=os.getenv("CHROME"),
         args=["--enable-unsafe-swiftshader"]
     )
-    for name in ["Genesis", "Journey", "Velocity"]:
+    for name in ["Genesis", "Journey", "Velocity", "Field"]:
         filename = name + ".html"
         html = (root / filename).read_bytes()
         assert sha256(html).hexdigest() == checksums[filename]
@@ -43,6 +43,19 @@ with sync_playwright() as pw:
             page.keyboard.press("Escape")
             expect(page.locator("dialog[open]")).to_be_visible()
             page.keyboard.press("Escape")
+        elif name == "Field":
+            page.locator("#start").click()
+            page.locator("#tasks select").first.select_option("unaided")
+            page.locator("#finish").click()
+            with page.expect_download() as saved:
+                page.locator("#save").click()
+            import json
+            result = json.loads(saved.value.path().read_text())
+            assert result["tasks"][0]["outcome"] == "unaided"
+            assert result["tasks"][-1]["outcome"] == "unobserved"
+            expect(page.locator("#labStart")).to_be_enabled()
+            page.set_viewport_size({"width":375,"height":820})
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         else:
             expect(page.locator("#run")).to_be_enabled()
             page.locator("#run").click()

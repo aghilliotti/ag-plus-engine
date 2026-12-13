@@ -1,5 +1,6 @@
+import { compileGenesis, discardUnused } from "./assets.js";
 // An envelope leaves native scene documents portable across tools.
-export function loadProject(data, sdk) {
+export function loadProject(data, sdk, cache) {
   const project =
     data?.format === "ag-scene-1"
       ? {
@@ -15,7 +16,7 @@ export function loadProject(data, sdk) {
     !Array.isArray(project.actions)
   )
     throw Error("Expected a Genesis project or a native ag-scene-1 document.");
-  const compiled = sdk.compileScene(project.scene);
+  const compiled = compileGenesis(project, sdk, cache);
   const ids = new Set();
   const byId = new Map(project.scene.nodes.map((n) => [n.id, n]));
   const parents = new Set(project.scene.nodes.map((n) => n.parent));
@@ -83,6 +84,7 @@ export function branch(project, id, copy) {
     project.actions = project.actions.filter(
       (a) => !ids.has(a.id) && !ids.has(a.target),
     );
+    discardUnused(project);
     return s.nodes[0]?.id;
   }
   const names = new Map();

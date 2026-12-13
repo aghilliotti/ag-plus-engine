@@ -44,6 +44,8 @@ try {
  import {createWeatherCycle,createFlightMotor,createFrameGovernor,createIrradianceVolume,GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
  import {createSoftwareStage} from "ag-plus-native/software"
  import {generateScene} from "ag-plus-native/creation"
+ import {refineScene} from "ag-plus-native/creation/refine"
+ if(typeof refineScene!=="function") throw Error("Missing refinement")
  import {createTrace,summarize} from "ag-plus-native/profiler"
  const generated=await generateScene("Forest with five pines and three gems")
  if (!compileScene(generated.scene).scene.size || summarize(createTrace().read()).interval!==null) throw Error("Preview APIs failed")

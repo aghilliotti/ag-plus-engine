@@ -1,7 +1,14 @@
+import {
+  compileGenesis,
+  decodeAssets,
+  placeModel,
+  encodeAsset,
+} from "../genesis/assets.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   beacon,
+  unique,
   terrain,
   sculpt,
   branch,
@@ -135,6 +142,7 @@ test("Exported logic responds to a center click and releases controls on stop", 
   const player = runInNewContext("(" + play.toString() + ")", {
     window: new EventTarget(),
     AGPlus: sdk,
+    compileGenesis,
     AbortController,
     performance,
     pose,
@@ -169,4 +177,68 @@ test("Exported logic responds to a center click and releases controls on stop", 
   assert.match(score, /All collected!/);
   assert.equal(world.get("Switch").visible, false);
   stop();
+});
+
+test("Genesis round-trips embedded GLBs with shared geometry and true bounds", async () => {
+  const { sculpture } = await import("../assets/geometry.js");
+  const project = {
+    format: "genesis-1",
+    title: "Gallery",
+    actions: [],
+    scene: { format: "ag-scene-1", nodes: [], meshes: [] },
+  };
+  const data = encodeAsset(sculpture(20, 8));
+  const asset = { name: "Knot.glb", data, parts: [] },
+    cache = new Map();
+  await decodeAssets([asset], sdk, cache);
+  const group = placeModel(
+    project,
+    asset,
+    cache.get(data),
+    [1, 2, 3],
+    2,
+    unique,
+  );
+  assert.equal(group, "Knot");
+  const part = project.scene.nodes.find((n) => n.mesh);
+  part.solid = true;
+  const copy = branch(project, group, true);
+  const restored = JSON.parse(JSON.stringify(project)),
+    fresh = new Map();
+  await decodeAssets(restored.assets, sdk, fresh);
+  const { compiled } = loadProject(restored, sdk, fresh);
+  const rows = compiled.scene.update();
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].mesh.positions.length, 480);
+  assert.equal(rows[0].mesh, rows[1].mesh);
+  assert.equal(compiled.physics.size, 2);
+  assert.ok(compiled.physics.raycast([1, 2, 10], [0, 0, -1]).point[2] > 3);
+  branch(restored, group, false);
+  assert.equal(restored.assets.length, 1);
+  branch(restored, copy, false);
+  assert.equal(restored.assets.length, 0);
+  assert.equal(restored.scene.meshes.length, 0);
+  for (const model of [cache.get(data), fresh.get(data)]) model.dispose();
+});
+
+test("Malformed GLBs and stale part mappings fail without keeping new cache entries", async () => {
+  const { sculpture } = await import("../assets/geometry.js");
+  const cache = new Map();
+  const asset = {
+    name: "Knot.glb",
+    data: encodeAsset(sculpture(12, 8)),
+    parts: [],
+  };
+  await assert.rejects(
+    decodeAssets([asset, { ...asset, data: "bm90IGFuIGFzc2V0" }], sdk, cache),
+  );
+  assert.equal(cache.size, 0);
+  assert.throws(() => encodeAsset(new Uint8Array(3 * 1024 * 1024 + 1)));
+  await assert.rejects(decodeAssets(Array(9).fill(asset), sdk, cache));
+  await decodeAssets([asset], sdk, cache);
+  const project = beacon();
+  placeModel(project, asset, cache.get(asset.data), [0, 0, 0], 1, unique);
+  asset.parts[0].node = "missing";
+  assert.throws(() => loadProject(project, sdk, cache), /geometry reference/);
+  cache.get(asset.data).dispose();
 });

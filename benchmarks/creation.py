@@ -69,6 +69,28 @@ def check(browser, directory):
     nodes = project["scene"]["nodes"]
     assert any(n["id"] == "Horizon moon" for n in nodes)
     assert sum(n["id"].startswith("towers ") and "parent" not in n for n in nodes) == 8
+    page.locator("#prompt").fill('Move "Portal" right 1 and make glossy cyan')
+    page.locator("#refine").click()
+    expect(page.locator("#status")).to_contain_text("Offline editor")
+    with page.expect_download() as download:
+        page.locator("#save").click()
+    refined = json.loads(download.value.path().read_text())
+    assert refined["actions"] == project["actions"]
+    assert refined["title"] == project["title"]
+    assert refined["scene"]["camera"] == project["scene"]["camera"]
+    original = {n["id"]: n for n in nodes}
+    edited = {n["id"]: n for n in refined["scene"]["nodes"]}
+    assert original.keys() == edited.keys()
+    assert edited["Portal"]["position"][0] == original["Portal"]["position"][0] + 1
+    assert edited["Portal rune 0"]["material"] != original["Portal rune 0"]["material"]
+    for key in original:
+        if key != "Portal" and original[key].get("parent") != "Portal":
+            assert original[key] == edited[key], key
+    page.locator("#undo").click()
+    with page.expect_download() as download:
+        page.locator("#save").click()
+    assert json.loads(download.value.path().read_text()) == project
+    page.locator("#redo").click()
     with page.expect_download() as download:
         page.locator("#export").click()
     game = directory / "offline.html"
@@ -90,7 +112,9 @@ def check(browser, directory):
     page.add_init_script("""Object.defineProperty(window, "LanguageModel", {value:{
       availability:async()=>"available",
       create:async()=>({
-        prompt:async()=> JSON.stringify({biome:"snow", focus:"lighthouse",
+        prompt:async(_,opts)=> JSON.stringify(opts.responseConstraint.properties.yaw
+          ? {x:0,y:1,z:0,yaw:0,scale:1,color:"keep",glow:"keep",finish:"keep"}
+          : {biome:"snow", focus:"lighthouse",
           time:"day", props:"pines", accent:"cyan", count:6,
           waterfall:false, bridge:true, collectibles:2}),
         destroy:()=>{}
@@ -101,6 +125,9 @@ def check(browser, directory):
     page.locator("#prompt").fill("A light in the frozen north")
     page.locator("#make").click()
     expect(page.locator("#status")).to_have_text("On-device AI")
+    page.locator("#prompt").fill('Raise "Beacon" toward the clouds')
+    page.locator("#refine").click()
+    expect(page.locator("#status")).to_contain_text("On-device AI · Beacon")
     page.locator("#play").click()
     expect(page.locator("#objective")).to_contain_text("0 / 2")
     assert not errors, errors

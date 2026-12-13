@@ -1,3 +1,10 @@
+import { refineScene } from "../creation/refine.js";
+import {
+  compileGenesis,
+  decodeAssets,
+  encodeAsset,
+  placeModel,
+} from "./assets.js";
 import {
   beacon,
   terrain,
@@ -14,6 +21,8 @@ import { generateScene, aiAvailability } from "../creation/generate.js";
 
 const $ = (id) => document.getElementById(id),
   canvas = document.querySelector("canvas");
+const cache = new Map();
+let importing = false;
 const storage = "ag-genesis-1",
   undo = [],
   redo = [];
@@ -47,7 +56,7 @@ function snapshot() {
   return { project, selected, view: clone(view) };
 }
 function install(data, id, customView) {
-  const loaded = loadProject(data, AGPlus);
+  const loaded = loadProject(data, AGPlus, cache);
   if (
     !stage ||
     JSON.stringify(loaded.compiled.lights) !== JSON.stringify(world.lights) ||
@@ -88,6 +97,41 @@ function render(save = true) {
   hierarchy();
   inspector();
   draw();
+  library();
+}
+function library() {
+  $("library").hidden = !project.assets?.length;
+  $("models").replaceChildren();
+  for (const asset of project.assets ?? []) {
+    const node = project.scene.nodes.find((n) =>
+      asset.parts.some((m) => m.mesh === n.mesh),
+    );
+    if (!node) continue;
+    const b = button($("models"), asset.name, () => {
+      $("filter").value = "";
+      select(node.id);
+      $("focus").click();
+    });
+    b.title =
+      asset.parts.length +
+      " primitives · " +
+      Math.ceil((asset.data.length * 0.75) / 1024) +
+      " KiB · Locate in scene";
+  }
+  if (importing) return;
+  // Keep decoded image resources alive for both history stacks.
+  const used = new Set(
+    [
+      project,
+      ...undo.map((s) => s.project),
+      ...redo.map((s) => s.project),
+    ].flatMap((p) => (p.assets ?? []).map((a) => a.data)),
+  );
+  for (const [data, model] of cache)
+    if (!used.has(data)) {
+      model.dispose();
+      cache.delete(data);
+    }
 }
 function commit(next, id, customView) {
   if (stop) return;
@@ -102,6 +146,18 @@ function commit(next, id, customView) {
   }
   undo.push(prev);
   if (undo.length > 50) undo.shift();
+  // Repeated edits of one scene share its GLB decodes. Retain at most two
+  // distinct model collections so high-resolution maps don't fill memory.
+  const kept = new Set((project.assets ?? []).map((a) => a.data));
+  let collections = 1;
+  for (let i = undo.length - 1; i >= 0; i--) {
+    const assets = undo[i].project.assets ?? [];
+    if (assets.some((a) => !kept.has(a.data)) && ++collections > 2) {
+      undo.splice(0, i + 1);
+      break;
+    }
+    for (const a of assets) kept.add(a.data);
+  }
   redo.length = 0;
   if (!customView) {
     $("filter").value = "";
@@ -435,7 +491,7 @@ $("time").oninput = () => {
   if (!seconds) preview = null;
   else {
     if (!preview) {
-      const { scene } = AGPlus.compileScene(project.scene);
+      const { scene } = compileGenesis(project, AGPlus, cache);
       const actions = project.actions.map((a) => ({
         ...scene.get(a.id),
         ...a,
@@ -648,6 +704,7 @@ $("play").onclick = () => {
       stage,
       project,
       (text) => ($("objective").textContent = text),
+      cache,
     );
     $("play").textContent = "■ Stop";
     $("guide").textContent =
@@ -678,16 +735,72 @@ $("sample").onclick = () => commit(beacon(), "Lantern");
 $("blank").onclick = () =>
   commit({ format: "ag-scene-1", nodes: [], meshes: [] });
 $("open").onclick = () => $("file").click();
-$("file").onchange = async () => {
-  const f = $("file").files[0];
-  $("file").value = "";
-  if (!f) return;
-  if (f.size > 16 * 1024 * 1024) return status("Project exceeds 16 MiB.");
+$("import").onclick = () => $("model").click();
+async function openFile(file, isModel) {
+  if (!file || importing || stop) return;
+  const before = revision;
+  importing = true;
+  status("Reading " + file.name + "…");
   try {
-    commit(JSON.parse(await f.text()));
-  } catch (e) {
-    status(e.message);
+    if (file.size > (isModel ? 3 : 16) * 1024 * 1024)
+      throw Error(
+        isModel ? "Choose a GLB up to 3 MiB." : "Project exceeds 16 MiB.",
+      );
+    if (!isModel) {
+      const data = JSON.parse(await file.text());
+      await decodeAssets(data.assets ?? [], AGPlus, cache);
+      if (before !== revision || stop)
+        throw Error("Scene changed. Open the project again.");
+      commit(data);
+      return;
+    }
+    const asset = {
+      name: file.name,
+      data: encodeAsset(await file.arrayBuffer()),
+      parts: [],
+    };
+    await decodeAssets([...(project.assets ?? []), asset], AGPlus, cache);
+    if (before !== revision || stop)
+      throw Error("Scene changed. Import again.");
+    const model = cache.get(asset.data);
+    const p = clone(project),
+      distance = Math.hypot(...sub(view.eye, view.target));
+    const position = view.target.map((v, i) => v + (view.eye[i] - v) * 0.25);
+    const id = placeModel(
+      p,
+      asset,
+      model,
+      position,
+      Math.max(0.01, 0.21 * distance),
+      unique,
+    );
+    $("filter").value = "";
+    if (commit(p, id, view)) {
+      mode(false);
+      status(
+        asset.parts.length +
+          " GLB primitives · Static pose" +
+          (model.animations.length ? " · Source clips omitted" : ""),
+      );
+    }
+  } catch (error) {
+    status(error.message);
+  } finally {
+    importing = false;
+    if (project) library();
   }
+}
+for (const id of ["file", "model"])
+  $(id).onchange = () => {
+    const file = $(id).files[0];
+    $(id).value = "";
+    openFile(file, id === "model");
+  };
+canvas.ondragover = (e) => e.preventDefault();
+canvas.ondrop = (e) => {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file) openFile(file, /\.glb$/i.test(file.name));
 };
 function download(name, str, type) {
   const a = document.createElement("a");
@@ -736,9 +849,21 @@ document.querySelector("form").onsubmit = async (e) => {
   e.preventDefault();
   const current = revision,
     prompt = $("prompt").value;
-  $("make").disabled = true;
+  $("make").disabled = $("refine").disabled = true;
   status("Building scene…");
   try {
+    if (e.submitter?.id === "refine") {
+      const result = await refineScene(project.scene, prompt, {
+        useAI: $("ai").checked,
+        selectedId: selected,
+      });
+      if (current !== revision || stop)
+        return status("Scene changed. Refine again to apply this edit.");
+      $("filter").value = "";
+      if (commit({ ...project, scene: result.scene }, result.targetId, view))
+        status(result.warning || result.summary);
+      return;
+    }
     const result = await generateScene(prompt, { useAI: $("ai").checked });
     if (current !== revision || stop)
       return status("Scene changed. Generate again to replace it.");
@@ -758,20 +883,28 @@ document.querySelector("form").onsubmit = async (e) => {
   } catch (e) {
     status(e.message);
   } finally {
-    $("make").disabled = false;
+    $("make").disabled = $("refine").disabled = false;
   }
 };
-try {
-  const saved = localStorage.getItem(storage);
-  install(saved ? JSON.parse(saved) : beacon(), saved ? undefined : "Lantern");
-  render(false);
-  if (saved) $("saved").textContent = "Restored";
-} catch (e) {
-  status(e.message);
+async function boot() {
+  document.body.inert = true;
   try {
-    install(beacon(), "Lantern");
+    const saved = localStorage.getItem(storage);
+    const data = saved ? JSON.parse(saved) : beacon();
+    if (data.assets?.length) await decodeAssets(data.assets, AGPlus, cache);
+    install(data, saved ? undefined : "Lantern");
     render(false);
-  } catch (error) {
-    status(error.message);
+    if (saved) $("saved").textContent = "Restored";
+  } catch (e) {
+    status(e.message);
+    try {
+      install(beacon(), "Lantern");
+      render(false);
+    } catch (error) {
+      status(error.message);
+    }
+  } finally {
+    document.body.inert = false;
   }
 }
+boot();

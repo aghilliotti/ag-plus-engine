@@ -27,13 +27,18 @@ export function mountLobby(api, container = document.body) {
       strong { color:#ffdf80; letter-spacing:.11em; font:700 19px monospace; }
       [hidden] { display:none; }
       #new,#copy { background:#ffdf80; color:#102f34; }
-      #status { color:#ffdf80; }
+      #status,#progress { color:#ffdf80; }
+      #quest { margin:14px 0; padding:14px; background:#194247; border-radius:16px; }
+      #quest h3 { margin:0; font-size:16px; color:#fff9e4; }
+      #quest p { margin:7px 0; font-size:13px; }
+      #enlist { background:#a7ecd4; color:#102f34; }
+      #enlist[aria-pressed="true"] { color:#fff9e4; background:transparent; }
       @media(max-width:520px){#open {font-size:12px; padding:0 9px;} dialog{padding:16px;} }
     </style>
     <button id="open" aria-haspopup="dialog">Crew</button>
     <dialog aria-label="Journey crew">
       <header><h2>Travel together</h2><button id="done">Done</button></header>
-      <p>See fellow travelers in the archipelago. Only movement is shared. Each player keeps their own progress.</p>
+      <p>See fellow travelers in the archipelago. Share movement and optionally link two beacons. Each player keeps their own progress.</p>
       <div id="setup">
         <section>
           <select aria-label="Connection" id="mode"><option value="online">Online</option><option value="tabs">Tabs</option></select>
@@ -46,6 +51,13 @@ export function mountLobby(api, container = document.body) {
       <p id="status" role="status"></p>
       <section id="joined" hidden><strong></strong><button id="copy">Copy invite</button></section>
       <p id="privacy" hidden>Anyone with this link can join. Share it only with your crew.</p>
+      <div id="quest" hidden>
+        <h3>Twin Beacons</h3>
+        <p>Join with a friend. Hold Shell Temple in the west and Wind Temple in the east at the same time for three seconds.</p>
+        <p>Unlock teal wings and 30% faster flight for everyone in the quest while the room lasts.</p>
+        <p id="progress" role="status"></p>
+        <button id="enlist" aria-pressed="false">Join beacon quest</button>
+      </div>
       <button id="leave" hidden>Leave room</button>
     </dialog>`;
   const $ = (selector) => root.querySelector(selector);
@@ -82,6 +94,7 @@ export function mountLobby(api, container = document.body) {
     if (validRoom(code)) api.join(code, mode.value);
     else note.textContent = "Use eight characters from A–Z and 2–9.";
   };
+  $("#enlist").onclick = () => api.enlist(!api.status().participating);
   $("#leave").onclick = () => api.leave();
   $("#copy").onclick = async () => {
     const s = api.status();
@@ -106,8 +119,25 @@ export function mountLobby(api, container = document.body) {
     $("#setup").hidden = !idle;
     $("#joined").hidden = $("#privacy").hidden = !joined;
     $("#leave").hidden = idle;
+    $("#quest").hidden = !(joined && s.beacons);
+    $("#enlist").textContent = s.participating
+      ? "Leave beacon quest"
+      : "Join beacon quest";
+    $("#enlist").setAttribute("aria-pressed", String(s.participating));
+    const quest = s.challenge;
+    $("#progress").textContent = !quest
+      ? ""
+      : quest.won
+        ? "Both beacons lit. Your wings are ready."
+        : quest.shell && quest.wind
+          ? "Hold both temples · " + quest.remaining + "s"
+          : quest.shell
+            ? "Shell lit · Reach Wind Temple"
+            : quest.wind
+              ? "Wind lit · Reach Shell Temple"
+              : "Waiting for both temples";
     $("strong").textContent = s.room;
-    $("#copy").textContent = "Copy invite";
+    if (!joined) $("#copy").textContent = "Copy invite";
     note.textContent = joined
       ? (s.mode === "tabs" ? "Tabs" : "Online") + " · " + s.count + " / 8"
       : {

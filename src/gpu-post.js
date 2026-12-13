@@ -283,10 +283,11 @@ export async function createGPUPost(device, format, hdr) {
       throw error;
     }
   }
-  function end(encoder, outputView) {
+  function end(encoder, outputView, finalTimestamp) {
     const passes = plans[taa ? frame % 2 : 0];
     for (const { pipeline, group, level, destination } of passes) {
       const pass = encoder.beginRenderPass({
+        timestampWrites: destination ? undefined : finalTimestamp,
         colorAttachments: [
           {
             view: destination ?? outputView,

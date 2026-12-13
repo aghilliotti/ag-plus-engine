@@ -9,11 +9,16 @@ export interface GPULOD {
 export interface GPUStageOptions extends StageOptions {
   /** Stage-owned GPU buffer, material image and depth allocation budget. Defaults to 256 MiB. */
   maxBytes?: number;
+  /** Opt into timestamp-query if the adapter supports it. Defaults to false. */
+  timestamps?: boolean;
   shadows?: boolean;
   /** One or two alternate triangle lists per source geometry in descending threshold order. */
   lods?: ReadonlyMap<Geometry, readonly GPULOD[]>;
 }
 export interface GPUStageStats {
+  /** GPU interval in ms for this draw. Absent when unsupported, disabled or busy.
+   * Resolves to null for invalid readings or device loss. Non-enumerable. */
+  readonly gpuTime?: Promise<number | null>;
   instances: number;
   batches: number;
   /** BLEND indirect draws included in batches, including empty detail levels. */
@@ -46,6 +51,8 @@ export interface GPUStage {
   visibleCount(): Promise<number>;
   /** Survivor counts in scene group order, finest level first per batch. */
   visibleCounts(): Promise<number[]>;
+  /** True if timestamp queries were requested and enabled. */
+  readonly timestamps: boolean;
   readonly lost: boolean;
   readonly whenLost: Promise<void>;
   /** Discard temporal history after a cut or teleport. */

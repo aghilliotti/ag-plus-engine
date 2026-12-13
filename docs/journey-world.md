@@ -41,3 +41,21 @@ Weather runs over 168 seconds. The separate stylized sun cycle repeats every 252
 The standard profile uses direct lighting and two-step aerial perspective. The high profile adds HDR bloom, a 2048 shadow map, six-step aerial perspective and an extra mirror view at 37.5% linear resolution. Use high only where the renderer supports HDR. The extra passes can substantially increase frame time.
 
 Run `node --test test/journey-world.test.js` for landing zones, channels, beach triangle agreement, weather and deterministic seeking.
+
+## Stream nearby island details
+
+The native `WorldStream` builds an island's grass, flowers and beach starfish when the player approaches within 20 horizontal units of its center. An island remains eligible until 24 units, reducing repeated loads near the boundary. When more than three islands qualify, the three closest win. The six islands use distinct deterministic seeds. Leaving and revisiting a beach restores its original pattern.
+
+Each habitat has four batched meshes. The stream reserves 128 KiB per island for position and index arrays and 384 KiB in total across resident and pending loads. The limits exclude the permanent landscape, JavaScript overhead, temporary generation arrays and driver memory. One load can run at a time. The procedural generator runs on the main thread. Fast teleports can cancel pending loads. Terrain, collisions and shrine access remain available while the detailed meshes load.
+
+Use `world.stream.stats` to read residency, queued loads, failures and reservations. Use `await world.stream.idle()` before capturing a screenshot after a teleport. Continue drawing without waiting during gameplay. Call `world.stream.dispose()` and `stage.dispose()` when leaving the scene. To hold weather, sea, skies, wildlife and foliage still while retaining position-based detail, pass `world.update(seconds, position, "cycle", true)`.
+
+## Check WebGL resource usage
+
+With the repository dependencies, Python Playwright and Chromium installed, run the following from the repository root. Omit CHROME to use Playwright's managed browser.
+
+```sh
+CHROME=/usr/bin/chromium python test/journey-world-browser.py
+```
+
+The check uses one stage and an overhead camera to inspect the meadow and beach. It checks renderer mesh residency, compares all 480 × 288 RGBA pixels on the return to South Haven, tracks live WebGL buffers across repeated circuits and checks disposal. The player and landmarks are excluded to isolate scenery. This does not establish identical pixels for every camera. A separate chase-camera check in SwiftShader showed small differences near the distant skyline after teleporting.

@@ -1,4 +1,4 @@
-// Journey sends cosmetic player poses. No progression or save state is shared.
+// Journey sends movement and optional beacon enrollment. Saves stay on device.
 export const PATH = "/ag-room/";
 export const HZ = 15;
 export const COLORS = [
@@ -38,4 +38,17 @@ export function pack({ x, y, z, yaw = 0 }) {
   return validPose(pose)
     ? pose.map((value) => Math.round(value * 1000) / 1000)
     : null;
+}
+
+export function validChallenge(c) {
+  return (
+    typeof c?.shell === "boolean" &&
+    typeof c.wind === "boolean" &&
+    typeof c.won === "boolean" &&
+    Number.isInteger(c.remaining) &&
+    c.remaining >= 0 &&
+    c.remaining <= 3 &&
+    c.won === (c.remaining === 0) &&
+    (c.remaining === 3 || (c.shell && c.wind))
+  );
 }

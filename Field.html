@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Field tests · AG+ Engine</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --muted: #aac0be;
+        --accent: #89efcf;
+        --line: #344544;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #0d1517;
+        color: #eef7f4;
+        font: 16px/1.55 system-ui;
+        margin: 0;
+      }
+      main {
+        margin: auto;
+        max-width: 1240px;
+        padding: 0 5% 60px;
+      }
+      header,
+      .buttons,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+        padding: 24px 0;
+      }
+      strong {
+        font-size: 22px;
+        letter-spacing: -1px;
+      }
+      a {
+        color: var(--accent);
+      }
+      nav a {
+        text-decoration: none;
+        padding: 4px;
+      }
+      h1,
+      h2 {
+        font-weight: 500;
+        letter-spacing: -0.045em;
+        line-height: 1.12;
+        margin: 16px 0;
+      }
+      h1 {
+        font-size: clamp(38px, 5.5vw, 68px);
+      }
+      h2 {
+        font-size: clamp(30px, 3vw, 46px);
+      }
+      p {
+        max-width: 66ch;
+        color: var(--muted);
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5%;
+      }
+      section {
+        padding: 44px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .eyebrow {
+        color: var(--accent);
+        font: 14px monospace;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      button,
+      select,
+      .button {
+        font: inherit;
+        border-radius: 6px;
+        background: #21312f;
+        padding: 10px 14px;
+        border: 1px solid #49605b;
+        color: inherit;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .hot {
+        background: var(--accent);
+        color: #102621;
+        border-color: transparent;
+        font-weight: 600;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      li {
+        padding: 7px 0;
+      }
+      fieldset {
+        background: #172323;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        min-width: 0;
+        margin: 0;
+      }
+      fieldset label {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      output {
+        display: block;
+        color: var(--accent);
+        padding: 12px 0;
+      }
+      select {
+        max-width: 100%;
+      }
+      @media (max-width: 840px) {
+        .split {
+          grid-template-columns: 1fr;
+          gap: 22px;
+        }
+        fieldset label {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          gap: 4px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>AG+ / Field tests</strong>
+        <nav>
+          <a href="Genesis.html">Genesis</a><a href="Journey.html">EDEN</a
+          ><a href="Velocity.html">Velocity</a>
+        </nav>
+      </header>
+      <section class="split">
+        <div>
+          <div class="eyebrow">01 · Creator study</div>
+          <h1>From blank scene to playable game</h1>
+          <p>
+            For an observer working with a first-time creator. Use a fresh
+            browser profile to avoid replacing saved work. Keep instructions
+            identical across sessions.
+          </p>
+          <ol>
+            <li>
+              Start the clock and open
+              <a href="Genesis.html" target="_blank" rel="noopener"
+                >Genesis in another tab</a
+              >.
+            </li>
+            <li>
+              From a blank scene, import a small self-contained GLB model and
+              add a collectible orb.
+            </li>
+            <li>
+              Move the orb, undo the move and recover the project after a
+              reload.
+            </li>
+            <li>Export the game. Play offline and collect the orb.</li>
+          </ol>
+          <p>
+            Mark each task independently. Choose “Stuck” when a participant
+            stops. Keep the test page open. No names or recordings are
+            collected.
+          </p>
+        </div>
+        <div>
+          <fieldset id="sheet">
+            <legend>Observation sheet</legend>
+            <div id="tasks"></div>
+            <div class="buttons">
+              <button id="start" class="hot">Start clock</button
+              ><button disabled id="finish">Finish</button
+              ><button disabled id="save">Save JSON</button>
+            </div>
+            <output id="elapsed">Ready for a new session</output>
+          </fieldset>
+          <p>
+            Times reflect when the observer marks each outcome. Downloaded
+            results remain on your device. Reload this page to begin another
+            session.
+          </p>
+        </div>
+      </section>
+      <section id="device-lab"></section>
+      <p>
+        For a hardware comparison, record device model, graphics adapter,
+        browser version, power mode and refresh rate separately. Use the same
+        settings in each run and vary the order. A software renderer cannot
+        establish physical GPU performance.
+      </p>
+    </main>
+    <script src="ag-native.js"></script>
+    <script type="module" src="field/study.js"></script>
+  </body>
+</html>

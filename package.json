@@ -1,6 +1,6 @@
 {
   "name": "ag-plus-engine",
-  "version": "10.9.0-alpha.1",
+  "version": "10.9.0-alpha.2",
   "description": "AG+ browser game engine with a native scene graph, glTF assets, WebGL 2 rendering, deterministic input and 3D collision",
   "main": "./src/package.js",
   "scripts": {
@@ -67,6 +67,10 @@
     "./creation": {
       "types": "./creation/generate.d.ts",
       "default": "./creation/generate.js"
+    },
+    "./creation/refine": {
+      "types": "./creation/refine.d.ts",
+      "default": "./creation/refine.js"
     }
   },
   "files": [
@@ -98,6 +102,9 @@
     "journey/*.css",
     "Genesis.html",
     "Velocity.html",
+    "Field.html",
+    "field/study.js",
+    "benchmarks/device-lab.js",
     "Journey.html",
     "creation/*.d.ts",
     "connected/README.md",

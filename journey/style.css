@@ -415,3 +415,83 @@ p {
     height: 85px;
   }
 }
+#padHints {
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+#challenge {
+  padding-top: 6px;
+  color: #95ffed;
+  font-size: 13px;
+  font-weight: 700;
+}
+.controller dialog button:focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.reduced button:active {
+  transform: none;
+}
+.contrast {
+  --gold: #fff176;
+  --paper: white;
+  font-size: 17px;
+}
+.contrast #quest,
+.contrast #message,
+.contrast #actions,
+.contrast button:not(.primary):not(#use),
+.contrast dialog {
+  color: white;
+  background: #031319;
+  border-color: white;
+}
+.contrast #actions {
+  padding: 12px;
+  border-radius: 16px;
+}
+.contrast #bearing,
+.contrast #challenge {
+  font-size: 15px;
+}
+.contrast #quest {
+  padding-right: 15px;
+}
+.contrast button {
+  min-height: 44px;
+  font-size: 15px;
+}
+.contrast meter {
+  height: 9px;
+}
+@media (max-width: 900px) {
+  #padHints {
+    display: none;
+  }
+}
+@media (max-width: 720px), (pointer: coarse) {
+  #challenge {
+    font-size: 11px;
+  }
+  .contrast #sound {
+    font-size: 11px;
+  }
+  .contrast #actions {
+    padding: 6px;
+  }
+  .contrast #actions:has(#use:not([hidden])) {
+    background: transparent;
+  }
+  .contrast #flight {
+    background: #031319;
+    border-radius: 12px;
+    padding: 8px;
+  }
+  .contrast #quest {
+    max-width: calc(100vw - 120px);
+  }
+  .contrast #bearing,
+  .contrast #challenge {
+    font-size: 12px;
+  }
+}

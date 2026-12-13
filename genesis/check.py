@@ -6,6 +6,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 import json
+import struct
+from io import BytesIO
+
+from PIL import Image
 
 from playwright.sync_api import sync_playwright
 
@@ -15,6 +19,35 @@ ROOT = Path(__file__).resolve().parents[1]
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+
+def textured_glb():
+    """One magenta textured triangle, with position and uv accessors."""
+    stream = BytesIO()
+    Image.new("RGB", (4, 4), (255, 0, 255)).save(stream, "PNG")
+    png = stream.getvalue()
+    binary = struct.pack("<15f", -1,-1,0, 1,-1,0, 0,1,0, 0,0, 1,0, .5,1) + png
+    doc = {
+        "asset": {"version": "2.0"},
+        "nodes": [{"mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]}],
+        "materials": [{"doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}],
+        "textures": [{"source": 0}],
+        "images": [{"bufferView": 2, "mimeType": "image/png"}],
+        "buffers": [{"byteLength": len(binary)}],
+        "bufferViews": [{"buffer": 0, "byteLength": 36}, {"buffer": 0, "byteOffset": 36, "byteLength": 24}, {"buffer": 0, "byteOffset": 60, "byteLength": len(png)}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3", "min": [-1,-1,0],"max":[1,1,0]}, {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC2"}],
+    }
+    raw = json.dumps(doc).encode()
+    raw += b" " * (-len(raw) % 4)
+    binary += bytes(-len(binary) % 4)
+    return struct.pack("<5I", 0x46546c67, 2, 28+len(raw)+len(binary), len(raw), 0x4e4f534a) + raw + struct.pack("<2I", len(binary), 0x004e4942) + binary
+
+
+def assert_texture(page):
+    image = Image.open(BytesIO(page.locator("canvas").screenshot())).convert("RGB")
+    pixels = image.get_flattened_data() if hasattr(image, "get_flattened_data") else image.getdata()
+    assert sum(r > 110 and b > 110 and g < 80 for r, g, b in pixels) > 300
 
 
 def check(browser, url, folder):
@@ -42,6 +75,29 @@ def check(browser, url, folder):
     page.reload()
     page.wait_for_selector("#tree button")
     assert int(page.inner_text("#count")) == count + 1
+    asset = folder / "sample.glb"
+    asset.write_bytes(b"broken")
+    page.set_input_files("#model",str(asset))
+    page.wait_for_function("document.querySelector('#status').innerText.includes('GLB')")
+    assert int(page.inner_text("#count")) == count + 1
+    asset.write_bytes(textured_glb())
+    page.set_input_files("#model",str(asset))
+    page.wait_for_selector("#models button")
+    assert_texture(page)
+    page.click("#undo")
+    assert not page.is_visible("#library")
+    page.click("#redo")
+    page.reload()
+    page.wait_for_selector("#models button")
+    assert_texture(page)
+    page.click("#models button")
+    page.fill("#prompt","Move selected right 2 and up 1")
+    page.click("#refine")
+    page.wait_for_function("document.querySelector('#status').innerText.includes('Offline editor')")
+    assert page.get_by_label("position X", exact=True).input_value() == "2"
+    page.click("#undo")
+    page.click("#home")
+    count+=3
     page.locator("#time").fill("3.04")
     assert page.inner_text("#seconds") == "3.04 s"
     page.click("#play")
@@ -80,7 +136,8 @@ def check(browser, url, folder):
     page.goto("about:blank")
     page.set_content(file.read_text())
     assert page.title() == "Test </script><b>Hi</b>"
-    assert "0 / 3" in page.inner_text("span")
+    page.wait_for_function("document.querySelector('span').textContent.includes('0 / 3')")
+    assert_texture(page)
     page.click("button")
     assert not errors, errors
     page.close()

@@ -23,32 +23,34 @@
       <nav>
         <div id="crew"></div>
         <button id="sound" aria-label="Turn sound on" aria-pressed="false">Sound off</button>
-        <button id="pause" aria-label="Pause" title="Pause (Esc)">
+        <button id="pause" aria-keyshortcuts="Escape" aria-label="Pause and accessibility settings" title="Pause (Esc)">
           <svg width="15" height="15" viewBox="0 0 15 15" stroke="currentColor" stroke-width="3"><path d="M4 1v13m7-13v13"/></svg>
         </button>
       </nav>
     </header>
     <section id="quest">
       <small id="chapter"></small>
-      <strong id="goal"></strong>
+      <strong role="status" id="goal"></strong>
       <div id="bearing"></div>
+      <div id="challenge" role="status" hidden></div>
     </section>
     <div id="message" role="status" hidden></div>
     <canvas id="chart" width="376" height="376" aria-label="Map of the islands. North is up."></canvas>
     <div id="pad" aria-label="Drag to move"><i></i></div>
     <div id="actions">
-      <button id="use" hidden></button>
-      <div id="hints"><kbd>WASD</kbd> Move <kbd>Space</kbd> Fly <kbd>Esc</kbd> Pause</div>
+      <button id="use" aria-keyshortcuts="E" hidden></button>
+      <div id="hints"><kbd>WASD</kbd> Move <kbd>Space</kbd> Fly <kbd>G</kbd> Guide <kbd>Esc</kbd> Pause</div>
+      <div id="padHints" hidden><kbd>Stick</kbd> Move <kbd>A</kbd> Fly <kbd>X</kbd> Use <kbd>Y</kbd> Guide <kbd>Start</kbd> Pause</div>
       <div id="flight"><span id="stance">Walk</span><meter id="power" min="0" max="1" value="1" aria-label="Flight energy"></meter></div>
     </div>
-    <button id="fly">↑<small>Fly</small></button>
+    <button id="fly">↑<small id="flyLabel">Fly</small></button>
   </div>
-  <dialog id="menu" aria-labelledby="heading">
+  <dialog id="menu" aria-labelledby="heading" aria-describedby="story">
     <small id="kicker"></small>
     <h1 id="heading"></h1>
     <p id="story"></p>
     <div id="puzzle" hidden>
-      <div id="score"></div>
+      <div id="score" role="img"></div>
       <div id="notes"><button>1</button><button>2</button><button>3</button></div>
       <div id="hint" role="status"></div>
     </div>

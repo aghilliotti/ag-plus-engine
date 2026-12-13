@@ -13,7 +13,8 @@
 <nav>
 <h2>Scene <span id="count"></span></h2>
 <div class="add"><button data-add="box">+ Box</button><button data-add="sphere">+ Orb</button><button data-add="point">+ Light</button></div>
-<button id="terrain">+ Terrain patch</button><input type="search" id="filter" placeholder="Find objects" aria-label="Find objects">
+<div class="add"><button id="terrain">+ Terrain</button><button id="import">+ GLB</button><input hidden type="file" id="model" accept=".glb,model/gltf-binary"></div>
+<div id="library" hidden><small>Embedded assets</small><div id="models"></div></div><input type="search" id="filter" placeholder="Find objects" aria-label="Find objects">
 <div id="tree"></div>
 <div class="add"><button id="blank">New scene</button><button id="sample">Beacon Isle</button></div>
 </nav>
@@ -25,8 +26,8 @@
 <div id="objective"></div></div>
 <div id="timeline"><label for="time">Motion</label><input id="time" type="range" min="0" max="10" step="0.01" value="0"><output id="seconds">0.00 s</output></div>
 <form>
-<div><input id="prompt" aria-label="Scene description" required maxlength="450" placeholder="Describe a scene, e.g. snowy valley with 8 pines…"><button class="primary" id="make">✧ Generate</button></div>
-<div><label><input type="checkbox" disabled id="ai"> On-device AI</label><small id="availability"></small><small id="hint">Replaces scene · Undo available</small></div>
+<div><input id="prompt" aria-label="Scene description" required maxlength="450" placeholder="Describe a scene, e.g. snowy valley with 8 pines…"><button class="primary" id="make">✧ Generate</button><button type="submit" id="refine" title="Edit a selection, e.g. move selected up 1">Refine</button></div>
+<div><label><input type="checkbox" disabled id="ai"> On-device AI</label><small id="availability"></small><small id="hint">Generate replaces · Refine edits</small></div>
 </form>
 </section>
 <aside><h2>Inspector</h2><div id="props"></div></aside>

@@ -439,3 +439,17 @@ footer span {
     top: 80px;
   }
 }
+#models {
+  max-height: 92px;
+  overflow: auto;
+}
+#models button {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  margin: 3px 0;
+  color: var(--pop);
+  font-size: 12px;
+}

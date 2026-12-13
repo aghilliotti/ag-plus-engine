@@ -119,6 +119,7 @@ export function gpuTimer(gl) {
 
 export function instrument(stage, canvas, backend = "webgl2", capacity) {
   const trace = createTrace(capacity);
+  const pending = new Set();
   const timer = () =>
     backend === "webgl2" ? gpuTimer(canvas.getContext("webgl2")) : null;
   let gpu = timer(),
@@ -153,6 +154,18 @@ export function instrument(stage, canvas, backend = "webgl2", capacity) {
           canvas.width,
           canvas.height,
         );
+      if (frame && backend === "webgpu" && stats.gpuTime) {
+        // Retain the frame object rather than a ring index. Late results
+        // cannot overwrite a reused slot after reset or rollover.
+        const query = stats.gpuTime.then(
+          (ms) => {
+            if (!disposed && Number.isFinite(ms) && ms > 0) frame.gpuMs = ms;
+          },
+          () => {},
+        );
+        pending.add(query);
+        query.then(() => pending.delete(query));
+      }
       return stats;
     } finally {
       gpu?.end(frame);
@@ -168,12 +181,32 @@ export function instrument(stage, canvas, backend = "webgl2", capacity) {
   return {
     stage: wrapped,
     trace,
+    // Optional drain after the last draw. Never block the rendering loop.
+    async flush(timeout = 1000) {
+      if (!pending.size) return;
+      let alarm;
+      try {
+        await Promise.race([
+          Promise.all(pending),
+          new Promise((resolve) => {
+            alarm = setTimeout(resolve, timeout);
+          }),
+        ]);
+      } finally {
+        clearTimeout(alarm);
+      }
+    },
     report(label, target = 60) {
-      const frames = trace.read();
+      const frames = trace.read().map((frame) => ({ ...frame }));
       return {
         schema: "ag-velocity/1",
         label,
         backend,
+        gpuSource: gpu
+          ? "webgl2-time-elapsed"
+          : backend === "webgpu" && stage.timestamps
+            ? "webgpu-timestamp-query"
+            : null,
         target,
         userAgent: navigator.userAgent,
         capturedAt: new Date().toISOString(),

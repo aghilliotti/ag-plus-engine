@@ -25,7 +25,7 @@ jobs:
       - name: Install the browser and build the unmodified dependency lock
         run: |
           npm ci --no-audit --no-fund
-          python -m pip install playwright
+          python -m pip install playwright pillow
           python -m playwright install --with-deps chromium
           python -c "from playwright.sync_api import sync_playwright as pw; p=pw().start(); print('CHROME='+p.chromium.executable_path);p.stop()" >> "$GITHUB_ENV"
           npm run build
@@ -46,6 +46,7 @@ jobs:
         run: |
           node tools/pack-preview.mjs
           node tools/verify-preview.mjs
+          python benchmarks/columns/run.py --check
           node benchmarks/recipe-sweep.mjs > dist/recipe-sweep.json
       - name: Weather and flight
         run: |

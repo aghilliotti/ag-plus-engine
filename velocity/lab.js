@@ -90,7 +90,8 @@ function pose(frame) {
     fov: 0.86,
   };
 }
-let profile,
+let generation = 0,
+  profile,
   running = false,
   worker = 0,
   report;
@@ -143,6 +144,7 @@ function update() {
   }
 }
 function finish(text) {
+  generation++;
   running = false;
   cancelAnimationFrame(worker);
   $("state").textContent = text;
@@ -186,7 +188,7 @@ async function load() {
     };
     const stage =
       api === "webgpu"
-        ? await createGPUStage(canvas, options)
+        ? await createGPUStage(canvas, { ...options, timestamps: true })
         : createStage(canvas, options);
     profile = instrument(stage, canvas, api);
     stage.draw(scene, pose(0));
@@ -207,9 +209,10 @@ $("run").onclick = () => {
   running = true;
   $("run").textContent = "Cancel";
   $("size").disabled = $("api").disabled = $("save").disabled = true;
+  const token = ++generation;
   let index = -24;
   $("state").textContent = "Warming up…";
-  function draw() {
+  async function draw() {
     if (!running) return;
     try {
       const stats = profile.stage.draw(scene, pose(index));
@@ -222,9 +225,17 @@ $("run").onclick = () => {
         if (index > 0) update();
       }
       if (index === 240) {
+        if (profile.stage.timestamps) {
+          $("state").textContent = "Collecting GPU samples…";
+          await profile.flush();
+          if (token !== generation) return;
+          if (profile.stage.lost) throw Error("Graphics context lost");
+          update();
+        }
         report = profile.report("Orrery v1");
         if (report.frames.length !== 240) throw Error("Incomplete run");
-        return finish("Complete · 240 draws");
+        const samples = report.summary.gpu?.samples ?? 0;
+        return finish("Complete · 240 draws · " + samples + " GPU samples");
       }
       worker = requestAnimationFrame(draw);
     } catch (e) {

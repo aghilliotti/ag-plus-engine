@@ -40,6 +40,19 @@ with sync_playwright() as playwright:
     if page.locator("#run").is_enabled():
         page.locator("#run").click()
         page.wait_for_function("document.querySelector('#instances').textContent !== '—'",timeout=120000)
-        page.locator("#run").click()
+        if os.getenv("AG_FULL_WEBGPU"):
+            page.wait_for_function("!document.querySelector('#save').disabled", timeout=300000)
+            with page.expect_download() as download:
+                page.locator("#save").click()
+            report = json.loads(download.value.path().read_text())
+            assert report["backend"] == "webgpu" and len(report["frames"]) == 240
+            count = sum(f["gpuMs"] is not None for f in report["frames"])
+            if report["gpuSource"] == "webgpu-timestamp-query":
+                assert count > 0 and count == report["summary"]["gpu"]["samples"]
+            else:
+                assert report["gpuSource"] is None and count == 0
+            print(report["gpuSource"], count, flush=True)
+        else:
+            page.locator("#run").click()
     assert not errors, errors
     browser.close()

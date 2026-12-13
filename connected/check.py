@@ -1,4 +1,4 @@
-"""Verify the lobby and transport in Chromium without depending on a specific 3D renderer."""
+"""Verify lobby, co-op and transport in Chromium. Add --live for two WebGL games."""
 
 import os
 import sys
@@ -24,9 +24,13 @@ def open_lobby(page, url, x):
 
 def check_live(browser, base):
     errors = []
-    def start(url):
+    def start(url, x):
         page = browser.new_page(viewport={"width": 450, "height": 390})
         page.on("pageerror", lambda error: errors.append(str(error)))
+        # Start from legitimate saved locations. Travel, room synchronization and
+        # challenge progress all run in the unmodified game.
+        save = dict(version=1, x=x, y=1, z=-4, yaw=0, energy=1, time=0, route=[], done=False)
+        page.add_init_script("localStorage.setItem('ag.eden.tidekeeper.v1',JSON.stringify(" + json.dumps(save) + "))")
         page.goto(url)
         page.locator("#loading").wait_for(state="hidden")
         return page
@@ -34,17 +38,21 @@ def check_live(browser, base):
     def moved(raw):
         snapshot = json.loads(raw)
         return isinstance(snapshot, list) and len(snapshot) == 2 and any(
-            p["pose"] and p["pose"][0] > 0 for p in snapshot)
+            p["pose"] and p["pose"][0] > 25 for p in snapshot)
 
-    a = start(base)
+    a = start(base, -25)
     a.get_by_role("button", name="Crew").click()
     with a.expect_websocket() as relay:
         a.get_by_text("Create room").click()
     code = a.locator("#crew strong").inner_text()
+    a.get_by_text("Join beacon quest").click()
     a.get_by_text("Done", exact=True).click()
-    b = start(base + "#crew=online-" + code)
+    b = start(base + "#crew=online-" + code, 25)
     b.get_by_text("Join", exact=True).click()
+    b.get_by_text("Join beacon quest").click()
     b.get_by_text("Done", exact=True).click()
+    for page in [a,b]:
+        expect(page.locator("#challenge")).to_contain_text("Beacon flight",timeout=30000)
     with relay.value.expect_event("framereceived", predicate=moved):
         b.keyboard.down("d")
     b.keyboard.up("d")
@@ -54,7 +62,7 @@ def check_live(browser, base):
     expect(a.get_by_role("button", name="Crew · 1")).to_be_visible(timeout=15000)
     a.close()
     assert not errors, errors
-    print("Two live Journey renderers exchanged keyboard movement and processed departure")
+    print("Two live Journey renderers won Twin Beacons, exchanged keyboard movement and processed departure")
 
 
 def check(base):
@@ -86,6 +94,18 @@ def check(base):
             b.wait_for_function("crew.peers()[0]?.x === 1")
             b.evaluate("crew.update({x:6,y:1,z:12,yaw:2})")
             a.wait_for_function("crew.peers()[0]?.x === 6")
+            if mode == "online":
+                a.get_by_text("Join beacon quest").click()
+                a.evaluate("crew.update({x:-25,y:1,z:-4,yaw:0})")
+                b.evaluate("crew.update({x:25,y:1,z:-4,yaw:0})")
+                expect(a.get_by_text("Shell lit · Reach Wind Temple")).to_be_visible()
+                b.get_by_text("Join beacon quest").click()
+                for page in [a,b]:
+                    expect(page.get_by_text("Both beacons lit. Your wings are ready.")).to_be_visible(timeout=10000)
+                b.get_by_text("Leave beacon quest").click()
+                assert b.evaluate("crew.status().challenge") is None
+            else:
+                expect(b.get_by_text("Join beacon quest")).to_be_hidden()
             b.get_by_role("button", name="Leave room").click()
             a.wait_for_function("crew.peers().length === 0")
             assert not errors, errors

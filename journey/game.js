@@ -1,3 +1,9 @@
+import {
+  accessSettings,
+  readController,
+  beaconStatus,
+  directions,
+} from "./access.js";
 import { createWorld, stageOptions } from "../world/living.js";
 import { profileStage } from "../velocity/profiler.js";
 import { connectJourney } from "../connected/client.js";
@@ -61,6 +67,102 @@ function notify(line) {
   clearTimeout(toast);
   toast = setTimeout(() => ($("message").hidden = true), 4400);
 }
+const accessKey = "ag.eden.access.v1";
+let prefs = accessSettings();
+try {
+  prefs = accessSettings(localStorage.getItem(accessKey));
+} catch {}
+const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)");
+let quiet,
+  latched = false,
+  padActive = false,
+  challenge = null;
+function applyPrefs() {
+  quiet =
+    prefs.motion === "system"
+      ? prefersReduced.matches
+      : prefs.motion === "reduced";
+  document.body.classList.toggle("reduced", quiet);
+  document.body.classList.toggle("contrast", prefs.contrast);
+  latched = false;
+}
+applyPrefs();
+prefersReduced.addEventListener?.("change", applyPrefs);
+function settings() {
+  const options = [
+    ["motion", "Motion"],
+    ["contrast", "High contrast"],
+    ["untimed", "Unlimited grip"],
+    ["toggle", "Toggle flight"],
+  ];
+  function label(key, name) {
+    return (
+      name +
+      " · " +
+      (key === "motion"
+        ? { system: "System", full: "Full", reduced: "Reduced" }[prefs.motion]
+        : prefs[key]
+          ? "On"
+          : "Off")
+    );
+  }
+  show(
+    "Preferences",
+    "Accessibility",
+    "Reduced motion keeps the sky still and skips the camera orbit. Toggle flight lets you press once to fly, then again to land.",
+    [
+      [
+        "Back",
+        () => {
+          resume();
+          pause();
+        },
+      ],
+      ...options.map(([key, name]) => [
+        label(key, name),
+        (e) => {
+          prefs[key] =
+            key === "motion"
+              ? { system: "reduced", reduced: "full", full: "system" }[
+                  prefs.motion
+                ]
+              : !prefs[key];
+          applyPrefs();
+          e.currentTarget.textContent = label(key, name);
+          try {
+            localStorage.setItem(accessKey, JSON.stringify(prefs));
+          } catch {
+            text("kicker", "Preferences · This visit only");
+          }
+        },
+      ]),
+    ],
+  );
+}
+function guide() {
+  if (wall) {
+    notify(
+      $("goal").textContent + " · " + Math.ceil(wall.grip * 100) + "% grip",
+    );
+    return;
+  }
+  const near = approach(run);
+  if (near) {
+    notify(
+      sites[near].name +
+        " · " +
+        (padActive ? "Press X" : "Press E") +
+        " to interact",
+    );
+    return;
+  }
+  const targets =
+    challenge && !challenge.won ? ["shell", "wind"] : available(run);
+  const route = targets
+    .map((id) => sites[id].name + " · " + directions(run, sites[id]))
+    .join(" / ");
+  notify(route || "South Haven · " + directions(run, sites.port));
+}
 let audio,
   muted = true;
 function chime(note, offset = 0) {
@@ -98,6 +200,7 @@ let keys = new Set(),
   wing = null;
 const menu = $("menu");
 function clearInput() {
+  latched = false;
   keys.clear();
   wing = finger = null;
   stick = [0, 0];
@@ -164,9 +267,17 @@ function pause() {
         ? "Voyage saved on this device"
         : "Storage unavailable",
     "Tidekeeper",
-    "Find both temples, then carry a star home from the observatory. Look for a pearl in the west or climb the tower on the middle island from its south side.\n\nMove with WASD, arrows or the touch pad. Hold Space or Fly while moving. Release to recharge. Press E or tap a nearby shrine’s prompt.",
+    "Find both temples, then carry a star home from the observatory. Look for a pearl in the west or climb the tower on the middle island from its south side.\n\nMove with WASD, arrows, touch or the left stick. Fly with Space, Fly or gamepad A. Interact with E, gamepad X or the prompt. Press G or gamepad Y for directions. Use the D-pad and A in menus, B to close.",
     [
       [run.done ? "Keep exploring" : "Resume", resume],
+      ["Accessibility", settings],
+      [
+        "Directions",
+        () => {
+          resume();
+          guide();
+        },
+      ],
       ...(run.done ? [["See ending", victory]] : []),
       [
         "Start again",
@@ -205,12 +316,17 @@ function use() {
     [1, 2, 3, 4].forEach((n, i) => chime(n, i * 0.17));
     clearInput();
     save();
+    if (quiet) {
+      victory();
+      return;
+    }
     finale = 4;
     $("hud").hidden = true;
     return;
   }
   melody = id;
   index = 0;
+  $("score").setAttribute("aria-label", "Notes " + sites[id].song.join(", "));
   $("score").replaceChildren(
     ...sites[id].song.map((n) => {
       const el = document.createElement("span");
@@ -222,7 +338,9 @@ function use() {
   show(
     "Temple song",
     sites[id].name,
-    "Play the carved notes in order. Tap a drum or use keys 1 to 3.",
+    padActive
+      ? "Play the notes in order. Use the D-pad to choose a drum and A to strike."
+      : "Play the carved notes in order. Tap a drum or use keys 1 to 3.",
     [["Leave shrine", resume]],
     true,
   );
@@ -235,7 +353,12 @@ function play(note) {
   [...$("score").children].forEach((el, i) =>
     el.classList.toggle("hit", i < index),
   );
-  text("hint", index ? "" : "The echo faded. Start at the first note.");
+  text(
+    "hint",
+    index
+      ? index + " of " + sites[melody].song.length + " correct"
+      : "The echo faded. Start at the first note.",
+  );
   if (index === sites[melody].song.length) {
     save();
     resume();
@@ -256,6 +379,7 @@ const controls = [
   "ArrowRight",
   "Space",
   "KeyE",
+  "KeyG",
   "Escape",
 ];
 addEventListener("keydown", (e) => {
@@ -267,10 +391,21 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (!controls.includes(e.code)) return;
+  if (e.code === "Space" && e.target.matches("button:focus-visible")) return;
+  // Return keyboard focus to play after using a HUD button. Otherwise
+  // Space can keep reopening Pause while the player is trying to fly.
+  if (
+    (e.code.startsWith("Arrow") || /^Key[WASD]$/.test(e.code)) &&
+    e.target.matches("button")
+  )
+    e.target.blur();
+  controllerHints(false);
   e.preventDefault();
   if (e.repeat) return;
   if (e.code === "Escape") pause();
   else if (e.code === "KeyE") use();
+  else if (e.code === "KeyG") guide();
+  else if (e.code === "Space" && prefs.toggle) latched = !latched;
   else keys.add(e.code);
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
@@ -302,12 +437,61 @@ pad.onlostpointercapture = (e) => {
 };
 $("fly").onpointerdown = (e) => {
   $("fly").setPointerCapture(e.pointerId);
+  if (prefs.toggle) latched = !latched;
   wing = e.pointerId;
 };
 $("fly").onlostpointercapture = (e) => {
   if (e.pointerId === wing) wing = null;
 };
 
+const readPad = readController();
+function controllerHints(active) {
+  if (padActive === active) return;
+  padActive = active;
+  $("hints").hidden = active;
+  $("padHints").hidden = !active;
+  document.body.classList.toggle("controller", active);
+}
+function padActions(state) {
+  if (state.disconnected && padActive) {
+    controllerHints(false);
+    if (!menu.open) pause();
+    return;
+  }
+  if (!state.connected) return;
+  if (
+    state.x ||
+    state.z ||
+    state.accept ||
+    state.cancel ||
+    state.use ||
+    state.guide ||
+    state.pause
+  )
+    controllerHints(true);
+  if (menu.open) {
+    if (state.cancel || state.pause) {
+      resume();
+      return;
+    }
+    if (state.navigate) {
+      const buttons = [...menu.querySelectorAll("button")].filter(
+        (b) => b.getClientRects().length,
+      );
+      const next =
+        (buttons.indexOf(document.activeElement) +
+          state.navigate +
+          buttons.length) %
+        buttons.length;
+      buttons[next]?.focus();
+    }
+    if (state.accept && menu.contains(document.activeElement))
+      document.activeElement.click();
+  } else if (state.pause) pause();
+  else if (state.use) use();
+  else if (state.guide) guide();
+  else if (state.accept && prefs.toggle) latched = !latched;
+}
 const map = $("chart").getContext("2d");
 function chart(peers) {
   const c = map;
@@ -335,6 +519,10 @@ function chart(peers) {
   for (const [id, { x, z }] of Object.entries(sites)) {
     circle(x, z, 27, "#497873", "#84aaa0");
     circle(x, z, 19, "#659687");
+    if (challenge && (id === "wind" || id === "shell")) {
+      circle(x, z, 33, "transparent", challenge[id] ? "#aaffeb" : "#fff");
+      if (challenge[id]) circle(x, z, 15, "#015949", "#aaffeb");
+    }
     if (goals.includes(id)) {
       c.beginPath();
       c.strokeStyle = "#ffe28d";
@@ -377,6 +565,14 @@ function chart(peers) {
   c.restore();
 }
 function hud(mode, peers) {
+  const key = padActive ? "X · " : "E · ";
+  $("power").setAttribute(
+    "aria-label",
+    wall ? "Grip remaining" : "Flight energy",
+  );
+  text("flyLabel", latched ? "Land" : "Fly");
+  $("challenge").hidden = !challenge;
+  text("challenge", beaconStatus(challenge));
   if (wall) {
     const i = Math.floor(wall.rise);
     const gap = cliff.holds[i] + cliff.x - run.x;
@@ -389,11 +585,14 @@ function hud(mode, peers) {
           ? "← Move left"
           : "Move right →",
     );
-    text("bearing", "Reach the top before grip runs out");
+    text(
+      "bearing",
+      prefs.untimed ? "Unlimited grip" : "Reach the top before grip runs out",
+    );
     text("stance", "Grip");
     $("power").value = wall.grip;
     $("use").hidden = false;
-    text("use", "E · Drop");
+    text("use", key + "Drop");
     chart(peers);
     return;
   }
@@ -439,11 +638,11 @@ function hud(mode, peers) {
   if (near)
     text(
       "use",
-      near === "port" ? "E · Light the lanterns" : "E · " + sites[near].name,
+      key + (near === "port" ? "Light the lanterns" : sites[near].name),
     );
   if (atCliff(run)) {
     $("use").hidden = false;
-    text("use", "E · Climb Watch Rock");
+    text("use", key + "Climb Watch Rock");
   }
   $("power").value = run.energy;
   text("stance", mode.flying ? "Flight" : mode.swimming ? "Swim" : "Walk");
@@ -469,6 +668,16 @@ function launch() {
   });
   const club = connectJourney();
   club.mount($("crew"));
+  club.subscribe((state) => {
+    if (!challenge?.won && state.challenge?.won) {
+      notify(
+        "Both beacons lit! Teal wings grant 30% faster flight in this crew.",
+      );
+      chime(3);
+      chime(4, 0.2);
+    }
+    challenge = state.challenge;
+  });
   let last = performance.now(),
     altitude = 0,
     lastSave = 0,
@@ -479,7 +688,12 @@ function launch() {
   function frame(ms) {
     const gap = ms - last;
     last = ms;
-    if (menu.open || document.hidden) {
+    const input = readPad();
+    const lobbyOpen =
+      $("crew").firstElementChild?.shadowRoot?.querySelector("dialog")?.open;
+    const wasOpen = menu.open;
+    if (!finale && !document.hidden && !lobbyOpen) padActions(input);
+    if (wasOpen || menu.open || document.hidden || lobbyOpen) {
       paused = true;
       requestAnimationFrame(frame);
       return;
@@ -499,11 +713,15 @@ function launch() {
     }
     const held = (a, b) => Number(keys.has(a) || keys.has(b));
     const dx =
-      held("KeyD", "ArrowRight") - held("KeyA", "ArrowLeft") + stick[0];
-    const dz = held("KeyS", "ArrowDown") - held("KeyW", "ArrowUp") + stick[1];
+      held("KeyD", "ArrowRight") -
+      held("KeyA", "ArrowLeft") +
+      stick[0] +
+      input.x;
+    const dz =
+      held("KeyS", "ArrowDown") - held("KeyW", "ArrowUp") + stick[1] + input.z;
     let mode;
     if (wall) {
-      const move = climb(run, wall, dt, dx, dz);
+      const move = climb(run, wall, dt, dx, dz, prefs.untimed);
       altitude = wall.rise;
       mode = { moving: move !== "wait", rung: Math.floor(wall.rise) };
       if (move === "grip") chime(1 + (mode.rung % 3));
@@ -526,8 +744,11 @@ function launch() {
             dt,
             dx,
             dz,
-            keys.has("Space") || wing !== null,
+            prefs.toggle
+              ? latched
+              : keys.has("Space") || wing !== null || input.fly,
             world.height,
+            challenge?.won,
           );
     const { x, z, yaw } = run;
     const ground = world.height(x, z);
@@ -538,17 +759,23 @@ function launch() {
     const y =
       ground +
       altitude +
-      (mode.swimming
-        ? -0.81 + 0.08 * Math.sin(now * 4)
-        : mode.moving
-          ? 0.07 * Math.abs(Math.sin(now * 12))
-          : 0);
-    world.update(now, [x, y, z]);
+      (quiet
+        ? mode.swimming
+          ? -0.81
+          : 0
+        : mode.swimming
+          ? -0.81 + 0.08 * Math.sin(now * 4)
+          : mode.moving
+            ? 0.07 * Math.abs(Math.sin(now * 12))
+            : 0);
+    world.update(now, [x, y, z], "cycle", quiet);
     club.update({ x, y, z, yaw });
     const peers = club.peers();
-    animate(run, y, now, mode, peers);
-    camera.eye = [x, 7 + ground + altitude, z + 9];
-    camera.target = [x, 1 + ground + altitude, z - 4];
+    mode.beacon = challenge?.won;
+    animate(run, y, quiet ? 0 : now, mode, peers);
+    const cameraHeight = quiet ? 1.4 : ground + altitude;
+    camera.eye = [x, 7 + cameraHeight, z + 9];
+    camera.target = [x, 1 + cameraHeight, z - 4];
     if (wall) {
       camera.eye = [cliff.x, ground + altitude + 2.7, z + 6];
       camera.target = [cliff.x, ground + altitude + 1.3, z];
@@ -594,6 +821,7 @@ function launch() {
     save();
     if (!e.persisted) {
       club.close();
+      world.stream?.dispose();
       stage.dispose();
     }
   });

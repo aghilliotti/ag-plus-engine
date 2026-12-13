@@ -5,6 +5,7 @@ import {
   makeRoom,
   pack,
   validRoom,
+  validChallenge,
   validPose,
 } from "./protocol.js";
 import { mountLobby } from "./lobby.js";
@@ -29,7 +30,14 @@ export function connectJourney({
   const remote = new Map(),
     listeners = new Set();
   let socket, channel, timer, retry, detach, latest, last, self, attempts;
-  let status = { mode: "online", room: "", state: "solo", count: 1 };
+  const noQuest = { beacons: false, participating: false, challenge: null };
+  let status = {
+    ...noQuest,
+    mode: "online",
+    room: "",
+    state: "solo",
+    count: 1,
+  };
   const updateStatus = (patch) => {
     status = { ...status, ...patch };
     for (const listener of listeners) listener({ ...status });
@@ -48,11 +56,11 @@ export function connectJourney({
   }
   function leave() {
     clear();
-    updateStatus({ state: "solo", room: "", count: 1 });
+    updateStatus({ ...noQuest, state: "solo", room: "", count: 1 });
   }
   function fail(reason) {
     clear();
-    updateStatus({ state: "error", reason, count: 1 });
+    updateStatus({ ...noQuest, state: "error", reason, count: 1 });
   }
   function receive({ id, slot, pose }, now) {
     if (id === self || !pose) return;
@@ -97,16 +105,29 @@ export function connectJourney({
         welcomed = true;
         attempts = 0;
         clearTimeout(retry);
+        const beacons = message.beacons === 1;
+        const participating = beacons && status.participating;
+        if (participating) ws.send(JSON.stringify("beacons:on"));
+        let sentAt = 0;
         timer = setInterval(() => {
           if (!latest || ws.readyState !== 1 || ws.bufferedAmount > 2048)
             return;
           const next = JSON.stringify(latest);
-          if (next !== last) {
+          const now = performance.now();
+          if (next !== last || (status.participating && now - sentAt >= 500)) {
+            sentAt = now;
             ws.send(next);
             last = next;
           }
         }, interval);
-        updateStatus({ state: "joined" });
+        updateStatus({ state: "joined", beacons, participating });
+        return;
+      }
+      if (message?.challenge !== undefined) {
+        if (!validChallenge(message.challenge))
+          return fail("Invalid beacon status.");
+        if (status.participating)
+          updateStatus({ challenge: Object.freeze(message.challenge) });
         return;
       }
       if (
@@ -140,7 +161,7 @@ export function connectJourney({
         online,
         500 * 2 ** (attempts - 1) + Math.random() * 250,
       );
-      updateStatus({ state: "reconnecting", count: 1 });
+      updateStatus({ state: "reconnecting", count: 1, challenge: null });
     };
   }
   // An explicit same-origin, local-only mode for the static arcade.
@@ -181,7 +202,14 @@ export function connectJourney({
       throw new RangeError("Invalid room or mode");
     clear();
     attempts = 0;
-    updateStatus({ room, mode, state: "joining", count: 1, reason: "" });
+    updateStatus({
+      ...noQuest,
+      room,
+      mode,
+      state: "joining",
+      count: 1,
+      reason: "",
+    });
     if (mode === "online") online();
     else local();
     return room;
@@ -189,6 +217,21 @@ export function connectJourney({
   const api = {
     join,
     leave,
+    enlist(enabled) {
+      if (
+        typeof enabled !== "boolean" ||
+        !status.beacons ||
+        status.state !== "joined" ||
+        socket?.readyState !== 1
+      )
+        return false;
+      if (enabled !== status.participating) {
+        socket.send(JSON.stringify(enabled ? "beacons:on" : "beacons:off"));
+        last = undefined;
+        updateStatus({ participating: enabled, challenge: null });
+      }
+      return true;
+    },
     status: () => ({ ...status }),
     subscribe(fn) {
       listeners.add(fn);

@@ -187,6 +187,9 @@ void main(){
   if((mapMask&4)!=0)n=mappedNormal(n);
   if((mapMask&8)!=0)ao=mix(1.,texture(aoMap,UV).r,occlusionStrength);
   if((mapMask&16)!=0)emissive*=texture(emissiveMap,UV).rgb;
+  #ifdef EMISSION_ONLY
+  vec3 c=emissive;
+  #else
   float light=1.;
   #ifdef SHADOW
   light=visibility(n);
@@ -204,6 +207,7 @@ void main(){
   vec3 f=mix(vec3(.04),color,metallic);
   vec3 spec=mix(f,vec3(1.),edge)*(1.-.53*roughness)*(.81+.48*reflect(-v,n).y);
   vec3 c=emissive+direct+ambient*ao*(sky*color*(1.-metallic)+spec);
+  #endif
   #endif
   if((mode==1 && alpha<cutoff) || (mode==2 && alpha<=0.))discard;
   #ifdef IRRADIANCE
@@ -1068,7 +1072,12 @@ function renderer(gl, settings) {
     sceneRef = null;
   }
   try {
+    // Let the GLSL compiler drop normal, tangent and BRDF work when
+    // the only possible source of radiance is material emission.
+    const emissionOnly = settings.sunIntensity === 0 && ambient === 0 &&
+      !lights && !environment && !shadows && !reflection && !irradiance && !atmosphere;
     const flags = [
+      emissionOnly && "EMISSION_ONLY",
       settings.hdr && "HDR",
       temporal && "TEMPORAL",
       shadows && "SHADOW",

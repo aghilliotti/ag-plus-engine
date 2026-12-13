@@ -1,5 +1,6 @@
 // Genesis prompt -> bounded recipe -> editable native scene. Both the browser
 // model and the offline parser have exactly the same construction vocabulary.
+import { constrainedResponse } from "./model.js";
 import { buildScene } from "./landscape.js";
 
 const fields = {
@@ -166,25 +167,17 @@ export async function aiAvailability() {
 }
 
 async function modelRecipe(prompt, signal) {
-  if (!globalThis.LanguageModel) throw Error("No local language model");
-  // Create immediately so user activation can authorize a first model download.
-  const session = await globalThis.LanguageModel.create({ signal });
-  try {
-    signal?.throwIfAborted();
-    const reply = await session.prompt(
+  return validate(
+    await constrainedResponse(
       "Design a 3D diorama from the description below. Return only a JSON object. " +
         "focus is the central landmark. props is a repeated object and count is its quantity. " +
         "collectibles is the number of clickable gems. Set to zero unless requested. Respect requested quantities and omissions. For a hidden cave use focus cave. " +
         "Choose the nearest available options for other requests. Description: " +
         JSON.stringify(prompt),
-      { responseConstraint: schema, signal },
-    );
-    if (typeof reply !== "string" || reply.length > 2048)
-      throw Error("Unexpected model response");
-    return validate(JSON.parse(reply));
-  } finally {
-    session.destroy();
-  }
+      schema,
+      signal,
+    ),
+  );
 }
 
 export async function generateScene(prompt, { useAI = false, signal } = {}) {

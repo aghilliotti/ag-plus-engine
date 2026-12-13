@@ -1,3 +1,4 @@
+import { compileGenesis, decodeAssets } from "./assets.js";
 // Standalone functions below are also embedded into an exported game.
 export function stageFor(canvas, project) {
   return AGPlus.createStage(canvas, {
@@ -31,8 +32,8 @@ export function pose(animations, time) {
   }
 }
 
-export function play(canvas, stage, project, report) {
-  const { scene, physics, camera } = AGPlus.compileScene(project.scene);
+export function play(canvas, stage, project, report, assets) {
+  const { scene, physics, camera } = compileGenesis(project, AGPlus, assets);
   const held = new Set(),
     abort = new AbortController();
   let count = 0,
@@ -184,6 +185,8 @@ export function standalone(project, sdk) {
 <script type="application/json" id="data">${payload}</script>
 <script>${sdk}\n</script>
 <script>
+const decodeAssets=${decodeAssets};
+const compileGenesis=${compileGenesis};
 const stageFor=${stageFor};
 const pose=${pose};
 const play=${play};
@@ -193,10 +196,12 @@ const canvas=document.querySelector("canvas");
 function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
 resize();addEventListener("resize",resize);
 const report=text=>document.querySelector("span").textContent=text;
-try{
-const stage=stageFor(canvas,AGPlus.compileScene(game.scene));
-let stop=play(canvas,stage,game,report);
-document.querySelector("button").onclick=()=>{stop();stop=play(canvas,stage,game,report)};
-}catch(error){report(error.message)}
+(async()=>{try{
+const assets=new Map();
+await decodeAssets(game.assets??[],AGPlus,assets);
+const stage=stageFor(canvas,compileGenesis(game,AGPlus,assets));
+let stop=play(canvas,stage,game,report,assets);
+document.querySelector("button").onclick=()=>{stop();stop=play(canvas,stage,game,report,assets)};
+}catch(error){report(error.message)}})();
 </script></html>`;
 }

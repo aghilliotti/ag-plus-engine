@@ -144,8 +144,7 @@ function band(inner, outer, y0, y1, broken = false) {
   }
   return mesh.finish();
 }
-function randomStream() {
-  let seed = 9265;
+function randomStream(seed = 9265) {
   return () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
 }
@@ -205,6 +204,122 @@ const paint = (color, roughness = 0.84, emissive = [0, 0, 0]) => ({
   emissive,
   doubleSided: true,
 });
+
+// The shoreline, collision and landmarks never depend on the stream. Each
+// load builds only four local meshes. Seeding by island keeps revisits stable.
+const reserve = 128 * 1024;
+const petals = [
+  [1, 0.68, 0.06],
+  [1, 0.15, 0.11],
+  [0.08, 0.69, 1],
+  [0.7, 0.23, 1],
+  [1, 0.29, 0.52],
+  [1, 0.53, 0.14],
+];
+function habitats(scene, AG) {
+  const chunks = islands.map(([x, z, , seed]) => ({
+    id: "habitat-" + seed,
+    center: [x, 0, z],
+    radius: 11,
+    bytes: reserve,
+  }));
+  const sites = new Map(chunks.map(({ id }, i) => [id, islands[i]]));
+  return new AG.WorldStream(scene, {
+    chunks,
+    maxChunks: 3,
+    maxBytes: 3 * reserve,
+    concurrency: 1,
+    loadDistance: 9,
+    unloadDistance: 13,
+    async load({ id }, signal) {
+      // A teleport can supersede this load before the first triangle exists.
+      await Promise.resolve();
+      signal.throwIfAborted();
+      return meadow(sites.get(id));
+    },
+  });
+}
+
+function meadow([cx, cz, h, angle]) {
+  const grassSeed = randomStream(9265 + angle * 911);
+  const sprigs = [faces(), faces()];
+  for (let i = 0; i < 205; i++) {
+    const a = grassSeed() * tau,
+      r = 2 + Math.sqrt(grassSeed()) * 5.54;
+    const px = cos(a) * r,
+      pz = sin(a) * r;
+    for (let j = 0; j < 5; j++) {
+      const x = px + grassSeed() * 0.35,
+        z = pz + grassSeed() * 0.22;
+      const height = ((0.035 + grassSeed() * 0.11) * r) / 7;
+      sprigs[j % 2].tri(
+        [x, h, z],
+        [x + 0.069, h, z + 0.03],
+        [x + 0.085, h + height, z],
+      );
+    }
+  }
+
+  const bloom = faces(),
+    ivory = faces();
+  // Give each island a distinct species color. Place clusters outside the
+  // inner puzzle area. All flower heads share one draw per color.
+  for (let i = 0; i < 30; i++) {
+    const a = grassSeed() * tau,
+      r = 4.2 + grassSeed() * 2.96;
+    for (let j = 0; j < 3; j++) {
+      const x = r * cos(a) + 0.28 * cos((j * tau) / 3),
+        z = r * sin(a) + 0.28 * sin((j * tau) / 3);
+      const y = h + 0.16 + grassSeed() * 0.16;
+      sprigs[0].tri([x - 0.023, h, z], [x + 0.023, h, z], [x, y, z]);
+      const point = (b, d, lift) => [x + d * cos(b), y + lift, z + d * sin(b)];
+      for (let k = 0; k < 5; k++) {
+        const b = a + (k * tau) / 5;
+        bloom.quad(
+          [x, y, z],
+          point(b - 0.49, 0.077, 0.026),
+          point(b, 0.127, 0.055),
+          point(b + 0.49, 0.077, 0.026),
+        );
+        ivory.tri(
+          [x, y + 0.059, z],
+          point(b, 0.047, 0.024),
+          point(b + tau / 5, 0.047, 0.024),
+        );
+      }
+    }
+  }
+  // Fit the points of each starfish to the actual sloping beach, avoiding
+  // floating decals on the steeper northern island.
+  for (let i = 0; i < 18; i++) {
+    const a = ((i + grassSeed()) * tau) / 18;
+    const r = 0.972 / radius(cos(a + angle), sin(a + angle));
+    const x = r * cos(a),
+      z = r * sin(a);
+    const center = [x, heightAt(cx + x, cz + z) + 0.069, z];
+    function tip(k) {
+      const u = a + (k * tau) / 10,
+        d = k % 2 ? 0.062 : 0.193;
+      const px = x + d * cos(u),
+        pz = z + d * sin(u);
+      return [px, heightAt(cx + px, cz + pz) + 0.012, pz];
+    }
+    for (let k = 0; k < 10; k++) bloom.tri(center, tip(k), tip(k + 1));
+  }
+  let bytes = 0;
+  function node(id, source, color) {
+    const mesh = source.finish();
+    bytes += mesh.positions.byteLength + mesh.indices.byteLength;
+    return { id, mesh, material: paint(color) };
+  }
+  const nodes = [
+    node("blades", sprigs[0], [0.075, 0.252, 0.04]),
+    node("tips", sprigs[1], [0.44, 0.68, 0.086]),
+    node("petals", bloom, petals[angle]),
+    node("pollen", ivory, [1, 0.94, 0.69]),
+  ];
+  return { nodes, bytes };
+}
 
 export function createWorld(scene, AG = globalThis.AGPlus, options) {
   const rand = randomStream();
@@ -273,28 +388,6 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
   const reef = paint([0.006, 0.497, 0.378], 0.34);
   const foam = band(0.996, 1.016, 0.038, 0.038);
   const crest = band(1, 1.009, 0.044, 0.044, true);
-  // Thin banks of blades are batched by color. Share the same two meshes
-  // between all six plateaus, rotating with each island.
-  const grassSeed = randomStream();
-  const sprigs = [faces(), faces()];
-  for (let i = 0; i < 205; i++) {
-    const a = grassSeed() * tau,
-      r = 2 + Math.sqrt(grassSeed()) * 5.54;
-    const px = cos(a) * r,
-      pz = sin(a) * r;
-    for (let j = 0; j < 5; j++) {
-      const x = px + grassSeed() * 0.35,
-        z = pz + grassSeed() * 0.22;
-      const height = ((0.035 + grassSeed() * 0.11) * r) / 7;
-      sprigs[j % 2].tri(
-        [x, 0, z],
-        [x + 0.069, 0, z + 0.03],
-        [x + 0.085, height, z],
-      );
-    }
-  }
-  const wisps = sprigs.map((g) => g.finish());
-  const blades = [paint([0.075, 0.252, 0.04]), paint([0.44, 0.68, 0.086])];
   const hillside = [
     lawn,
     paint([0.153, 0.324, 0.061]),
@@ -312,8 +405,6 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
   }
   const ellipse = patch.finish();
   for (const [x, z, h, a] of islands) {
-    for (const [i, m] of wisps.entries())
-      add(m, blades[i], [x, h, z], [1, 1, 1], yaw(a));
     soil[0] = hillside[a];
     const q = yaw(a);
     for (const [i, m] of ringMeshes.entries())
@@ -662,9 +753,15 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     return [light, sunset];
   }
   const sun = options?.lights?.[0];
-  function update(t, position, mode = "cycle") {
+  const stream = habitats(scene, AG);
+  function update(t, position, mode = "cycle", reducedMotion = false) {
+    if (reducedMotion) {
+      t = 0;
+      mode = "clear";
+    }
     const x = position.x ?? position[0],
       z = position.z ?? position[2];
+    stream.update([x, 0, z]);
     clock(t, mode, weather);
     const [light, sunset] = evening(t, x, z);
     if (sun) {
@@ -680,5 +777,5 @@ export function createWorld(scene, AG = globalThis.AGPlus, options) {
     return weather;
   }
   update(0, [0, 0, 22]);
-  return { update, height: heightAt };
+  return { update, height: heightAt, stream };
 }

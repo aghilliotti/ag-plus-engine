@@ -79,13 +79,17 @@ try {
     "velocity/profiler.d.ts",
     "creation/generate.js",
     "creation/generate.d.ts",
+    "creation/refine.js",
+    "creation/refine.d.ts",
     "creation/landscape.js",
+    "creation/model.js",
     "src/reflection.js",
     "src/motion-history.js",
     "src/reflection-cache.js",
     "src/radiance.js",
     "src/post.js",
     "src/gpu-post.js",
+    "src/gpu-timing.js",
     "src/gpu-environment.js",
     "LICENSE",
     "tools/native.mjs",
@@ -122,6 +126,10 @@ try {
     exports: {
       ".": native,
       "./native": native,
+      "./creation/refine": {
+        types: "./creation/refine.d.ts",
+        default: "./creation/refine.js",
+      },
       "./creation": {
         types: "./creation/generate.d.ts",
         default: "./creation/generate.js",

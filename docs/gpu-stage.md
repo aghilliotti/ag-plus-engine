@@ -129,3 +129,21 @@ Each blended instance reserves one indirect command per detail level, even when 
 - `await stage.visibleCount()` reads the latest submitted frame's survivor count. This includes objects hidden behind other objects. Use it for occasional diagnostics. Only one readback may be pending.
 - `maxBytes` defaults to 256 MiB. The per-frame budget includes geometry buffers, 148 bytes per instance, 40 bytes per batch for commands and readback, 96, 112 or 880 uniform bytes and four bytes per depth pixel. Mapped geometry adds 24 bytes per vertex for UVs and tangent storage, 32 bytes per mapped material group for settings and four bytes per texel across all levels of each mip chain. GPU skinning adds 24 bytes per vertex and 64 bytes per joint to each binding’s geometry. It excludes CPU copies, canvas color storage, driver overhead and resources retained by in-flight work. Device limits also apply.
 - Initialization rejects if no adapter or canvas context is available. `stage.whenLost` resolves on device loss and `stage.lost` becomes true. Stop drawing, dispose the old stage and create a new one to recover. Disposal is idempotent and also triggers device loss.
+
+## Optional GPU timestamps
+
+Set `timestamps: true` when creating the stage to request `timestamp-query` on compatible adapters. The default is off. Read `stage.timestamps` to check availability. Unsupported adapters still render.
+
+```js
+const stage = await createGPUStage(canvas, { timestamps: true });
+function draw(frame) {
+  const stats = stage.draw(scene, camera);
+  stats.gpuTime?.then(ms => {
+    if (ms !== null) recordGpuSample(frame, ms);
+  });
+}
+```
+
+The non-enumerable `gpuTime` promise belongs to that draw. It measures milliseconds from the beginning of the first compute or scene pass to the end of the final output pass. The interval covers transform scatter, culling, shadow and mirror passes, scene rendering and postprocessing when present. It excludes earlier queue writes, separate texture mipmap submissions, query resolution, mapping, presentation and host work. Browser clocks can be quantized. Equal or reversed timestamps, map failures and disposal produce `null`.
+
+Four asynchronous readback slots share one timestamp pair and resolve buffer. They add 80 buffer bytes to the stage budget when enabled. If all slots are busy, or timing is disabled or unavailable, `gpuTime` is absent. Rendering continues without waiting. Avoid awaiting each sample inside the frame loop. The [Velocity profiler](velocity.md) handles late samples and trace snapshots.

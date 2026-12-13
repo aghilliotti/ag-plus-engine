@@ -10,10 +10,12 @@ const sdk = read("ag-native.js");
 if (sdk !== read("dist/ag-native.js"))
   throw Error("Build and sync ag-native.js first");
 const names = process.argv.slice(2);
-const entries = names.length ? names : ["Genesis", "Journey", "Velocity"];
+const entries = names.length
+  ? names
+  : ["Genesis", "Journey", "Velocity", "Field"];
 const hashes = [];
 for (const name of entries) {
-  if (!["Genesis", "Journey", "Velocity"].includes(name))
+  if (!["Genesis", "Journey", "Velocity", "Field"].includes(name))
     throw Error("Unknown app");
   const page = read(name + ".html");
   const module = /<script type="module" src="([^"]+)"><\/script>/;
@@ -50,5 +52,12 @@ for (const name of entries) {
     createHash("sha256").update(html).digest("hex") + "  " + name + ".html",
   );
 }
-if (!names.length) writeFileSync(out + "/SHA256SUMS", hashes.join("\n") + "\n");
+if (!names.length) {
+  const model = readFileSync("dist/helix-0.glb");
+  writeFileSync(out + "/Helix.glb", model);
+  hashes.push(createHash("sha256").update(model).digest("hex") + "  Helix.glb");
+  writeFileSync(out + "/SHA256SUMS", hashes.join("\n") + "\n");
+  writeFileSync(out + "/LICENSE", read("LICENSE"));
+  writeFileSync(out + "/README.txt", read("docs/preview-quickstart.txt"));
+}
 console.log(hashes.join("\n"));

@@ -6,28 +6,37 @@
 
 The fishing fleet needs a star to guide it home. Find the two temples in either order. Gold diamonds mark your destinations on the north-up chart. The west grants swift swimming, the east doubles your flight time. Decode both songs to unlock the observatory, then bring its light back to the lanterns at South Haven. A hidden cove changes the ending if you visit before you light the lanterns.
 
-| Action | Keyboard | Touch |
-| --- | --- | --- |
-| Move | WASD or arrows | Drag the pad |
-| Fly | Hold Space while moving | Hold Fly while moving |
-| Interact | E near a shrine or the final port | Tap the prompt |
-| Play a song | Press 1, 2 and 3 in the displayed order | Tap the drums |
-| Pause or restart | Esc | Pause button |
+| Action | Keyboard | Touch | Standard gamepad |
+| --- | --- | --- | --- |
+| Move | WASD or arrows | Drag the pad | Left stick or D-pad |
+| Fly | Hold Space while moving | Hold Fly while moving | Hold A |
+| Interact | E at a landmark | Tap the prompt | X |
+| Play a song | Press 1, 2 and 3 in order | Tap the drums | D-pad to select, A to play |
+| Get directions | G | Pause, then Directions | Y |
+| Pause or restart | Esc | Pause button | Start |
+
+On a standard controller, use the D-pad or stick to focus a menu button, A to select and B to return to play. Button names follow the Xbox layout. A is the south face button, B east, X west and Y north. Try pressing a button while the game has focus if your browser has not yet made the controller available. Journey uses the first standard-mapped pad. The Crew lobby and Sound button use the keyboard or a pointer.
 
 Watch Rock, marked with a triangle on the middle island, offers an optional climb. Approach from the south and press E or tap the prompt. Move left or right to align with the next gold ledge, then hold up to climb. Each new ledge restores a little grip. Press E to drop or move down to descend. Reach the eighth ledge to earn the summit feather and double your flight recharge speed for the voyage. Falling costs no collectibles. Reloading during a climb returns you to the foot of the tower.
 
 Walk into the sea to swim. Release flight to refill your energy. Solving a song refills the meter. A wrong note resets only that song. Sound is optional. At the end, keep exploring or start a new voyage.
 
+## Accessibility
+
+Open Pause and select **Accessibility**. Reduced motion follows the system preference by default. You can also force Reduced or Full. Reduced motion holds the weather and wildlife still, stabilizes the chase camera height and skips the finale orbit. Camera tracking and vertical climbing still move with your character. High contrast darkens HUD and menu surfaces. Unlimited grip removes the climb timer. Toggle flight lets you press once to engage your cape and again to land. Pausing or interacting clears this toggle.
+
+Directions report the distance west or east and north or south to your destination, in map coordinates. Landmarks have visible prompts. Objectives, status messages and puzzle feedback use live regions. No puzzle requires hearing the tones. These options are stored separately from the voyage in `ag.eden.access.v1`.
+
 ## Saves and crew
 
 Progress saves locally every two simulation seconds, at milestones, on pause and on departure. Reloading halfway through a song returns you to the shrine. Position, route and energy persist. Airborne players return at ground level and weather restarts. The game validates routes and rejects corrupt saves. It uses one localStorage slot per origin, `ag.eden.tidekeeper.v1`. If it detects another tab changing that slot it stops saving in the stale tab. For independent saves, use separate browser profiles. Tabs can still race if they write simultaneously.
 
-[Connected](../connected/README.md) shows fellow travelers and their map positions. Each player has independent objectives. Online rooms need a Connected server. The default solo mode works without any relay.
+[Connected](../connected/README.md) shows fellow travelers and their map positions. The story and saves are individual. In an online room, two players can opt into the beacon quest under **Crew**. Stand at Shell and Wind simultaneously for three seconds. Follow the rings on the map and the status under the current objective. Victory grants participating players teal wings and 30% faster flight in the room. Leaving the challenge removes the bonus. Online rooms need a Connected server. The default solo mode works without any relay.
 
 ## Graphics and checks
 
 The game uses the [procedural archipelago](../docs/journey-world.md), AG+ native WebGL 2, and adaptive resolution. Use `?quality=high` for HDR and water reflections or `?profile` for the frame profiler. Standard quality targets 45 frames per second and caps the drawing buffer at 1.28 million pixels. High quality targets 60 with a 2.07 million pixel cap. These are configuration targets, not measured rates.
 
-Run `node --test test/journey.test.js test/journey-world.test.js` for routes, terrain, energy, collisions, guest lifecycle and save checks. With the server running, install Python Playwright and run `python journey/check.py`. Set `CHROME` to an existing Chromium executable or install Chromium with Playwright. `JOURNEY_URL` overrides the server URL. The browser check uses fresh local checkpoints to test shrine and ending controls. Node tests traverse the full routes.
+Run `node --test test/journey.test.js test/journey-world.test.js test/journey-access.test.js` for routes, terrain, energy, collisions, guest lifecycle and save checks. With the server running, install Python Playwright and run `python journey/check.py` and `python journey/access-check.py`. The second uses simulated Gamepad API input in Chromium to check flight, menu navigation, disconnection, reduced motion, saved preferences, a temple song and the ending. Set `CHROME` to an existing Chromium executable or install Chromium with Playwright. `JOURNEY_URL` overrides the server URL. The browser check uses fresh local checkpoints to test shrine and ending controls. Node tests traverse the full routes.
 
-The six islands are resident in memory. Terrain height and gateposts affect movement. Plants, stones and wildlife are decorative. Flight is an assisted glide. The finale clock and the elapsed voyage display use simulation time, which advances more slowly on devices below ten frames per second.
+The six base islands stay resident. Nearby habitat details stream in and out. Terrain height and gateposts affect movement. Plants, stones and wildlife are decorative. Flight is an assisted glide. The finale clock and the elapsed voyage display use simulation time, which advances more slowly on devices below ten frames per second.

@@ -153,13 +153,15 @@ function resolvePosts(run) {
     }
   }
 }
-export function travel(run, dt, dx, dz, boost, height) {
+export function travel(run, dt, dx, dz, boost, height, beacon = false) {
   const m = Math.hypot(dx, dz);
   const swimming = height(run.x, run.z) <= 0.08;
   const endless = run.route.includes("pearl");
   const flying = Boolean(m && boost && (run.energy > 0 || endless));
   const speed = flying
-    ? 11
+    ? beacon
+      ? 14.3
+      : 11
     : swimming
       ? run.route.includes("shell")
         ? 6
@@ -219,11 +221,11 @@ export function startClimb(run) {
   run.yaw = 0;
   return { rise: 0, grip: 1, highest: 0 };
 }
-export function climb(run, wall, dt, dx, dz) {
+export function climb(run, wall, dt, dx, dz, untimed = false) {
   run.time += dt;
   const step = Math.floor(wall.rise);
   const hold = cliff.x + cliff.holds[step];
-  wall.grip = Math.max(0, wall.grip - dt / 19);
+  wall.grip = untimed ? 1 : Math.max(0, wall.grip - dt / 19);
   if (!wall.grip) return "fell";
   if (wall.rise === step) {
     run.x = clamp(run.x + dt * dx * 2.6, cliff.x - 1.3, cliff.x + 1.3);
