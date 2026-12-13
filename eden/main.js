@@ -1,3 +1,4 @@
+import { createWeatherCycle } from "../src/weather-cycle.js";
 import { lanternMesh, lanternCount } from "./lanterns.js";
 import { tideWorld } from "./tide-world.js";
 import { stormRenderer } from "./cells.js";
@@ -116,6 +117,7 @@ function start() {
     const elapsed = Math.min(dt, 1);
     const state = advance(pilotInput, elapsed);
     state.fast = hud.fast;
+    state.skyMode = hud.skyMode;
     if (!state.flight && !state.tide && state.mask) renderer.prefetch();
     if (!state.paused) time += elapsed;
     state.weatherTime = time;
@@ -180,6 +182,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       "view",
       "flip",
       "uTime",
+      "agWeather",
       "uPearls",
       "lights[0]",
       "rotations[0]",
@@ -416,10 +419,15 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       );
     return count;
   }
+  const front = createWeatherCycle({ period: 154, phase: 0.12 });
+  const weatherChannels = new Float32Array(4);
   let lamps, main, mirror, reflectionScale, reflected, calls;
   function draw(state, time, w, h) {
     calls = reflected = 0;
     const tide = !!state.tide && !state.flight;
+    front(reducedMotion.matches ? 0 : time,
+      state.storm ? "rain" : state.skyMode ?? (state.fast ? "clear" : "cycle"),
+      weatherChannels);
     const { scene, sky, water, post, opaque } = variantFor(
       state.fast,
       state.storm,
@@ -519,6 +527,7 @@ function createRenderer(gl, pilotInput, steps, lastStep) {
       gl.uniform2f(u.fov, (sy * w) / h, sy);
       gl.uniform1f(u.flip, flip);
       gl.uniform1f(u.uTime, time);
+      gl.uniform4fv(u.agWeather, weatherChannels);
       gl.uniform1f(u.elapsed, state.elapsed ?? time);
       gl.uniform1f(u.uCharge, charge);
       gl.uniform1i(u.mask, mask);

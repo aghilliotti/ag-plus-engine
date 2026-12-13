@@ -347,6 +347,8 @@
   });
   const mobile = matchMedia("(pointer:coarse)").matches;
   let ultra = query.get("quality") === "ultra";
+  // Keep Ultra and captures fixed. Scale only live adaptive GPU frames.
+  const pacing = AGPlus.createFrameGovernor?.({ minScale: 0.6 });
   function resize() {
     const ratio = Math.min(
       ultra ? Math.max(1.5, devicePixelRatio || 1) : devicePixelRatio || 1,
@@ -355,8 +357,9 @@
           (innerWidth * innerHeight),
       ),
     );
-    canvas.width = Math.max(1, Math.round(innerWidth * ratio));
-    canvas.height = Math.max(1, Math.round(innerHeight * ratio));
+    const scale = ultra || software || test ? 1 : pacing?.scale ?? 1;
+    canvas.width = Math.max(1, Math.round(innerWidth * ratio * scale));
+    canvas.height = Math.max(1, Math.round(innerHeight * ratio * scale));
   }
   let timer;
   function notice(msg) {
@@ -664,6 +667,7 @@
   }
   $("motion").onclick = () => {
     paused = !paused;
+    pacing?.reset(pacing.scale);
     syncPause();
   };
   $("reset").onclick = reset;
@@ -771,6 +775,10 @@
     console.error(e);
   }
   function frame(now) {
+    if (!test && !busy && !paused && !ultra && !software && pacing?.sample(now - stamp)) {
+      resize();
+      refresh();
+    }
     const dt = Math.min(0.07, (now - stamp) * 0.001);
     stamp = now;
     if (!paused || budget > 0) {

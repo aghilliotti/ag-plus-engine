@@ -630,18 +630,21 @@
       }
       render();
     }
-    function resize() {
+    const pacing = AGPlus.createFrameGovernor?.({ minScale: 0.62 });
+    function resize(repaint = true) {
       const ratio = Math.min(
         devicePixelRatio,
         2,
         Math.sqrt(1800000 / (innerWidth * innerHeight)),
       );
-      canvas.width = Math.max(2, Math.round(innerWidth * ratio));
-      canvas.height = Math.max(2, Math.round(innerHeight * ratio));
-      if (stage) refresh();
+      const scale = pacing?.scale ?? 1;
+      canvas.width = Math.max(2, Math.round(innerWidth * ratio * scale));
+      canvas.height = Math.max(2, Math.round(innerHeight * ratio * scale));
+      if (stage && repaint) refresh();
     }
     function frame(now) {
       if (paused || !stage) return;
+      if (last && pacing?.sample(now - last)) resize(false);
       const dt = last ? Math.min(0.08, (now - last) / 1000) : 0;
       last = now;
       time += dt;
@@ -653,6 +656,7 @@
     function toggle() {
       cancelAnimationFrame(animation);
       paused = !paused;
+      pacing?.reset(pacing.scale);
       pause.textContent = paused ? "Play" : "Pause";
       pulse.disabled = paused;
       last = 0;

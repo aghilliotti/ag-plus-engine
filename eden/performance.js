@@ -21,6 +21,7 @@ const settings = `
 <div id="edenSettings" class="settings" hidden>
 <label>Graphics<select><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="quality">Quality</option></select></label>
 <small></small>
+<label>Sky<select id="edenSky"><option value="cycle">Changing</option><option value="clear">Clear</option><option value="clouds">Overcast</option><option value="rain">Rain</option></select></label>
 <label>Show frame stats<input type="checkbox"></label>
 </div>`;
 
@@ -33,6 +34,7 @@ export function performanceHud() {
   const button = wrap.querySelector("button");
   const panel = wrap.querySelector(".settings");
   const mode = wrap.querySelector("select");
+  const sky = wrap.querySelector("#edenSky");
   const stats = wrap.querySelector("input");
   const meter = document.createElement("div");
   meter.className = "telemetry";
@@ -93,6 +95,9 @@ export function performanceHud() {
   window.addEventListener("resize", reset);
   const canvas = document.querySelector("canvas");
   return {
+    get skyMode() {
+      return sky.value;
+    },
     get fast() {
       return budget.mode === "performance";
     },

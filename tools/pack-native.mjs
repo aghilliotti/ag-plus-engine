@@ -43,6 +43,8 @@ try {
   for (const folder of ["src", "tools", "docs"]) mkdirSync(join(dir, folder));
   for (const file of [
     "native",
+    "frame-governor",
+    "weather-cycle",
     "application",
     "geometry",
     "model",

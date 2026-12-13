@@ -342,7 +342,7 @@ function planes(m) {
     }
   return result;
 }
-function visible(bounds, frustum) {
+function visible(bounds, frustum, threshold = 0) {
   for (let j = 0; j < 6; j++) {
     const p = frustum[j];
     if (
@@ -353,7 +353,7 @@ function visible(bounds, frustum) {
         p[4] * bounds[3] +
         p[5] * bounds[4] +
         p[6] * bounds[5] <
-      0
+      threshold
     )
       return false;
   }
@@ -799,29 +799,74 @@ function syncMotion(gl, g, stats) {
     stats.uploadedBytes += 64 * n;
   }
 }
-function syncGroup(gl, g, frustum, fullStream, stats) {
-  // The main draw consumes the visible prefix. Shadows and reflections
-  // also need instances outside the camera frustum.
-  // Partition in place. A pan that loses a single object swaps at most
-  // two slots rather than shifting every subsequent instance.
-  if (g.order.length !== g.items.length) g.order = g.items.slice();
-  let front = 0,
-    back = g.order.length;
+// Swap mismatched slots from opposite ends. A pan that loses one instance
+// need not shift the entire stream. Return the boundary between the subsets.
+function partition(order, front, back, test, match = true) {
   while (front < back) {
-    if (visible(g.order[front].box, frustum)) {
+    if (test(order[front].box) === match) {
       front++;
       continue;
     }
     do {
       back--;
-    } while (front < back && !visible(g.order[back].box, frustum));
+    } while (front < back && test(order[back].box) !== match);
     if (front === back) break;
-    const tmp = g.order[front];
-    g.order[front++] = g.order[back];
-    g.order[back] = tmp;
+    const tmp = order[front];
+    order[front++] = order[back];
+    order[back] = tmp;
   }
-  g.visible = front;
-  const count = fullStream ? g.items.length : front;
+  return front;
+}
+
+// Both renderers supply the reflected VP before WebGPU depth remapping.
+export function reflectionTest(matrix, reflection) {
+  const frustum = planes(matrix);
+  // Leave half the shader clip bias as slack for floating-point error.
+  const height = Math.fround(reflection.height);
+  const floor = height + Math.min(0.005, reflection.tolerance * 0.2);
+  // Bound clip-coordinate roundoff even when large world and camera
+  // translations cancel. Use one conservative margin for all six planes.
+  const scale = (i) =>
+    1e-6 *
+    Math.max(
+      Math.abs(matrix[i]),
+      Math.abs(matrix[i + 1]),
+      Math.abs(matrix[i + 2]),
+      Math.abs(matrix[i + 3]),
+    );
+  const x = scale(0),
+    y = scale(4),
+    z = scale(8),
+    w = scale(12);
+  return (box) => {
+    const maxY = Math.abs(box[1]) + box[4];
+    if (box[1] + box[4] < floor - 1e-6 * Math.max(1, maxY)) return false;
+    const padding =
+      w +
+      x * (Math.abs(box[0]) + box[3]) +
+      y * maxY +
+      z * (Math.abs(box[2]) + box[5]);
+    return visible(box, frustum, -padding);
+  };
+}
+
+function syncGroup(gl, g, inView, inMirror, shadows, stats) {
+  if (g.order.length !== g.items.length) g.order = g.items.slice();
+  const order = g.order;
+  g.visible = partition(order, 0, order.length, inView);
+  let count = g.visible;
+  if (inMirror && !g.blend) {
+    // Lay out [main only, both, mirror only, neither]. Each pass draws a
+    // single contiguous range. Motion history still follows the main prefix.
+    // Keep GPU-skinned draws conservative even for extreme palette poses.
+    const skin = g.geometry.skin;
+    g.mirrorOffset = skin ? 0 : partition(order, 0, g.visible, inMirror, false);
+    count = skin
+      ? order.length
+      : partition(order, g.visible, order.length, inMirror);
+    g.mirrorCount = count - g.mirrorOffset;
+  }
+  if (shadows && !g.blend) count = order.length;
   let capacity = g.data.length / 16;
   const oversized = capacity > Math.max(32, 4 * g.items.length);
   if (!count) {
@@ -1278,15 +1323,19 @@ function renderer(gl, settings) {
       }
     if (sceneChanged) syncScene(items, scene);
     const changed = updateBounds() || sceneChanged;
+    const reflected =
+      reflection && reflectCamera(camera.m, camera.eye, reflection.height);
     if (
       changed ||
       !projection ||
       camera.m.some((x, i) => x !== projection[i])
     ) {
       const frustum = planes(camera.m);
+      const inView = (box) => visible(box, frustum);
+      const inMirror = reflected && reflectionTest(reflected.m, reflection);
       transparent.length = 0;
       for (const g of groups) {
-        syncGroup(gl, g, frustum, (shadows || reflection) && !g.blend, stats);
+        syncGroup(gl, g, inView, inMirror, shadows, stats);
         if (temporal) syncMotion(gl, g, stats);
         if (!g.blend) continue;
         const m = camera.m;
@@ -1402,7 +1451,6 @@ function renderer(gl, settings) {
       gl.viewport(0, 0, width, height);
       gl.clearColor(...settings.linearBackground, 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const reflected = reflectCamera(camera.m, camera.eye, reflection.height);
       gl.uniformMatrix4fv(u.camera, false, reflected.m);
       gl.uniform3fv(u.eye, reflected.eye);
       gl.uniform1i(u.mirrorPass, 1);
@@ -1411,7 +1459,8 @@ function renderer(gl, settings) {
         gl.uniform2f(u.pixelSize, 1 / width, 1 / height);
         gl.uniform2f(u.jitterOffset, 0, 0);
       }
-      for (const g of groups) if (!g.blend) shade(g, g.count, 0, true);
+      for (const g of groups)
+        if (g.mirrorCount) shade(g, g.mirrorCount, g.mirrorOffset, true);
       stats.reflectionBytes = bytes;
       stats.reflectionDrawCalls = stats.drawCalls - stats.shadowDrawCalls;
       stats.reflectionTriangles = stats.triangles - stats.shadowTriangles;

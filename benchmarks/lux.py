@@ -38,7 +38,11 @@ def run(browser,gpu,software=False):
         page.keyboard.press("ArrowDown")
     else:
         assert start["stats"]["reflectionBytes"] > 0 and start["stats"]["reflectionDrawCalls"] > 0
-        assert start["stats"]["reflectionTriangles"] > 120000 and page.locator("#ultra").is_visible()
+        # The 10.7 full submission drew every opaque triangle (132,839).
+        # Keep the visible vault but skip instances outside the reflected frustum.
+        assert 0 < start["stats"]["reflectionTriangles"] < 132839, start["stats"]
+        assert page.locator("#ultra").is_visible()
+        print("Reflected triangles", "WebGPU" if gpu else "WebGL 2", start["stats"]["reflectionTriangles"], flush=True)
         assert start["stats"]["temporalSamples"]==8 and start["stats"]["irradianceBytes"]==0
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight")
     assert start["grid"]["lit"]>1000

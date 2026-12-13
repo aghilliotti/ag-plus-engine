@@ -228,14 +228,17 @@ with sync_playwright() as p, tempfile.NamedTemporaryFile(suffix=".html") as file
           run.stdout,
         );
         assert.equal(frame.bytes, 48 * 48 * 12);
-        assert.equal(frame.triangles, 36);
-        assert.ok(frame.draws > 0);
+        // The mirror retains the offscreen emitter alone. The slab and
+        // submerged box never reach the reflected draw.
+        assert.equal(frame.triangles, 12);
+        assert.equal(frame.draws, 1);
       }
       assert.deepEqual(
         [combined.history, again.history, resize.history],
         [1, 2, 1],
       );
       assert.equal(resize.bytes, 64 * 48 * 12);
+      assert.deepEqual([moved.triangles, moved.draws], [0, 0]);
       assert.ok(
         color.blue > 140 && resize.blue > 140 && moved.blue === 0,
         run.stdout,
