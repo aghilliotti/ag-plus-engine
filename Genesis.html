@@ -8,7 +8,7 @@
 <button id="undo" title="Undo (Ctrl Z)">↶</button><button id="redo" title="Redo (Ctrl Shift Z)">↷</button>
 <div id="run"></div><button id="logic">Logic</button><button id="play">▶︎ Play</button>
 <div id="files"><button id="open">Open</button><input hidden id="file" type="file" accept=".json">
-<button id="save">Save JSON</button><button class="primary" id="export">Export HTML</button></div></header>
+<button id="save">Save JSON</button><button id="preview" aria-haspopup="dialog" title="Try the standalone game from level 1">Preview</button><button class="primary" id="export">Export HTML</button></div></header>
 <main>
 <nav>
 <div class="add" id="level-bar"><select id="level-select" aria-label="Edit level"></select><button id="levels">Levels</button></div>
@@ -35,4 +35,11 @@
 <aside><h2>Inspector</h2><div id="props"></div></aside>
 </main>
 <footer><span>AG+ &nbsp; / &nbsp; WEBGL 2</span><output id="status" role="status"></output><span id="stats"></span></footer>
-<dialog id="level-menu" aria-label="Levels"></dialog><dialog id="logic-editor" aria-label="Door logic"></dialog></body></html>
+<dialog id="level-menu" aria-label="Levels"></dialog><dialog id="logic-editor" aria-label="Door logic"></dialog>
+<dialog id="game-preview" aria-labelledby="preview-heading">
+<div class="preview-bar"><b id="preview-heading">Game preview</b><small>Progress isn’t saved</small>
+<output id="preview-size" aria-label="Preview size"></output>
+<button id="preview-narrow" aria-pressed="false" title="Limit the game to 390 pixels wide">Narrow</button>
+<button id="preview-close" autofocus title="Close preview (Esc)">Close preview</button></div>
+<div id="preview-screen"><p role="status">Preparing game…</p></div>
+</dialog></body></html>

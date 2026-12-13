@@ -1,4 +1,5 @@
 import { single, archive, gameAssets, openGame, editLevels } from "./levels.js";
+import { setupPreview } from "./preview.js";
 import { levelMenu } from "./level-menu.js";
 import { editLogic } from "./logic.js";
 import { tideLock, copyDoors } from "./doors.js";
@@ -892,7 +893,7 @@ $("filter").oninput = hierarchy;
 $("undo").onclick = () => history(undo, redo);
 $("redo").onclick = () => history(redo, undo);
 window.addEventListener("keydown", (e) => {
-  if ($("logic-editor").open || $("level-menu").open) return;
+  if (document.querySelector("dialog[open]")) return;
   if (stop && e.key === "Escape") $("play").click();
   if (stop || /INPUT|SELECT/.test(e.target.tagName)) return;
   if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
@@ -1006,27 +1007,26 @@ $("save").onclick = () =>
     JSON.stringify(archive(campaign)),
     "application/json",
   );
+async function buildHTML(data) {
+  const embedded = $("native-bundle")?.textContent;
+  if (embedded) return standalone(data, embedded);
+  const response = await fetch("ag-native.js");
+  if (!response.ok) throw Error("Unable to read the local SDK.");
+  return standalone(data, await response.text());
+}
 $("export").onclick = async () => {
   const data = archive(campaign);
   try {
-    const embedded = $("native-bundle")?.textContent;
-    if (embedded)
-      return download(
-        data.title + ".html",
-        standalone(data, embedded),
-        "text/html",
-      );
-    const response = await fetch("ag-native.js");
-    if (!response.ok) throw Error("Unable to read the local SDK.");
-    download(
-      data.title + ".html",
-      standalone(data, await response.text()),
-      "text/html",
-    );
+    download(data.title + ".html", await buildHTML(data), "text/html");
   } catch (e) {
     status(e.message);
   }
 };
+setupPreview(() => {
+  pauseScrub();
+  const data = archive(campaign);
+  return buildHTML(data.checkpoints ? { ...data, checkpoints: false } : data);
+});
 aiAvailability().then((value) => {
   $("availability").textContent =
     value === "unavailable"

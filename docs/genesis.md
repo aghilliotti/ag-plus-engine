@@ -12,6 +12,12 @@ Open [Genesis](../Genesis.html) from an HTTP server at the repository root. The 
 
 Objects may share materials. Changing an object's material makes its own copy. Duplicating a group copies its complete branch, actions and associated lights. Deleting it removes those references. Lights are capped at 16. Motion and collection behaviors require non-solid mesh leaves. Keep collectibles visible and accessible. Solid meshes block the camera with a world-axis-aligned box. Hidden solids remain solid. No gravity is applied to the free camera.
 
+## Try the standalone game
+
+Select **Preview** next to **Export HTML** to run the current game from level 1 without downloading it. This uses the standalone player with the same assets and starting camera as your export. Preview runs in a sandbox with checkpoints disabled. Each launch starts fresh and leaves saved progress untouched.
+
+Choose **Narrow** to limit the player to 390 pixels wide and inspect the HUD at a phone width. This changes the viewport only. Use a touch device to test the touch controls. Press Escape or choose **Close preview** to return to the same editor selection, unsaved edits and undo history. If you need to start at the selected level, use **Play** instead.
+
 ## Build a game with levels
 
 1. Start on Beacon Isle. In the left sidebar, choose **Levels**, then **+ Star Gate**. Open Levels again and move Star Gate up to the first position. Add **Tide Lock** as your final level. Name the game in the Levels panel. Rename the selected level in the top toolbar.
@@ -124,4 +130,5 @@ Genesis accepts JSON files up to 16 MiB. It targets small native scenes with box
 
 - `node test/genesis-levels.test.js` checks JSON compatibility and campaign editing. `python genesis/levels-check.py` creates and reopens a three-level game in both source and temporary bundled editors. It checks automatic victory transitions, manual exploration, replay and an offline standalone export.
 
+- `python genesis/preview-check.py` exercises an offline standalone preview in Chromium, including sandbox isolation, layout, campaign progression and unsaved changes. To test a packaged editor directly, run `python genesis/preview-check.py dist/preview/Genesis.html`.
 - `node test/genesis-checkpoints.test.js` checks save isolation, limits, stale writes and failures. `python genesis/checkpoints-check.py` runs a bundled editor and exported game with Chromium networking disabled. It verifies keyboard resume, a fresh start, campaign revision isolation and blocked storage.

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "H01",
+    "prompt": "At noon on a tropical island, frame the portal with a dozen palms. Include a footbridge but skip the waterfall.",
+    "expected": {"biome":"island","time":"day","focus":"portal","props":"palms","count":12,"bridge":true,"waterfall":false}
+  },
+  {
+    "id": "H02",
+    "prompt": "I'd like an island lighthouse after dark, seven palm trees and a cascade. Give the player a single gold coin to pick up.",
+    "expected": {"biome":"island","time":"night","focus":"lighthouse","props":"palms","count":7,"waterfall":true,"collectibles":1}
+  },
+  {
+    "id": "H03",
+    "prompt": "The sun is setting over an island grotto. Leave out the bridge and put two pairs of gems there for me to collect.",
+    "expected": {"biome":"island","time":"sunset","focus":"cave","bridge":false,"collectibles":4}
+  },
+  {
+    "id": "H04",
+    "prompt": "Make a puzzle on an island with eight palms. I want the vault to open once all three switches are active, regardless of order. No collectibles.",
+    "expected": {"biome":"island","props":"palms","count":8,"condition":"all","switchCount":3,"collectibles":0}
+  },
+  {
+    "id": "H05",
+    "prompt": "Hide a temple in a forest lit by moonlight. Add half a dozen fir trees and a waterfall without a bridge.",
+    "expected": {"biome":"forest","time":"night","focus":"temple","props":"pines","count":6,"waterfall":true,"bridge":false}
+  },
+  {
+    "id": "H06",
+    "prompt": "For my forest scene, keep the center free of landmarks. Make it broad daylight and plant 16 pines. Scatter five coins to collect.",
+    "expected": {"biome":"forest","time":"day","focus":"none","props":"pines","count":16,"collectibles":5}
+  },
+  {
+    "id": "H07",
+    "prompt": "At sunset in the forest, place a pair of crystals by a portal. A bridge would be nice. Don't add a waterfall.",
+    "expected": {"biome":"forest","time":"sunset","focus":"portal","props":"crystals","count":2,"bridge":true,"waterfall":false}
+  },
+  {
+    "id": "H08",
+    "prompt": "Build a forest vault at night. The combination is 4-2-5-1-3. Reward the player with two collectible gems.",
+    "expected": {"biome":"forest","time":"night","condition":"sequence","switchCount":5,"order":"4-2-5-1-3","collectibles":2}
+  },
+  {
+    "id": "H09",
+    "prompt": "A neon city at midnight, with a beacon surrounded by fourteen skyscrapers. Omit the bridge.",
+    "expected": {"biome":"city","time":"night","focus":"lighthouse","props":"towers","count":14,"bridge":false}
+  },
+  {
+    "id": "H10",
+    "prompt": "Show me a metropolis as the sun goes down. I'd like a shrine, 9 towers and a footbridge. Leave out all collectibles.",
+    "expected": {"biome":"city","time":"sunset","focus":"temple","props":"towers","count":9,"bridge":true,"collectibles":0}
+  },
+  {
+    "id": "H11",
+    "prompt": "In the city at midday, put a waterfall next to a portal and make exactly six coins available to pick up. No towers.",
+    "expected": {"biome":"city","time":"day","focus":"portal","waterfall":true,"count":0,"collectibles":6}
+  },
+  {
+    "id": "H12",
+    "prompt": "Design a city puzzle with twelve towers. Any one of four switches should be enough to open the door. Put three collectibles inside.",
+    "expected": {"biome":"city","props":"towers","count":12,"condition":"any","switchCount":4,"collectibles":3}
+  },
+  {
+    "id": "H13",
+    "prompt": "Set a snowy valley in daylight. Add a cavern and a bridge, but no cascade. Plant 20 pines.",
+    "expected": {"biome":"snow","time":"day","focus":"cave","bridge":true,"waterfall":false,"props":"pines","count":20}
+  },
+  {
+    "id": "H14",
+    "prompt": "Under the moon in a snowy landscape, surround a shrine with eleven crystals. Hide a pair of collectibles.",
+    "expected": {"biome":"snow","time":"night","focus":"temple","props":"crystals","count":11,"collectibles":2}
+  },
+  {
+    "id": "H15",
+    "prompt": "Give me a glacial valley at sunset with a lighthouse and a waterfall. Keep it free of bridges and collectible gems.",
+    "expected": {"biome":"snow","time":"sunset","focus":"lighthouse","waterfall":true,"bridge":false,"collectibles":0}
+  },
+  {
+    "id": "H16",
+    "prompt": "A snowy puzzle at noon. Press four switches in descending order to unlock the vault and collect one coin.",
+    "expected": {"biome":"snow","time":"day","condition":"sequence","switchCount":4,"order":"4-3-2-1","collectibles":1}
+  },
+  {
+    "id": "H17",
+    "prompt": "As the sun sets in the desert, show a cave among eighteen cacti. Add a waterfall and leave out the footbridge.",
+    "expected": {"biome":"desert","time":"sunset","focus":"cave","props":"cacti","count":18,"waterfall":true,"bridge":false}
+  },
+  {
+    "id": "H18",
+    "prompt": "Create a desert oasis in full daylight with a bridge, five palms and no central landmark. I want to collect 8 gems.",
+    "expected": {"biome":"desert","time":"day","focus":"none","bridge":true,"props":"palms","count":5,"collectibles":8}
+  },
+  {
+    "id": "H19",
+    "prompt": "A desert portal after dark, flanked by two cacti. Neither a bridge nor a waterfall should appear.",
+    "expected": {"biome":"desert","time":"night","focus":"portal","props":"cacti","count":2,"bridge":false,"waterfall":false}
+  },
+  {
+    "id": "H20",
+    "prompt": "Set up a desert vault at sunset. Require all six switches in any order and finish as soon as the door opens, with no collectibles.",
+    "expected": {"biome":"desert","time":"sunset","condition":"all","switchCount":6,"collectibles":0}
+  },
+  {
+    "id": "H21",
+    "prompt": "Put a lighthouse on a volcano at night. Place a dozen crystals around it and add a footbridge. Hide four coins to collect.",
+    "expected": {"biome":"volcano","time":"night","focus":"lighthouse","props":"crystals","count":12,"bridge":true,"collectibles":4}
+  },
+  {
+    "id": "H22",
+    "prompt": "I'd like a volcano under the midday sun. Build a stone temple with a waterfall nearby. Skip the bridge and the collectibles.",
+    "expected": {"biome":"volcano","time":"day","focus":"temple","waterfall":true,"bridge":false,"collectibles":0}
+  },
+  {
+    "id": "H23",
+    "prompt": "Give the volcano a sunset sky and a hidden cave. Scatter 24 crystals, omit the waterfall and let me pick up a single gem.",
+    "expected": {"biome":"volcano","time":"sunset","focus":"cave","props":"crystals","count":24,"waterfall":false,"collectibles":1}
+  },
+  {
+    "id": "H24",
+    "prompt": "On a volcano, build a puzzle with five switches. Activating just one of them, whichever I choose, should open the vault. Place seven collectibles behind the door.",
+    "expected": {"biome":"volcano","condition":"any","switchCount":5,"collectibles":7}
+  }
+]

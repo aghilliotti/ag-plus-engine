@@ -4,26 +4,26 @@
 
 ## Chromium 156 with SwiftShader and four samples per pixel
 
-With all 4,608 columns moving, AG+ took 25.36 ms in the near view, 31% less than Three tiles at 36.72 ms. In the wide view AG+ measured 65.30 ms and PlayCanvas measured 66.51 ms. Wide results were too variable to identify a reliable winner. AG+ submitted the fewest triangles and had the highest CPU submission time in both views. All times include computing motion on the CPU.
+With all 4,608 columns moving, AG+ took 24.50 ms in the near view, 32% less than Three tiles at 36.06 ms. In the wide view AG+ measured 68.63 ms and Babylon.js measured 67.94 ms. Wide results were too variable to identify a reliable winner. AG+ submitted the fewest triangles and had the highest CPU submission time in both views. All times include computing motion on the CPU.
 
 | View | Adapter | Submit (ms) | Total (ms) | Total p95 (ms) | Triangles |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Near | AG+ | 2.3625 | 25.36 | 32.35 | 13,973 |
-| Near | Three single | 0.4975 | 44.58 | 54.75 | 55,296 |
-| Near | Three tiles | 0.8050 | 36.72 | 49.45 | 33,437 |
-| Near | Babylon.js | 0.6175 | 45.52 | 56.75 | 55,296 |
-| Near | PlayCanvas | 0.6775 | 47.63 | 58.95 | 55,296 |
-| Wide | AG+ | 2.0025 | 65.30 | 74.50 | 53,005 |
-| Wide | Three single | 0.5625 | 66.89 | 78.15 | 55,296 |
-| Wide | Three tiles | 1.0250 | 66.88 | 76.75 | 55,296 |
-| Wide | Babylon.js | 0.7450 | 70.51 | 79.75 | 55,296 |
-| Wide | PlayCanvas | 0.9200 | 66.51 | 79.85 | 55,296 |
+| Near | AG+ | 2.0950 | 24.50 | 31.90 | 13,973 |
+| Near | Three single | 0.4950 | 46.82 | 56.85 | 55,296 |
+| Near | Three tiles | 0.6625 | 36.06 | 46.55 | 33,437 |
+| Near | Babylon.js | 0.6825 | 48.08 | 59.20 | 55,296 |
+| Near | PlayCanvas | 0.7875 | 47.58 | 60.60 | 55,296 |
+| Wide | AG+ | 2.0725 | 68.63 | 77.60 | 53,005 |
+| Wide | Three single | 0.5675 | 70.08 | 82.25 | 55,296 |
+| Wide | Three tiles | 1.0825 | 70.64 | 81.55 | 55,296 |
+| Wide | Babylon.js | 0.8400 | 67.94 | 81.30 | 55,296 |
+| Wide | PlayCanvas | 0.9675 | 73.61 | 81.75 | 55,296 |
 
 Figures are medians of ten trial means. The p95 column uses the median of ten nearest-rank trial percentiles. All corresponding images agreed. The sinusoidal camera path includes repeated poses at different phases of the wave.
 
-The [paired bootstrap](paired.py) resamples ten complete five-adapter groups with replacement 10,000 times. The AG+ / Three tiles ratio of median total times was 0.690 for the near view (95% interval 0.630–0.810) and 0.976 for the wide view (0.857–1.201). Every wide-view interval included a tie. The intervals describe variation in one host session and cannot account for hardware variation or systematic differences between adapters.
+The [paired bootstrap](paired.py) resamples ten complete five-adapter groups with replacement 10,000 times. The AG+ / Three tiles ratio of median total times was 0.679 for the near view (95% interval 0.603–0.760) and 0.971 for the wide view (0.858–1.137). Every wide-view interval included a tie. The intervals describe variation in one host session and cannot account for hardware variation or systematic differences between adapters.
 
-Omitting one five-adapter order at a time left AG+ fastest in all ten near-view checks (25.16–25.55 ms). The lowest wide-view median varied between AG+, PlayCanvas and Three tiles depending on the omission. Independent reproduction on controlled devices is needed.
+Omitting one five-adapter order at a time left AG+ fastest in all ten near-view checks (24.27–24.74 ms). The lowest wide-view median varied between AG+ and Babylon.js depending on the omission. Independent reproduction on controlled devices is needed.
 
 ## On your device
 

@@ -85,6 +85,10 @@ async function replay(row, local, item, requested) {
 
 export async function analyzeStudy(report) {
   const local = await (reference ??= baseline());
+  check(
+    report?.generatorVersion === local.generatorVersion,
+    "Use the analyzer from the same generator release",
+  );
   const { paired, availability, automation, status, trials, summary } =
     report ?? {};
   check(
@@ -146,6 +150,7 @@ export async function analyzeStudy(report) {
   if (!scores.validPairs) warnings.push("No valid model comparison.");
   return {
     corpus: "G1",
+    generatorVersion: report.generatorVersion,
     status,
     planned,
     paired,

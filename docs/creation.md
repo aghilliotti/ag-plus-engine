@@ -74,6 +74,14 @@ The limits are 64 target roots, 1–24 additional copies, a distance or radius o
 
 The default English keyword parser runs offline. It derives a placement seed from the whole lowercased description with whitespace collapsed. Identical normalized text produces the same document with this version. Unrecognized descriptions use a forest and a portal. A short description with one landmark and one kind of scenery generally works best.
 
+Keep amounts close to the objects they describe. Digits, number words through twenty-four, pairs, trios, dozens and half dozens work for scenery and rewards. Counts cap at 24 props and 12 rewards. A bare crystal or gem describes scenery. Use a collection verb or “clickable” for a goal.
+
+- “Plant twenty-one fir trees. Pick up a pair of coins.” creates 21 pines and two rewards.
+- “A moonlit archipelago without a wooden footbridge” uses the island and night presets and omits the default crossing.
+- “Glacial peaks as the sun sets. Skip the temple but add a beacon.” selects snow, sunset and a lighthouse.
+
+Short clauses help scope omissions. Use “no”, “without”, “leave out” or “skip” before the object. The parser supports one repeated prop type and one reward count. It can misinterpret mixed lists, indirect instructions or conflicting descriptions. Keep the prompt within 1,000 characters.
+
 **On-device AI** uses the browser's optional LanguageModel Prompt API to translate a description into the same limited recipe. Availability depends on browser support, secure context, hardware, storage and local policy. The browser may need to download a model before first use. Leave the option unchecked to skip model creation. The generator makes no requests to external inference services and requires no API key.
 
 The model selects from the following options. Genesis builds every object from shared geometry. The model cannot inject scripts, asset URLs, arbitrary meshes, transforms or actions. Every field is required. Unsupported replies trigger an explicit warning and use the offline parser. An aborted request stops generation.
@@ -138,3 +146,9 @@ Run `node benchmarks/recipe-sweep.mjs` to reproduce the [10,000-case offline swe
 
 
 Run `python benchmarks/creation-puzzle.py` with the same Chromium setup to check the puzzle prompt through Genesis, inspect its switch order, try an incorrect sequence, reset by activating the correct buttons, collect the rewards and repeat in a disconnected exported game. The Node tests also check native ray picking, obstruction, switch links and malformed model replies.
+
+## Check interaction targets
+
+Run `node benchmarks/generation-picking.mjs` from the source root. The script uses all 36 descriptions in [G1 and G2](ai-study.md). Twenty generated scenes contain game objectives. At 0, 1 and 2 seconds it projects each required switch and reward from the starting camera and casts the player's picking ray through the nearest CSS pixel center. It opens the doors in the intended order and removes each collected reward. A missed target is reported and the test then advances the intended action so later targets can still be checked.
+
+Alpha 7 hit all 273 sampled targets at 1280 × 720 and all 273 at 390 × 844. This measures geometric visibility and center picking. It cannot detect a UI overlay covering a target, assess finger-sized hit areas or establish that the intended objective was generated. The separate prompt study records missing objectives.

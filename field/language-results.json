@@ -1,0 +1,843 @@
+{
+  "baseline": {
+    "version": "10.9.0-alpha.6",
+    "files": {
+      "generate.js": "70f2012ffb87f9d44be4a132713c62ccd7365710a2a7a47f4f817c143b9178b6",
+      "layout.js": "3888359b433afce609de477895487bcafd7fe7c139ad63e4c5456d8f3319ab42",
+      "landscape.js": "bc240f0df42a3e80bc68a84f2d639519561d558c4033da889b05bf5d39abee88",
+      "model.js": "ab92adee068fae30b48b526b193cef4e0b82f7da8cb20ea56a6acb92a693c873",
+      "puzzle.js": "a9f89bce47058fd01966145ffb6a8ce729f25f83604747751fd7b5ef3a315766"
+    },
+    "studies": {
+      "G1": {
+        "hash": "b58fba0b6b96e90d22c64cd6a23d7035db30f5f01dc874ff42ff2c425026e98b",
+        "attempts": 12,
+        "valid": 12,
+        "exact": 9,
+        "passed": 64,
+        "possible": 70,
+        "results": [
+          {
+            "id": "G01",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G02",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G03",
+            "possible": 5,
+            "passed": 5,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G04",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G05",
+            "possible": 6,
+            "passed": 4,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "count",
+                "expected": 6,
+                "actual": 12
+              },
+              {
+                "key": "collectibles",
+                "expected": 2,
+                "actual": 5
+              }
+            ]
+          },
+          {
+            "id": "G06",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G07",
+            "possible": 6,
+            "passed": 5,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "time",
+                "expected": "sunset",
+                "actual": "day"
+              }
+            ]
+          },
+          {
+            "id": "G08",
+            "possible": 6,
+            "passed": 3,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "biome",
+                "expected": "snow",
+                "actual": "forest"
+              },
+              {
+                "key": "count",
+                "expected": 4,
+                "actual": 12
+              },
+              {
+                "key": "bridge",
+                "expected": false,
+                "actual": true
+              }
+            ]
+          },
+          {
+            "id": "G09",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G10",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G11",
+            "possible": 4,
+            "passed": 4,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G12",
+            "possible": 5,
+            "passed": 5,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          }
+        ]
+      },
+      "G2": {
+        "hash": "0f63682da29649c2f9b29e5747c39ac4f242a94f09114ed282a3d2048ead2e4e",
+        "attempts": 24,
+        "valid": 24,
+        "exact": 9,
+        "passed": 124,
+        "possible": 151,
+        "results": [
+          {
+            "id": "H01",
+            "possible": 7,
+            "passed": 6,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "waterfall",
+                "expected": false,
+                "actual": true
+              }
+            ]
+          },
+          {
+            "id": "H02",
+            "possible": 7,
+            "passed": 6,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "collectibles",
+                "expected": 1,
+                "actual": 5
+              }
+            ]
+          },
+          {
+            "id": "H03",
+            "possible": 5,
+            "passed": 2,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "time",
+                "expected": "sunset",
+                "actual": "day"
+              },
+              {
+                "key": "bridge",
+                "expected": false,
+                "actual": true
+              },
+              {
+                "key": "collectibles",
+                "expected": 4,
+                "actual": 0
+              }
+            ]
+          },
+          {
+            "id": "H04",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H05",
+            "possible": 7,
+            "passed": 6,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "count",
+                "expected": 6,
+                "actual": 12
+              }
+            ]
+          },
+          {
+            "id": "H06",
+            "possible": 6,
+            "passed": 5,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "focus",
+                "expected": "none",
+                "actual": "portal"
+              }
+            ]
+          },
+          {
+            "id": "H07",
+            "possible": 7,
+            "passed": 5,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "count",
+                "expected": 2,
+                "actual": 12
+              },
+              {
+                "key": "waterfall",
+                "expected": false,
+                "actual": true
+              }
+            ]
+          },
+          {
+            "id": "H08",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H09",
+            "possible": 6,
+            "passed": 4,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "count",
+                "expected": 14,
+                "actual": 12
+              },
+              {
+                "key": "bridge",
+                "expected": false,
+                "actual": true
+              }
+            ]
+          },
+          {
+            "id": "H10",
+            "possible": 7,
+            "passed": 5,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "time",
+                "expected": "sunset",
+                "actual": "day"
+              },
+              {
+                "key": "collectibles",
+                "expected": 0,
+                "actual": 5
+              }
+            ]
+          },
+          {
+            "id": "H11",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H12",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H13",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H14",
+            "possible": 6,
+            "passed": 5,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "collectibles",
+                "expected": 2,
+                "actual": 5
+              }
+            ]
+          },
+          {
+            "id": "H15",
+            "possible": 6,
+            "passed": 3,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "biome",
+                "expected": "snow",
+                "actual": "forest"
+              },
+              {
+                "key": "bridge",
+                "expected": false,
+                "actual": true
+              },
+              {
+                "key": "collectibles",
+                "expected": 0,
+                "actual": 5
+              }
+            ]
+          },
+          {
+            "id": "H16",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H17",
+            "possible": 7,
+            "passed": 4,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "time",
+                "expected": "sunset",
+                "actual": "day"
+              },
+              {
+                "key": "count",
+                "expected": 18,
+                "actual": 12
+              },
+              {
+                "key": "bridge",
+                "expected": false,
+                "actual": true
+              }
+            ]
+          },
+          {
+            "id": "H18",
+            "possible": 7,
+            "passed": 6,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "focus",
+                "expected": "none",
+                "actual": "temple"
+              }
+            ]
+          },
+          {
+            "id": "H19",
+            "possible": 7,
+            "passed": 5,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "bridge",
+                "expected": false,
+                "actual": true
+              },
+              {
+                "key": "waterfall",
+                "expected": false,
+                "actual": true
+              }
+            ]
+          },
+          {
+            "id": "H20",
+            "possible": 5,
+            "passed": 5,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H21",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H22",
+            "possible": 6,
+            "passed": 4,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "bridge",
+                "expected": false,
+                "actual": true
+              },
+              {
+                "key": "collectibles",
+                "expected": 0,
+                "actual": 5
+              }
+            ]
+          },
+          {
+            "id": "H23",
+            "possible": 7,
+            "passed": 5,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "waterfall",
+                "expected": false,
+                "actual": true
+              },
+              {
+                "key": "collectibles",
+                "expected": 1,
+                "actual": 0
+              }
+            ]
+          },
+          {
+            "id": "H24",
+            "possible": 4,
+            "passed": 4,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          }
+        ]
+      }
+    }
+  },
+  "current": {
+    "version": "10.9.0-alpha.7",
+    "files": {
+      "generate.js": "d96370989c911686696d2d77bb96338a9a845101aabf2e19688fb5a86060b13c",
+      "layout.js": "3888359b433afce609de477895487bcafd7fe7c139ad63e4c5456d8f3319ab42",
+      "landscape.js": "bc240f0df42a3e80bc68a84f2d639519561d558c4033da889b05bf5d39abee88",
+      "model.js": "ab92adee068fae30b48b526b193cef4e0b82f7da8cb20ea56a6acb92a693c873",
+      "puzzle.js": "a9f89bce47058fd01966145ffb6a8ce729f25f83604747751fd7b5ef3a315766"
+    },
+    "studies": {
+      "G1": {
+        "hash": "b58fba0b6b96e90d22c64cd6a23d7035db30f5f01dc874ff42ff2c425026e98b",
+        "attempts": 12,
+        "valid": 12,
+        "exact": 12,
+        "passed": 70,
+        "possible": 70,
+        "results": [
+          {
+            "id": "G01",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G02",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G03",
+            "possible": 5,
+            "passed": 5,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G04",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G05",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G06",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G07",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G08",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G09",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G10",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G11",
+            "possible": 4,
+            "passed": 4,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "G12",
+            "possible": 5,
+            "passed": 5,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          }
+        ]
+      },
+      "G2": {
+        "hash": "0f63682da29649c2f9b29e5747c39ac4f242a94f09114ed282a3d2048ead2e4e",
+        "attempts": 24,
+        "valid": 24,
+        "exact": 21,
+        "passed": 148,
+        "possible": 151,
+        "results": [
+          {
+            "id": "H01",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H02",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H03",
+            "possible": 5,
+            "passed": 4,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "collectibles",
+                "expected": 4,
+                "actual": 0
+              }
+            ]
+          },
+          {
+            "id": "H04",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H05",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H06",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H07",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H08",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H09",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H10",
+            "possible": 7,
+            "passed": 6,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "time",
+                "expected": "sunset",
+                "actual": "day"
+              }
+            ]
+          },
+          {
+            "id": "H11",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H12",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H13",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H14",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H15",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H16",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H17",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H18",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H19",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H20",
+            "possible": 5,
+            "passed": 5,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H21",
+            "possible": 7,
+            "passed": 7,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H22",
+            "possible": 6,
+            "passed": 6,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          },
+          {
+            "id": "H23",
+            "possible": 7,
+            "passed": 6,
+            "exact": false,
+            "valid": true,
+            "misses": [
+              {
+                "key": "collectibles",
+                "expected": 1,
+                "actual": 0
+              }
+            ]
+          },
+          {
+            "id": "H24",
+            "possible": 4,
+            "passed": 4,
+            "exact": true,
+            "valid": true,
+            "misses": []
+          }
+        ]
+      }
+    }
+  }
+}

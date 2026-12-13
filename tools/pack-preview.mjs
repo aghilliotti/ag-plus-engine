@@ -1,3 +1,4 @@
+import { skylocks } from "./skylocks.mjs";
 import { prism } from "./prism.mjs";
 import { standalone } from "../genesis/player.js";
 import { sunwing } from "../genesis/sample.mjs";
@@ -66,7 +67,8 @@ if (!names.length) {
     createHash("sha256").update(start).digest("hex") + "  Start.html",
   );
   hashes.push(await packCompare());
-  const game = await prism();
+  const game = await prism(),
+    locks = await skylocks();
   for (const [file, data] of [
     [
       "Playtest.html",
@@ -77,6 +79,8 @@ if (!names.length) {
           .digest("hex"),
       ),
     ],
+    ["Skylocks.json", JSON.stringify(locks)],
+    ["Skylocks.html", standalone(locks, sdk)],
     ["Prism.json", JSON.stringify(game)],
     ["Prism.html", standalone(game, sdk)],
   ]) {

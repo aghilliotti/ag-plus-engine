@@ -53,3 +53,30 @@ CHROME=/usr/bin/chromium python field/ai-check.py dist/preview/AI.html
 The browser check runs the source page offline against local files, then tests either an in-memory bundle or the supplied packed page with a simulated model. It exercises the explicit download gate, project and report downloads, cancellation-independent fallback accounting and session disposal. It never provisions a real model. The Node checks also cover partial runs and invalid scenes.
 
 The initial local Chromium run produced 12 editable projects, 9 exact prompts and 64 of 70 checks. G05 missed two quantities, G07 missed sunset, and G08 missed the snow biome, tree count and omitted bridge. The browser reported the model unavailable. The simulated comparison verifies the interface only. There is no measured AI result in this baseline.
+
+## Offline language comparison for Alpha 7
+
+Reports now record the generator version. Use the analyzer from the same release for each download. Earlier G1 reports still work with the Alpha 6 field kit.
+
+[The second set](../field/g2.json) contains 24 descriptions with 151 requirements. Four prompts cover each environment and six ask for a playable switch puzzle. A separate agent wrote the prompts from the documented concepts without reading the parser or running the generator. The parser author had access to G1 and did not see G2. G2 was frozen before either generator was evaluated on it. These are synthetic descriptions, and repeated runs are regression checks. The raw G2 file SHA-256 is `e4d0a6de540abcbf87a36d4dbf7b85227ffb52ec726d7edb362a416dda016b8b`.
+
+The [comparison](../field/language-results.json) scores each generated scene with the same Alpha 7 project loader, editor operation and G1 inspection logic. It does not read a generator's self-reported recipe to award points. Failed compilation, editing or puzzle checks score zero. Each corpus hash in the comparison covers its JSON serialization without indentation. The comparison uses the offline parser only. Browser inference requires a separate run of AI.html on a supported device.
+
+From the Alpha 7 source root, extract the previous SDK into a fresh directory and compare the result with the recorded file.
+
+```sh
+previous=$(mktemp -d)
+tar -xf ../ag-plus-native-10.9.0-alpha.6.tgz -C "$previous"
+node field/compare-language.mjs "$previous/package/creation/generate.js" > "$previous/comparison.json"
+cmp "$previous/comparison.json" field/language-results.json
+node --test test/language-study.test.js
+```
+
+| Release | Set | Editable | Exact prompts | Fields matched |
+| --- | --- | ---: | ---: | ---: |
+| 10.9.0-alpha.6 | G1 | 12/12 | 9/12 | 64/70 |
+| 10.9.0-alpha.6 | G2 | 24/24 | 9/24 | 124/151 |
+| 10.9.0-alpha.7 | G1 | 12/12 | 12/12 | 70/70 |
+| 10.9.0-alpha.7 | G2 | 24/24 | 21/24 | 148/151 |
+
+The held-out cases missed two collectible counts (H03, H23) and one sunset (H10). Every output passed the structural editing check. Matching scene properties does not establish whether a player can understand or enjoy the result.

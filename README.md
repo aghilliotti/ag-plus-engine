@@ -1,6 +1,6 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · 10.9.0-alpha.6
+Browser game runtime and rendering lab · MIT · 10.9.0-alpha.7
 
 ## Play, build and measure
 
@@ -9,13 +9,13 @@ Run `npm ci` and `npm run connected` with Node 22.12 or newer. Open one of these
 | Application | Try it | Guide |
 | --- | --- | --- |
 | [EDEN · The Tidekeeper](http://127.0.0.1:8787/Journey.html) | Rescue the last ferry, mark waypoints on the island chart or race your ghost in Kite Run. Open Crew to travel with friends on the same server. | [Playing](journey/README.md) · [Networking](connected/README.md) · [Scenery](docs/journey-world.md) |
-| [Genesis Studio](http://127.0.0.1:8787/Genesis.html) | Type “Tropical island with a waterfall and a cave at sunset. Collect 3 gems.” Select Generate, Play and Export HTML. Open Levels to turn rooms into a campaign. | [Editing](docs/genesis.md) · [Generation](docs/creation.md) |
+| [Genesis Studio](http://127.0.0.1:8787/Genesis.html) | Type “Tropical island with a waterfall and a cave at sunset. Collect 3 gems.” Select Generate, Preview and Export HTML. Open Levels to turn rooms into a campaign. | [Editing](docs/genesis.md) · [Generation](docs/creation.md) |
 | [Velocity](http://127.0.0.1:8787/Velocity.html) | Run a fixed camera path or inspect real play with the profiler. Save the raw frames locally. | [Profiler](docs/velocity.md) · [Gameplay profile](benchmarks/journey-perf/README.md) · [Transfer measurements](docs/motion-uploads.md) · [Timing](docs/motion-timing.md) |
 | [Compare](http://127.0.0.1:8787/Compare.html) | Run `npm run build:preview` first. Compare AG+, Babylon.js, PlayCanvas and Three.js on the same device. | [Results and method](benchmarks/columns/README.md) |
 | [Field tests](http://127.0.0.1:8787/Field.html) | Observe a first-time creator or measure frame pacing for 20 minutes. | [Field guide](docs/field-study.md) |
 | AI study | Open `dist/preview/AI.html` after the preview build. Test 12 prompts for editable output and compare a supported browser model with offline generation. | [Protocol](docs/ai-study.md) |
 
-For standalone HTML files, run `npm run build:preview` and open `dist/preview/Start.html`. Keep all nine pages together. Play Prism Clock and open `Prism.json` in Genesis to edit its three levels. Online rooms require the server. The [preview notes](docs/preview.md) describe verification and remaining work. The public links below refer to the previous 10.8 release.
+For standalone HTML files, run `npm run build:preview` and open `dist/preview/Start.html`. Keep all ten pages together. Play Skylocks or Prism Clock, then load the matching JSON in Genesis to edit all three levels. Online rooms require the server. The [preview notes](docs/preview.md) describe verification and remaining work. The public links below refer to the previous 10.8 release.
 
 For a portable research kit, run `node tools/pack-study.mjs` after the preview build. Open [the study guide](STUDY.md) and use the pages and Node analyzers in `dist/study`. The [scene CPU benchmark](benchmarks/scene-motion/README.md) measures moving mesh updates separately from rendering.
 

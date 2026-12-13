@@ -59,35 +59,166 @@ function validate(plan) {
   return plan;
 }
 
-function parse(text) {
-  const numbers =
-    "zero one two three four five six seven eight nine ten eleven twelve".split(
-      " ",
-    );
-  function number(word, fallback, limit) {
-    if (["no", "without"].includes(word)) return 0;
-    if (["a", "an", "single"].includes(word)) return 1;
-    if (/^\d+$/.test(word)) return Math.min(limit, Number(word));
-    return numbers.includes(word) ? numbers.indexOf(word) : fallback;
-  }
-  const quest =
-    /\b(?:(?:collect|find|gather)\s+(?:the\s+)?(?:(\w+)\s+)?(?:gems?|crystals?|coins?|tokens?|stars?|orbs?|collectibles?)|(?:(\w+)\s+)?(?:collectibles?|tokens?|coins?))\b/;
-  const task = text.match(quest);
-  const collectibles = task ? number(task[1] ?? task[2], 5, 12) : 0;
-  // Keep "collect 3 gems" distinct from "8 pines" in the same sentence.
-  text = text.replace(quest, " ");
+const numbers =
+  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(
+    " ",
+  );
 
+// Normalize measurements before matching nouns. Never build a regex from user text.
+function words(text) {
+  return (
+    text
+      .replace(/[-–—]/g, " ")
+      .replace(/\ba few\b/g, "few")
+      .replace(/\bhalf (?:a |one )?dozen\b/g, "6")
+      .replace(/\b(?:a |one )?(?:pair|couple)(?: of)?\b/g, "2")
+      .replace(/\b(?:a |one )?trio(?: of)?\b/g, "3")
+      .replace(/\b[a-z]+\b/g, (word) => {
+        const n = numbers.indexOf(word);
+        return n < 0 ? word : String(n);
+      })
+      .replace(/\b20 ([1-9])\b/g, (_, n) => String(20 + Number(n)))
+      .replace(/\b(?:(\d+|a) )?dozen(?: of)?\b/g, (_, n) =>
+        String(n && n !== "a" ? Math.min(24, Number(n) * 12) : 12),
+      )
+      .replace(
+        /\b(?:palm|pine|fir|spruce|evergreen|conifer)s? trees?\b/g,
+        (match) => match.split(" ")[0].replace(/s$/, "") + "s",
+      )
+      .replace(/\b(?:pick up|hunt for|search for|look for)\b/g, "collect")
+      .replace(
+        /\b(?:leave out|free of|do not|don['’]t|exclude|omit|skip|remove|avoid|without|neither|nor|not|minus|no)\b/g,
+        "no",
+      )
+      .replace(/\bno (?:add|include|put|plant|place|make|build|use)\b/g, "no")
+      .replace(
+        /\b(bridge|waterfall|tree|palm|tower|portal|landmark) free\b/g,
+        "no $1",
+      )
+      .replace(
+        /\bcollect(?:i|a)ble (gems?|crystals?|orbs?|stars?|coins?|tokens?)\b/g,
+        "clickable $1",
+      )
+      .match(/[a-z]+|\d+|[.,;:!?]/g) ?? []
+  );
+}
+
+const propTypes = [
+  ["crystals", /^(?:crystals?|gems?)$/],
+  ["towers", /^(?:towers?|skyscrapers?|buildings?|highrises?)$/],
+  ["cacti", /^(?:cacti|cactus(?:es)?)$/],
+  ["palms", /^palms?$/],
+  ["pines", /^(?:pines?|firs?|spruces?|evergreens?|conifers?)$/],
+];
+const landmarks = [
+  ["cave", /^(?:caves?|caverns?|grottos?)$/],
+  ["lighthouse", /^(?:lighthouses?|beacons?)$/],
+  ["temple", /^(?:temples?|shrines?|ruins?)$/],
+  ["portal", /^(?:portals?|arch(?:es|way)?|gateways?|rings?)$/],
+];
+
+// Counts and omissions apply to a nearby noun, never across a sentence.
+// Track game rewards separately so "collect six gems" cannot plant crystals.
+function descriptions(prompt) {
+  const tokens = words(prompt);
+  const positive = [];
+  const result = { collectibles: 0 };
+  let start = 0,
+    omitted = false;
+  for (const [i, word] of tokens.entries()) {
+    if (
+      /^(?:[.,;:!?]|but|with|then|instead|plus|add|include|put|plant|place|make|build|and|or|at|in|under|beside|behind|near|over|from|on|around)$/.test(
+        word,
+      )
+    ) {
+      if (
+        !["and", "or"].includes(word) ||
+        tokens[i + 1]?.match(/^(?:\d+|collect|gather|find|grab|click)$/)
+      )
+        omitted = false;
+      start = i + 1;
+      continue;
+    }
+    if (word === "no") {
+      omitted = true;
+      continue;
+    }
+    if (!omitted) positive.push(word);
+    const prop = propTypes.find(([, re]) => re.test(word))?.[0];
+    const landmark = landmarks.find(([, re]) => re.test(word))?.[0];
+    const before = tokens.slice(Math.max(start, i - 8), i);
+    const after = tokens.slice(i + 1, i + 5).join(" ");
+    const amount = before.reverse().find((w) => /^\d+$/.test(w));
+    const count = omitted
+      ? 0
+      : amount !== undefined
+        ? Number(amount)
+        : before.some((w) => ["a", "an", "single", "lone"].includes(w))
+          ? 1
+          : undefined;
+    const enabled = count !== 0;
+    const reward =
+      /^(?:tokens?|coins?|collectibles?|collectables?|rewards?|pickups?)$/.test(
+        word,
+      ) ||
+      (/^(?:gems?|crystals?|stars?|orbs?|jewels?|diamonds?)$/.test(word) &&
+        (before.some((w) =>
+          /^(?:collect|find|gather|grab|click|collectible|clickable|collectable)$/.test(
+            w,
+          ),
+        ) ||
+          /^(?:(?:for (?:players|you) )?to |you can )(?:collect|find|gather|grab|click)\b/.test(
+            after,
+          )));
+    if (reward) {
+      result.collectibles = Math.min(12, count ?? 5);
+      if (!omitted) positive.pop();
+    } else if (prop || /^(?:trees?|props?|vegetation|scenery)$/.test(word)) {
+      if (enabled || !result.props) {
+        result.props = prop;
+        result.count = count === undefined ? undefined : Math.min(24, count);
+      }
+    } else if (landmark || word === "landmark" || word === "landmarks") {
+      if (enabled && landmark) result.focus = landmark;
+      else if (!enabled && !result.focus) result.focus = "none";
+    } else if (/^(?:waterfalls?|cascades?|falls)$/.test(word))
+      result.waterfall = enabled;
+    else if (
+      /^(?:bridges?|footbridges?|piers?|walkways?|crossings?)$/.test(word)
+    )
+      result.bridge = enabled;
+    else continue;
+    start = i + 1;
+  }
+  return { ...result, text: positive.join(" ") };
+}
+
+function parse(prompt) {
+  const {
+    text,
+    collectibles,
+    waterfall = false,
+    ...description
+  } = descriptions(prompt);
   const biome =
     text.match(/\b(island|city|forest|snow|volcano|desert)\b/)?.[1] ??
-    (/city|cities|cyberpunk|metropolis|urban|skyline|skyscraper/.test(text)
+    (/\b(?:cities|cityscape|cyberpunk|metropolis|urban|skyline|downtown|skyscrapers?)\b/.test(
+      text,
+    )
       ? "city"
-      : /snow|\bice\b|winter|alpine|arctic|frost|glacier/.test(text)
+      : /\b(?:snow\w*|ice|icy|winter\w*|wintry|alpine|arctic|frost\w*|frozen|glaci\w*|polar|tundra|blizzard)\b/.test(
+            text,
+          )
         ? "snow"
-        : /desert|dune|oasis|cact|sandstone/.test(text)
+        : /\b(?:deserts?|dunes?|oasis|cacti|cactus\w*|sandstone|arid|badlands|sahara)\b/.test(
+              text,
+            )
           ? "desert"
-          : /lava|magma|volcan|inferno/.test(text)
+          : /\b(?:lava|magma|volcan\w*|inferno|molten)\b/.test(text)
             ? "volcano"
-            : /island|tropic|beach|lagoon|palm|ocean|coast/.test(text)
+            : /\b(?:islands?|tropic\w*|beach\w*|lagoon|palms?|ocean\w*|coast\w*|seaside|atoll|archipelago)\b/.test(
+                  text,
+                )
               ? "island"
               : "forest");
   const defaults = {
@@ -98,44 +229,29 @@ function parse(text) {
     desert: ["cacti", "temple", "green"],
     volcano: ["crystals", "cave", "red"],
   }[biome];
-  const focus =
-    /\b(?:without|no) (?:a |the )?(?:landmark|temple|lighthouse|portal|cave|shrine)/.test(
+  const focus = description.focus ?? defaults[1];
+  const props = description.props ?? defaults[0];
+  const count =
+    description.count ??
+    (/\b(?:dense|many|crowded)\b/.test(text)
+      ? 24
+      : /\b(?:sparse|few)\b/.test(text)
+        ? 5
+        : 12);
+  const time =
+    /\b(?:sunset|sundown|sunrise|dawn|dusk|twilight|evening|daybreak|golden hour|setting sun|rising sun|sun (?:is )?(?:going down|sets|setting|rises|rising))\b/.test(
       text,
     )
-      ? "none"
-      : /cave|cavern|grotto/.test(text)
-        ? "cave"
-        : /lighthouse|beacon/.test(text)
-          ? "lighthouse"
-          : /temple|shrine|ruin/.test(text)
-            ? "temple"
-            : /portal|\barch|gateway|\bring\b/.test(text)
-              ? "portal"
-              : defaults[1];
-  const props = /crystal|gem/.test(text)
-    ? "crystals"
-    : /tower|skyscraper|building/.test(text)
-      ? "towers"
-      : /cact/.test(text)
-        ? "cacti"
-        : /palm/.test(text)
-          ? "palms"
-          : /\bpine|\bfir\b/.test(text)
-            ? "pines"
-            : defaults[0];
-  const quantity = text.match(
-    /\b(\d+|\w+)\s+(?:(?:tall|small|glowing|neon|green|red|blue|purple|golden|pink|large|palm)\s+)?(?:trees?|palms?|pines?|towers?|buildings?|crystals?|cacti|cactus|skyscrapers?|gems?)\b/,
-  )?.[1];
-  const count = number(
-    quantity,
-    /dense|many|crowded/.test(text) ? 24 : /sparse|few/.test(text) ? 5 : 12,
-    24,
-  );
-  const time = /night|moon|midnight|dark/.test(text)
-    ? "night"
-    : /sunset|sunrise|dawn|dusk|twilight|golden hour/.test(text)
       ? "sunset"
-      : "day";
+      : /\b(?:night\w*|moon\w*|midnight|starry|starlit|nocturnal|darkness|after dark)\b/.test(
+            text,
+          )
+        ? "night"
+        : /\b(?:daylight|daytime|midday|noon|morning|sunny|day)\b/.test(text)
+          ? "day"
+          : /\bdark\b/.test(text)
+            ? "night"
+            : "day";
   const accent =
     text.match(/\b(gold|pink|cyan|green|red|violet|blue)\b/)?.[0] ??
     (/purple|lavender/.test(text)
@@ -143,12 +259,7 @@ function parse(text) {
       : /teal|turquoise/.test(text)
         ? "cyan"
         : defaults[2]);
-  const waterfall =
-    /waterfall|cascade/.test(text) &&
-    !/\b(no|without) (a )?(waterfall|cascade)/.test(text);
-  const bridge =
-    !/\b(no|without) (a )?bridge/.test(text) &&
-    (/bridge|pier|walkway/.test(text) || biome === "island");
+  const bridge = description.bridge ?? biome === "island";
   return {
     biome,
     focus,
@@ -195,7 +306,7 @@ async function modelRecipe(prompt, signal, puzzle) {
 
 export async function generateScene(prompt, { useAI = false, signal } = {}) {
   signal?.throwIfAborted();
-  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 1000) {
+  if (typeof prompt !== "string" || prompt.length > 1000 || !prompt.trim()) {
     throw new TypeError("Describe a scene in 1–1000 characters.");
   }
   const text = prompt.trim().toLowerCase().replace(/\s+/g, " ");

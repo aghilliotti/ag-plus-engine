@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compileScene } from "../src/project.js";
@@ -21,11 +21,20 @@ test("replays all offline scenes and deduplicates identical exports", async (t) 
   const [r] = reports;
   assert.match(r.sha256, /^[0-9a-f]{64}$/);
   assert.equal(r.offlineMatches, 12);
+  assert.equal(
+    r.generatorVersion,
+    JSON.parse(readFileSync(new URL("../package.json", import.meta.url)))
+      .version,
+  );
+  await assert.rejects(
+    analyzeStudy({ ...offline, generatorVersion: undefined }),
+    /same generator release/,
+  );
   assert.equal(r.replayedProjects, 12);
   assert.deepEqual(r.summary, offline.summary);
   assert.deepEqual(
     r.misses.map((m) => m.id),
-    ["G05", "G07", "G08"],
+    offline.trials.filter((t) => !t.exact).map((t) => t.id),
   );
   assert.match(r.warnings.join(" "), /simulated/);
   const bad = join(dir, "malformed.json");

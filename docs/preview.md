@@ -1,6 +1,6 @@
-# AG+ 10.9.0-alpha.6
+# AG+ 10.9.0-alpha.7
 
-This branch combines the sixth preview of Genesis, EDEN Journey, Connected and Velocity with an offline field study kit. The stable reference is commit `8eebbdf`. Published 10.8 media and benchmarks describe that release. The public site has separate source and capture checks. Use the preview build for this branch. Refresh and review all affected release evidence before attempting a site release.
+This branch combines the seventh preview of Genesis, EDEN Journey, Connected and Velocity with an offline field study kit. The stable reference is commit `8eebbdf`. Published 10.8 media and benchmarks describe that release. The public site has separate source and capture checks. Use the preview build for this branch. Refresh and review all affected release evidence before attempting a site release.
 
 ## Verify from a clean checkout
 
@@ -11,9 +11,10 @@ npm ci
 export CHROME=/usr/bin/chromium
 npm run build:preview
 node --test --test-concurrency=2
+node benchmarks/generation-picking.mjs
 node tools/verify-preview.mjs
 node tools/pack-native.mjs dist
-node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.6.tgz
+node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.7.tgz
 (cd dist/preview && sha256sum -c SHA256SUMS)
 ```
 
@@ -45,7 +46,7 @@ See the [production plan](../ENGINE-PLAN.md) for the full acceptance criteria. T
 
 ## Rollback and saves
 
-Keep a copy of the previous installation. Serve the preview on its own origin. Save Genesis JSON backups before testing. The older editors do not read Genesis projects and the older games do not read Journey saves. Return to the original server and origin to use the older release. No automatic data migration is performed.
+Keep a copy of the previous installation. Serve the preview on its own origin. Save Genesis JSON backups before testing. Legacy editors and games predating Genesis and Journey use separate file and save formats. Return to the original server and origin to use the older release. No automatic data migration is performed.
 
 ## Alpha 6 changes
 
@@ -55,13 +56,21 @@ Prism demonstrates [optional level checkpoints](genesis.md). Complete a room and
 
 ## Upgrade and rollback
 
-After building the new preview and SDK, put the two previous archives in a separate directory. The following commands assume the parent directory contains the Alpha 5 downloads.
+After building the new preview and SDK, put the two previous archives in a separate directory. The following commands assume the parent directory contains the Alpha 6 downloads.
 
 ```sh
-CHROME=/usr/bin/chromium python benchmarks/upgrade.py ../AG-Plus-Preview-Alpha5.zip
-TSC=/absolute/path/to/tsc node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.6.tgz ../ag-plus-native-10.9.0-alpha.5.tgz
+CHROME=/usr/bin/chromium python benchmarks/upgrade.py ../AG-Plus-Preview-Alpha6.zip
+TSC=/absolute/path/to/tsc node benchmarks/native-install.mjs dist/ag-plus-native-10.9.0-alpha.7.tgz ../ag-plus-native-10.9.0-alpha.6.tgz
 ```
 
-Both checks exercised Alpha 5 → 6 → 5 → 6. The browser check reused one isolated offline localhost origin. It restored a three-level Prism project, enabled checkpoints, edited a title on the old release and reopened it on the new one. It also checked EDEN position, heading, route, completion flag and nondecreasing time after a short flight. The SDK check reinstalled the two tarballs in a disposable consumer project, checked package versions and the original scene, ran the consumer with strict TypeScript and reproduced both HTML exports byte for byte.
+Both checks exercised Alpha 6 → 7 → 6 → 7. The browser check reused one isolated offline localhost origin. It restored a three-level Prism project, toggled checkpoints, edited a title on the old release and reopened it on the new one. It also checked EDEN position, heading, route, completion flag and nondecreasing time after a short flight. The SDK check reinstalled the two tarballs in a disposable consumer project, checked package versions and the original scene, ran the consumer with strict TypeScript and reproduced both HTML exports byte for byte.
 
-These checks cover local compatibility only. The old player cannot offer the new checkpoint feature. Back up the project JSON and keep the previous standalone HTML before updating. Local file storage depends on browser policy. Production cache changes, public infrastructure rollback and other release pairs remain untested.
+These checks cover local compatibility only. Back up the project JSON and keep the previous standalone HTML before updating. Local file storage depends on browser policy. Production cache changes, public infrastructure rollback and other release pairs remain untested.
+
+## Alpha 7 changes
+
+Try **Preview** in Genesis to play the campaign from its first room. **Narrow** limits the viewport to 390 pixels. The isolated game cannot read checkpoints, and closing it returns to the current edit. Use the standalone export to test checkpoint storage.
+
+Alpha 7 expands the offline generator's understanding of quantities, exclusions and landscape descriptions. In the [offline comparison](ai-study.md) it matched all 12 familiar descriptions and 21 of 24 new ones. To analyze a browser study, keep its matching analyzer from the same release. Run `node tools/pack-study.mjs` after the preview build to create a portable field kit.
+
+[Skylocks](../tools/skylocks.mjs) builds a three-room campaign from three offline prompts. Open Skylocks.html or import Skylocks.json in Genesis. Try a single switch at first light, all switches on the ridge and a sequence at night. Use the dots below each button to read its number. The [touch check](../benchmarks/skylocks.py) uses Chromium with emulated touch and a 390 × 844 viewport. It tests offline play, a checkpoint reload, an incorrect code and a full victory followed by a fresh start. An emulated touchscreen cannot measure physical touch latency.

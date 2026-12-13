@@ -180,6 +180,7 @@ export async function runStudy({
     throw Error("No on-device Prompt API is available");
   const study = {
     format: "ag-genesis-study-1",
+    generatorVersion: "10.9.0-alpha.7",
     corpus: "G1",
     corpusHash,
     paired,

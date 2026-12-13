@@ -1,4 +1,4 @@
-# AG+ Alpha 6 field kit
+# AG+ Alpha 7 field kit
 
 Extract the folder and open **Start.html**. The games and forms work offline in a WebGL 2 browser. Use localhost if your browser restricts local storage. Only the analyst needs Node 22.12 or newer. The included command-line tools require no package installation. Run them from the extracted folder. For a source checkout, run `npm ci`, `npm run build:preview` and `node tools/pack-study.mjs` to produce this kit in `dist/study`.
 
@@ -25,4 +25,4 @@ node field/ai-report.mjs reports/ai/*.json > ai-summary.json
 node benchmarks/columns/check-live.mjs reports/columns/run.json
 ```
 
-To verify the kit on Linux run `sha256sum -c SHA256SUMS`. The original preview manifest is named `preview.sha256` in this kit. Use its SHA-256 for Field build labels. The EDEN observer records the Journey.html digest. The AI study records a corpus hash. Record its preview digest separately. Review provenance separately. Each analyzer checks consistency and cannot authenticate people, devices or model execution. A hardware claim requires separate confirmation of graphics acceleration. Browser automation provides software checks only. Source and development links in the protocol notes refer to the matching source archive.
+To verify the kit on Linux run `sha256sum -c SHA256SUMS`. The original preview manifest is named `preview.sha256` in this kit. Use its SHA-256 for Field build labels. The EDEN observer records the Journey.html digest. The AI study records the generator version and a corpus hash. Record its preview digest separately. Review provenance separately. Each analyzer checks consistency and cannot authenticate people, devices or model execution. A hardware claim requires separate confirmation of graphics acceleration. Browser automation provides software checks only. Source and development links in the protocol notes refer to the matching source archive.

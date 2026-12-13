@@ -1,6 +1,6 @@
-AG+ Engine 10.9 Alpha 6
+AG+ Engine 10.9 Alpha 7
 
-Extract the entire folder and open Start.html. Keep all nine HTML files together.
+Extract the entire folder and open Start.html. Keep all ten HTML files together.
 Use a recent browser with WebGL 2 enabled. No server is required for solo play.
 If your browser blocks file URLs, serve this folder from localhost.
 
@@ -16,6 +16,11 @@ Journey.html
   For online Twin Beacons, use the separate source archive. Run npm ci and
   npm run connected. Join the same online room from two browser profiles.
 
+Skylocks.html
+  Tap the colored buttons to open each door from dawn to night.
+  Count the dots for the last lock. Collect the gold in each vault.
+  Open Skylocks.json in Genesis to change the rules.
+
 Prism.html
   Solve three rooms in order. The hints refer to pearl counts, dot counts
   and the hours on a clock. Collect the gem in each room to advance.
@@ -24,6 +29,9 @@ Prism.html
   Open Prism.json in Genesis to inspect or edit the whole game.
 
 Genesis.html
+  Choose Preview to try the campaign from the first room. Narrow limits
+  the viewport to 390 pixels. Escape returns to editing. Preview leaves
+  exported checkpoints alone.
   Choose Levels to add, import or reorder up to 12 rooms. Play starts
   at the current room. Enable checkpoints to let players resume.
   Try "Desert shrine puzzle, code 3-1-2. Collect two gems." to generate
