@@ -10,6 +10,7 @@ import {
   reflectionSize,
   reflectionWGSL,
 } from "./reflection.js";
+import { reflectionCache } from "./reflection-cache.js";
 import { gpuPose } from "./scene.js";
 import { prepareLightData } from "./lights.js";
 import { view, lightMatrix, projectBox, reflectionTest } from "./stage.js";
@@ -898,6 +899,7 @@ function stage(
   const buffer = (size, usage) =>
     device.createBuffer({ size, usage: usage | U.COPY_DST });
   const uniform = buffer(frame.byteLength, U.UNIFORM);
+  const cache = mirror?.cache ? reflectionCache() : null;
   const temporal = post?.taa && buffer(80, U.UNIFORM);
   const fullDetail = casters || captures;
   const mirrorData = mirror && new Float32Array(24);
@@ -977,6 +979,7 @@ function stage(
     );
   let fieldRevision;
   const whenLost = device.lost.then(() => {
+    cache?.reset();
     lost = true;
   });
   let initial = (env?.payloadBytes ?? 0) + (fog?.byteLength ?? 0);
@@ -1748,6 +1751,8 @@ function stage(
     shadowDirty = false;
   function draw(scene, camera = {}) {
     ready();
+    // Only a successfully submitted draw can leave a reusable capture.
+    const valid = cache?.reset();
     const { width, height } = canvas;
     if (
       ![width, height].every(
@@ -1776,8 +1781,8 @@ function stage(
     check(base);
     const { m, eye } = view(camera, width / height);
     const items = skinning === "gpu" ? scene[gpuPose]() : scene.update();
-    if (collect) {
-      const packed = collect(scene);
+    const packed = collect?.(scene);
+    if (packed) {
       frame.set(packed, 28);
       new Uint32Array(frame.buffer)[25] = packed.length / 12;
     }
@@ -1835,11 +1840,19 @@ function stage(
     }
     if (mirror) resizeMirror(target);
     const sceneView = post?.begin(width, height);
+    // Scene, mesh and pose edits already drive prepare(). Compare the
+    // unjittered camera and packed lights independently of TAA history.
+    const reflectionReused =
+      !!valid &&
+      !refresh &&
+      !shadowDirty &&
+      !irradianceBytes &&
+      cache.matches(width, height, m, eye, packed);
     frame.set(temporal ? post.project(m, width, height, write, temporal) : m);
     frame.set(eye, 16);
     new Uint32Array(frame.buffer)[19] = items.length;
     write(uniform, frame);
-    if (mirror) {
+    if (mirror && !reflectionReused) {
       // Use an unjittered capture and the same VP for projective lookup.
       const reflected = reflectCamera(m, eye, mirror.height);
       if (
@@ -1899,7 +1912,7 @@ function stage(
       submit(shadowPass, "shadow");
       shadowPass.end();
     }
-    if (mirror && storage) {
+    if (mirror && storage && !reflectionReused) {
       const capture = encoder.beginRenderPass({
         colorAttachments: [
           {
@@ -1971,6 +1984,7 @@ function stage(
     }
     const postDrawCalls = post?.end(encoder, output) ?? 0;
     queue.submit([encoder.finish()]);
+    if (storage) cache?.commit(width, height, m, eye, packed);
     shadowDirty = false;
     uploaded += initial;
     initial = 0;
@@ -1992,6 +2006,7 @@ function stage(
       shadowBytes: casters ? shadowCost + items.length * 4 : 0,
       shadowDrawCalls: updateShadow ? batches.length : 0,
       shadowTriangles,
+      reflectionReused,
       reflectionDrawCalls,
       reflectionTriangles,
       reflectionBytes: target?.bytes ?? 0,
@@ -2033,7 +2048,10 @@ function stage(
   }
   return {
     draw,
-    resetHistory: () => post?.reset(),
+    resetHistory() {
+      cache?.reset();
+      post?.reset();
+    },
     visibleCount: () => readCounts(false),
     visibleCounts: () => readCounts(true),
     whenLost,
@@ -2043,6 +2061,7 @@ function stage(
     dispose() {
       if (dead) return;
       dead = true;
+      cache?.reset();
       previous = null;
       batches = [];
       transparent = [];

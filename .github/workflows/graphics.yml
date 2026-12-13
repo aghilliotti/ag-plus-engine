@@ -1,7 +1,7 @@
 name: Native graphics
 on:
   push:
-    branches: [engine/alpine-weather]
+    branches: [main, engine/alpine-weather]
 permissions:
   contents: read
 concurrency:
@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -28,7 +29,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python -c "from playwright.sync_api import sync_playwright as pw; p=pw().start(); print('CHROME='+p.chromium.executable_path);p.stop()" >> "$GITHUB_ENV"
           npm run build
-          cp ag-native.js "$RUNNER_TEMP/ag-native-10.7.js"
+          git show 4f35d145e9dd97b51952556a0a23f2d3da0bab04:ag-native.js > "$RUNNER_TEMP/ag-native-10.7.js"
           cp dist/ag-*.js ./
           node tools/pack-showcase.mjs
       - name: Pixel tests on both backends

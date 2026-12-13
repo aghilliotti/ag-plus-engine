@@ -28,6 +28,8 @@ export interface GPUStageStats {
   shadowBytes: number;
   reflectionDrawCalls: number;
   reflectionTriangles: number;
+  /** A valid capture was reused. Reflected draw and triangle counts are zero on a hit. */
+  reflectionReused: boolean;
   /** Color and depth allocation for the reflected view. */
   reflectionBytes: number;
   shadowDrawCalls: number;

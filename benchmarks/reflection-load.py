@@ -14,7 +14,7 @@ exercise = """async gpu => {
   const {Scene,boxGeometry,createStage,createGPUStage} = AGPlus;
   const stage = await (gpu?createGPUStage:createStage)(canvas, {
     ambient:0,sunIntensity:0,background:[0,0,0],hdr:true,shadows:true,shadowSize:512,
-    reflection:{scale:0.5,roughness:0,strength:0.9}
+    reflection:{cache:true,scale:0.5,roughness:0,strength:0.9}
   });
   const scene = new Scene();
   const box = boxGeometry(1,0.62,0.6);
@@ -31,15 +31,15 @@ exercise = """async gpu => {
   scene.add({id:'lantern',mesh:box,material,position:[0,2.1,0]});
   const frames=[];
   const camera={eye:[0,2,5],target:[0,-0.95,0],fov:0.66};
-  for(const [name, x] of [['lit',0],['moved',0.5],['absent',12],['restored',0]]) {
-    scene.set('lantern',{position:[x,2.1,0]});
+  for(const [name, x] of [['lit',0],['still',null],['moved',0.5],['absent',12],['restored',0],['settled',null]]) {
+    if (x !== null) scene.set('lantern',{position:[x,2.1,0]});
     const stats=stage.draw(scene,camera);
     ctx.drawImage(canvas,0,0);
     const pixels=ctx.getImageData(0,0,160,120).data;
     const hash=await crypto.subtle.digest('SHA-256',pixels);
     const peak=pixels.reduce((m,c,i)=>i%4===0?Math.max(c,m):m,0);
     frames.push({name,peak,sha256:Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join(''),
-      triangles:stats.reflectionTriangles, draws:stats.reflectionDrawCalls,
+      reused:!!stats.reflectionReused, triangles:stats.reflectionTriangles, draws:stats.reflectionDrawCalls,
       shadowTriangles:stats.shadowTriangles, bytes:stats.reflectionBytes});
   }
   stage.dispose();
@@ -68,13 +68,14 @@ with sync_playwright() as p, tempfile.NamedTemporaryFile(suffix=".html") as host
             checks.append(results)
             page.close()
         old,new=checks
-        assert [v["triangles"] for v in old]==[6168]*4,old
-        assert [v["triangles"] for v in new]==[12,12,0,12],new
+        assert [v["triangles"] for v in old]==[6168]*6,old
+        assert [v["triangles"] for v in new]==[12,0,12,0,12,0],new
+        assert [v['reused'] for v in new]==[False,True,False,False,False,True],new
         assert [v["shadowTriangles"] for v in new]==[v["shadowTriangles"] for v in old],checks
         for a,b in zip(old,new):
             assert a["sha256"]==b["sha256"] and a["bytes"]==b["bytes"],(a,b)
             assert (b["peak"]==0 if b["name"]=="absent" else b["peak"]>100),b
         report["backends"][name]={"previous":old,"current":new}
-        print(name, "all four frames pixel-identical, reflection triangles", old[0]["triangles"], "to", new[0]["triangles"],flush=True)
+        print(name, "all six frames pixel-identical, reflection triangles", old[0]["triangles"], "to", new[0]["triangles"],flush=True)
     browser.close()
 Path("dist/reflection-load.json").write_text(json.dumps(report,indent=2)+"\n")

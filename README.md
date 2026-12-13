@@ -1,17 +1,17 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v10.7.0
+Browser game runtime and rendering lab · MIT · v10.8.0
 
-## Alpine development build
+## Alpine
 
-[Build the five demos and try free flight](docs/alpine.md) · [Graphics checks](https://github.com/aghilliotti/ag-plus-engine/actions/workflows/graphics.yml)
+[Play the arcade](https://ag-plus-engine.aghilliotti.chatgpt.site/AG-Plus-Arcade.html) · [Build all five demos](docs/alpine.md) · [Test reflections on your device](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#mirror-device) · [Graphics checks](https://github.com/aghilliotti/ag-plus-engine/actions/workflows/graphics.yml)
 
-The preview adds weather, terrain-following flight, adaptive resolution and mirror culling. The links below open the 10.7 public release. The generated HTML and SDK in the preview bundle come from this branch.
+Use the same flight controller, seeded weather and adaptive resolution as the demos. Both native renderers cull the reflected view separately. Enable [capture reuse](docs/reflections.md) to skip repeated mirror passes while temporal antialiasing settles.
 
 ## Try the updated demos
 
 - [LUX Ultra · The Sun Vault](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?quality=ultra) · Align three linked lenses. Watch the stained glass move in the marble. Press U to switch quality, L to compare lighting or [download the offline game](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux-offline.html).
-- [Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html) · Scrub through the alpine flight and pinch to zoom. Three workers build the valley as you approach.
+- [Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html#fly) · Fly through six checkpoints over a streamed valley. Switch the sky to rain, brake into a turn or boost over the lake.
 - [Manta](https://ag-plus-engine.aghilliotti.chatgpt.site/Manta.html) · Tap to bank the ray and scatter nearby fish. Inspect the animated skeleton or orbit the reef.
 - [EDEN Tidefall](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#tide) · Dash through floating lanterns. The water shows their motion. Their collisions leave the race controls unchanged.
 - [Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) · Hop between mechanical islands in the evening haze. Watch the fragments bounce on landing under moving lights.
@@ -42,7 +42,7 @@ node tools/native.mjs check scene.json
 node tools/native.mjs pack scene.json scene.html
 ```
 
-Install the generated dist/ag-plus-native-10.7.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
+Install the generated dist/ag-plus-native-10.8.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
 
 See [CPU comparisons](benchmarks/graph.json), [renderer checks](benchmarks/native-check.json) and the [release review](REVIEW.md). The examples below exercise several different backends, each with its own limits.
 

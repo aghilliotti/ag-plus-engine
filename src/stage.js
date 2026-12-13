@@ -1,3 +1,4 @@
+import { reflectionCache } from "./reflection-cache.js";
 import { radianceGLSL } from "./radiance.js";
 
 import {
@@ -593,6 +594,38 @@ function mirrorTarget(gl, buffers, width, height) {
     throw Error("Incomplete reflection framebuffer");
   return { texture, fbo, width, height };
 }
+// Scene revisions cover material replacement. WebGL also reads uniforms
+// directly from each material on every draw, including mutable RGB arrays.
+function mirrorMaterialsChanged(groups) {
+  let changed = false;
+  let values, index;
+  function check(value) {
+    if (values[index] !== value) {
+      values[index] = value;
+      changed = true;
+    }
+    index++;
+  }
+  for (const g of groups) {
+    if (!g.mirrorCount) continue;
+    values = (g.mirrorMaterial ??= []);
+    index = 0;
+    const m = g.material;
+    for (let i = 0; i < 3; i++) {
+      check(m.color?.[i]);
+      check(m.emissive?.[i]);
+    }
+    check(m.metallic);
+    check(m.roughness);
+    check(m.normalScale);
+    check(m.occlusionStrength);
+    check(m.opacity);
+    check(m.alphaMode);
+    check(m.alphaCutoff);
+    check(m.doubleSided);
+  }
+  return changed;
+}
 function uploadMesh(gl, m, stats) {
   const { positions, normals, uvs } = m.mesh;
   let { indices } = m.mesh;
@@ -1003,6 +1036,7 @@ function empty(contextLost = false) {
     transparentDrawCalls: 0,
     shadowDrawCalls: 0,
     shadowTriangles: 0,
+    reflectionReused: false,
     reflectionDrawCalls: 0,
     reflectionTriangles: 0,
     reflectionBytes: 0,
@@ -1032,6 +1066,7 @@ function renderer(gl, settings) {
   const transparent = [];
   const maxJoints = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const mirrorBuffers = reflection && scope(gl);
+  const cache = reflection?.cache ? reflectionCache() : null;
   let mirror,
     uploadVolume,
     initialBytes = 0,
@@ -1309,7 +1344,7 @@ function renderer(gl, settings) {
     stats.drawCalls++;
     stats.triangles += count * (n / 3);
   }
-  function draw(scene, items, camera) {
+  function draw(scene, items, camera, valid) {
     const stats = empty();
     stats.uploadedBytes = initialBytes;
     initialBytes = 0;
@@ -1398,7 +1433,7 @@ function renderer(gl, settings) {
     gl.uniform3fv(u.sun, sun);
     gl.uniform1f(u.ambient, ambient);
     gl.uniform1f(u.sunIntensity, settings.sunIntensity);
-    if (lights) bindLights(gl, main.id, scene);
+    const lightData = lights ? bindLights(gl, main.id, scene) : undefined;
     if (shadow && groups.size) {
       gl.activeTexture(gl.TEXTURE0 + maps.length);
       gl.bindTexture(gl.TEXTURE_2D, shadow.texture);
@@ -1442,29 +1477,46 @@ function renderer(gl, settings) {
         gl.drawingBufferWidth,
         gl.drawingBufferHeight,
       );
-      gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
-      if (mirror?.width !== width || mirror.height !== height) {
-        mirrorBuffers.free();
-        mirror = mirrorTarget(gl, mirrorBuffers, width, height);
-      } else gl.bindFramebuffer(gl.FRAMEBUFFER, mirror.fbo);
-      // Sampling an attached texture is invalid even behind a uniform branch.
-      gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.viewport(0, 0, width, height);
-      gl.clearColor(...settings.linearBackground, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniformMatrix4fv(u.camera, false, reflected.m);
-      gl.uniform3fv(u.eye, reflected.eye);
-      gl.uniform1i(u.mirrorPass, 1);
-      if (temporal) {
-        // The mirror is unjittered even before the first history frame.
-        gl.uniform2f(u.pixelSize, 1 / width, 1 / height);
-        gl.uniform2f(u.jitterOffset, 0, 0);
-      }
-      for (const g of groups)
-        if (g.mirrorCount) shade(g, g.mirrorCount, g.mirrorOffset, true);
       stats.reflectionBytes = bytes;
-      stats.reflectionDrawCalls = stats.drawCalls - stats.shadowDrawCalls;
-      stats.reflectionTriangles = stats.triangles - stats.shadowTriangles;
+      const materialChanged = cache && mirrorMaterialsChanged(groups);
+      if (
+        valid &&
+        !materialChanged &&
+        !changed &&
+        !stats.irradianceBytes &&
+        cache.matches(
+          gl.drawingBufferWidth,
+          gl.drawingBufferHeight,
+          camera.m,
+          camera.eye,
+          lightData,
+        )
+      ) {
+        stats.reflectionReused = true;
+      } else {
+        gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
+        if (mirror?.width !== width || mirror.height !== height) {
+          mirrorBuffers.free();
+          mirror = mirrorTarget(gl, mirrorBuffers, width, height);
+        } else gl.bindFramebuffer(gl.FRAMEBUFFER, mirror.fbo);
+        // Sampling an attached texture is invalid even behind a uniform branch.
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.viewport(0, 0, width, height);
+        gl.clearColor(...settings.linearBackground, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix4fv(u.camera, false, reflected.m);
+        gl.uniform3fv(u.eye, reflected.eye);
+        gl.uniform1i(u.mirrorPass, 1);
+        if (temporal) {
+          // The mirror is unjittered even before the first history frame.
+          gl.uniform2f(u.pixelSize, 1 / width, 1 / height);
+          gl.uniform2f(u.jitterOffset, 0, 0);
+        }
+        for (const g of groups)
+          if (g.mirrorCount) shade(g, g.mirrorCount, g.mirrorOffset, true);
+        stats.reflectionDrawCalls = stats.drawCalls - stats.shadowDrawCalls;
+        stats.reflectionTriangles = stats.triangles - stats.shadowTriangles;
+      }
       gl.uniform1i(u.mirrorPass, 0);
       gl.uniformMatrix4fv(u.mirrorVP, false, reflected.m);
       gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
@@ -1529,9 +1581,20 @@ function renderer(gl, settings) {
     stats.textures = colors.size + data.size;
     revision = scene.revision;
     sceneRef = scene;
+    cache?.commit(
+      gl.drawingBufferWidth,
+      gl.drawingBufferHeight,
+      camera.m,
+      camera.eye,
+      lightData,
+    );
     return stats;
   }
-  return { draw, clear, resetHistory: () => post?.reset() };
+  function resetHistory() {
+    cache?.reset();
+    post?.reset();
+  }
+  return { draw, clear, resetHistory, cache };
 }
 
 /** A stage owns its canvas' WebGL 2 state. The caller controls size and timing. */
@@ -1617,6 +1680,7 @@ export function createStage(canvas, options = {}) {
   canvas.addEventListener("webglcontextrestored", onRestore);
   function draw(scene, camera = {}) {
     if (dead) throw Error("Stage disposed");
+    const valid = gpu?.cache?.reset();
     if (lost || gl.isContextLost()) return empty(true);
     if (!scene || typeof scene.update !== "function")
       throw TypeError("Expected a Scene");
@@ -1639,7 +1703,7 @@ export function createStage(canvas, options = {}) {
     if (!Array.isArray(items)) throw TypeError("Expected scene render items");
     try {
       gpu ??= renderer(gl, settings);
-      const stats = gpu.draw(scene, items, projection);
+      const stats = gpu.draw(scene, items, projection, valid);
       return gl.isContextLost() ? empty(true) : stats;
     } catch (error) {
       gpu?.clear();

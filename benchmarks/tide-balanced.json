@@ -3,7 +3,7 @@
   "tier": "balanced",
   "sha256": {
     "baseline": "3dfb9e4e14f5663714448656e935df9ad6fc55a98f26517d09288060bb26fa10",
-    "candidate": "269686111c314f6eb5d44131e4f1690ee03c6d6397bbc9021715e542f880dc10"
+    "candidate": "eb19b92c219e036089b24ef1840a0898f078c95d4fc60987e2fcc3c734e20ee4"
   },
   "browser": "158.0.8127.0",
   "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
@@ -17,51 +17,51 @@
   "summary": {
     "grove": {
       "baseline": {
-        "medianMs": 140.59999999776483,
-        "meanMs": 178.46874999976717,
+        "medianMs": 81.34999999997672,
+        "meanMs": 82.79375000004075,
         "medianSubmitted": 78627.5
       },
       "candidate": {
-        "medianMs": 147.09999999962747,
-        "meanMs": 175.0750000004191,
+        "medianMs": 91.04999999993015,
+        "meanMs": 93.8781249999738,
         "medianSubmitted": 61398.5
       },
-      "medianSpeedup": 0.9558123725229156,
-      "medianPairedSpeedup": 1.000831946798828,
-      "meanAbsoluteRGB": 0.0,
-      "changedFraction": 0.0,
-      "over8Fraction": 0.0,
-      "worstOver8Fraction": 0.0,
+      "medianSpeedup": 0.8934651290504022,
+      "medianPairedSpeedup": 0.8789699438272603,
+      "meanAbsoluteRGB": 2.506484736689815,
+      "changedFraction": 0.26558213975694445,
+      "over8Fraction": 0.08580837673611111,
+      "worstOver8Fraction": 0.13901041666666666,
       "medianSpeedupRange": [
-        0.8755158184235772,
-        1.078843626807219
+        0.8223062381859936,
+        0.9537346711269897
       ],
-      "changedPixels": 0,
-      "peakChannelDelta": 0
+      "changedPixels": 489521,
+      "peakChannelDelta": 163
     },
     "flight": {
       "baseline": {
-        "medianMs": 125.45000000111759,
-        "meanMs": 200.44999999995343,
+        "medianMs": 68.75,
+        "meanMs": 70.85625000000437,
         "medianSubmitted": 52100.5
       },
       "candidate": {
-        "medianMs": 131.90000000037253,
-        "meanMs": 228.55312500032596,
+        "medianMs": 72.65000000002328,
+        "meanMs": 76.61562500000582,
         "medianSubmitted": 48279.0
       },
-      "medianSpeedup": 0.9510993176706845,
-      "medianPairedSpeedup": 1.009220474431038,
-      "meanAbsoluteRGB": 3.074363425925926e-06,
-      "changedFraction": 1.6276041666666666e-06,
-      "over8Fraction": 0.0,
-      "worstOver8Fraction": 0.0,
+      "medianSpeedup": 0.9463179628352094,
+      "medianPairedSpeedup": 0.9012451926962008,
+      "meanAbsoluteRGB": 4.275037434895833,
+      "changedFraction": 0.40920464409722224,
+      "over8Fraction": 0.14767035590277777,
+      "worstOver8Fraction": 0.3029513888888889,
       "medianSpeedupRange": [
-        0.6494107116220517,
-        1.2239199157435086
+        0.8705815508033435,
+        1.0141369812878658
       ],
-      "changedPixels": 3,
-      "peakChannelDelta": 4
+      "changedPixels": 754246,
+      "peakChannelDelta": 147
     }
   },
   "samples": {
@@ -89,17 +89,17 @@
         "time": 0.659375,
         "first": "baseline",
         "baseline": {
-          "ms": 450.5999999977648,
+          "ms": 119.19999999995343,
           "submitted": 145225
         },
         "candidate": {
-          "ms": 410.30000000074506,
+          "ms": 143.29999999981374,
           "submitted": 126412
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.536417824074074,
+        "changedFraction": 0.13484375,
+        "over8Fraction": 0.04470486111111111,
+        "maxChannelError": 125
       },
       {
         "pose": {
@@ -124,17 +124,17 @@
         "time": 0.8791666666666667,
         "first": "candidate",
         "candidate": {
-          "ms": 406.5,
+          "ms": 130.39999999990687,
           "submitted": 120813
         },
         "baseline": {
-          "ms": 388.19999999925494,
+          "ms": 124.70000000018626,
           "submitted": 142758
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.3257002314814814,
+        "changedFraction": 0.1353125,
+        "over8Fraction": 0.046545138888888886,
+        "maxChannelError": 128
       },
       {
         "pose": {
@@ -159,17 +159,17 @@
         "time": 1.0989583333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 413.0999999977648,
+          "ms": 126.5,
           "submitted": 133261
         },
         "candidate": {
-          "ms": 441.20000000298023,
+          "ms": 136.4000000001397,
           "submitted": 114287
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.1127314814814815,
+        "changedFraction": 0.12855902777777778,
+        "over8Fraction": 0.03857638888888889,
+        "maxChannelError": 130
       },
       {
         "pose": {
@@ -194,17 +194,17 @@
         "time": 1.31875,
         "first": "candidate",
         "candidate": {
-          "ms": 370.5,
+          "ms": 135.89999999990687,
           "submitted": 110116
         },
         "baseline": {
-          "ms": 401.3999999985099,
+          "ms": 111.69999999995343,
           "submitted": 130878
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 0.7393576388888888,
+        "changedFraction": 0.12505208333333334,
+        "over8Fraction": 0.03012152777777778,
+        "maxChannelError": 117
       },
       {
         "pose": {
@@ -229,17 +229,17 @@
         "time": 1.5385416666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 346.19999999925494,
+          "ms": 111.5,
           "submitted": 126442
         },
         "candidate": {
-          "ms": 385.4000000022352,
+          "ms": 173.9000000001397,
           "submitted": 103688
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 0.7150520833333334,
+        "changedFraction": 0.13131944444444443,
+        "over8Fraction": 0.03092013888888889,
+        "maxChannelError": 122
       },
       {
         "pose": {
@@ -264,17 +264,17 @@
         "time": 1.7583333333333333,
         "first": "candidate",
         "candidate": {
-          "ms": 385.9000000022352,
+          "ms": 116.89999999990687,
           "submitted": 96858
         },
         "baseline": {
-          "ms": 400.1000000014901,
+          "ms": 102.80000000004657,
           "submitted": 119527
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 0.786875,
+        "changedFraction": 0.15496527777777777,
+        "over8Fraction": 0.0328125,
+        "maxChannelError": 118
       },
       {
         "pose": {
@@ -299,17 +299,17 @@
         "time": 1.978125,
         "first": "baseline",
         "baseline": {
-          "ms": 322.80000000074506,
+          "ms": 101.70000000018626,
           "submitted": 113134
         },
         "candidate": {
-          "ms": 164.70000000298023,
+          "ms": 106.5,
           "submitted": 89948
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.009085648148148,
+        "changedFraction": 0.16987847222222222,
+        "over8Fraction": 0.03875,
+        "maxChannelError": 121
       },
       {
         "pose": {
@@ -334,17 +334,17 @@
         "time": 2.1979166666666665,
         "first": "candidate",
         "candidate": {
-          "ms": 175.20000000298023,
+          "ms": 108.10000000009313,
           "submitted": 85161
         },
         "baseline": {
-          "ms": 178,
+          "ms": 115.30000000004657,
           "submitted": 106900
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.3548321759259259,
+        "changedFraction": 0.1831076388888889,
+        "over8Fraction": 0.047447916666666666,
+        "maxChannelError": 133
       },
       {
         "pose": {
@@ -369,17 +369,17 @@
         "time": 2.417708333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 204,
+          "ms": 107.5,
           "submitted": 101315
         },
         "candidate": {
-          "ms": 194.39999999850988,
+          "ms": 105.80000000004657,
           "submitted": 81841
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.6574537037037036,
+        "changedFraction": 0.19630208333333332,
+        "over8Fraction": 0.05911458333333333,
+        "maxChannelError": 135
       },
       {
         "pose": {
@@ -404,17 +404,17 @@
         "time": 2.6375,
         "first": "candidate",
         "candidate": {
-          "ms": 158.80000000074506,
+          "ms": 102.0999999998603,
           "submitted": 80035
         },
         "baseline": {
-          "ms": 147.19999999925494,
+          "ms": 86.60000000009313,
           "submitted": 95956
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.8572743055555556,
+        "changedFraction": 0.21199652777777778,
+        "over8Fraction": 0.07203125,
+        "maxChannelError": 131
       },
       {
         "pose": {
@@ -439,17 +439,17 @@
         "time": 2.857291666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 192.60000000149012,
+          "ms": 85.80000000004657,
           "submitted": 91957
         },
         "candidate": {
-          "ms": 154.19999999925494,
+          "ms": 107.5,
           "submitted": 77473
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.023605324074074,
+        "changedFraction": 0.22557291666666668,
+        "over8Fraction": 0.07711805555555555,
+        "maxChannelError": 133
       },
       {
         "pose": {
@@ -474,17 +474,17 @@
         "time": 3.0770833333333334,
         "first": "candidate",
         "candidate": {
-          "ms": 165.30000000074506,
+          "ms": 88.5,
           "submitted": 75512
         },
         "baseline": {
-          "ms": 138.79999999701977,
+          "ms": 84.5,
           "submitted": 92096
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.1095949074074074,
+        "changedFraction": 0.23291666666666666,
+        "over8Fraction": 0.08100694444444445,
+        "maxChannelError": 133
       },
       {
         "pose": {
@@ -509,17 +509,17 @@
         "time": 3.296875,
         "first": "baseline",
         "baseline": {
-          "ms": 127.30000000074506,
+          "ms": 87.4000000001397,
           "submitted": 90774
         },
         "candidate": {
-          "ms": 145.40000000223517,
+          "ms": 124,
           "submitted": 73495
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.0806597222222223,
+        "changedFraction": 0.22652777777777777,
+        "over8Fraction": 0.0770138888888889,
+        "maxChannelError": 142
       },
       {
         "pose": {
@@ -544,17 +544,17 @@
         "time": 3.5166666666666666,
         "first": "candidate",
         "candidate": {
-          "ms": 140.69999999925494,
+          "ms": 88.69999999995343,
           "submitted": 70412
         },
         "baseline": {
-          "ms": 152.39999999850988,
+          "ms": 81.60000000009313,
           "submitted": 88569
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.017974537037037,
+        "changedFraction": 0.21404513888888888,
+        "over8Fraction": 0.07378472222222222,
+        "maxChannelError": 141
       },
       {
         "pose": {
@@ -579,17 +579,17 @@
         "time": 3.736458333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 149.5,
+          "ms": 78.60000000009313,
           "submitted": 86108
         },
         "candidate": {
-          "ms": 150.10000000149012,
+          "ms": 90.69999999995343,
           "submitted": 67808
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.950329861111111,
+        "changedFraction": 0.21163194444444444,
+        "over8Fraction": 0.07006944444444445,
+        "maxChannelError": 126
       },
       {
         "pose": {
@@ -614,17 +614,17 @@
         "time": 3.95625,
         "first": "candidate",
         "candidate": {
-          "ms": 150.19999999925494,
+          "ms": 91.39999999990687,
           "submitted": 63852
         },
         "baseline": {
-          "ms": 158.30000000074506,
+          "ms": 80.30000000004657,
           "submitted": 83715
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.1156944444444443,
+        "changedFraction": 0.2334375,
+        "over8Fraction": 0.07706597222222222,
+        "maxChannelError": 140
       },
       {
         "pose": {
@@ -649,17 +649,17 @@
         "time": 4.176041666666666,
         "first": "baseline",
         "baseline": {
-          "ms": 170.09999999776483,
+          "ms": 80.80000000004657,
           "submitted": 73540
         },
         "candidate": {
-          "ms": 148.79999999701977,
+          "ms": 95.19999999995343,
           "submitted": 58945
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.330746527777778,
+        "changedFraction": 0.28878472222222223,
+        "over8Fraction": 0.08928819444444444,
+        "maxChannelError": 133
       },
       {
         "pose": {
@@ -684,17 +684,17 @@
         "time": 4.395833333333333,
         "first": "candidate",
         "candidate": {
-          "ms": 205.39999999850988,
+          "ms": 102,
           "submitted": 54104
         },
         "baseline": {
-          "ms": 142.39999999850988,
+          "ms": 82.60000000009313,
           "submitted": 67645
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.5022569444444445,
+        "changedFraction": 0.3522222222222222,
+        "over8Fraction": 0.10243055555555555,
+        "maxChannelError": 129
       },
       {
         "pose": {
@@ -719,17 +719,17 @@
         "time": 4.615625,
         "first": "baseline",
         "baseline": {
-          "ms": 106.60000000149012,
+          "ms": 77.60000000009313,
           "submitted": 64543
         },
         "candidate": {
-          "ms": 125.20000000298023,
+          "ms": 91.89999999990687,
           "submitted": 47686
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.5719444444444446,
+        "changedFraction": 0.39234375,
+        "over8Fraction": 0.10798611111111112,
+        "maxChannelError": 145
       },
       {
         "pose": {
@@ -754,17 +754,17 @@
         "time": 4.835416666666666,
         "first": "candidate",
         "candidate": {
-          "ms": 115.89999999850988,
+          "ms": 69.29999999981374,
           "submitted": 41847
         },
         "baseline": {
-          "ms": 121,
+          "ms": 69.10000000009313,
           "submitted": 55821
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.624508101851852,
+        "changedFraction": 0.44208333333333333,
+        "over8Fraction": 0.10357638888888888,
+        "maxChannelError": 134
       },
       {
         "pose": {
@@ -789,17 +789,17 @@
         "time": 5.055208333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 111,
+          "ms": 81.0999999998603,
           "submitted": 50861
         },
         "candidate": {
-          "ms": 111,
+          "ms": 83.60000000009313,
           "submitted": 36942
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.528929398148148,
+        "changedFraction": 0.4764583333333333,
+        "over8Fraction": 0.0996875,
+        "maxChannelError": 135
       },
       {
         "pose": {
@@ -824,17 +824,17 @@
         "time": 5.275,
         "first": "candidate",
         "candidate": {
-          "ms": 104.10000000149012,
+          "ms": 83,
           "submitted": 32642
         },
         "baseline": {
-          "ms": 98.39999999850988,
+          "ms": 79.4000000001397,
           "submitted": 45177
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.6230439814814814,
+        "changedFraction": 0.49319444444444444,
+        "over8Fraction": 0.10756944444444444,
+        "maxChannelError": 134
       },
       {
         "pose": {
@@ -859,17 +859,17 @@
         "time": 5.494791666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 105.09999999776483,
+          "ms": 100.10000000009313,
           "submitted": 51223
         },
         "candidate": {
-          "ms": 109,
+          "ms": 86.89999999990687,
           "submitted": 39195
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.6741377314814816,
+        "changedFraction": 0.5002256944444444,
+        "over8Fraction": 0.10944444444444444,
+        "maxChannelError": 143
       },
       {
         "pose": {
@@ -894,17 +894,17 @@
         "time": 5.714583333333334,
         "first": "candidate",
         "candidate": {
-          "ms": 103.09999999776483,
+          "ms": 87.60000000009313,
           "submitted": 37618
         },
         "baseline": {
-          "ms": 101.30000000074506,
+          "ms": 76.29999999981374,
           "submitted": 48730
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.9774479166666667,
+        "changedFraction": 0.4703125,
+        "over8Fraction": 0.11857638888888888,
+        "maxChannelError": 158
       },
       {
         "pose": {
@@ -929,17 +929,17 @@
         "time": 5.934375,
         "first": "baseline",
         "baseline": {
-          "ms": 101.70000000298023,
+          "ms": 72.4000000001397,
           "submitted": 46883
         },
         "candidate": {
-          "ms": 119.90000000223517,
+          "ms": 75.69999999995343,
           "submitted": 35678
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.125630787037037,
+        "changedFraction": 0.40991319444444446,
+        "over8Fraction": 0.11987847222222223,
+        "maxChannelError": 163
       },
       {
         "pose": {
@@ -964,17 +964,17 @@
         "time": 6.154166666666667,
         "first": "candidate",
         "candidate": {
-          "ms": 89.90000000223517,
+          "ms": 69.60000000009313,
           "submitted": 32856
         },
         "baseline": {
-          "ms": 87.09999999776483,
+          "ms": 66.19999999995343,
           "submitted": 45024
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.2777719907407405,
+        "changedFraction": 0.3243576388888889,
+        "over8Fraction": 0.11265625,
+        "maxChannelError": 155
       },
       {
         "pose": {
@@ -999,17 +999,17 @@
         "time": 6.373958333333333,
         "first": "baseline",
         "baseline": {
-          "ms": 74.59999999776483,
+          "ms": 50.60000000009313,
           "submitted": 45177
         },
         "candidate": {
-          "ms": 78.10000000149012,
+          "ms": 69.19999999995343,
           "submitted": 29896
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.4960300925925925,
+        "changedFraction": 0.23774305555555555,
+        "over8Fraction": 0.11397569444444444,
+        "maxChannelError": 158
       },
       {
         "pose": {
@@ -1034,17 +1034,17 @@
         "time": 6.59375,
         "first": "candidate",
         "candidate": {
-          "ms": 65.79999999701977,
+          "ms": 57.5,
           "submitted": 27860
         },
         "baseline": {
-          "ms": 69.80000000074506,
+          "ms": 49.10000000009313,
           "submitted": 42094
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 4.020677083333333,
+        "changedFraction": 0.21663194444444445,
+        "over8Fraction": 0.12248263888888888,
+        "maxChannelError": 155
       },
       {
         "pose": {
@@ -1069,17 +1069,17 @@
         "time": 6.813541666666667,
         "first": "baseline",
         "baseline": {
-          "ms": 60.20000000298023,
+          "ms": 47.9000000001397,
           "submitted": 39062
         },
         "candidate": {
-          "ms": 60.099999997764826,
+          "ms": 61.199999999953434,
           "submitted": 25746
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 4.475717592592592,
+        "changedFraction": 0.20916666666666667,
+        "over8Fraction": 0.1272222222222222,
+        "maxChannelError": 149
       },
       {
         "pose": {
@@ -1104,17 +1104,17 @@
         "time": 7.033333333333333,
         "first": "candidate",
         "candidate": {
-          "ms": 51,
+          "ms": 48,
           "submitted": 22540
         },
         "baseline": {
-          "ms": 52.80000000074506,
+          "ms": 40.89999999990687,
           "submitted": 33761
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.170601851851852,
+        "changedFraction": 0.2301388888888889,
+        "over8Fraction": 0.13796875,
+        "maxChannelError": 144
       },
       {
         "pose": {
@@ -1139,17 +1139,17 @@
         "time": 7.253125,
         "first": "baseline",
         "baseline": {
-          "ms": 72,
+          "ms": 38.89999999990687,
           "submitted": 27554
         },
         "candidate": {
-          "ms": 69.90000000223517,
+          "ms": 39.199999999953434,
           "submitted": 19668
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.609305555555555,
+        "changedFraction": 0.25234375,
+        "over8Fraction": 0.13901041666666666,
+        "maxChannelError": 133
       },
       {
         "pose": {
@@ -1174,17 +1174,17 @@
         "time": 7.472916666666666,
         "first": "candidate",
         "candidate": {
-          "ms": 46.399999998509884,
+          "ms": 34.0999999998603,
           "submitted": 17671
         },
         "baseline": {
-          "ms": 66.40000000223517,
+          "ms": 30.699999999953434,
           "submitted": 23504
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.806122685185185,
+        "changedFraction": 0.2872395833333333,
+        "over8Fraction": 0.13703125,
+        "maxChannelError": 127
       }
     ],
     "flight": [
@@ -1222,17 +1222,17 @@
         "time": 0.8999999999999999,
         "first": "baseline",
         "baseline": {
-          "ms": 131.80000000074506,
+          "ms": 89,
           "submitted": 55529
         },
         "candidate": {
-          "ms": 132,
+          "ms": 97.30000000004657,
           "submitted": 51270
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.2602083333333334,
+        "changedFraction": 0.14046875,
+        "over8Fraction": 0.05385416666666667,
+        "maxChannelError": 85
       },
       {
         "pose": {
@@ -1268,17 +1268,17 @@
         "time": 1.2,
         "first": "candidate",
         "candidate": {
-          "ms": 91.20000000298023,
+          "ms": 77.79999999981374,
           "submitted": 48214
         },
         "baseline": {
-          "ms": 102.89999999850988,
+          "ms": 70.89999999990687,
           "submitted": 52173
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 1.8406712962962963,
+        "changedFraction": 0.22539930555555557,
+        "over8Fraction": 0.07029513888888889,
+        "maxChannelError": 94
       },
       {
         "pose": {
@@ -1314,17 +1314,17 @@
         "time": 1.5,
         "first": "baseline",
         "baseline": {
-          "ms": 88.89999999850988,
+          "ms": 64.89999999990687,
           "submitted": 52028
         },
         "candidate": {
-          "ms": 86.5,
+          "ms": 70.69999999995343,
           "submitted": 46425
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.0212268518518517,
+        "changedFraction": 0.2901388888888889,
+        "over8Fraction": 0.0726736111111111,
+        "maxChannelError": 99
       },
       {
         "pose": {
@@ -1360,17 +1360,17 @@
         "time": 1.7999999999999998,
         "first": "candidate",
         "candidate": {
-          "ms": 133.10000000149012,
+          "ms": 102.9000000001397,
           "submitted": 47839
         },
         "baseline": {
-          "ms": 111.69999999925494,
+          "ms": 90.60000000009313,
           "submitted": 49490
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.266209490740741,
+        "changedFraction": 0.3313715277777778,
+        "over8Fraction": 0.08090277777777778,
+        "maxChannelError": 91
       },
       {
         "pose": {
@@ -1406,17 +1406,17 @@
         "time": 2.1,
         "first": "baseline",
         "baseline": {
-          "ms": 112.10000000149012,
+          "ms": 74.9000000001397,
           "submitted": 51268
         },
         "candidate": {
-          "ms": 90,
+          "ms": 94.30000000004657,
           "submitted": 48344
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.871232638888889,
+        "changedFraction": 0.3623090277777778,
+        "over8Fraction": 0.09973958333333334,
+        "maxChannelError": 94
       },
       {
         "pose": {
@@ -1452,17 +1452,17 @@
         "time": 2.4,
         "first": "candidate",
         "candidate": {
-          "ms": 85.30000000074506,
+          "ms": 69.20000000018626,
           "submitted": 45835
         },
         "baseline": {
-          "ms": 86.39999999850988,
+          "ms": 59.89999999990687,
           "submitted": 48616
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.474050925925926,
+        "changedFraction": 0.4653125,
+        "over8Fraction": 0.11388888888888889,
+        "maxChannelError": 93
       },
       {
         "pose": {
@@ -1498,17 +1498,17 @@
         "time": 2.6999999999999997,
         "first": "baseline",
         "baseline": {
-          "ms": 108.80000000074506,
+          "ms": 88.80000000004657,
           "submitted": 49279
         },
         "candidate": {
-          "ms": 108.19999999925494,
+          "ms": 83.69999999995343,
           "submitted": 46080
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.2984722222222222,
+        "changedFraction": 0.415,
+        "over8Fraction": 0.11800347222222222,
+        "maxChannelError": 115
       },
       {
         "pose": {
@@ -1544,17 +1544,17 @@
         "time": 3.0,
         "first": "candidate",
         "candidate": {
-          "ms": 80.5,
+          "ms": 61,
           "submitted": 47453
         },
         "baseline": {
-          "ms": 78.89999999850988,
+          "ms": 51.0999999998603,
           "submitted": 48796
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.322048611111111,
+        "changedFraction": 0.3440625,
+        "over8Fraction": 0.1258159722222222,
+        "maxChannelError": 118
       },
       {
         "pose": {
@@ -1590,17 +1590,17 @@
         "time": 3.3,
         "first": "baseline",
         "baseline": {
-          "ms": 87.69999999925494,
+          "ms": 47.5,
           "submitted": 48873
         },
         "candidate": {
-          "ms": 75.59999999776483,
+          "ms": 56.300000000046566,
           "submitted": 46463
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 4.232829861111111,
+        "changedFraction": 0.38276041666666666,
+        "over8Fraction": 0.15428819444444444,
+        "maxChannelError": 126
       },
       {
         "pose": {
@@ -1636,17 +1636,17 @@
         "time": 3.5999999999999996,
         "first": "candidate",
         "candidate": {
-          "ms": 94.09999999776483,
+          "ms": 71,
           "submitted": 44116
         },
         "baseline": {
-          "ms": 120.20000000298023,
+          "ms": 63.60000000009313,
           "submitted": 47087
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.49964699074074,
+        "changedFraction": 0.4946875,
+        "over8Fraction": 0.20548611111111112,
+        "maxChannelError": 125
       },
       {
         "pose": {
@@ -1682,17 +1682,17 @@
         "time": 3.9,
         "first": "baseline",
         "baseline": {
-          "ms": 84.19999999925494,
+          "ms": 49.5,
           "submitted": 47082
         },
         "candidate": {
-          "ms": 82.90000000223517,
+          "ms": 52.300000000046566,
           "submitted": 44026
         },
-        "meanAbsoluteRGB": 8.680555555555556e-05,
-        "changedFraction": 3.472222222222222e-05,
-        "over8Fraction": 0.0,
-        "maxChannelError": 4
+        "meanAbsoluteRGB": 4.712800925925926,
+        "changedFraction": 0.5210416666666666,
+        "over8Fraction": 0.1763888888888889,
+        "maxChannelError": 130
       },
       {
         "pose": {
@@ -1728,17 +1728,17 @@
         "time": 4.2,
         "first": "candidate",
         "candidate": {
-          "ms": 78.39999999850988,
+          "ms": 57,
           "submitted": 44913
         },
         "baseline": {
-          "ms": 85,
+          "ms": 112.5,
           "submitted": 46958
         },
-        "meanAbsoluteRGB": 1.1574074074074073e-05,
-        "changedFraction": 1.736111111111111e-05,
-        "over8Fraction": 0.0,
-        "maxChannelError": 2
+        "meanAbsoluteRGB": 5.065746527777778,
+        "changedFraction": 0.44838541666666665,
+        "over8Fraction": 0.16868055555555556,
+        "maxChannelError": 127
       },
       {
         "pose": {
@@ -1774,17 +1774,17 @@
         "time": 4.5,
         "first": "baseline",
         "baseline": {
-          "ms": 109.59999999776483,
+          "ms": 65.30000000004657,
           "submitted": 44691
         },
         "candidate": {
-          "ms": 103.60000000149012,
+          "ms": 68.30000000004657,
           "submitted": 43705
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.928888888888889,
+        "changedFraction": 0.37322916666666667,
+        "over8Fraction": 0.17729166666666665,
+        "maxChannelError": 136
       },
       {
         "pose": {
@@ -1820,17 +1820,17 @@
         "time": 4.8,
         "first": "candidate",
         "candidate": {
-          "ms": 90,
+          "ms": 60.300000000046566,
           "submitted": 42975
         },
         "baseline": {
-          "ms": 84.19999999925494,
+          "ms": 50.699999999953434,
           "submitted": 43845
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.440179398148148,
+        "changedFraction": 0.37006944444444445,
+        "over8Fraction": 0.16727430555555556,
+        "maxChannelError": 128
       },
       {
         "pose": {
@@ -1866,17 +1866,17 @@
         "time": 5.1,
         "first": "baseline",
         "baseline": {
-          "ms": 116.80000000074506,
+          "ms": 46.800000000046566,
           "submitted": 45831
         },
         "candidate": {
-          "ms": 91.5,
+          "ms": 53.0999999998603,
           "submitted": 44126
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.948923611111111,
+        "changedFraction": 0.34708333333333335,
+        "over8Fraction": 0.1753472222222222,
+        "maxChannelError": 134
       },
       {
         "pose": {
@@ -1912,17 +1912,17 @@
         "time": 5.3999999999999995,
         "first": "candidate",
         "candidate": {
-          "ms": 138.70000000298023,
+          "ms": 73.10000000009313,
           "submitted": 44921
         },
         "baseline": {
-          "ms": 146.69999999925494,
+          "ms": 74,
           "submitted": 46132
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.380925925925926,
+        "changedFraction": 0.3209722222222222,
+        "over8Fraction": 0.1718576388888889,
+        "maxChannelError": 145
       },
       {
         "pose": {
@@ -1958,17 +1958,17 @@
         "time": 5.7,
         "first": "baseline",
         "baseline": {
-          "ms": 106.80000000074506,
+          "ms": 57.300000000046566,
           "submitted": 48336
         },
         "candidate": {
-          "ms": 92.10000000149012,
+          "ms": 76.5,
           "submitted": 47047
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.793715277777777,
+        "changedFraction": 0.35748263888888887,
+        "over8Fraction": 0.17690972222222223,
+        "maxChannelError": 147
       },
       {
         "pose": {
@@ -2004,17 +2004,17 @@
         "time": 6.0,
         "first": "candidate",
         "candidate": {
-          "ms": 131.80000000074506,
+          "ms": 59.800000000046566,
           "submitted": 47880
         },
         "baseline": {
-          "ms": 130.69999999925494,
+          "ms": 60.60000000009313,
           "submitted": 49191
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 4.441354166666667,
+        "changedFraction": 0.36776041666666665,
+        "over8Fraction": 0.15460069444444444,
+        "maxChannelError": 128
       },
       {
         "pose": {
@@ -2050,17 +2050,17 @@
         "time": 6.3,
         "first": "baseline",
         "baseline": {
-          "ms": 135.39999999850988,
+          "ms": 89.60000000009313,
           "submitted": 52276
         },
         "candidate": {
-          "ms": 137,
+          "ms": 79.5,
           "submitted": 50244
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.615271990740741,
+        "changedFraction": 0.3446875,
+        "over8Fraction": 0.1234375,
+        "maxChannelError": 123
       },
       {
         "pose": {
@@ -2096,17 +2096,17 @@
         "time": 6.6,
         "first": "candidate",
         "candidate": {
-          "ms": 95.69999999925494,
+          "ms": 68.0999999998603,
           "submitted": 56606
         },
         "baseline": {
-          "ms": 98.90000000223517,
+          "ms": 57.5999999998603,
           "submitted": 57937
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.417019675925926,
+        "changedFraction": 0.3595659722222222,
+        "over8Fraction": 0.15026041666666667,
+        "maxChannelError": 144
       },
       {
         "pose": {
@@ -2142,17 +2142,17 @@
         "time": 6.8999999999999995,
         "first": "baseline",
         "baseline": {
-          "ms": 373.69999999925494,
+          "ms": 65.30000000004657,
           "submitted": 60482
         },
         "candidate": {
-          "ms": 659.7000000029802,
+          "ms": 72.19999999995343,
           "submitted": 58435
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.289965277777778,
+        "changedFraction": 0.4137673611111111,
+        "over8Fraction": 0.16208333333333333,
+        "maxChannelError": 143
       },
       {
         "pose": {
@@ -2188,17 +2188,17 @@
         "time": 7.199999999999999,
         "first": "candidate",
         "candidate": {
-          "ms": 489.19999999925494,
+          "ms": 94.60000000009313,
           "submitted": 58721
         },
         "baseline": {
-          "ms": 278.30000000074506,
+          "ms": 87.60000000009313,
           "submitted": 62354
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 4.234178240740741,
+        "changedFraction": 0.4139236111111111,
+        "over8Fraction": 0.1384548611111111,
+        "maxChannelError": 109
       },
       {
         "pose": {
@@ -2234,17 +2234,17 @@
         "time": 7.5,
         "first": "baseline",
         "baseline": {
-          "ms": 181.60000000149012,
+          "ms": 66.60000000009313,
           "submitted": 61526
         },
         "candidate": {
-          "ms": 376.3999999985099,
+          "ms": 71,
           "submitted": 59202
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.5503472222222223,
+        "changedFraction": 0.3715277777777778,
+        "over8Fraction": 0.12713541666666667,
+        "maxChannelError": 122
       },
       {
         "pose": {
@@ -2280,17 +2280,17 @@
         "time": 7.8,
         "first": "candidate",
         "candidate": {
-          "ms": 743.3000000007451,
+          "ms": 97.60000000009313,
           "submitted": 58674
         },
         "baseline": {
-          "ms": 624.2999999970198,
+          "ms": 75.5999999998603,
           "submitted": 60544
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.5709085648148147,
+        "changedFraction": 0.43307291666666664,
+        "over8Fraction": 0.12210069444444445,
+        "maxChannelError": 122
       },
       {
         "pose": {
@@ -2326,17 +2326,17 @@
         "time": 8.1,
         "first": "baseline",
         "baseline": {
-          "ms": 330.6000000014901,
+          "ms": 92.5,
           "submitted": 62888
         },
         "candidate": {
-          "ms": 394.1000000014901,
+          "ms": 103,
           "submitted": 60088
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 5.811429398148148,
+        "changedFraction": 0.56078125,
+        "over8Fraction": 0.15487847222222223,
+        "maxChannelError": 129
       },
       {
         "pose": {
@@ -2372,17 +2372,17 @@
         "time": 8.4,
         "first": "candidate",
         "candidate": {
-          "ms": 355.19999999925494,
+          "ms": 85.19999999995343,
           "submitted": 58767
         },
         "baseline": {
-          "ms": 412.6000000014901,
+          "ms": 76.39999999990687,
           "submitted": 60967
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.870434027777778,
+        "changedFraction": 0.40934027777777776,
+        "over8Fraction": 0.10998263888888889,
+        "maxChannelError": 112
       },
       {
         "pose": {
@@ -2418,17 +2418,17 @@
         "time": 8.7,
         "first": "baseline",
         "baseline": {
-          "ms": 325.4000000022352,
+          "ms": 64.69999999995343,
           "submitted": 58171
         },
         "candidate": {
-          "ms": 361.1000000014901,
+          "ms": 66,
           "submitted": 56393
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 2.828431712962963,
+        "changedFraction": 0.42909722222222224,
+        "over8Fraction": 0.11913194444444444,
+        "maxChannelError": 100
       },
       {
         "pose": {
@@ -2464,17 +2464,17 @@
         "time": 9.0,
         "first": "candidate",
         "candidate": {
-          "ms": 315.1000000014901,
+          "ms": 109.79999999981374,
           "submitted": 56156
         },
         "baseline": {
-          "ms": 429.19999999925494,
+          "ms": 93.89999999990687,
           "submitted": 57545
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.6696122685185184,
+        "changedFraction": 0.4702604166666667,
+        "over8Fraction": 0.14864583333333334,
+        "maxChannelError": 123
       },
       {
         "pose": {
@@ -2510,17 +2510,17 @@
         "time": 9.299999999999999,
         "first": "baseline",
         "baseline": {
-          "ms": 497.80000000074506,
+          "ms": 75.19999999995343,
           "submitted": 58003
         },
         "candidate": {
-          "ms": 408.30000000074506,
+          "ms": 82.69999999995343,
           "submitted": 55211
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 3.953802083333333,
+        "changedFraction": 0.5046354166666667,
+        "over8Fraction": 0.17548611111111112,
+        "maxChannelError": 103
       },
       {
         "pose": {
@@ -2556,17 +2556,17 @@
         "time": 9.6,
         "first": "candidate",
         "candidate": {
-          "ms": 387.0999999977648,
+          "ms": 85.5,
           "submitted": 51362
         },
         "baseline": {
-          "ms": 253.69999999925494,
+          "ms": 78.80000000004657,
           "submitted": 53746
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 4.3180150462962965,
+        "changedFraction": 0.5163368055555555,
+        "over8Fraction": 0.16769097222222223,
+        "maxChannelError": 104
       },
       {
         "pose": {
@@ -2602,17 +2602,17 @@
         "time": 9.9,
         "first": "baseline",
         "baseline": {
-          "ms": 324.3999999985099,
+          "ms": 71.10000000009313,
           "submitted": 52899
         },
         "candidate": {
-          "ms": 450.1000000014901,
+          "ms": 90.69999999995343,
           "submitted": 49542
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 7.1325,
+        "changedFraction": 0.6992361111111111,
+        "over8Fraction": 0.25991319444444444,
+        "maxChannelError": 123
       },
       {
         "pose": {
@@ -2648,17 +2648,17 @@
         "time": 10.2,
         "first": "candidate",
         "candidate": {
-          "ms": 355.8999999985099,
+          "ms": 61.200000000186265,
           "submitted": 49530
         },
         "baseline": {
-          "ms": 255.10000000149012,
+          "ms": 54.60000000009313,
           "submitted": 52488
         },
-        "meanAbsoluteRGB": 0.0,
-        "changedFraction": 0.0,
-        "over8Fraction": 0.0,
-        "maxChannelError": 0
+        "meanAbsoluteRGB": 7.740150462962963,
+        "changedFraction": 0.61078125,
+        "over8Fraction": 0.3029513888888889,
+        "maxChannelError": 134
       }
     ]
   },

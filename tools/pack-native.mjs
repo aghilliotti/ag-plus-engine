@@ -76,6 +76,7 @@ try {
   }
   for (const file of [
     "src/reflection.js",
+    "src/reflection-cache.js",
     "src/radiance.js",
     "src/post.js",
     "src/gpu-post.js",

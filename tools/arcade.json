@@ -1,0 +1,27 @@
+[
+  {
+    "title": "Summit",
+    "label": "Alpine flight",
+    "description": "Select Fly to take the controls. Steer through six checkpoints above the lake and into the mountains."
+  },
+  {
+    "title": "EDEN",
+    "label": "Island exploration",
+    "description": "Collect three seeds in the grove or race the storm. Open graphics settings to change the weather."
+  },
+  {
+    "title": "LUX",
+    "label": "The Sun Vault",
+    "description": "Turn three linked lenses to open the vault. Try Ultra to see the rose window in the marble."
+  },
+  {
+    "title": "Beacon",
+    "label": "Precision platformer",
+    "description": "Time each jump across the channel. Light three beacons and avoid the patrolling drones."
+  },
+  {
+    "title": "Iris",
+    "label": "Physics playground",
+    "description": "Send a pulse through twelve orbiting spheres. Drag to follow them through the rotating blades."
+  }
+]

@@ -1,6 +1,6 @@
-# Alpine graphics preview
+# Alpine graphics and flight
 
-This source branch adds three native APIs and updates Summit, EDEN, LUX, Beacon and Iris. The published site, checked-in browser scripts and release reports remain at 10.7 until the release is assembled. Use the build below to run the preview.
+[Play the five-game arcade](https://ag-plus-engine.aghilliotti.chatgpt.site/AG-Plus-Arcade.html) or [take the controls in Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html#fly). The 10.8 SDK ships the flight motor, weather cycle and frame governor used by these games.
 
 ## Captured in Chromium
 

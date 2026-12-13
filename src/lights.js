@@ -167,5 +167,6 @@ export function prepareLights(lights = []) {
     }
     gl.uniform1i(count, lights.length);
     if (lights.length) gl.uniform4fv(values, data, 0, lights.length * 12);
+    return data;
   };
 }

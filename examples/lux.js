@@ -368,7 +368,9 @@
     $("note").textContent = msg;
     timer = setTimeout(() => ($("note").hidden = true), 3200);
   }
+  let mirror;
   async function start() {
+    if (test) mirror = { captures: 0, reuses: 0, triangles: 0, draws: 0 };
     busy = true;
     stage?.dispose();
     if (stage) {
@@ -409,6 +411,7 @@
             reflection: hdr
               ? {
                   height: -0.004,
+                  cache: true,
                   scale: ultra ? 1 : mobile ? 0.5 : 0.75,
                   strength: 0.76,
                   roughness: 0.34,
@@ -555,6 +558,12 @@
       lastWheel = wheel;
     }
     stats = stage.draw(scene, view);
+    if (test && stats.reflectionBytes) {
+      if (stats.reflectionReused) mirror.reuses++;
+      else mirror.captures++;
+      mirror.triangles += stats.reflectionTriangles;
+      mirror.draws += stats.reflectionDrawCalls;
+    }
     if (stats.contextLost) $("status").hidden = false;
     else $("status").hidden = true;
   }
@@ -807,6 +816,7 @@
       get state() {
         return {
           stats,
+          mirror,
           quality: ultra ? "ultra" : mobile ? "mobile" : "desktop",
           grid,
           solved,

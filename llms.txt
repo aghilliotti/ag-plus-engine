@@ -1,4 +1,4 @@
-# AG+ Engine 10.7.0
+# AG+ Engine 10.8.0
 MIT browser game SDK. Official source https://github.com/aghilliotti/ag-plus-engine
 
 ## Native 3D projects

@@ -69,7 +69,7 @@
         throw Error("Impact verification failed");
       self.postMessage({
         report: {
-          sdk: "10.7.0",
+          sdk: "10.8.0",
           boxes: n,
           tickHz: 120,
           woken,

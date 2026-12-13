@@ -50,6 +50,8 @@ test("reflection budgets, shadow resolutions and HDR settings reject invalid val
   assert.deepEqual(reflectionSize(r, 7, 3), { width: 4, height: 2, bytes: 96 });
   assert.throws(() => reflectionSize(r, 8, 5), /maxBytes/);
   assert.equal(r.clipBias, 0.01);
+  assert.equal(r.cache, false);
+  assert.equal(prepareReflection({cache: true}).cache, true);
   assert.equal(prepareReflection({tolerance: 0.005}).clipBias, 0.002);
   assert.equal(prepareReflection({clipBias: 0}).clipBias, 0);
   let calls = 0;
@@ -72,6 +74,7 @@ test("reflection budgets, shadow resolutions and HDR settings reject invalid val
     { hdr: true, reflection: { roughness: 2 } },
     { hdr: true, reflection: { tolerance: 0 } },
     { hdr: true, reflection: { clipBias: -1 } },
+    { hdr: true, reflection: { cache: 1 } },
     { hdr: { occlusion: 1 } },
     { hdr: { contrast: 0 } },
     { hdr: { saturation: 3 } },
@@ -124,7 +127,9 @@ async function exercise(create, Scene, boxGeometry, webgl) {
   const result = {};
   for (const pass of ["off", "on", "combined"]) {
     canvas.width = canvas.height = 96;
+    const light = {type: "point", position: [0, 3, 3], intensity: 0};
     const stage = await create(canvas, {
+      lights: [light],
       ambient: 0,
       sunIntensity: 0,
       background: [0, 0, 0],
@@ -146,7 +151,7 @@ async function exercise(create, Scene, boxGeometry, webgl) {
       reflection:
         pass === "off"
           ? undefined
-          : { scale: 0.5, roughness: 0, strength: 0.9, clipBias: 0.12 },
+          : { scale: 0.5, roughness: 0, strength: 0.9, clipBias: 0.12, cache: pass === "combined" },
     });
     function read(name) {
       const stats = stage.draw(scene, camera);
@@ -168,15 +173,24 @@ async function exercise(create, Scene, boxGeometry, webgl) {
         draws: stats.reflectionDrawCalls,
         triangles: stats.reflectionTriangles,
         history: stats.temporalSamples,
+        reused: stats.reflectionReused,
       };
     }
     read(pass);
+    if (pass === "on") read("uncached");
     if (pass === "combined") {
       read("again");
       scene.set("floating", { material: { emissive: [0, 0, 2] } });
       read("color");
       canvas.width = 127;
       read("resize");
+      read("steady");
+      light.intensity = 0.01;
+      read("relit");
+      camera.eye[0] = 0.01;
+      read("camera");
+      camera.eye[0] = 0;
+      light.intensity = 0;
       scene.set("floating", { position: [8, 2.1, 0] });
       read("moved");
     }
@@ -232,16 +246,25 @@ with sync_playwright() as p, tempfile.NamedTemporaryFile(suffix=".html") as file
         [0, 0, 0, 0],
         run.stdout,
       );
+      const frames = JSON.parse(run.stdout);
+      for (const frame of [on, frames.uncached, combined, color, resize, frames.relit, frames.camera]) {
+        assert.equal(frame.reused, false, run.stdout);
+        assert.equal(frame.triangles, 12);
+        assert.equal(frame.draws, 1);
+      }
+      for (const frame of [again, frames.steady]) {
+        assert.equal(frame.reused, true, run.stdout);
+        assert.deepEqual([frame.draws, frame.triangles], [0, 0]);
+      }
+      assert.ok(frames.steady.blue > 140);
+      assert.equal(moved.reused, false);
       for (const frame of [on, combined, again]) {
         assert.ok(
           frame.red > 140 && frame.upper === 0 && frame.green === 0,
           run.stdout,
         );
         assert.equal(frame.bytes, 48 * 48 * 12);
-        // The mirror retains the offscreen emitter alone. The crest, slab and
-        // submerged box never reach the reflected draw.
-        assert.equal(frame.triangles, 12);
-        assert.equal(frame.draws, 1);
+        // Reusing the capture should still light the floor.
       }
       assert.deepEqual(
         [combined.history, again.history, resize.history],

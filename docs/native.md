@@ -8,9 +8,9 @@ Both stages support [shadowed atmosphere and grid-based indirect light](illumina
 
 For browsers without WebGL 2 or WebGPU, the optional [software renderer](software-stage.md) draws the same scene into a 2D canvas with simplified shading.
 
-## Alpine preview
+## Flight and weather
 
-[Terrain-following flight, deterministic weather and adaptive resolution](alpine.md) are available in the development build. Use the preview package or rebuild the sources before trying them. The browser links on this page serve the 10.7 release.
+[Terrain-following flight, deterministic weather and adaptive resolution](alpine.md) are available in both the browser script and the native package.
 
 ## Start in a browser
 
@@ -37,7 +37,7 @@ Use one classic script per page. The larger ag-plus.js distribution includes all
 From a source checkout with Node 22 or 24, run `npm ci`, `npm run build` and `npm run pack:native`. The last command creates a local npm archive in dist. The commands below assume you copied the archive into a separate, empty project. No registry publication is required.
 
 ```sh
-npm install --offline ./ag-plus-native-10.7.0.tgz
+npm install --offline ./ag-plus-native-10.8.0.tgz
 npx --offline ag-scene init scene.json
 npx --offline ag-scene check scene.json
 npx --offline ag-scene pack scene.json scene.html

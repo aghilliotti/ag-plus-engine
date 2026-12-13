@@ -10,6 +10,7 @@ export function prepareReflection(options) {
   if (!options || typeof options !== "object" || Array.isArray(options))
     throw TypeError("Expected reflection options");
   const {
+    cache = false,
     height = 0,
     scale = 0.5,
     strength = 0.65,
@@ -21,7 +22,9 @@ export function prepareReflection(options) {
   } = options;
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
     throw RangeError("Invalid reflection maxBytes");
+  if (typeof cache !== "boolean") throw RangeError("Invalid reflection cache");
   return Object.freeze({
+    cache,
     height: range(height, -1e6, 1e6, "height"),
     scale: range(scale, 0.125, 1, "scale"),
     strength: range(strength, 0, 1, "strength"),
