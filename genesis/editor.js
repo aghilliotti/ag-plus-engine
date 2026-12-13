@@ -1,0 +1,777 @@
+import {
+  beacon,
+  terrain,
+  groundTile,
+  sculpt,
+  loadProject,
+  unique,
+  privateMaterial,
+  branch,
+} from "./project.js";
+import { play, stageFor, standalone, pose } from "./player.js";
+import { profileStage } from "../velocity/profiler.js";
+import { generateScene, aiAvailability } from "../creation/generate.js";
+
+const $ = (id) => document.getElementById(id),
+  canvas = document.querySelector("canvas");
+const storage = "ag-genesis-1",
+  undo = [],
+  redo = [];
+let project,
+  world,
+  stage,
+  selected,
+  view,
+  stop,
+  drag,
+  moving = false,
+  sculpting = false,
+  revision = 0;
+const clone = structuredClone;
+function status(message = "") {
+  $("status").textContent = message;
+}
+function el(parent, type, text = "") {
+  const node = document.createElement(type);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function button(parent, text, fn) {
+  const b = el(parent, "button", text);
+  b.onclick = fn;
+  return b;
+}
+
+function snapshot() {
+  return { project, selected, view: clone(view) };
+}
+function install(data, id, customView) {
+  const loaded = loadProject(data, AGPlus);
+  if (
+    !stage ||
+    JSON.stringify(loaded.compiled.lights) !== JSON.stringify(world.lights) ||
+    ["Horizon moon", "Horizon sunset"].some(
+      (id) => loaded.compiled.scene.has(id) !== world.scene.has(id),
+    )
+  ) {
+    const next = profileStage(
+      stageFor(canvas, loaded.compiled),
+      canvas,
+      "Genesis",
+      "webgl2",
+    );
+    stage?.dispose();
+    stage = next;
+  }
+  project = loaded.project;
+  world = loaded.compiled;
+  selected = id && world.scene.has(id) ? id : project.scene.nodes[0]?.id;
+  view = customView ?? clone(world.camera);
+  revision++;
+  drag = null;
+  clearTime();
+}
+function render(save = true) {
+  $("title").value = project.title;
+  $("undo").disabled = !undo.length;
+  $("redo").disabled = !redo.length;
+  $("count").textContent = world.scene.size;
+  if (save) {
+    try {
+      localStorage.setItem(storage, JSON.stringify(project));
+      $("saved").textContent = "Saved locally";
+    } catch {
+      $("saved").textContent = "Unsaved · Save JSON";
+    }
+  }
+  hierarchy();
+  inspector();
+  draw();
+}
+function commit(next, id, customView) {
+  if (stop) return;
+  const prev = snapshot();
+  try {
+    install(next, id, customView);
+  } catch (e) {
+    status(e.message);
+    inspector();
+    draw();
+    return false;
+  }
+  undo.push(prev);
+  if (undo.length > 50) undo.shift();
+  redo.length = 0;
+  if (!customView) {
+    $("filter").value = "";
+    mode(false);
+  }
+  status();
+  render();
+  return true;
+}
+function history(from, to) {
+  if (!from.length || stop) return;
+  $("filter").value = "";
+  const prev = snapshot(),
+    item = from.at(-1);
+  install(item.project, item.selected, item.view);
+  from.pop();
+  to.push(prev);
+  status();
+  render();
+}
+function change(fn) {
+  if (stop) return;
+  const p = clone(project),
+    node = p.scene.nodes.find((n) => n.id === selected);
+  let id;
+  try {
+    id = fn(p, node);
+  } catch (e) {
+    status(e.message);
+    return;
+  }
+  commit(p, typeof id === "string" ? id : selected, view);
+}
+function select(id) {
+  selected = id;
+  hierarchy();
+  inspector();
+  draw();
+}
+function hierarchy() {
+  const root = $("tree"),
+    q = $("filter").value.toLowerCase();
+  root.replaceChildren();
+  const children = new Map();
+  for (const n of project.scene.nodes) {
+    const key = n.parent ?? null;
+    if (!children.has(key)) children.set(key, []);
+    children.get(key).push(n);
+  }
+  const stack = (children.get(null) || []).map((n) => [n, 0]).reverse();
+  let active;
+  while (stack.length) {
+    const [node, depth] = stack.pop();
+    for (const child of [...(children.get(node.id) || [])].reverse())
+      stack.push([child, depth + 1]);
+    if (!node.id.toLowerCase().includes(q)) continue;
+    const b = button(root, "", () => select(node.id));
+    b.style.paddingLeft = 8 + Math.min(5, depth) * 13 + "px";
+    b.title = node.id;
+    el(
+      b,
+      "i",
+      node.visible === false
+        ? "⊘"
+        : children.has(node.id)
+          ? "⌄"
+          : node.mesh
+            ? "◇"
+            : "✳",
+    );
+    b.append(node.id);
+    if (node.id === selected) {
+      b.className = "active";
+      active = b;
+    }
+  }
+  active?.scrollIntoView({ block: "nearest" });
+}
+
+function inspector() {
+  const root = $("props");
+  root.replaceChildren();
+  if (!selected) {
+    el(root, "small", "Pick an object or add one to begin.");
+    return;
+  }
+  const s = project.scene,
+    node = s.nodes.find((n) => n.id === selected),
+    transform = world.scene.get(selected);
+  const row = () => {
+    const div = el(root, "div");
+    div.className = "row";
+    return div;
+  };
+  function input(parent, label, value, apply, type = "number") {
+    const wrap = el(parent, "label", label),
+      field = el(wrap, "input");
+    field.type = type;
+    if (type === "checkbox") field.checked = value;
+    else if (type === "number") {
+      field.step = "any";
+      field.value = Number(value.toFixed(5));
+    } else field.value = value;
+    field.onchange = () => {
+      if (type === "number" && !Number.isFinite(field.valueAsNumber)) {
+        inspector();
+        return;
+      }
+      change((p, n) => {
+        apply(
+          p,
+          n,
+          type === "checkbox"
+            ? field.checked
+            : type === "number"
+              ? field.valueAsNumber
+              : field.value,
+        );
+      });
+    };
+    return field;
+  }
+  function color(label, rgb, fn) {
+    input(
+      root,
+      label,
+      "#" +
+        rgb
+          .map((v) =>
+            Math.round(255 * Math.pow(Math.min(1, v), 1 / 2.2))
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join(""),
+      (p, n, v) =>
+        fn(
+          p,
+          n,
+          v
+            .slice(1)
+            .match(/../g)
+            .map((hex) => Math.pow(parseInt(hex, 16) / 255, 2.2)),
+        ),
+      "color",
+    );
+  }
+  el(root, "b", selected);
+  const tools = row();
+  button(tools, "Duplicate", () => change((p) => branch(p, selected, true)));
+  button(tools, "Delete", () => change((p) => branch(p, selected, false)));
+  input(
+    root,
+    "Visible",
+    transform.visible,
+    (p, n, v) => (n.visible = v),
+    "checkbox",
+  );
+  for (const key of ["position", "scale", "rotation"]) {
+    el(
+      root,
+      "h3",
+      key === "rotation"
+        ? "Rotation · quaternion"
+        : key === "position"
+          ? "Local position"
+          : "Scale",
+    );
+    const div = row();
+    transform[key].forEach((v, i) => {
+      input(div, "XYZW"[i], v, (p, n, x) => {
+        const list = (n[key] = [...transform[key]]);
+        list[i] = x;
+        if (key === "rotation")
+          n[key] = list.map((k) => k / Math.hypot(...list));
+      }).setAttribute("aria-label", key + " " + "XYZW"[i]);
+    });
+  }
+  if (node.mesh) {
+    const mat = s.materials?.find((m) => m.id === node.material) || {};
+    el(root, "h3", "Material");
+    color(
+      "Base color",
+      mat.color || [1, 1, 1],
+      (p, n, c) => (privateMaterial(p.scene, n).color = c),
+    );
+    for (const [k, v] of [
+      ["roughness", 0.5],
+      ["metallic", 0],
+    ]) {
+      const field = input(
+        root,
+        k[0].toUpperCase() + k.slice(1),
+        mat[k] ?? v,
+        (p, n, val) => (privateMaterial(p.scene, n)[k] = val),
+      );
+      field.min = 0;
+      field.max = 1;
+      field.step = 0.05;
+    }
+    el(root, "h3", "Gameplay");
+    input(
+      root,
+      "Solid collider",
+      !!node.solid,
+      (p, n, v) => (n.solid = v),
+      "checkbox",
+    );
+    const action = project.actions.find((a) => a.id === selected);
+    const choice = el(root, "select");
+    choice.setAttribute("aria-label", "Behavior");
+    for (const [v, name] of [
+      ["", "No behavior"],
+      ["float", "Float"],
+      ["spin", "Spin"],
+      ["collect", "Collect on click"],
+    ])
+      choice.add(new Option(name, v));
+    const branches = new Set(s.nodes.map((n) => n.parent));
+    const collectibles = new Set(
+      project.actions.filter((a) => a.type === "collect").map((a) => a.id),
+    );
+    const targets = s.nodes.filter(
+      (n) =>
+        n.mesh &&
+        !n.solid &&
+        !branches.has(n.id) &&
+        !collectibles.has(n.id) &&
+        n.id !== selected,
+    );
+    if (targets.length)
+      choice.add(new Option("Click → toggle visibility", "switch"));
+    choice.value = action?.type || "";
+    choice.disabled =
+      !!node.solid || s.nodes.some((n) => n.parent === selected);
+    if (choice.disabled)
+      el(root, "small", "Behaviors require a non-solid mesh without children.");
+    choice.onchange = () =>
+      change((p) => {
+        p.actions = p.actions.filter((a) => a.id !== selected);
+        if (choice.value)
+          p.actions.push({
+            id: selected,
+            type: choice.value,
+            speed: 1,
+            ...(choice.value === "switch" ? { target: targets[0].id } : {}),
+          });
+      });
+    if (action?.type === "switch") {
+      el(root, "small", "↓ Toggle this object");
+      const target = el(root, "select");
+      target.setAttribute("aria-label", "Switch target");
+      for (const n of targets) target.add(new Option(n.id, n.id));
+      target.value = action.target;
+      target.onchange = () =>
+        change((p) => {
+          p.actions.find((a) => a.id === selected).target = target.value;
+        });
+    } else if (action)
+      input(
+        root,
+        "Speed",
+        action.speed,
+        (p, n, x) => (p.actions.find((a) => a.id === selected).speed = x),
+      );
+  }
+  s.lights?.forEach((l, i) => {
+    if (l.node !== selected) return;
+    el(root, "h3", "Light");
+    color(
+      "Color",
+      l.color || [1, 1, 1],
+      (p, n, x) => (p.scene.lights[i].color = x),
+    );
+    input(
+      root,
+      "Intensity",
+      l.intensity ?? 1,
+      (p, n, x) => (p.scene.lights[i].intensity = x),
+    );
+  });
+}
+
+function add(kind) {
+  $("filter").value = "";
+  change((p) => {
+    const scene = p.scene;
+    const id = unique(
+      scene.nodes,
+      { box: "Box", sphere: "Orb", point: "Light" }[kind],
+    );
+    const toward = norm(sub(view.eye, view.target));
+    const n = {
+      id,
+      position: view.target.map(
+        (v, i) =>
+          v +
+          toward[i] *
+            Math.min(2, 0.32 * Math.hypot(...sub(view.eye, view.target))),
+      ),
+    };
+    if (kind === "point") {
+      (scene.lights ??= []).push({ node: id, type: "point", intensity: 5 });
+      n.position[1] += 2;
+    } else {
+      n.mesh = unique(scene.meshes, id);
+      scene.meshes.push({
+        id: n.mesh,
+        type: kind,
+        ...(kind === "sphere" ? { radius: 0.5 } : {}),
+      });
+    }
+    scene.nodes.push(n);
+    return id;
+  });
+}
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const dot = (a, b) => a.reduce((t, v, i) => t + v * b[i], 0);
+const cross = ([x, y, z], [a, b, c]) => [
+  y * c - z * b,
+  z * a - x * c,
+  x * b - y * a,
+];
+const norm = (a) => a.map((v) => v / Math.hypot(...a));
+function position() {
+  return [...world.scene.worldMatrix(selected).slice(12, 15)];
+}
+let preview;
+$("time").oninput = () => {
+  const seconds = Number($("time").value);
+  $("seconds").textContent = seconds.toFixed(2) + " s";
+  if (!seconds) preview = null;
+  else {
+    if (!preview) {
+      const { scene } = AGPlus.compileScene(project.scene);
+      const actions = project.actions.map((a) => ({
+        ...scene.get(a.id),
+        ...a,
+        write: scene.bindTransform(a.id),
+      }));
+      preview = { scene, actions };
+    }
+    pose(preview.actions, seconds);
+  }
+  draw();
+};
+function clearTime() {
+  preview = null;
+  $("time").value = 0;
+  $("seconds").textContent = "0.00 s";
+  $("time").disabled = !project.actions.length;
+}
+function draw() {
+  if (stop || !world) return;
+  const stats = stage.draw(preview?.scene ?? world.scene, view);
+  $("stats").textContent =
+    stats.drawCalls + " calls · " + stats.triangles.toLocaleString() + " tris";
+  const tag = $("tag");
+  tag.hidden = true;
+  if (preview) return;
+  if (!selected) return;
+  const f = norm(sub(view.target, view.eye)),
+    right = norm(cross(f, view.up)),
+    up = cross(right, f),
+    d = sub(position(), view.eye),
+    z = dot(d, f);
+  if (z <= view.near) return;
+  const scale = canvas.clientHeight / (2 * Math.tan(view.fov / 2) * z);
+  tag.style.left = canvas.clientWidth / 2 + dot(d, right) * scale + "px";
+  tag.style.top = canvas.clientHeight / 2 - dot(d, up) * scale + "px";
+  tag.textContent = selected;
+  tag.hidden = false;
+}
+new ResizeObserver(() => {
+  canvas.width = Math.max(1, canvas.clientWidth);
+  canvas.height = Math.max(1, canvas.clientHeight);
+  draw();
+}).observe(canvas);
+$("terrain").onclick = () => {
+  $("filter").value = "";
+  change((p) =>
+    terrain(p.scene, [view.target[0], view.target[1] - 0.5, view.target[2]]),
+  );
+  mode(false, true);
+};
+function mode(move, brush = false) {
+  sculpting = brush;
+  $("sculpt").setAttribute("aria-pressed", brush);
+  $("brush").hidden = !brush;
+  moving = move;
+  $("orbit").setAttribute("aria-pressed", !move && !brush);
+  $("move").setAttribute("aria-pressed", move);
+  $("guide").textContent = brush
+    ? "Click a terrain tile to raise · Shift to lower"
+    : move
+      ? "Drag an object along X/Z · Shift to lift"
+      : "Click to select · Drag to orbit · Scroll to zoom";
+}
+$("orbit").onclick = () => mode(false);
+$("move").onclick = () => mode(true);
+$("sculpt").onclick = () => {
+  if (!project.scene.nodes.some(groundTile))
+    return status("Add a terrain patch first.");
+  mode(false, true);
+};
+canvas.onpointerdown = (e) => {
+  if (stop) return;
+  if (preview) {
+    clearTime();
+    draw();
+  }
+  canvas.setPointerCapture(e.pointerId);
+  const ray = AGPlus.cameraRay(
+    view,
+    canvas.width / canvas.height,
+    (2 * e.offsetX) / canvas.clientWidth - 1,
+    1 - (2 * e.offsetY) / canvas.clientHeight,
+  );
+  const id = AGPlus.pick(world.scene, ray.origin, ray.direction)?.id;
+  if (sculpting && id) {
+    const center = project.scene.nodes.find((n) => n.id === id);
+    if (!groundTile(center)) return status("Choose a terrain tile to sculpt.");
+    selected = id;
+    change((p, n) =>
+      sculpt(
+        p.scene,
+        n,
+        e.shiftKey || $("lower").checked ? -0.45 : 0.45,
+        +$("radius").value,
+      ),
+    );
+    return;
+  }
+  if (moving && id) select(id);
+  drag = {
+    id,
+    x: e.clientX,
+    y: e.clientY,
+    offset: sub(view.eye, view.target),
+    node: moving && id ? world.scene.get(id) : null,
+  };
+};
+canvas.onpointermove = (e) => {
+  if (!drag || stop) return;
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y,
+    [x, y, z] = drag.offset;
+  const radius = Math.hypot(x, y, z),
+    yaw = Math.atan2(x, z);
+  if (Math.hypot(dx, dy) < 3 && !drag.moved) return;
+  drag.moved = true;
+  if (drag.node) {
+    const a = (2 * radius * Math.tan(view.fov / 2)) / canvas.clientHeight;
+    const delta = e.shiftKey
+      ? [0, -dy, 0]
+      : [
+          Math.cos(yaw) * dx + Math.sin(yaw) * dy,
+          0,
+          Math.cos(yaw) * dy - Math.sin(yaw) * dx,
+        ];
+    if (drag.node.parent) {
+      const inv = new DOMMatrix([
+        ...world.scene.worldMatrix(drag.node.parent),
+      ]).inverse();
+      const v = inv.transformPoint(new DOMPoint(...delta, 0));
+      delta.splice(0, 3, v.x, v.y, v.z);
+    }
+    drag.position = drag.node.position.map(
+      (v, i) => +(v + a * delta[i]).toFixed(3),
+    );
+    world.scene.set(drag.id, { position: drag.position });
+  } else {
+    const pitch = Math.max(
+        -1.54,
+        Math.min(1.54, Math.asin(y / radius) + dy * 0.008),
+      ),
+      angle = yaw - dx * 0.008;
+    view.up = [0, 1, 0];
+    view.eye = view.target.map(
+      (v, i) =>
+        v +
+        radius *
+          [
+            Math.sin(angle) * Math.cos(pitch),
+            Math.sin(pitch),
+            Math.cos(angle) * Math.cos(pitch),
+          ][i],
+    );
+  }
+  draw();
+};
+canvas.onpointerup = () => {
+  const d = drag;
+  drag = null;
+  if (!d) return;
+  if (d.position)
+    change((p, n) => {
+      n.position = d.position;
+    });
+  else if (!d.moved) select(d.id);
+};
+canvas.onpointercancel = () => {
+  if (drag?.node) world.scene.set(drag.id, { position: drag.node.position });
+  drag = null;
+  draw();
+};
+canvas.onwheel = (e) => {
+  if (stop) return;
+  e.preventDefault();
+  const offset = sub(view.eye, view.target),
+    len = Math.hypot(...offset);
+  const radius = Math.max(
+    0.25,
+    Math.min(view.far * 0.95, len * Math.exp(e.deltaY * 0.001)),
+  );
+  view.eye = view.target.map((v, i) => v + (offset[i] * radius) / len);
+  draw();
+};
+$("home").onclick = () => {
+  view = clone(world.camera);
+  draw();
+};
+$("capture").onclick = () =>
+  change((p) => {
+    p.scene.camera = clone(view);
+  });
+$("focus").onclick = () => {
+  if (!selected) return status("Select an object first.");
+  const d = norm(sub(view.eye, view.target));
+  view.target = position();
+  view.eye = view.target.map((v, i) => v + d[i] * 5);
+  draw();
+};
+$("play").onclick = () => {
+  drag = null;
+  clearTime();
+  if (stop) {
+    stop();
+    stop = null;
+    $("play").textContent = "▶︎ Play";
+    mode(moving, sculpting);
+  } else {
+    stop = play(
+      canvas,
+      stage,
+      project,
+      (text) => ($("objective").textContent = text),
+    );
+    $("play").textContent = "■ Stop";
+    $("guide").textContent =
+      "Drag to look · WASD to fly · Q/E down/up · Esc to stop";
+  }
+  document.body.classList.toggle("playing", !!stop);
+  $("title").disabled = !!stop;
+  draw();
+};
+$("title").onchange = () =>
+  change((p) => {
+    p.title = $("title").value.trim() || "Untitled";
+  });
+$("filter").oninput = hierarchy;
+$("undo").onclick = () => history(undo, redo);
+$("redo").onclick = () => history(redo, undo);
+window.addEventListener("keydown", (e) => {
+  if (stop && e.key === "Escape") $("play").click();
+  if (stop || /INPUT|SELECT/.test(e.target.tagName)) return;
+  if ((e.metaKey || e.ctrlKey) && e.code === "KeyZ") {
+    e.preventDefault();
+    $(e.shiftKey ? "redo" : "undo").click();
+  }
+});
+for (const b of document.querySelectorAll("[data-add]"))
+  b.onclick = () => add(b.dataset.add);
+$("sample").onclick = () => commit(beacon(), "Lantern");
+$("blank").onclick = () =>
+  commit({ format: "ag-scene-1", nodes: [], meshes: [] });
+$("open").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const f = $("file").files[0];
+  $("file").value = "";
+  if (!f) return;
+  if (f.size > 16 * 1024 * 1024) return status("Project exceeds 16 MiB.");
+  try {
+    commit(JSON.parse(await f.text()));
+  } catch (e) {
+    status(e.message);
+  }
+};
+function download(name, str, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([str], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+$("save").onclick = () =>
+  download(
+    project.title + ".json",
+    JSON.stringify(project, null, 2),
+    "application/json",
+  );
+$("export").onclick = async () => {
+  const data = project;
+  try {
+    const embedded = $("native-bundle")?.textContent;
+    if (embedded)
+      return download(
+        data.title + ".html",
+        standalone(data, embedded),
+        "text/html",
+      );
+    const response = await fetch("ag-native.js");
+    if (!response.ok) throw Error("Unable to read the local SDK.");
+    download(
+      data.title + ".html",
+      standalone(data, await response.text()),
+      "text/html",
+    );
+  } catch (e) {
+    status(e.message);
+  }
+};
+aiAvailability().then((value) => {
+  $("availability").textContent =
+    value === "unavailable"
+      ? "Offline templates only"
+      : value === "available"
+        ? "Ready"
+        : "Model download required";
+  $("ai").disabled = value === "unavailable";
+});
+document.querySelector("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const current = revision,
+    prompt = $("prompt").value;
+  $("make").disabled = true;
+  status("Building scene…");
+  try {
+    const result = await generateScene(prompt, { useAI: $("ai").checked });
+    if (current !== revision || stop)
+      return status("Scene changed. Generate again to replace it.");
+    $("filter").value = "";
+    if (
+      commit({
+        format: "genesis-1",
+        title: prompt.trim().slice(0, 70),
+        scene: result.scene,
+        actions: result.actions ?? [],
+      })
+    )
+      status(
+        result.warning ||
+          (result.mode === "ai" ? "On-device AI" : "Offline generator"),
+      );
+  } catch (e) {
+    status(e.message);
+  } finally {
+    $("make").disabled = false;
+  }
+};
+try {
+  const saved = localStorage.getItem(storage);
+  install(saved ? JSON.parse(saved) : beacon(), saved ? undefined : "Lantern");
+  render(false);
+  if (saved) $("saved").textContent = "Restored";
+} catch (e) {
+  status(e.message);
+  try {
+    install(beacon(), "Lantern");
+    render(false);
+  } catch (error) {
+    status(error.message);
+  }
+}

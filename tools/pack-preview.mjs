@@ -1,0 +1,54 @@
+// Standalone preview builds. The published site has its own capture and benchmark gates.
+import { build } from "esbuild";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+const read = (path) => readFileSync(path, "utf8");
+const script = (code) => code.replace(/<\/script/gi, "<\\/script");
+const out = "dist/preview";
+mkdirSync(out, { recursive: true });
+const sdk = read("ag-native.js");
+if (sdk !== read("dist/ag-native.js"))
+  throw Error("Build and sync ag-native.js first");
+const names = process.argv.slice(2);
+const entries = names.length ? names : ["Genesis", "Journey", "Velocity"];
+const hashes = [];
+for (const name of entries) {
+  if (!["Genesis", "Journey", "Velocity"].includes(name))
+    throw Error("Unknown app");
+  const page = read(name + ".html");
+  const module = /<script type="module" src="([^"]+)"><\/script>/;
+  const entry = page.match(module)?.[1];
+  if (!entry || !page.includes('<script src="ag-native.js"></script>'))
+    throw Error("Missing scripts in " + name);
+  const bundle = await build({
+    entryPoints: [entry],
+    write: false,
+    bundle: true,
+    format: "iife",
+    target: "es2022",
+    charset: "utf8",
+  });
+  const html = page
+    .replace(module, "")
+    .replace(
+      /<link rel="stylesheet" href="([^"]+)">/g,
+      (_, path) => "<style>" + read(path) + "</style>",
+    )
+    .replace(
+      '<script src="ag-native.js"></script>',
+      () => '<script id="native-bundle">' + script(sdk) + "\n</script>",
+    )
+    .replace(
+      "</body>",
+      () =>
+        "<script>" + script(bundle.outputFiles[0].text) + "\n</script></body>",
+    );
+  if (/<script[^>]+src=|<link rel="stylesheet"/i.test(html))
+    throw Error("Unbundled resource in " + name);
+  writeFileSync(out + "/" + name + ".html", html);
+  hashes.push(
+    createHash("sha256").update(html).digest("hex") + "  " + name + ".html",
+  );
+}
+if (!names.length) writeFileSync(out + "/SHA256SUMS", hashes.join("\n") + "\n");
+console.log(hashes.join("\n"));

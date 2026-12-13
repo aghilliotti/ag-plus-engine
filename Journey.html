@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102f34">
+  <link rel="icon" href="data:,">
+  <title>EDEN · The Tidekeeper | AG+ Engine</title>
+  <link rel="stylesheet" href="journey/style.css">
+</head>
+<body>
+  <canvas id="sea" aria-label="The Tidekeeper archipelago"></canvas>
+  <div id="hud">
+    <header>
+      <div class="brand">
+        <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M22 2Q4 21 22 35Q40 21 22 2ZM22 35Q4 34 3 14Q17 16 22 35Q27 16 41 14Q40 34 22 35Z"/>
+          <path d="M22 15l-3 6 3 6 3-6Z" fill="currentColor"/>
+          <path d="M15 39h14"/>
+        </svg>
+        <div>EDEN<small>The Tidekeeper</small></div>
+      </div>
+      <nav>
+        <div id="crew"></div>
+        <button id="sound" aria-label="Turn sound on" aria-pressed="false">Sound off</button>
+        <button id="pause" aria-label="Pause" title="Pause (Esc)">
+          <svg width="15" height="15" viewBox="0 0 15 15" stroke="currentColor" stroke-width="3"><path d="M4 1v13m7-13v13"/></svg>
+        </button>
+      </nav>
+    </header>
+    <section id="quest">
+      <small id="chapter"></small>
+      <strong id="goal"></strong>
+      <div id="bearing"></div>
+    </section>
+    <div id="message" role="status" hidden></div>
+    <canvas id="chart" width="376" height="376" aria-label="Map of the islands. North is up."></canvas>
+    <div id="pad" aria-label="Drag to move"><i></i></div>
+    <div id="actions">
+      <button id="use" hidden></button>
+      <div id="hints"><kbd>WASD</kbd> Move <kbd>Space</kbd> Fly <kbd>Esc</kbd> Pause</div>
+      <div id="flight"><span id="stance">Walk</span><meter id="power" min="0" max="1" value="1" aria-label="Flight energy"></meter></div>
+    </div>
+    <button id="fly">↑<small>Fly</small></button>
+  </div>
+  <dialog id="menu" aria-labelledby="heading">
+    <small id="kicker"></small>
+    <h1 id="heading"></h1>
+    <p id="story"></p>
+    <div id="puzzle" hidden>
+      <div id="score"></div>
+      <div id="notes"><button>1</button><button>2</button><button>3</button></div>
+      <div id="hint" role="status"></div>
+    </div>
+    <div id="choices"></div>
+  </dialog>
+  <div id="loading" role="status">Setting sail…</div>
+  <script src="ag-native.js"></script>
+  <script type="module" src="journey/game.js"></script>
+</body>
+</html>

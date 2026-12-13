@@ -1,0 +1,15 @@
+{
+  "generator": "offline recipe parser",
+  "uniqueInputs": 10000,
+  "coverage": {
+    "island": 1661,
+    "forest": 1718,
+    "snow": 1619,
+    "volcano": 1672,
+    "desert": 1739,
+    "city": 1591
+  },
+  "maxNodes": 447,
+  "maxJsonBytes": 77289,
+  "sha256": "461b952aee3eb3edf8f0f426ff4cd16f1a4b8ca5036e3c6a4a2fd1c4856be76a"
+}

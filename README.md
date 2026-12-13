@@ -1,6 +1,18 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v10.8.0
+Browser game runtime and rendering lab · MIT · 10.9.0-alpha.1
+
+## Play, build and measure
+
+Run `npm ci` and `npm run connected` with Node 22.12 or newer. Open one of these local pages.
+
+| Application | Try it | Guide |
+| --- | --- | --- |
+| [EDEN · The Tidekeeper](http://127.0.0.1:8787/Journey.html) | Find two temples, climb Watch Rock and guide the fleet home. Open Crew to travel with friends on the same server. | [Playing](journey/README.md) · [Networking](connected/README.md) · [Scenery](docs/journey-world.md) |
+| [Genesis Studio](http://127.0.0.1:8787/Genesis.html) | Type “Tropical island with a waterfall and a cave at sunset. Collect 3 gems.” Select Generate, Play and Export HTML. | [Editing](docs/genesis.md) · [Generation](docs/creation.md) |
+| [Velocity](http://127.0.0.1:8787/Velocity.html) | Run a fixed camera path or inspect real play with the profiler. Save the raw frames locally. | [Profiler](docs/velocity.md) · [Transfer measurements](docs/motion-uploads.md) · [Timing](docs/motion-timing.md) |
+
+For standalone HTML files, run `npm run build:preview` and open the files in `dist/preview`. Keep the three pages together for the links from Velocity. Online rooms require the server. The [preview notes](docs/preview.md) describe verification and remaining work. The public links below refer to the previous 10.8 release.
 
 ## Alpine
 

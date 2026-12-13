@@ -1,0 +1,570 @@
+{
+  "browser": "156.0.8078.79",
+  "args": [
+    "--enable-unsafe-swiftshader",
+    "--use-angle=swiftshader"
+  ],
+  "baseline": {
+    "sha256": "d2114fa47072e2f6a75beb467605e3a5015085db099cf49c4cb60bdec25ac4ee",
+    "summary": {
+      "warmup": {
+        "bytes": 325632,
+        "calls": 3,
+        "binds": 15,
+        "frames": 2
+      },
+      "pan": {
+        "bytes": 1720256,
+        "calls": 390,
+        "binds": 406,
+        "frames": 16
+      },
+      "settle": {
+        "bytes": 65216,
+        "calls": 3,
+        "binds": 6,
+        "frames": 3
+      },
+      "sparse": {
+        "bytes": 570496,
+        "calls": 49,
+        "binds": 59,
+        "frames": 10
+      },
+      "remap": {
+        "bytes": 329536,
+        "calls": 41,
+        "binds": 43,
+        "frames": 2
+      },
+      "idle": {
+        "bytes": 0,
+        "calls": 0,
+        "binds": 1,
+        "frames": 1
+      }
+    },
+    "frames": [
+      {
+        "kind": "warmup",
+        "visible": 1696,
+        "bytes": 217088,
+        "calls": 2,
+        "binds": 13
+      },
+      {
+        "kind": "warmup",
+        "visible": 1696,
+        "bytes": 108544,
+        "calls": 1,
+        "binds": 2
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 107456,
+        "calls": 29,
+        "binds": 30
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 107392,
+        "calls": 30,
+        "binds": 31
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 107328,
+        "calls": 31,
+        "binds": 32
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 109568,
+        "calls": 2,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 107136,
+        "calls": 31,
+        "binds": 32
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 106880,
+        "calls": 32,
+        "binds": 33
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 107072,
+        "calls": 32,
+        "binds": 33
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 109376,
+        "calls": 2,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 106944,
+        "calls": 32,
+        "binds": 33
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 106560,
+        "calls": 33,
+        "binds": 34
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 106624,
+        "calls": 33,
+        "binds": 34
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 109184,
+        "calls": 2,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 106560,
+        "calls": 33,
+        "binds": 34
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 106560,
+        "calls": 33,
+        "binds": 34
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 106624,
+        "calls": 33,
+        "binds": 34
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 108992,
+        "calls": 2,
+        "binds": 3
+      },
+      {
+        "kind": "settle",
+        "visible": 1696,
+        "bytes": 2048,
+        "calls": 1,
+        "binds": 2
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 256,
+        "calls": 4,
+        "binds": 5
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 63360,
+        "calls": 5,
+        "binds": 6
+      },
+      {
+        "kind": "settle",
+        "visible": 1696,
+        "bytes": 63104,
+        "calls": 1,
+        "binds": 2
+      },
+      {
+        "kind": "remap",
+        "visible": 1695,
+        "bytes": 172416,
+        "calls": 20,
+        "binds": 21
+      },
+      {
+        "kind": "remap",
+        "visible": 1696,
+        "bytes": 157120,
+        "calls": 21,
+        "binds": 22
+      },
+      {
+        "kind": "settle",
+        "visible": 1696,
+        "bytes": 64,
+        "calls": 1,
+        "binds": 2
+      },
+      {
+        "kind": "idle",
+        "visible": 1696,
+        "bytes": 0,
+        "calls": 0,
+        "binds": 1
+      }
+    ]
+  },
+  "candidate": {
+    "sha256": "b0c82df8046822269798818abb684aa342a8b3e98b1649416b0956d2ce302483",
+    "summary": {
+      "warmup": {
+        "bytes": 325632,
+        "calls": 3,
+        "binds": 13,
+        "frames": 2
+      },
+      "pan": {
+        "bytes": 203456,
+        "calls": 767,
+        "binds": 48,
+        "frames": 16
+      },
+      "settle": {
+        "bytes": 2368,
+        "calls": 6,
+        "binds": 6,
+        "frames": 3
+      },
+      "sparse": {
+        "bytes": 4864,
+        "calls": 76,
+        "binds": 29,
+        "frames": 10
+      },
+      "remap": {
+        "bytes": 228928,
+        "calls": 75,
+        "binds": 6,
+        "frames": 2
+      },
+      "idle": {
+        "bytes": 0,
+        "calls": 0,
+        "binds": 1,
+        "frames": 1
+      }
+    },
+    "frames": [
+      {
+        "kind": "warmup",
+        "visible": 1696,
+        "bytes": 217088,
+        "calls": 2,
+        "binds": 11
+      },
+      {
+        "kind": "warmup",
+        "visible": 1696,
+        "bytes": 108544,
+        "calls": 1,
+        "binds": 2
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 11200,
+        "calls": 51,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 12288,
+        "calls": 52,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 14208,
+        "calls": 53,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 13888,
+        "calls": 25,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 11008,
+        "calls": 54,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 11776,
+        "calls": 55,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 13952,
+        "calls": 55,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 13568,
+        "calls": 26,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 12416,
+        "calls": 55,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 11328,
+        "calls": 57,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 13376,
+        "calls": 57,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 14848,
+        "calls": 26,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 11328,
+        "calls": 58,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 11008,
+        "calls": 58,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1664,
+        "bytes": 13056,
+        "calls": 58,
+        "binds": 3
+      },
+      {
+        "kind": "pan",
+        "visible": 1696,
+        "bytes": 14208,
+        "calls": 27,
+        "binds": 3
+      },
+      {
+        "kind": "settle",
+        "visible": 1696,
+        "bytes": 2048,
+        "calls": 1,
+        "binds": 2
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 256,
+        "calls": 4,
+        "binds": 2
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "sparse",
+        "visible": 1696,
+        "bytes": 512,
+        "calls": 8,
+        "binds": 3
+      },
+      {
+        "kind": "settle",
+        "visible": 1696,
+        "bytes": 256,
+        "calls": 4,
+        "binds": 2
+      },
+      {
+        "kind": "remap",
+        "visible": 1695,
+        "bytes": 130432,
+        "calls": 36,
+        "binds": 3
+      },
+      {
+        "kind": "remap",
+        "visible": 1696,
+        "bytes": 98496,
+        "calls": 39,
+        "binds": 3
+      },
+      {
+        "kind": "settle",
+        "visible": 1696,
+        "bytes": 64,
+        "calls": 1,
+        "binds": 2
+      },
+      {
+        "kind": "idle",
+        "visible": 1696,
+        "bytes": 0,
+        "calls": 0,
+        "binds": 1
+      }
+    ]
+  },
+  "identicalColorAndMotionFrames": 34
+}

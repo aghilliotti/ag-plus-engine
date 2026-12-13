@@ -1,3 +1,4 @@
+import { motionIdentity, syncMotion } from "./motion-history.js";
 import { reflectionCache } from "./reflection-cache.js";
 import { radianceGLSL } from "./radiance.js";
 
@@ -774,7 +775,6 @@ function setupGroup(gl, g, stats) {
     gl.bindBuffer(gl.ARRAY_BUFFER, g.motion);
     gl.bufferData(gl.ARRAY_BUFFER, 64, gl.DYNAMIC_DRAW);
     g.motionRefs = [];
-    g.history = new Map();
     for (let i = 0; i < 4; i++) {
       gl.enableVertexAttribArray(10 + i);
       gl.vertexAttribPointer(10 + i, 4, gl.FLOAT, false, 64, 16 * i);
@@ -790,47 +790,6 @@ function setupGroup(gl, g, stats) {
     gl.vertexAttribDivisor(3 + i, 1);
   }
   gl.bindVertexArray(null);
-}
-// Store transforms by object, never by its current index in a compacted
-// draw. Visibility changes and material reordering can move any slot.
-const absent = new Float32Array(16);
-function syncMotion(gl, g, stats) {
-  if (!g.motion || !g.vao) return;
-  if (g.motionData?.length !== g.data.length) {
-    g.motionData = new Float32Array(g.data.length);
-    gl.bindBuffer(gl.ARRAY_BUFFER, g.motion);
-    gl.bufferData(gl.ARRAY_BUFFER, g.motionData.byteLength, gl.DYNAMIC_DRAW);
-    g.motionRefs.length = 0;
-  }
-  let first = g.visible,
-    last = -1;
-  g.settle = false;
-  for (let i = 0; i < g.visible; i++) {
-    const { id, matrix } = g.order[i];
-    const old = g.history.get(id) ?? absent;
-    if (old !== matrix) g.settle = true;
-    if (g.motionRefs[i] === old) continue;
-    g.motionRefs[i] = old;
-    g.motionData.set(old, 16 * i);
-    first = Math.min(first, i);
-    last = i;
-  }
-  g.motionRefs.length = g.visible;
-  g.history.clear();
-  for (let i = 0; i < g.visible; i++)
-    g.history.set(g.order[i].id, g.order[i].matrix);
-  if (last >= first) {
-    gl.bindBuffer(gl.ARRAY_BUFFER, g.motion);
-    const n = last - first + 1;
-    gl.bufferSubData(
-      gl.ARRAY_BUFFER,
-      64 * first,
-      g.motionData,
-      16 * first,
-      16 * n,
-    );
-    stats.uploadedBytes += 64 * n;
-  }
 }
 // Swap mismatched slots from opposite ends. A pan that loses one instance
 // need not shift the entire stream. Return the boundary between the subsets.
@@ -907,7 +866,7 @@ function syncGroup(gl, g, inView, inMirror, shadows, stats) {
     if (oversized) {
       g.owner.free();
       g.vao = g.buffer = null;
-      g.history = g.motion = g.motionData = g.motionRefs = null;
+      g.motion = g.motionData = g.motionRefs = null;
       g.data = new Float32Array(0);
       g.previous.length = 0;
     }
@@ -917,11 +876,13 @@ function syncGroup(gl, g, inView, inMirror, shadows, stats) {
   if (!g.vao) setupGroup(gl, g, stats);
   if (g.geometry.uploaded !== g.geometry.revision)
     refreshMesh(gl, g.geometry, stats);
+  let bound = false;
   if (capacity < count || oversized) {
     capacity = 2 ** Math.ceil(Math.log2(count));
     g.data = new Float32Array(capacity * 16);
     g.previous.length = 0;
     gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
+    bound = true;
     gl.bufferData(gl.ARRAY_BUFFER, g.data.byteLength, gl.DYNAMIC_DRAW);
   }
   // Coalesce neighbouring edits into one partial upload. An unchanged camera
@@ -929,7 +890,10 @@ function syncGroup(gl, g, inView, inMirror, shadows, stats) {
   let first = -1,
     last = -1;
   function flush() {
-    gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
+    if (!bound) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.buffer);
+      bound = true;
+    }
     const n = last - first + 1;
     gl.bufferSubData(gl.ARRAY_BUFFER, 64 * first, g.data, 16 * first, 16 * n);
     stats.uploadedBytes += 64 * n;
@@ -1242,7 +1206,7 @@ function renderer(gl, settings) {
         slot = { box: new Float64Array(6) };
         g.items.push(slot);
       }
-      if (temporal) slot.id = item.id;
+      if (temporal && !g.blend) motionIdentity(g, slot, item.id);
       if (slot.matrix !== matrix) {
         slot.matrix = matrix;
         projectBox(slot.box, matrix, geometry.box);

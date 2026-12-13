@@ -1,0 +1,112 @@
+{
+  "method": "CPU-only simulated camera pan, host copies to typed arrays. Includes slot swaps, excludes driver, GPU, culling and scene edits. One warmup block, then five ABBA blocks.",
+  "node": "v24.22.3",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "visible": 2048,
+  "swaps": 32,
+  "frames": 120,
+  "referenceMedianMs": 18.726515500000012,
+  "candidateMedianMs": 2.9794000000000125,
+  "trials": [
+    {
+      "mode": "reference",
+      "ms": 16.95173100000001,
+      "bytes": 15256384
+    },
+    {
+      "mode": "candidate",
+      "ms": 2.929271,
+      "bytes": 489472
+    },
+    {
+      "mode": "candidate",
+      "ms": 3.8484499999999855,
+      "bytes": 489472
+    },
+    {
+      "mode": "reference",
+      "ms": 20.501300000000015,
+      "bytes": 15256384
+    },
+    {
+      "mode": "reference",
+      "ms": 35.90196799999998,
+      "bytes": 15256384
+    },
+    {
+      "mode": "candidate",
+      "ms": 4.3748270000000105,
+      "bytes": 489472
+    },
+    {
+      "mode": "candidate",
+      "ms": 3.308441000000016,
+      "bytes": 489472
+    },
+    {
+      "mode": "reference",
+      "ms": 31.29132100000001,
+      "bytes": 15256384
+    },
+    {
+      "mode": "reference",
+      "ms": 15.365337000000011,
+      "bytes": 15256384
+    },
+    {
+      "mode": "candidate",
+      "ms": 2.87031300000001,
+      "bytes": 489472
+    },
+    {
+      "mode": "candidate",
+      "ms": 3.029529000000025,
+      "bytes": 489472
+    },
+    {
+      "mode": "reference",
+      "ms": 15.268342999999959,
+      "bytes": 15256384
+    },
+    {
+      "mode": "reference",
+      "ms": 25.055042000000014,
+      "bytes": 15256384
+    },
+    {
+      "mode": "candidate",
+      "ms": 2.78898300000003,
+      "bytes": 489472
+    },
+    {
+      "mode": "candidate",
+      "ms": 3.851534000000015,
+      "bytes": 489472
+    },
+    {
+      "mode": "reference",
+      "ms": 65.924443,
+      "bytes": 15256384
+    },
+    {
+      "mode": "reference",
+      "ms": 16.855389000000002,
+      "bytes": 15256384
+    },
+    {
+      "mode": "candidate",
+      "ms": 2.7590999999999894,
+      "bytes": 489472
+    },
+    {
+      "mode": "candidate",
+      "ms": 2.74192400000004,
+      "bytes": 489472
+    },
+    {
+      "mode": "reference",
+      "ms": 14.85935900000004,
+      "bytes": 15256384
+    }
+  ]
+}

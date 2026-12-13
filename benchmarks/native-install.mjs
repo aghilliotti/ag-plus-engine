@@ -43,6 +43,10 @@ try {
   const source = `
  import {createWeatherCycle,createFlightMotor,createFrameGovernor,createIrradianceVolume,GeometryPages,bakeHeightfield,decodeMeshPage,RigidWorld,createEngine,compileScene,cameraRay,pick,SceneClip,boxGeometry,SceneAnimator,WorldStream,loadWorldChunk,TerrainCollision,SphereWorld,CharacterMotor,bakeEnvironment,fitCamera,createGPUStage,createGPUEngine} from "ag-plus-native"
  import {createSoftwareStage} from "ag-plus-native/software"
+ import {generateScene} from "ag-plus-native/creation"
+ import {createTrace,summarize} from "ag-plus-native/profiler"
+ const generated=await generateScene("Forest with five pines and three gems")
+ if (!compileScene(generated.scene).scene.size || summarize(createTrace().read()).interval!==null) throw Error("Preview APIs failed")
  if (typeof createSoftwareStage!=="function") throw Error("CPU preview unavailable")
  if (createWeatherCycle()(1,"clear")[1] !== 0 || createFlightMotor({heightAt:()=>0}).advance(1/60).time === 0) throw Error("Outdoor APIs failed")
  if (createFrameGovernor().size(100,100).width !== 100) throw Error("Frame budget failed")

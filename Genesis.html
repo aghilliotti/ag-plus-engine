@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis • AG+ Studio</title><link rel="stylesheet" href="genesis/studio.css">
+<script src="ag-native.js"></script><script type="module" src="genesis/editor.js"></script>
+</head><body>
+<header><strong><svg viewBox="0 0 32 32" width="28" fill="currentColor"><path d="M0 28 15 2l3 5L6 28zm10 0 10-17 3 5-4 7h10l3 5z"/></svg> Genesis</strong>
+<input id="title" aria-label="Project title" maxlength="72"><small id="saved"></small>
+<button id="undo" title="Undo (Ctrl Z)">↶</button><button id="redo" title="Redo (Ctrl Shift Z)">↷</button>
+<button id="play">▶︎ Play</button>
+<div id="files"><button id="open">Open</button><input hidden id="file" type="file" accept=".json">
+<button id="save">Save JSON</button><button class="primary" id="export">Export HTML</button></div></header>
+<main>
+<nav>
+<h2>Scene <span id="count"></span></h2>
+<div class="add"><button data-add="box">+ Box</button><button data-add="sphere">+ Orb</button><button data-add="point">+ Light</button></div>
+<button id="terrain">+ Terrain patch</button><input type="search" id="filter" placeholder="Find objects" aria-label="Find objects">
+<div id="tree"></div>
+<div class="add"><button id="blank">New scene</button><button id="sample">Beacon Isle</button></div>
+</nav>
+<section>
+<div id="viewport">
+<canvas aria-label="Scene preview"></canvas><output id="tag" hidden></output>
+<div class="tools"><button id="orbit" aria-pressed="true">Orbit</button><button id="move">Move</button><button id="sculpt">Sculpt</button><button id="focus">Focus</button><button id="home">Reset view</button><button id="capture">Set start view</button></div>
+<div id="brush" hidden><label>Radius <input id="radius" type="range" min="1" max="5" value="2"></label><label><input id="lower" type="checkbox">Lower</label></div><div id="guide">Click to select · Drag to orbit · Scroll to zoom</div>
+<div id="objective"></div></div>
+<div id="timeline"><label for="time">Motion</label><input id="time" type="range" min="0" max="10" step="0.01" value="0"><output id="seconds">0.00 s</output></div>
+<form>
+<div><input id="prompt" aria-label="Scene description" required maxlength="450" placeholder="Describe a scene, e.g. snowy valley with 8 pines…"><button class="primary" id="make">✧ Generate</button></div>
+<div><label><input type="checkbox" disabled id="ai"> On-device AI</label><small id="availability"></small><small id="hint">Replaces scene · Undo available</small></div>
+</form>
+</section>
+<aside><h2>Inspector</h2><div id="props"></div></aside>
+</main>
+<footer><span>AG+ &nbsp; / &nbsp; WEBGL 2</span><output id="status" role="status"></output><span id="stats"></span></footer>
+</body></html>

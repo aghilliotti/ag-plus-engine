@@ -84,12 +84,13 @@ ${code}`,
       "-c",
       `
 from playwright.sync_api import sync_playwright
-import os,sys,json,tempfile,pathlib
-with sync_playwright() as p, tempfile.NamedTemporaryFile(suffix=".html") as file:
+import os,sys,json
+with sync_playwright() as p:
   b=p.chromium.launch(executable_path=os.environ["CHROME"],args=["--enable-unsafe-webgpu","--enable-unsafe-swiftshader","--use-angle=swiftshader","--use-vulkan=swiftshader","--enable-features=Vulkan"])
   page=b.new_page()
   page.on("console",lambda msg: print(msg.text,file=sys.stderr))
-  page.goto(pathlib.Path(file.name).as_uri())
+  page.route("http://localhost/", lambda route: route.fulfill(content_type="text/html", body="<!doctype html>"))
+  page.goto("http://localhost/")
   page.add_script_tag(content=sys.stdin.read())
   print(json.dumps(page.evaluate("run()")))
   b.close()

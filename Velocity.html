@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Velocity · AG+ Engine</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #0e1315;
+        color: #f4f5ec;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1280px;
+        margin: auto;
+        padding: 0 4% 40px;
+      }
+      header,
+      nav,
+      .line,
+      section,
+      .actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      header,
+      .line {
+        justify-content: space-between;
+      }
+      header {
+        padding: 20px 0;
+        border-bottom: 1px solid #324044;
+      }
+      nav {
+        gap: 24px;
+      }
+      a {
+        color: #bdd0cf;
+        text-decoration: none;
+      }
+      a:hover {
+        color: white;
+        text-decoration: underline;
+      }
+      strong {
+        font-size: 22px;
+        letter-spacing: -1px;
+      }
+      strong span {
+        color: #f6b065;
+      }
+      h1 {
+        font-weight: 500;
+        font-size: clamp(36px, 5vw, 58px);
+        letter-spacing: -0.055em;
+        margin: 22px 0;
+      }
+      button,
+      select {
+        cursor: pointer;
+        font: inherit;
+        border: 1px solid #374548;
+        background: #182125;
+        color: inherit;
+        border-radius: 7px;
+        padding: 10px 16px;
+      }
+      button:hover,
+      select:hover {
+        border-color: #ffbc7f;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #run {
+        color: #25180c;
+        background: #ffb369;
+        border-color: transparent;
+        font-weight: 600;
+        min-width: 120px;
+      }
+      article {
+        display: grid;
+        grid-template-columns: 2.2fr 1fr;
+        gap: 18px;
+      }
+      aside,
+      figure,
+      section {
+        margin: 0;
+        background: #161e20;
+        border: 1px solid #303e40;
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      #view {
+        width: 100%;
+        aspect-ratio: 16/9;
+        display: block;
+        background: #0a161b;
+      }
+      figcaption,
+      section {
+        padding: 16px 20px;
+        justify-content: space-between;
+      }
+      small,
+      label,
+      #state,
+      .label {
+        color: #acbcbc;
+        font-size: 13px;
+      }
+      aside {
+        padding: 24px;
+        display: grid;
+        align-content: space-between;
+        gap: 14px;
+      }
+      b {
+        font: 500 23px monospace;
+        letter-spacing: -1px;
+        font-variant-numeric: tabular-nums;
+      }
+      #hz {
+        font: 500 48px system-ui;
+        letter-spacing: -3px;
+        color: #86e3cb;
+      }
+      hr {
+        width: 100%;
+        border: 0;
+        border-top: 1px solid #344345;
+      }
+      section {
+        margin-top: 18px;
+      }
+      #plot {
+        height: 110px;
+        width: 100%;
+      }
+      .key {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin: 0 6px 0 10px;
+      }
+      p {
+        max-width: 90ch;
+        color: #a4b4b8;
+        font-size: 14px;
+      }
+      .actions {
+        margin: 10px 0;
+      }
+      #state {
+        max-width: 50%;
+      }
+      @media (max-width: 850px) {
+        article {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          padding: 18px;
+        }
+        nav {
+          gap: 14px;
+        }
+        button,
+        select {
+          padding: 9px 10px;
+        }
+        h1 {
+          margin-bottom: 4px;
+        }
+        #state {
+          max-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>AG<span>+</span> Engine</strong>
+        <nav>
+          <a href="Genesis.html?profile">Profile Studio</a
+          ><a href="Journey.html?profile">Profile EDEN</a>
+        </nav>
+      </header>
+      <div class="line">
+        <h1>Velocity</h1>
+        <div class="actions">
+          <select aria-label="Graphics API" id="api">
+            <option value="webgl2">WebGL 2</option>
+            <option value="webgpu">WebGPU</option>
+          </select>
+          <select aria-label="Resolution" id="size">
+            <option value="960">960 × 540</option>
+            <option value="480">480 × 270</option>
+            <option value="1280">1280 × 720</option>
+            <option value="1920">1920 × 1080</option>
+          </select>
+          <button id="run" disabled>Run trace</button
+          ><button id="save" disabled>Save JSON</button>
+        </div>
+      </div>
+      <article>
+        <figure>
+          <canvas
+            id="view"
+            width="960"
+            height="540"
+            aria-label="Animated bronze orrery on a field of basalt"
+          ></canvas>
+          <figcaption class="line">
+            <span>Orrery &nbsp; / &nbsp; Moving camera</span
+            ><span id="state" role="status">Loading scene…</span>
+          </figcaption>
+        </figure>
+        <aside>
+          <div>
+            <div class="label">Average draw rate</div>
+            <b id="hz">—</b> <small>draws/s</small>
+          </div>
+          <hr />
+          <div class="line">
+            Draw interval <small>p95</small><b id="interval">—</b>
+          </div>
+          <div class="line">
+            CPU submit <small>p95</small><b id="submit">—</b>
+          </div>
+          <div class="line">GPU time <small>p95</small><b id="gpu">—</b></div>
+          <hr />
+          <div class="line">Instances <b id="instances">—</b></div>
+          <div class="line">Total uploads <b id="uploads">—</b></div>
+          <div class="line">HDR targets <b id="memory">—</b></div>
+        </aside>
+      </article>
+      <section>
+        <div>Frame times <small id="scale"></small></div>
+        <small
+          ><span class="key" style="background: #86e3cb"></span>Interval
+          <span class="key" style="background: #ffb369"></span>CPU
+          <span class="key" style="background: #bbacfe"></span>GPU</small
+        ><canvas id="plot" aria-label="Frame times in milliseconds"></canvas>
+      </section>
+      <p>
+        Each run warms up for 24 draws, then records 240 draws at a fixed
+        resolution. CPU time includes driver waits. GPU timing uses asynchronous
+        WebGL queries where available. A dash means no reading. Draw intervals
+        include browser scheduling and can differ from display timing.
+      </p>
+      <p>
+        All measurements stay on this device. The JSON export includes browser
+        details and individual frames.
+      </p>
+    </main>
+    <script src="ag-native.js"></script>
+    <script type="module" src="velocity/lab.js"></script>
+  </body>
+</html>

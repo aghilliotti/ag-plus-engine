@@ -40,7 +40,7 @@ try {
       "Stale ag-software.js. Sync the browser script before packing.",
     );
   mkdirSync(dest, { recursive: true });
-  for (const folder of ["src", "tools", "docs"]) mkdirSync(join(dir, folder));
+  for (const folder of ["src", "tools", "docs", "velocity", "creation"]) mkdirSync(join(dir, folder));
   for (const file of [
     "native",
     "frame-governor",
@@ -75,7 +75,13 @@ try {
     copy("src/" + file + ".d.ts");
   }
   for (const file of [
+    "velocity/profiler.js",
+    "velocity/profiler.d.ts",
+    "creation/generate.js",
+    "creation/generate.d.ts",
+    "creation/landscape.js",
     "src/reflection.js",
+    "src/motion-history.js",
     "src/reflection-cache.js",
     "src/radiance.js",
     "src/post.js",
@@ -95,7 +101,7 @@ try {
       "ag-plus-engine/native",
       "ag-plus-native",
     );
-    writeFileSync(join(dir, "docs", file), guide);
+    writeFileSync(join(dir, "docs", file), guide.replaceAll("ag-plus-engine/", "ag-plus-native/"));
   }
   writeFileSync(
     join(dir, "README.md"),
@@ -116,6 +122,14 @@ try {
     exports: {
       ".": native,
       "./native": native,
+      "./creation": {
+        types: "./creation/generate.d.ts",
+        default: "./creation/generate.js",
+      },
+      "./profiler": {
+        types: "./velocity/profiler.d.ts",
+        default: "./velocity/profiler.js",
+      },
       "./software": {
         types: "./src/software-stage.d.ts",
         default: "./src/software-stage.js",
