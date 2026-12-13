@@ -395,6 +395,22 @@ try {
     };
   } else requestAnimationFrame(frame);
 } catch (e) {
-  fail(e);
-  throw e;
+  $("loading").hidden = $("hud").hidden = true;
+  if (e.name !== "NotSupportedError") {
+    fail(e);
+    throw e;
+  }
+  canvas.hidden = true;
+  $("unsupported").hidden = false;
+  if (window.frameElement?.hasAttribute("data-arcade")) {
+    $("cpu").onclick = (event) => {
+      event.preventDefault();
+      parent.postMessage("play-lux", "*");
+    };
+  } else if (location.protocol === "file:") {
+    $("cpu").textContent = "Play LUX online";
+  } else {
+    $("cpu").href = "Lux.html?renderer=cpu";
+  }
+  $("cpu").focus();
 }

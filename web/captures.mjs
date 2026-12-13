@@ -14,8 +14,19 @@ const groups = {
     assets: ["tide.jpg", "thumb-tide.jpg", "tide.mp4"],
   },
   summit: {
-    sources: ["dist/Summit.html", "summit/capture.py"],
-    assets: ["summit.jpg"],
+    sources: ["dist/Summit.html", "summit/capture.py", "tools/film/summit.py"],
+    assets: ["summit.jpg", "summit.mp4"],
+  },
+  arcade: {
+    sources: [
+      "dist/Summit.html", "dist/Eden.html", "dist/ag-native.js", "dist/ag-plus.js",
+      "dist/ag-software.js", "examples/Lux.html", "examples/lux.js",
+      "examples/vault-geometry.js", "examples/Beacon.html", "examples/mesh-gpu.html",
+      "tools/arcade.html", "tools/arcade.json", "tools/pack-showcase.mjs",
+      "tools/pack-arcade.mjs", "tools/film/arcade.py",
+      "docs/captures/rain-alpine.jpg", "docs/captures/summit-alpine.jpg",
+    ],
+    assets: ["alpine-lux.jpg", "alpine-iris.jpg", "alpine-beacon.jpg"],
   },
   manta: {
     sources: ["dist/Manta.html", "tools/film/manta.py"],

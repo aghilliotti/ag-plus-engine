@@ -2,12 +2,12 @@
   "browser": "158.0.8127.0",
   "renderer": "Chromium SwiftShader and JavaScript CPU",
   "sha256": {
-    "ag-native.js": "4cacdc98e0ce8593aedc0ac45db2b86351238a9b0da2c402ba96064ca699af74",
+    "ag-native.js": "555bcef94dedcb7f0fcbcfcdd66781eef6d4860aa83b147ebf7088f87bea9b3b",
     "ag-software.js": "ec9d254d334e9c27b6dd8d2d6f515c72526303e605d9bbba08acc2b321ca984b",
     "examples/Lux.html": "2c2f33df3ada3bd86654ad1ac76a64618e06238a3fed3157a5c551620e40a9bd",
-    "examples/lux.js": "50e5b32c6a660d2787d93683219768ba07d682ed158df54baed579753c57ad53",
+    "examples/lux.js": "fcce9269660ee7037e7104578874ff9901c6dad417020ce928deeb62498596d4",
     "examples/vault-geometry.js": "f300248b5cdf9ef5d4b23fe350338cf81d2df5a10cd3099df8c6de9eea18f151",
-    "benchmarks/lux.py": "9515c31d1ae1bbbebec2f4e4f2735fa18d8aa3059fdf379376505648060bcf47"
+    "benchmarks/lux.py": "e683882539893fc706287541c94c4c94a50ccb6459d393693786b636bd0bc90e"
   },
   "runs": [
     {
@@ -22,6 +22,13 @@
         "width": 512,
         "height": 288
       },
+      "mirror": {
+        "captures": 0,
+        "reuses": 0,
+        "triangles": 0,
+        "draws": 0
+      },
+      "ultraMirror": null,
       "initial": {
         "cells": 35200,
         "occupied": 13210,
@@ -60,8 +67,8 @@
       "gpu": false,
       "software": false,
       "ultra": {
-        "drawCalls": 143,
-        "triangles": 263197,
+        "drawCalls": 77,
+        "triangles": 130358,
         "visible": 120,
         "culled": 11,
         "uploadedBytes": 0,
@@ -74,8 +81,9 @@
         "transparentDrawCalls": 1,
         "shadowDrawCalls": 0,
         "shadowTriangles": 0,
-        "reflectionDrawCalls": 66,
-        "reflectionTriangles": 132839,
+        "reflectionReused": true,
+        "reflectionDrawCalls": 0,
+        "reflectionTriangles": 0,
         "reflectionBytes": 3981312,
         "batches": 66,
         "meshes": 57,
@@ -84,8 +92,8 @@
         "contextLost": false
       },
       "standard": {
-        "drawCalls": 143,
-        "triangles": 263197,
+        "drawCalls": 77,
+        "triangles": 130358,
         "visible": 120,
         "culled": 11,
         "uploadedBytes": 0,
@@ -98,14 +106,27 @@
         "transparentDrawCalls": 1,
         "shadowDrawCalls": 0,
         "shadowTriangles": 0,
-        "reflectionDrawCalls": 66,
-        "reflectionTriangles": 132839,
+        "reflectionReused": true,
+        "reflectionDrawCalls": 0,
+        "reflectionTriangles": 0,
         "reflectionBytes": 995328,
         "batches": 66,
         "meshes": 57,
         "textures": 9,
         "instances": 131,
         "contextLost": false
+      },
+      "mirror": {
+        "captures": 1,
+        "reuses": 7,
+        "triangles": 114051,
+        "draws": 63
+      },
+      "ultraMirror": {
+        "captures": 1,
+        "reuses": 7,
+        "triangles": 114051,
+        "draws": 63
       },
       "initial": {
         "cells": 35200,
@@ -143,13 +164,14 @@
         "transparentDrawCalls": 1,
         "meshes": 57,
         "textures": 9,
-        "uploadedBytes": 3076,
+        "uploadedBytes": 2100,
         "irradianceBytes": 0,
         "shadowBytes": 67109452,
         "shadowDrawCalls": 0,
         "shadowTriangles": 0,
-        "reflectionDrawCalls": 56,
-        "reflectionTriangles": 132839,
+        "reflectionReused": true,
+        "reflectionDrawCalls": 0,
+        "reflectionTriangles": 0,
         "reflectionBytes": 4746816,
         "environmentBytes": 0,
         "hdrBytes": 15295440,
@@ -164,13 +186,14 @@
         "transparentDrawCalls": 1,
         "meshes": 57,
         "textures": 9,
-        "uploadedBytes": 3076,
+        "uploadedBytes": 2100,
         "irradianceBytes": 0,
         "shadowBytes": 4194892,
         "shadowDrawCalls": 0,
         "shadowTriangles": 0,
-        "reflectionDrawCalls": 56,
-        "reflectionTriangles": 132839,
+        "reflectionReused": true,
+        "reflectionDrawCalls": 0,
+        "reflectionTriangles": 0,
         "reflectionBytes": 527424,
         "environmentBytes": 0,
         "hdrBytes": 6797792,
@@ -178,6 +201,18 @@
         "temporalSamples": 8,
         "gpuSkins": 0,
         "paletteBytes": 0
+      },
+      "mirror": {
+        "captures": 1,
+        "reuses": 7,
+        "triangles": 116055,
+        "draws": 53
+      },
+      "ultraMirror": {
+        "captures": 1,
+        "reuses": 7,
+        "triangles": 116055,
+        "draws": 53
       },
       "initial": {
         "cells": 35200,

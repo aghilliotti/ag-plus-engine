@@ -48,7 +48,7 @@ if ($("premiere")) {
     takes = [...hero.querySelectorAll(".takes button")];
   const dialog = $("screening"),
     movie = $("show");
-  const tide = $("tideClip"),
+  const clip = $("heroClip"),
     storm = $("storm").querySelector("video"),
     stormControl = $("stormMotion"),
     reduced = matchMedia("(prefers-reduced-motion: reduce)"),
@@ -60,31 +60,28 @@ if ($("premiere")) {
     focused = document.hasFocus(),
     stormRequested = null,
     unavailable = false,
-    loop = 0,
-    clock = 0,
-    prev = 0;
+    film = "summit.mp4";
   for (const [i, button] of takes.entries())
     button.onclick = () => {
       if (button.getAttribute("aria-pressed") === "true") return;
       for (const item of takes)
         item.setAttribute("aria-pressed", String(item === button));
       const { still, name, alt, intro, href, action } = button.dataset;
-      const art = still === "eden-key.webp";
       back.src = still;
       back.alt = alt;
-      $("source").textContent = art
-        ? "EDEN  /  AI key art"
-        : "EDEN  /  In-engine capture";
+      $("source").textContent = (still === "summit.jpg" ? "Summit" : "EDEN") + "  /  In-engine capture";
+      film = still === "summit.jpg" ? "summit.mp4" : still === "tide.jpg" ? "tide.mp4" : null;
+      unavailable = false;
+      clip.pause();
+      clip.classList.remove("ready");
       $("sceneIndex").firstChild.nodeValue =
         String(i + 1).padStart(2, "0") + " ";
       $("sceneTitle").textContent = name;
       $("sceneIntro").textContent = intro;
       $("scenePlay").href = href;
       $("scenePlay").querySelector("span").textContent = action;
-      hero.classList.toggle("capture", !art);
       hero.classList.toggle("grove", still === "eden.jpg");
-      hero.classList.toggle("tide", still === "tide.jpg");
-      ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      hero.classList.toggle("motion-shot", !!film);
       sync();
     };
   $("trailer").onclick = () => {
@@ -101,66 +98,7 @@ if ($("premiere")) {
   dialog.onclick = (e) => {
     if (e.target === dialog) dialog.close();
   };
-  const motion = $("motion"),
-    canvas = $("motes"),
-    ctx = canvas.getContext("2d");
-  function resize() {
-    canvas.width = Math.min(1700, hero.clientWidth);
-    canvas.height = hero.clientHeight;
-  }
-  new ResizeObserver(resize).observe(hero);
-  const dust = Array.from({ length: 150 }, () => [
-    Math.random(),
-    Math.random(),
-    Math.random(),
-    Math.random() * 6.28,
-  ]);
-  function render(t) {
-    loop = 0;
-    if (
-      !hero.classList.contains("playing") ||
-      hero.classList.contains("capture")
-    )
-      return;
-    const dt = Math.min(60, t - prev);
-    prev = t;
-    clock += dt * 0.001;
-    const w = canvas.width,
-      h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.globalCompositeOperation = "lighter";
-    const sun = ctx.createRadialGradient(
-      0.756 * w,
-      0.145 * h,
-      0,
-      0.756 * w,
-      0.145 * h,
-      w * 0.26,
-    );
-    sun.addColorStop(
-      0,
-      "rgba(255,209,140," + (0.135 + 0.055 * Math.sin(clock * 0.83)) + ")",
-    );
-    sun.addColorStop(1, "rgba(255,198,80,0)");
-    ctx.fillStyle = sun;
-    ctx.fillRect(0, 0, w, h);
-    ctx.shadowColor = "#ffd98e";
-    ctx.shadowBlur = 7;
-    for (const [a, b, c, d] of dust) {
-      const x =
-          ((a + 0.006 * clock * c) % 1) * w + 12 * Math.sin(d + clock * 0.4),
-        y = ((b + 1 - ((clock * (0.01 + c * 0.023)) % 1)) % 1) * h;
-      ctx.fillStyle =
-        "rgba(255,221,146," +
-        (0.08 + c * 0.5 * (0.5 + 0.5 * Math.sin(clock * 1.2 + d))) +
-        ")";
-      ctx.beginPath();
-      ctx.arc(x, y, 0.3 + c * c * 1.55, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    loop = requestAnimationFrame(render);
-  }
-
+  const motion = $("motion");
   // A single playback decision prevents overlapping clips at section boundaries.
   // Keep the still visible until the first video frame actually plays.
   function sync() {
@@ -172,14 +110,14 @@ if ($("premiere")) {
       !["slow-2g", "2g", "3g"].includes(connection?.effectiveType);
     const playStorm =
       active && stormVisible && (stormRequested ?? (automatic && running));
-    const onTide = hero.classList.contains("tide");
+    const hasClip = !!film;
     const capable =
-      automatic && !unavailable && !!tide.canPlayType("video/mp4");
+      automatic && !unavailable && !!clip.canPlayType("video/mp4");
     const animate = active && visible && running && !playStorm;
-    const playTide = animate && onTide && capable;
-    if (!playTide) tide.pause();
+    const playClip = animate && hasClip && capable;
+    if (!playClip) clip.pause();
     if (!playStorm) storm.pause();
-    if (!onTide || !capable) tide.classList.remove("ready");
+    if (!hasClip || !capable) clip.classList.remove("ready");
     if (playStorm && storm.paused)
       storm.play().catch((error) => {
         if (error.name !== "AbortError") {
@@ -188,23 +126,17 @@ if ($("premiere")) {
           sync();
         }
       });
-    if (playTide && tide.paused) {
-      if (!tide.hasAttribute("src")) tide.src = "tide.mp4";
-      tide.play().catch((error) => {
+    if (playClip && clip.paused) {
+      if (clip.getAttribute("src") !== film) clip.src = film;
+      clip.play().catch((error) => {
         if (error.name !== "AbortError") {
           unavailable = true;
           sync();
         }
       });
     }
-    hero.classList.toggle("playing", animate && !onTide);
-    if (animate && !hero.classList.contains("capture") && ctx) {
-      if (!loop) loop = requestAnimationFrame(render);
-    } else if (loop) {
-      cancelAnimationFrame(loop);
-      loop = 0;
-    }
-    motion.hidden = reduced.matches || (onTide && !capable);
+    hero.classList.toggle("playing", animate && !hasClip);
+    motion.hidden = reduced.matches || (hasClip && !capable);
     motion
       .querySelector("path")
       .setAttribute(
@@ -216,10 +148,10 @@ if ($("premiere")) {
       running ? "Pause atmosphere" : "Play atmosphere",
     );
   }
-  tide.onplaying = () => {
-    if (!tide.paused) tide.classList.add("ready");
+  clip.onplaying = () => {
+    if (!clip.paused) clip.classList.add("ready");
   };
-  tide.onerror = () => {
+  clip.onerror = () => {
     unavailable = true;
     sync();
   };
@@ -606,7 +538,7 @@ if (reveal) {
   };
   const pairs = {
     light: { ...lux, caption: caption.textContent },
-    lux: { ...lux, caption: "Compare the two opening shots. In 10.7 the wider view takes in the marble floor, stained glass and three faceted jewels." },
+    lux: { ...lux, caption: "Compare the two opening shots. In 10.8 the wider view takes in the marble floor, stained glass and three faceted jewels." },
     beacon: {
       title: "Beacon", alt: "A chain of landing pads crossing a sunset bay",
       caption: "Watch the landing pads and the coastal cliffs appear in the water. The game draws the reflected view from below the waves.",
@@ -631,9 +563,9 @@ if (reveal) {
     title.textContent = pair.title;
     caption.textContent = pair.caption;
     left.textContent = light ? "Direct" : "10.6";
-    right.textContent = light ? "Full lighting" : "10.7";
+    right.textContent = light ? "Full lighting" : "10.8";
     current.src = name + ".jpg";
-    current.alt = pair.alt + " in AG+ 10.7";
+    current.alt = pair.alt + " in AG+ 10.8";
     base.src = light ? "lux-direct.jpg" : name + "-106.jpg";
     base.alt = light ? "The vault in direct light" : pair.alt + " in AG+ 10.6";
     launch.href = pair.href;

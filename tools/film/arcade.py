@@ -57,4 +57,19 @@ with sync_playwright() as p:
         print(scenes[i]["title"],"opened and unloaded",flush=True)
     assert not errors,errors
     print("Arcade works offline at three widths.",launcher.stat().st_size,"bytes",flush=True)
+    # No WebGL on the device. Summit must offer the bundled CPU game offline.
+    page.add_init_script("""const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(t,...a){
+        return t==="webgl2" ? null : get.call(this,t,...a)
+      }""")
+    page.reload()
+    page.locator("#play").tap()
+    embedded = page.frame_locator("iframe")
+    embedded.get_by_role("link",name="Play LUX",exact=True).tap()
+    page.locator('iframe[title="LUX"]').wait_for()
+    embedded.locator("#status[hidden]").wait_for(state="attached")
+    assert "CPU" in embedded.locator("#compare").inner_text()
+    page.locator("#back").tap()
+    assert not errors and page.locator("nav").is_visible(),errors
+    print("Summit switched to the bundled CPU game without a network request",flush=True)
     b.close()

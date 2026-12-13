@@ -233,7 +233,7 @@ void main(){
 }`;
 export function createView(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false });
-  if (!gl) throw Error("WebGL 2 is required");
+  if (!gl) throw new DOMException("Summit requires WebGL 2.", "NotSupportedError");
   function pipeline(v, f) {
     const p = gl.createProgram();
     for (const [type, source] of [

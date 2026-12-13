@@ -82,6 +82,7 @@ function openGame(){
   $("#now").textContent=g.title;
   frame=document.createElement("iframe");
   frame.title=g.title;
+  frame.setAttribute("data-arcade","");
   frame.allow="fullscreen; gamepad; autoplay";
   frame.srcdoc=g.html;
   frame.onload=()=>frame?.focus();
@@ -90,7 +91,13 @@ function openGame(){
 $("#play").onclick=openGame;
 $("#back").onclick=closeGame;
 window.addEventListener("message",e=>{
-  if(frame && e.source===frame.contentWindow && e.data==="return-to-arcade")closeGame();
+  if(!frame || e.source!==frame.contentWindow)return;
+  if(e.data==="return-to-arcade")closeGame();
+  else if(e.data==="play-lux" && games[selected].title==="Summit"){
+    closeGame();
+    select(games.findIndex(game=>game.title==="LUX"));
+    openGame();
+  }
 });
 window.addEventListener("keydown",e=>{
   if(frame || !["ArrowLeft","ArrowRight"].includes(e.key))return;

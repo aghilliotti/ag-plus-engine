@@ -1,5 +1,33 @@
 # AG+ Engine | Release reviews
 
+## Native SDK 10.8 · December 12, 2026
+
+[Play the five-game arcade](https://ag-plus-engine.aghilliotti.chatgpt.site/AG-Plus-Arcade.html) · [Run the device comparison](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#mirror-device) · [Read the flight and weather guide](docs/alpine.md)
+
+### The reflected scene
+
+WebGL 2 and WebGPU now test the mirror’s own view before submitting instances. Both can reuse the last capture when the camera, geometry, lighting and targets are unchanged. LUX enables the option to keep accumulating temporal samples while paused.
+
+| LUX opening, eight stationary samples | WebGL 2 at 512 × 288 | WebGPU at 328 × 536 |
+| --- | ---: | ---: |
+| 10.7 reflected triangles per capture | 132,839 | 132,839 |
+| 10.8 reflected triangles on the first capture | 114,051 | 116,055 |
+| 10.8 captures reused after the first | 7 | 7 |
+| 10.8 total reflected triangles over eight samples | 114,051 | 116,055 |
+
+The [10.7 run](https://github.com/aghilliotti/ag-plus-engine/blob/4f35d145e9dd97b51952556a0a23f2d3da0bab04/benchmarks/lux-check.json) recorded a single frame at the end of accumulation. The [current run](benchmarks/lux-check.json) counts work over the full sequence. A repeated capture keeps its allocated targets. The main camera still renders every sample. Moving cameras and changing scenes require new captures.
+
+A [separate stress scene](benchmarks/reflection-load.json) puts most of its instances outside the reflected view. Both backends reduced the initial mirror submission from 6,168 triangles to 12. All six RGBA images on each backend matched the 10.7 reference, including the two cache hits. This is a geometry count for a deliberately sparse view.
+
+### Timing and tradeoffs
+
+- [Meridian](benchmarks/meridian-current.json) checks complete images across 864 timed frames. Moving-camera samples took 50.86 ms for AG+, 52.75 ms for Three.js batches and 50.10 ms for separate Three.js meshes. The fixed view took 5.69, 5.59 and 5.99 ms respectively. These figures include a synchronous readback. AG+ did not lead both cases.
+- [EDEN visibility](benchmarks/tide-cull.json) matched all 13 reference images when changing visibility code alone. Across nine Tidefall views, it submitted 64.4% fewer triangles than full-scene drawing.
+- [EDEN draw time](benchmarks/tide-balanced.json) compares the full weather build with commit 66ea3b5 using 32 pairs at 320 × 180. The grove slowed from 81.35 ms to 91.05 ms. Flight went from 68.75 ms to 72.65 ms and its resampled interval includes a tie. The builds produce different images. This test cannot isolate the cost of a single feature.
+- [Picking](benchmarks/pick-series.json) compares first-hit records on four scenes with 10.7. [The simulation suite](benchmarks/adventure-stress.json) covers 100,000 cases in Studio Play.
+
+These browser checks used Chromium software graphics. Phone-sized viewports cover layout and input. They cannot establish physical device frame rates, sustained thermals or a general ranking against other engines.
+
 ## Native SDK 10.7 · December 12, 2026
 
 [Play LUX Ultra](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?quality=ultra) · [Compare the captures](https://ag-plus-engine.aghilliotti.chatgpt.site/#lux) · [Read the rendering guide](docs/reflections.md)
@@ -12,14 +40,14 @@ LUX uses the mirror under a moving stained-glass window. Ultra raises the sun sh
 
 ### What it costs
 
-[The vault run](benchmarks/lux-check.json) submits another 132,839 triangles for each reflection. On the 512 × 288 WebGL 2 test the mirror targets grew from 995,328 bytes to 3,981,312 bytes. On the 328 × 536 WebGPU test they grew from 527,424 to 4,746,816 bytes. These are allocations for the mirror alone. The two viewport sizes exercise different quality defaults. Neither measures sustained performance on a phone.
+[The vault run](https://github.com/aghilliotti/ag-plus-engine/blob/4f35d145e9dd97b51952556a0a23f2d3da0bab04/benchmarks/lux-check.json) submits another 132,839 triangles for each reflection. On the 512 × 288 WebGL 2 test the mirror targets grew from 995,328 bytes to 3,981,312 bytes. On the 328 × 536 WebGPU test they grew from 527,424 to 4,746,816 bytes. These are allocations for the mirror alone. The two viewport sizes exercise different quality defaults. Neither measures sustained performance on a phone.
 
 The new effects are opt-in. A single horizontal plane cannot handle curved mirrors, intersecting water levels or recursive reflections. The CPU fallback draws the same puzzle with simplified materials. The browser runs used Chromium software graphics. All three paths solved the puzzle. The release also passed 18 browser suites, an offline package install with strict TypeScript and [100,000 headless adventure cases](benchmarks/adventure-stress.json).
 
 ### Other measurements
 
-- [Picking](benchmarks/pick-series.json) matched the 10.6 hit records. First picks on the dense mesh took 36.90 ms against 34.27 ms. Warm batches took 5.62 ms against 5.50 ms. The picking code is unchanged.
-- [Meridian](benchmarks/meridian-current.json) ran separately after a graphics capture overlapped an earlier timing run. Moving views took 82.24 ms for AG+, 82.77 ms for batched Three.js and 86.84 ms for individual Three.js meshes. Fixed views took 8.10, 8.31 and 8.69 ms respectively. All 864 measured frames matched. These times include pixel readback on SwiftShader and cover the landscape renderer only.
+- [Picking](https://github.com/aghilliotti/ag-plus-engine/blob/4f35d145e9dd97b51952556a0a23f2d3da0bab04/benchmarks/pick-series.json) matched the 10.6 hit records. First picks on the dense mesh took 36.90 ms against 34.27 ms. Warm batches took 5.62 ms against 5.50 ms. The picking code is unchanged.
+- [Meridian](https://github.com/aghilliotti/ag-plus-engine/blob/4f35d145e9dd97b51952556a0a23f2d3da0bab04/benchmarks/meridian-current.json) ran separately after a graphics capture overlapped an earlier timing run. Moving views took 82.24 ms for AG+, 82.77 ms for batched Three.js and 86.84 ms for individual Three.js meshes. Fixed views took 8.10, 8.31 and 8.69 ms respectively. All 864 measured frames matched. These times include pixel readback on SwiftShader and cover the landscape renderer only.
 
 ## Native SDK 10.6 · December 12, 2026
 
