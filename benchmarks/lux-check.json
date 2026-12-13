@@ -2,7 +2,7 @@
   "browser": "158.0.8127.0",
   "renderer": "Chromium SwiftShader and JavaScript CPU",
   "sha256": {
-    "ag-native.js": "555bcef94dedcb7f0fcbcfcdd66781eef6d4860aa83b147ebf7088f87bea9b3b",
+    "ag-native.js": "d2114fa47072e2f6a75beb467605e3a5015085db099cf49c4cb60bdec25ac4ee",
     "ag-software.js": "ec9d254d334e9c27b6dd8d2d6f515c72526303e605d9bbba08acc2b321ca984b",
     "examples/Lux.html": "2c2f33df3ada3bd86654ad1ac76a64618e06238a3fed3157a5c551620e40a9bd",
     "examples/lux.js": "fcce9269660ee7037e7104578874ff9901c6dad417020ce928deeb62498596d4",

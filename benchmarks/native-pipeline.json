@@ -1,7 +1,7 @@
 {
   "method": "Offline Chromium, SwiftShader Vulkan and WebGL 2. Work counters and pixels only. No hardware timings.",
   "sha256": {
-    "dist/ag-native.js": "555bcef94dedcb7f0fcbcfcdd66781eef6d4860aa83b147ebf7088f87bea9b3b",
+    "dist/ag-native.js": "d2114fa47072e2f6a75beb467605e3a5015085db099cf49c4cb60bdec25ac4ee",
     "tools/native.mjs": "dccab54e67a052fa189d489077b3c1223a8a29ce02a567df5fc9a24e730991a5",
     "benchmarks/native-pipeline.py": "11efd3144c7d69abd1e853fad74dc4408714535a9b984fbf9385b2e263ada615"
   },
@@ -499,7 +499,7 @@
       },
       "visible": 10000,
       "glVisible": 10000,
-      "hash": 1644661707,
+      "hash": 3237621852,
       "nonblank": 96942
     },
     "paused": true,

@@ -1,3 +1,4 @@
+import "../tools/check-release.mjs";
 import { execFileSync } from "node:child_process";
 import { packArcade } from "../tools/pack-arcade.mjs";
 import { verifyCaptures } from "./captures.mjs";

@@ -1,7 +1,7 @@
 {
   "scope": "Submitted work, no timing. Chromium software graphics.",
   "baseline": "4f35d145e9dd97b51952556a0a23f2d3da0bab04",
-  "candidate": "555bcef94dedcb7f0fcbcfcdd66781eef6d4860aa83b147ebf7088f87bea9b3b",
+  "candidate": "d2114fa47072e2f6a75beb467605e3a5015085db099cf49c4cb60bdec25ac4ee",
   "backends": {
     "WebGL2": {
       "previous": [

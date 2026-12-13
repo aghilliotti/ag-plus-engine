@@ -1,6 +1,6 @@
 # AG+ public site
 
-Run `npm ci`, `npm run build` and `npm run site`. Serve dist/site on localhost or HTTPS. The site generator uses the checked-in benchmark JSON and the built engine demos. For a new checkout it downloads the media files from the public site. For a fully local build pass `node web/assemble.mjs dist/site /absolute/path/to/media`. Check [the media manifest](media.json) for the exact filenames and checksums. Use [the capture tools](../tools/film/README.md) for the city and Meridian camera routes.
+Run `npm ci`, `npm run build`, `node tools/check-release.mjs` and `npm run site`. The release check compares the checked-in browser scripts and standalone games with the build before serving or packing them. Serve dist/site on localhost or HTTPS. The site generator uses the checked-in benchmark JSON and the built engine demos. For a new checkout it downloads the media files from the public site. For a fully local build pass `node web/assemble.mjs dist/site /absolute/path/to/media`. Check [the media manifest](media.json) for the exact filenames and checksums. Use [the capture tools](../tools/film/README.md) for the city and Meridian camera routes.
 
 The first two views are Summit and Tidefall. Both use eight-second, 960 × 540 clips captured directly from the games. The remaining three gallery frames come from EDEN. The EDEN trailer loads on request. Copy dist/eden-score.mp4 as eden.mp4 after following the [film instructions](../eden/README.md). The gallery and trailer make no claim about device performance.
 
@@ -27,7 +27,7 @@ Run `python benchmarks/native-renderer.py` after building both scripts. Copy dis
 
 Use Chromium with WebGPU and software Vulkan enabled for `python benchmarks/native-pipeline.py`. After verification, copy dist/native-pipeline.json into benchmarks. Run both renderer selections and confirm that JSON exports identify the requested backend. WebGL 2 falls back to a separately labeled CPU-only test when graphics are disabled. An unavailable WebGPU adapter returns a message.
 
-For the mirror comparison, retrieve the published baseline with `git show 4f35d14:ag-native.js > /tmp/ag-native-10.7.js` and run `python benchmarks/reflection-load.py /tmp/ag-native-10.7.js`. Check all six frame hashes on both backends before copying dist/reflection-load.json to benchmarks/.
+Run `python benchmarks/mirror-device.py` to exercise cancellation, a hidden page and both local JSON exports. For the mirror comparison, retrieve the published baseline with `git show 4f35d14:ag-native.js > /tmp/ag-native-10.7.js` and run `python benchmarks/reflection-load.py /tmp/ag-native-10.7.js`. Check all six frame hashes on both backends before copying dist/reflection-load.json to benchmarks/.
 
 For LUX, run `python benchmarks/lux.py`, inspect all three runs and copy dist/lux-check.json to benchmarks/. Run `python tools/film/lux.py` to capture the paused Ultra camera with direct and full lighting. Keep the archived lux-106.jpg, beacon-106.jpg and iris-106.jpg files from the 10.6 site in the media folder. Their SHA-256 digests match the original 10.6 manifest. Review dist/lux.jpg and dist/lux-direct.jpg together. Copy both to the media folder with the other approved captures. Check the slider, the hosted game and the standalone Lux-offline.html export.
 
