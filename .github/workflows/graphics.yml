@@ -1,0 +1,57 @@
+name: Native graphics
+on:
+  push:
+    branches: [engine/alpine-weather]
+permissions:
+  contents: read
+concurrency:
+  group: alpine-graphics-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  graphics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the browser and build the unmodified dependency lock
+        run: |
+          npm ci --no-audit --no-fund
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python -c "from playwright.sync_api import sync_playwright as pw; p=pw().start(); print('CHROME='+p.chromium.executable_path);p.stop()" >> "$GITHUB_ENV"
+          npm run build
+          cp dist/ag-*.js ./
+      - name: Pixel tests on both backends
+        run: node --test test/reflection.test.js
+      - name: Engine tests and portable SDK
+        run: |
+          node --test --test-concurrency=2
+          node tools/pack-native.mjs dist
+          node benchmarks/native-install.mjs dist/*.tgz
+      - name: Play the release scenes
+        run: |
+          python benchmarks/lux.py
+          python benchmarks/iris-native.py
+          python benchmarks/beacon-native.py
+          python eden/verify.py
+          python eden/recovery.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graphics-candidate
+          path: |
+            dist/*.tgz
+            dist/*-check.json
+            dist/Summit.html
+            dist/Eden.html
+            dist/ag-*.js
+            dist/alpine*.png
+          retention-days: 7
