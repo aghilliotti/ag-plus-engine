@@ -1530,7 +1530,8 @@ html {
 #rigidInfo { font-size: 1rem; line-height: 1.6; }
 #rigidResult td:first-child { text-align: left; }
 
-#lux, #lighting { scroll-margin-top: 5rem }
+#lux, #lighting, #lux-timing { scroll-margin-top: 5rem }
+#lighting h3 { margin-top: 2.5rem; }
 #lux p { max-width: 65ch; line-height: 1.6; font-size: clamp(1rem, 1.45vw, 1.35rem); color: var(--muted) }
 .vault-frame {
   --cut: 33%;

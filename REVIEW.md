@@ -19,6 +19,19 @@ The [10.7 run](https://github.com/aghilliotti/ag-plus-engine/blob/4f35d145e9dd97
 
 A [separate stress scene](benchmarks/reflection-load.json) puts most of its instances outside the reflected view. Both backends reduced the initial mirror submission from 6,168 triangles to 12. All six RGBA images on each backend matched the 10.7 reference, including the two cache hits. This is a geometry count for a deliberately sparse view.
 
+### Timing mirror reuse in LUX
+
+[Replay the timing test](benchmarks/lux-reuse.py) · [Inspect every sample](benchmarks/lux-reuse.json) · [View the results](https://ag-plus-engine.aghilliotti.chatgpt.site/benchmarks.html#lux-timing)
+
+At 384 × 240 with standard desktop quality, each trial sums the time for eight draws and full pixel readbacks. Each mode ran four times in alternating pairs. The first draw, including driver setup during the draw, is included. Loading the page, waiting between frames and checking hashes are excluded. All corresponding sample images matched exactly within each backend.
+
+| Backend | Redraw median | Reuse median | Reduction | Earlier exploratory run |
+| --- | ---: | ---: | ---: | ---: |
+| WebGL 2 | 4.65 s | 3.25 s | 30.2% | 21.3% |
+| WebGPU | 5.96 s | 4.77 s | 20.0% | 18.3% |
+
+This isolates one setting in 10.8. The earlier exploratory run used the same trial order and workload. Timing varied between runs. These software rendering times apply to a stationary view while antialiasing settles. A moving camera requires fresh captures.
+
 ### Timing and tradeoffs
 
 - [Meridian](benchmarks/meridian-current.json) checks complete images across 864 timed frames. The median of the six moving-camera trial means was 50.74 ms for AG+, 53.24 ms for Three.js batches and 53.29 ms for separate Three.js meshes. The fixed view took 5.70, 5.89 and 5.92 ms respectively. AG+ won four of six moving trials against each configuration. These figures include a synchronous readback. In an [earlier run with the same Meridian scene](https://github.com/aghilliotti/ag-plus-engine/blob/d4c002db8bc7c488c6252f44cbf54beeb86baa3d/benchmarks/meridian-current.json), separate meshes led the moving trial medians and batches led the fixed view. The order can change across runs.

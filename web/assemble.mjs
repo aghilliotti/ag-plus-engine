@@ -69,6 +69,7 @@ writeFileSync(join(dir,"Lux-offline.html"),offline);
 
 for (const name of [
   "lux-check.json",
+  "lux-reuse.json",
   "reflection-load.json",
   "mirror-device.js",
   "device-lab.js",
@@ -103,7 +104,7 @@ for (const name of [
 ])
   out("benchmarks/" + name, name);
 // Source fingerprints keep the public data tied to the SDK build.
-for (const report of ["lux-check", "native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world", "rigid-islands", "rigid-series"]) {
+for (const report of ["lux-check", "lux-reuse", "native-check", "native-pipeline", "native-renderer", "meridian-current", "graph", "graph-series", "native-quality", "native-detail", "rigid-world", "rigid-islands", "rigid-series"]) {
   const sample = JSON.parse(read("benchmarks/" + report + ".json"));
   for (const [source, hash] of Object.entries(sample.sha256)) {
     // The standalone Three test page is built only by npm run compare3d.

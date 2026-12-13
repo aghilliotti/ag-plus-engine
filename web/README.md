@@ -23,6 +23,8 @@ For a Manta change run `OUT=dist python tools/film/manta.py` and copy dist/manta
 
 ## Refresh the benchmark page
 
+Run `python benchmarks/lux-reuse.py` to replay the stationary LUX opening in both renderers. The script times eight draws with blocking readback per trial, hashing pixels afterward. It tests both orders twice and checks that every corresponding frame matches within each backend. Review the per-frame times and copy `dist/lux-reuse.json` to `benchmarks/`. The site checks the source fingerprints, trial order and frame hashes before displaying the medians.
+
 Run `python benchmarks/native-renderer.py` after building both scripts. Copy dist/native-renderer.json into benchmarks after checking the four CPU and GPU poses, including the first draw. The on-device comparison uses a related continuous animation and reports frame intervals separately from upload bytes. Update the prose in web/pages.mjs and REVIEW.md when the results change.
 
 Use Chromium with WebGPU and software Vulkan enabled for `python benchmarks/native-pipeline.py`. After verification, copy dist/native-pipeline.json into benchmarks. Run both renderer selections and confirm that JSON exports identify the requested backend. WebGL 2 falls back to a separately labeled CPU-only test when graphics are disabled. An unavailable WebGPU adapter returns a message.

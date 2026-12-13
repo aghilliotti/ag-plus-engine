@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 const {runs: luxRuns} = JSON.parse(readFileSync("benchmarks/lux-check.json"));
+const reuseTest = JSON.parse(readFileSync("benchmarks/lux-reuse.json"));
 const mirrorTest = JSON.parse(readFileSync("benchmarks/reflection-load.json"));
 const mirrorRuns = Object.values(mirrorTest.backends);
 for (const { previous, current } of mirrorRuns) {
@@ -42,6 +43,27 @@ const rigid = JSON.parse(readFileSync("benchmarks/rigid-world.json"));
 const addRows=(rows,read)=>rows.reduce((n,row)=>n+read(row),0);
 const triangles=k=>addRows(detail.captures,row=>row[k].triangles);
 const savings=(a,b)=>(100*(1-b/a)).toFixed(1)+"%";
+// Derive the table from the samples. Reject missing trials and changed images.
+const reuseRows = [["webgl2", "WebGL 2"], ["webgpu", "WebGPU"]].map(([api, name]) => {
+  const {trials} = reuseTest.backends[api];
+  const order = [false, true, true, false, false, true, true, false];
+  if (trials.length !== order.length || reuseTest.viewport.join("x") !== "384x240")
+    throw Error("Check the LUX timing setup");
+  const totals = trials.map(({reuse,frames}, i) => {
+    if (reuse !== order[i] || frames.length !== 8 ||
+        frames.some((f, j) => !Number.isFinite(f.ms) || f.ms <= 0 || f.bytes !== 384*240*4 ||
+          f.reused !== (reuse && j > 0) || !/^[a-f0-9]{64}$/.test(f.sha256) ||
+          f.sha256 !== trials[0].frames[j].sha256))
+      throw Error("Check LUX timing and sample hashes for " + api);
+    return frames.reduce((sum, f) => sum + f.ms, 0);
+  });
+  const [redraw, reuse] = [false, true].map(mode => {
+    const sorted = totals.filter((_, i) => mode === order[i]).sort((a,b) => a-b);
+    return (sorted[1] + sorted[2])/2;
+  });
+  const seconds = ms => (ms/1000).toFixed(2) + " s";
+  return `<tr><th scope="row">${name}</th><td>${seconds(redraw)}</td><td>${seconds(reuse)}</td><td>${savings(redraw,reuse)}</td></tr>`;
+}).join("");
 const edge=k=>addRows(quality.edges,row=>row[k]);
 const number=(n)=>n.toLocaleString("en-US");
 const graphRows = Object.entries(graph.scenarios)
@@ -332,6 +354,11 @@ if (m.captures !== 1 || m.reuses !== 7 || !r.ultra.reflectionReused || r.ultra.r
 return `<tr><th scope="row">${api}<br>${res}</th><td>${number(r.ultra.reflectionBytes)}</td><td>${number(m.triangles)}</td><td>${r.ultra.reflectionDrawCalls}</td><td>${m.reuses} / 8</td></tr>`;
 }).join("")}</tbody></table>
 <p>Ultra uses a full-resolution mirror, 4,096 × 4,096 sun shadows and 32 atmospheric samples per ray. Chromium used software graphics in both runs. The portrait viewport simulates a phone layout.</p>
+<h3 id="lux-timing">How much time did reuse save?</h3>
+<p>We replayed the same eight samples at standard desktop quality, with reuse off and on. Each number is the median total for four runs at 384 × 240. Every corresponding frame matched pixel for pixel within each renderer.</p>
+<table class="times native-times" aria-label="Median time to draw and read back eight LUX frames"><thead><tr><th>Renderer</th><th>Redraw</th><th>Reuse</th><th>Time saved</th></tr></thead><tbody>${reuseRows}</tbody></table>
+<p>Chromium used SwiftShader. We timed each draw through the full pixel readback, including the first capture. Page setup, waiting between frames and image hashing are excluded. These timings cover a stationary camera. A moving camera needs fresh reflections.</p>
+<div class="buttons"><a class="button glass" href="lux-reuse.json">Timings and hashes</a><a class="button glass" href="${github}/blob/main/benchmarks/lux-reuse.py">Test code</a></div>
 <h3>Off-camera objects</h3>
 <p>In a separate stress test, most objects sat underwater or outside the mirror’s field of view. The first capture went from ${number(mirrorRuns[0].previous[0].triangles)} reflected triangles in 10.7 to ${number(mirrorRuns[0].current[0].triangles)} in 10.8. The full image matched 10.7 pixel for pixel in all six frames on each backend. This measures submitted geometry. Use the device test below for frame intervals.</p>
 <p>LUX builds its indirect lighting grid from ${number(vaultGL.initial.triangles)} triangles. Light spreads through ${number(vaultGL.initial.cells)} cells over ${vaultGL.initial.iterations} iterations. Each change uploads ${number(vaultGL.initial.bytes)} bytes. The CPU fallback draws ${number(vaultCPU.standard.triangles)} triangles with simpler materials and no mirror. All three paths completed the puzzle.</p>
