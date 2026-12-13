@@ -4,6 +4,7 @@ export {
   type Stage,
   type StageOptions,
   type HDROptions,
+  type PlanarReflection,
   type StageStats,
   type Camera,
 } from "./stage.js";

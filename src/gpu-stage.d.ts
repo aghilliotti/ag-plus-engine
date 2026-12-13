@@ -26,6 +26,10 @@ export interface GPUStageStats {
   environmentBytes: number;
   hdrBytes: number;
   shadowBytes: number;
+  reflectionDrawCalls: number;
+  reflectionTriangles: number;
+  /** Color and depth allocation for the reflected view. */
+  reflectionBytes: number;
   shadowDrawCalls: number;
   shadowTriangles: number;
   postDrawCalls: number;

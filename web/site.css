@@ -1591,3 +1591,25 @@ html {
   font-size: clamp(.74rem, 1.3vw, 1rem);
 }
 .split-labels span { padding: .45em .86em; background: #0d0d15cc; border-radius: 5px }
+.capture-choice {
+  display: inline-flex;
+  padding: 4px;
+  background: #ffffff08;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  margin: 1.4rem 0 .85rem;
+}
+.capture-choice button {
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 clamp(.65rem, 2vw, 1.75rem);
+  font-size: clamp(.82rem, 2.8vw, 1rem);
+  color: var(--muted);
+  border-radius: 999px;
+}
+.capture-choice button:hover { color: white; }
+.capture-choice [aria-pressed="true"] { color: #221a0c; background: #fff6de; }
+#capture-actions.single a:not(:first-child) { display: none; }
+@media (max-width: 360px) {
+  .capture-choice button { padding: 0 .45rem; }
+}

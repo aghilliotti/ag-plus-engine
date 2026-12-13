@@ -1,5 +1,26 @@
 # AG+ Engine | Release reviews
 
+## Native SDK 10.7 · December 12, 2026
+
+[Play LUX Ultra](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?quality=ultra) · [Compare the captures](https://ag-plus-engine.aghilliotti.chatgpt.site/#lux) · [Read the rendering guide](docs/reflections.md)
+
+### What changed
+
+Both native renderers now draw a second view for polished floors and water. The [pixel test](test/reflection.test.js) places a bright object outside the main view, changes its color, moves it away and checks the pixels in the mirror. It also exercises clipping, alpha blending, shadows, atmospheric lighting and history after a resize.
+
+LUX uses the mirror under a moving stained-glass window. Ultra raises the sun shadow map to 4096 × 4096, the atmosphere to 32 steps and the reflection to full drawing-buffer resolution. Beacon reflects platforms and the coastline. Iris adds moving rings, surface detail and a brighter core. The comparison gallery pairs two lighting configurations at one camera position. The separate 10.6 and 10.7 views show the starting shots from each release. The LUX camera changed between releases.
+
+### What it costs
+
+[The vault run](benchmarks/lux-check.json) submits another 132,839 triangles for each reflection. On the 512 × 288 WebGL 2 test the mirror targets grew from 995,328 bytes to 3,981,312 bytes. On the 328 × 536 WebGPU test they grew from 527,424 to 4,746,816 bytes. These are allocations for the mirror alone. The two viewport sizes exercise different quality defaults. Neither measures sustained performance on a phone.
+
+The new effects are opt-in. A single horizontal plane cannot handle curved mirrors, intersecting water levels or recursive reflections. The CPU fallback draws the same puzzle with simplified materials. The browser runs used Chromium software graphics. All three paths solved the puzzle. The release also passed 18 browser suites, an offline package install with strict TypeScript and [100,000 headless adventure cases](benchmarks/adventure-stress.json).
+
+### Other measurements
+
+- [Picking](benchmarks/pick-series.json) matched the 10.6 hit records. First picks on the dense mesh took 36.90 ms against 34.27 ms. Warm batches took 5.62 ms against 5.50 ms. The picking code is unchanged.
+- [Meridian](benchmarks/meridian-current.json) ran separately after a graphics capture overlapped an earlier timing run. Moving views took 82.24 ms for AG+, 82.77 ms for batched Three.js and 86.84 ms for individual Three.js meshes. Fixed views took 8.10, 8.31 and 8.69 ms respectively. All 864 measured frames matched. These times include pixel readback on SwiftShader and cover the landscape renderer only.
+
 ## Native SDK 10.6 · December 12, 2026
 
 **Release decision** Ready for public evaluation. The largest gain is in active contacts. The largest remaining uncertainty is how much GPU time the new lighting consumes on physical phones.
@@ -8,30 +29,30 @@
 
 [Play LUX](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html) or [compare the two captures](https://ag-plus-engine.aghilliotti.chatgpt.site/#lux). The native stages can now integrate sunlight through a layer of air using the sun shadow map. They also sample a 3D field of diffuse indirect light. The two effects can be enabled separately. [Beacon](https://ag-plus-engine.aghilliotti.chatgpt.site/Beacon.html) applies them to an existing platformer. See the [SDK guide](docs/illumination.md) for usage, tradeoffs and limits.
 
-The [pixel tests](test/illumination-render.test.js) move a roof into and out of the sun and switch the indirect light from red to blue. They check WebGL 2 and WebGPU with temporal antialiasing enabled and disabled. The [playable test](benchmarks/lux-check.json) solves the vault in five turns, resets it and switches the lights on both renderers. It covers touch input on a simulated portrait screen and keyboard controls in landscape.
+The [pixel tests](test/illumination-render.test.js) move a roof into and out of the sun and switch the indirect light from red to blue. They check WebGL 2 and WebGPU with temporal antialiasing enabled and disabled. The [playable test](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/lux-check.json) solves the vault in five turns, resets it and switches the lights on both renderers. It covers touch input on a simulated portrait screen and keyboard controls in landscape.
 
 The vault uses 111,692 triangles to build a 35,200-cell grid. Each changed texture uploads 140,800 bytes. Steady frames upload zero bytes for that texture. The game reuses static geometry when changing the lens lights. CPU propagation still costs time on those turns, and the atmospheric shader adds work every frame. The grid can leak through thin surfaces. This test does not establish physical accuracy or a mobile frame rate.
 
 ### Browsers without GPU APIs
 
-The optional [software stage](docs/software-stage.md) renders the same LUX geometry in JavaScript with a depth buffer. The [test](benchmarks/lux.py) disables WebGL 2 and checks the game falls back, responds to camera movement, solves in five turns and restores the starting pixels after reset and a lighting toggle. CPU mode pauses idle animation, omits texture maps, shafts and shadows and shades only opaque and masked surfaces. Its draw cost is device-dependent.
+The optional [software stage](docs/software-stage.md) renders the same LUX geometry in JavaScript with a depth buffer. The [test](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/lux.py) disables WebGL 2 and checks the game falls back, responds to camera movement, solves in five turns and restores the starting pixels after reset and a lighting toggle. CPU mode pauses idle animation, omits texture maps, shafts and shadows and shades only opaque and masked surfaces. Its draw cost is device-dependent.
 
 ### Active rigid bodies
 
-The solver keeps body velocities local across normal and friction updates, avoids temporary vectors for rejected contact axes and indexes warm-start data by body pair. Three [alternating process pairs](benchmarks/rigid-series.json) compared this build with [10.5](https://github.com/aghilliotti/ag-plus-engine/tree/40516b09e63a2acb89cf7594dd8bd19fca884e86). Each process ran 24 warmup ticks and 48 measured ticks, with 12 solver iterations and sleep disabled. The values are medians of the three run medians and three run p95s, in CPU milliseconds per tick. These times exclude rendering.
+The solver keeps body velocities local across normal and friction updates, avoids temporary vectors for rejected contact axes and indexes warm-start data by body pair. Three [alternating process pairs](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/rigid-series.json) compared this build with [10.5](https://github.com/aghilliotti/ag-plus-engine/tree/40516b09e63a2acb89cf7594dd8bd19fca884e86). Each process ran 24 warmup ticks and 48 measured ticks, with 12 solver iterations and sleep disabled. The values are medians of the three run medians and three run p95s, in CPU milliseconds per tick. These times exclude rendering.
 
 | Five-high stacks | 10.5 median / p95 | 10.6 median / p95 | Median time saved |
 |---|---:|---:|---:|
 | 100 bodies | 1.49 / 3.42 | 1.15 / 2.56 | 23.0% |
 | 1,000 bodies | 17.74 / 28.33 | 12.19 / 16.93 | 31.3% |
 
-Final states and contacts matched. The separate replay covered 3,520 operations in 40 seeded worlds, including 1,520 ticks and 80 intentional failures. At 120 Hz a tick allows 8.33 ms. Active stacks of 1,000 remain above budget. The separate [10,000-body stress run](benchmarks/rigid-world.json) took 164.27 ms at the median. Its six samples do not characterize sustained throughput.
+Final states and contacts matched. The separate replay covered 3,520 operations in 40 seeded worlds, including 1,520 ticks and 80 intentional failures. At 120 Hz a tick allows 8.33 ms. Active stacks of 1,000 remain above budget. The separate [10,000-body stress run](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/rigid-world.json) took 164.27 ms at the median. Its six samples do not characterize sustained throughput.
 
 ### Other measurements and verification
 
-- [Picking](benchmarks/pick-series.json) matched the baseline hit sequences. First dense picks took 40.90 ms against 44.28 ms previously. Warm dense batches regressed from 6.08 to 6.24 ms. First instance picks rose from 2.89 to 3.59 ms. The picking implementation is unchanged. [Dense transform updates](benchmarks/graph-series.json) took 2.60 ms versus 2.68 ms. Rerun both before attributing these differences to the build.
-- [Meridian](benchmarks/meridian-current.json) measured 77.86 ms for AG+, 85.68 ms for batched Three.js and 91.23 ms for individual Three.js meshes with a moving camera. This is a specific 512 × 288 workload under Chromium SwiftShader with blocking readback. It cannot establish a general engine ranking or predict display FPS.
-- The checks cover 384 automated tests, 18 browser suites including LUX, an offline install with strict TypeScript and [100,000 headless adventure cases](benchmarks/adventure-stress.json). The next production tests are sustained runs on integrated graphics, Android and iOS, with separate frame-time traces for steady movement and lighting changes.
+- [Picking](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/pick-series.json) matched the baseline hit sequences. First dense picks took 40.90 ms against 44.28 ms previously. Warm dense batches regressed from 6.08 to 6.24 ms. First instance picks rose from 2.89 to 3.59 ms. The picking implementation is unchanged. [Dense transform updates](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/graph-series.json) took 2.60 ms versus 2.68 ms. Rerun both before attributing these differences to the build.
+- [Meridian](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/meridian-current.json) measured 77.86 ms for AG+, 85.68 ms for batched Three.js and 91.23 ms for individual Three.js meshes with a moving camera. This is a specific 512 × 288 workload under Chromium SwiftShader with blocking readback. It cannot establish a general engine ranking or predict display FPS.
+- The checks cover 384 automated tests, 18 browser suites including LUX, an offline install with strict TypeScript and [100,000 headless adventure cases](https://github.com/aghilliotti/ag-plus-engine/blob/2242e3ffa72abee50a42c36fa88c78e6836b62f8/benchmarks/adventure-stress.json). The next production tests are sustained runs on integrated graphics, Android and iOS, with separate frame-time traces for steady movement and lighting changes.
 
 ## Native SDK 10.5 · December 12, 2026
 

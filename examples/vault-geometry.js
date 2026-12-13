@@ -13,9 +13,10 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
 
   // Periodic veins, pits and chisel grain. World projection keeps adjacent
   // courses at the same scale even on the bevels and voussoirs.
-  function limestone() {
+  function surfaces() {
     const n = 512,
-      h = new Float32Array(n * n);
+      h = new Float32Array(n * n),
+      swell = new Float32Array(n * n);
     const mix = (a, b, t) => a + (b - a) * t * t * (3 - 2 * t);
     for (let s = 4; s <= n; s *= 2) {
       const lattice = Float32Array.from({ length: s * s }, () => rand() - 0.5);
@@ -33,40 +34,109 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
               v - j,
             ) * Math.pow(4 / s, 0.32);
         }
+      if (s === 8) swell.set(h);
     }
-    const sample = (x, y) => h[((x + n) % n) + ((y + n) % n) * n];
-    function map(normal) {
-      const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = n;
-      const ctx = canvas.getContext("2d"),
-        pixels = ctx.createImageData(n, n);
-      for (let y = 0; y < n; y++)
-        for (let x = 0; x < n; x++) {
-          const z = sample(x, y),
-            b =
-              212 +
-              29 * z +
-              30 * (rand() - 0.5) -
-              33 * Math.exp(-abs(z + 0.52) * 42) -
-              (rand() < 0.035 ? 55 : 0);
-          pixels.data.set(
-            normal
-              ? [
-                  128 + 115 * (z - sample(x + 1, y)),
-                  128 + 115 * (z - sample(x, y + 1)),
-                  251,
-                  255,
-                ]
-              : [b, b - 3, b - 8, 255],
-            4 * (y * n + x),
-          );
-        }
-      ctx.putImageData(pixels, 0, 0);
-      return canvas;
+    // Keep broad undulations separate from the fractured surface grain.
+    const field = (x, y) => h[(x & (n - 1)) + (y & (n - 1)) * n];
+    const stone = new Float32Array(n * n),
+      marble = new Float32Array(n * n),
+      alloy = new Float32Array(n * n);
+    function maps(height, strength, paint) {
+      const canvas = () => {
+        const c = document.createElement("canvas");
+        c.width = c.height = n;
+        const ctx = c.getContext("2d"),
+          pixels = ctx.createImageData(n, n);
+        return {
+          data: pixels.data,
+          finish() {
+            ctx.putImageData(pixels, 0, 0);
+            return c;
+          },
+        };
+      };
+      const color = canvas(),
+        surface = canvas(),
+        normal = canvas();
+      for (let i = 0; i < n * n; i++) {
+        const x = i % n,
+          y = (i / n) | 0,
+          k = 4 * i;
+        paint(i, x, y, k, color.data, surface.data);
+        color.data[k + 3] = surface.data[k + 3] = 255;
+      }
+      for (let i = 0; i < n * n; i++) {
+        const row = i & ~(n - 1),
+          k = i * 4;
+        normal.data[k] =
+          127.5 +
+          strength *
+            (height[row + ((i - 1) & (n - 1))] -
+              height[row + ((i + 1) & (n - 1))]);
+        normal.data[k + 1] =
+          127.5 +
+          strength *
+            (height[(i - n) & (n * n - 1)] - height[(i + n) & (n * n - 1)]);
+        normal.data[k + 2] = normal.data[k + 3] = 255;
+      }
+      return {
+        baseColorTexture: color.finish(),
+        normalTexture: normal.finish(),
+        metallicRoughnessTexture: surface.finish(),
+      };
     }
-    return { baseColorTexture: map(false), normalTexture: map(true) };
+    const rock = maps(stone, 70, (i, x, y, k, c, m) => {
+      const z = h[i],
+        pore = rand() < 0.028 ? rand() : 0,
+        grain = rand() - 0.5;
+      const seam = Math.exp(-abs(z + 0.52) * 35);
+      const b = 211 + 29 * z + 27 * grain - 30 * seam - 73 * pore;
+      c[k] = b;
+      c[k + 1] = b - 3;
+      c[k + 2] = b - 8;
+      m[k + 1] = 232 - 21 * z + 23 * pore;
+      m[k + 2] = 255;
+      stone[i] = z + 0.11 * grain - 0.31 * pore - 0.046 * seam;
+    });
+    // Two oblique calcite seams intersect in a cloudy blue-grey matrix.
+    // Only the fine chips and pits disturb the polish along the veins.
+    const paving = maps(marble, 64, (i, x, y, k, c, m) => {
+      const z = h[i],
+        drift = swell[i],
+        cross = field(y + 113, x + 21);
+      const u = (tau * (2 * x - y)) / n + 2.4 * drift + 0.64 * z;
+      const a = abs(sin(u)),
+        b = abs(sin((tau * (x + y)) / n + 1.7 * cross + 0.51 * z));
+      const seam =
+        (0.74 + 0.38 * cross) * (Math.exp(-a * 49) + 0.46 * Math.exp(-a * 8)) +
+        0.55 * Math.exp(-b * 64);
+      const pit = rand() < 0.017 ? rand() : 0;
+      const wear = field(x + 231, y + 87);
+      const value =
+        174 + 25 * z + 12 * cross + seam * 85 - 58 * pit + 11 * (rand() - 0.5);
+      c[k] = value - 10 + seam * 17;
+      c[k + 1] = value;
+      c[k + 2] = value + 5 - seam * 13;
+      m[k + 1] = 168 + 46 * wear + 18 * z + 71 * pit + 14 * seam;
+      m[k + 2] = 255;
+      marble[i] = 1.65 * drift + 0.066 * z - 0.122 * pit + 0.013 * seam;
+    });
+    const metal = maps(alloy, 36, (i, x, y, k, c, m) => {
+      const z = h[i],
+        streak = field(x, y * 5) + field(x + 128, y * 9);
+      const patina = Math.max(0, Math.min(1, -z * 1.5 - 0.28));
+      const grain = rand() - 0.5;
+      const value = 238 + 10 * z + 17 * streak + 25 * grain;
+      c[k] = value - 95 * patina;
+      c[k + 1] = value - 58 * patina;
+      c[k + 2] = value - 19 * patina;
+      m[k + 1] = 138 + 87 * patina + 30 * streak + 34 * grain;
+      m[k + 2] = 255 - 80 * patina;
+      alloy[i] = 0.43 * z + 0.12 * grain + 0.08 * streak - 0.08 * patina;
+    });
+    return { rock, paving, metal };
   }
-  const rock = limestone();
+  const { rock, paving, metal } = surfaces();
   function finish(
     color,
     metallic = 0,
@@ -81,16 +151,18 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
     sand = finish([0.55, 0.39, 0.235]),
     shade = finish([0.29, 0.194, 0.118]),
     joint = finish([0.073, 0.05, 0.033]),
-    teal = finish([0.033, 0.143, 0.155], 0.54, 0.34),
-    bronze = finish([0.093, 0.056, 0.032], 0.73, 0.31),
-    gold = finish([1, 0.504, 0.105], 0.73, 0.23, [0.097, 0.036, 0.006], {}),
+    teal = finish([0.033, 0.143, 0.155], 0.54, 0.55, undefined, metal),
+    bronze = finish([0.093, 0.056, 0.032], 0.73, 0.51, undefined, metal),
+    gold = finish([1, 0.504, 0.105], 0.79, 0.39, [0.109, 0.041, 0.007], metal),
     light = finish([1, 0.8, 0.46], 0, 0.4, [10, 4.25, 0.71], {}),
     filament = finish([1, 0.72, 0.26], 0.42, 0.32, [1.75, 0.71, 0.085], {}),
-    tiles = [0.45, 0.6, 0.66, 0.73, 0.84].map((v) =>
-      finish([v, v * 0.84, v * 0.66], 0.13, 0.36),
+    tiles = [0.35, 0.4, 0.44, 0.47, 0.5].map((v) =>
+      finish([v * 0.74, v * 0.91, v], 0.09, 0.36, undefined, paving),
     );
   let serial = 0;
   const batches = new Map();
+  let cutU = 0,
+    cutV = 0;
   function face(m, ...pts) {
     if (!batches.has(m)) batches.set(m, { p: [], u: [], i: [] });
     const { p, u, i } = batches.get(m),
@@ -103,7 +175,13 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
       Z = abs(x * q - y * l);
     for (const [x, y, z] of pts) {
       p.push(x, y, z);
-      u.push((X > Y && X > Z ? z : x) * 0.47, (Y >= X && Y > Z ? z : y) * 0.47);
+      if (m.baseColorTexture === paving.baseColorTexture)
+        u.push(x * 0.26 + cutU, z * 0.26 + cutV);
+      else
+        u.push(
+          (X > Y && X > Z ? z : x) * 0.47,
+          (Y >= X && Y > Z ? z : y) * 0.47,
+        );
     }
     for (let t = 2; t < pts.length; t++) i.push(k, k + t - 1, k + t);
   }
@@ -199,14 +277,16 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
   // Fractured paving with uneven arrises and a recessed mortar bed.
   box(joint, 0, -0.29, 0, 14.6, 0.44, 27);
   function slab(points) {
-    const y = -rand() * 0.018,
+    cutU = rand();
+    cutV = rand();
+    const y = -rand() * 0.008,
       material = tiles[Math.floor(rand() * tiles.length)];
     const x = points.reduce((s, p) => s + p[0], 0) / points.length,
       z = points.reduce((s, p) => s + p[1], 0) / points.length;
     const layer = (h, b) =>
       points.map(([u, v]) => [u + (x - u) * b, h, v + (z - v) * b]);
-    const top = layer(y, 0.034 + rand() * 0.025),
-      rim = layer(y - 0.022, 0.009);
+    const top = layer(y, 0.021 + rand() * 0.012),
+      rim = layer(y - 0.012, 0.006);
     face(material, ...top);
     bridge(material, top, rim);
     bridge(shade, rim, layer(-0.09, 0));
@@ -230,9 +310,18 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
     box(teal, s * 2.35, 0.001, 2.3, 0.32, 0.017, 20);
     for (let x of [2.17, 2.46, 2.54])
       box(gold, s * x, 0.016, 2.3, 0.034, 0.02, 20);
-    repeat(25, (i) =>
-      box(gold, s * 2.35, 0.015, 12 - i * 0.75, 0.14, 0.022, 0.078),
-    );
+    repeat(25, (i) => {
+      const x = s * 2.35,
+        z = 12 - i * 0.75;
+      const lozenge = (y, w, l) => [
+        [x - w, y, z],
+        [x, y, z - l],
+        [x + w, y, z],
+        [x, y, z + l],
+      ];
+      solid(gold, lozenge(0.009, 0.111, 0.228), lozenge(0.022, 0.092, 0.199));
+      face(bronze, ...lozenge(0.023, 0.051, 0.118));
+    });
   }
   for (const [r, w, m] of [
     [2.13, 0.065, gold],
@@ -353,13 +442,16 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
       x,
       0,
       [
-        [shade, 0, 1.23, 0.19],
+        [joint, -0.018, 1.31, 0.081, 1.28],
+        [shade, 0.063, 1.25, 0.127, 1.23],
         [stone, 0.19, 1.19, 0.16, 1.07],
         [teal, 0.35, 1.04, 0.58],
-        [gold, 0.4, 1.05, 0.052],
+        [bronze, 0.335, 1.095, 0.069, 1.06],
+        [gold, 0.4, 1.068, 0.052, 1.045],
         [gold, 0.87, 1.05, 0.058],
         [ivory, 0.93, 1.11, 0.105],
         [sand, 1.035, 1.1, 0.25, 0.85],
+        [gold, 1.213, 0.965, 0.03, 0.94],
         [shade, 1.28, 0.79, 6.25],
         [ivory, 7.5, 0.84, 0.33, 1.04],
         [teal, 7.83, 1.05, 0.33],
@@ -377,8 +469,10 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
         v,
         [
           [bronze, 1.23, 0.253, 0.29],
-          [gold, 1.49, 0.266, 0.075],
-          [i % 2 ? stone : ivory, 1.565, 0.217, 5.84, 0.19],
+          [gold, 1.29, 0.259, 0.032],
+          [gold, 1.49, 0.266, 0.075, 0.239],
+          [sand, 1.565, 0.246, 0.096, 0.218],
+          [i % 2 ? stone : ivory, 1.661, 0.217, 5.744, 0.19],
           [gold, 7.4, 0.24, 0.12],
           [stone, 7.52, 0.245, 0.32, 0.33],
         ],
@@ -449,6 +543,7 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
     for (const y of [3.37, 5.44]) {
       course(shade, x, y, 0, 0.952, 0.044, 0.952, 24);
       course(stone, x, y + 0.044, 0, 0.967, 0.046, 0.967, 24);
+      course(gold, x, y + 0.09, 0, 0.969, 0.023, 0.95, 24);
     }
     const arch = (t) => [
       s * 5.56 * cos(t * 1.39) - s * 5.56 * 0.18 * t,
@@ -499,6 +594,32 @@ globalThis.buildVault = function buildVault(AGPlus, scene) {
         4,
       ),
     );
+    // Folded brass ribs catch the light around the lantern canopies.
+    repeat(8, (i, a) => {
+      const radial = (r, y, d) => [
+        u + r * cos(a) - d * sin(a),
+        y,
+        r * sin(a) + d * cos(a),
+      ];
+      arc(
+        gold,
+        (t) => [0.353 - 0.264 * t, 2.594 + 0.26 * t],
+        radial,
+        0.022,
+        0.026,
+        1,
+      );
+      arc(
+        bronze,
+        (t) => [0.31 - 0.25 * t, 1.596 - 0.264 * t],
+        radial,
+        0.029,
+        0.03,
+        1,
+      );
+    });
+    course(gold, u, 2.841, 0, 0.126, 0.05, 0.119, 8);
+    course(gold, u, 1.313, 0, 0.071, 0.084, 0.092, 8);
     for (const y of [1.87, 2.43])
       course(bronze, u, y, 0, 0.297, 0.043, 0.297, 8);
   }

@@ -12,7 +12,28 @@ export interface Camera {
   near?: number;
   far?: number;
 }
+export interface PlanarReflection {
+  /** Horizontal plane in world units. Defaults to zero. */
+  height?: number;
+  /** Resolution relative to the main view, from 0.125 to 1. */
+  scale?: number;
+  strength?: number;
+  /** Blur, distortion and distance tolerance for receiving surfaces. */
+  roughness?: number;
+  distortion?: number;
+  tolerance?: number;
+  /** Separate RGBA16F and depth target budget, 64 MiB by default. */
+  maxBytes?: number;
+}
 export interface HDROptions {
+  /** Screen-space contact darkening in [0, 2]. Requires taa when nonzero. */
+  occlusion?: number;
+  /** Edge enhancement and lens falloff in [0, 1]. */
+  sharpen?: number;
+  vignette?: number;
+  /** Tone contrast in [0.5, 2] and saturation in [0, 2]. */
+  contrast?: number;
+  saturation?: number;
   /** Eight-sample temporal antialiasing with motion reprojection. */
   taa?: boolean;
   exposure?: number;
@@ -36,6 +57,9 @@ export interface StageOptions {
   sunIntensity?: number;
   ambient?: number;
   shadows?: boolean;
+  shadowSize?: 512 | 1024 | 2048 | 4096;
+  /** Optional mirrored pass. Requires HDR. */
+  reflection?: PlanarReflection | false;
   /** Volumetric sunlight along the view ray. */
   atmosphere?: Atmosphere;
   /** Diffuse indirect lighting sampled from a world-space grid. */
@@ -59,6 +83,10 @@ export interface StageStats {
   temporalSamples: number;
   /** Estimated color, depth and bloom storage, excluding driver overhead. */
   hdrBytes: number;
+  reflectionDrawCalls: number;
+  reflectionTriangles: number;
+  /** Color and depth allocation for the reflected view. */
+  reflectionBytes: number;
   shadowDrawCalls: number;
   shadowTriangles: number;
   batches: number;

@@ -2,6 +2,8 @@
 
 Use `createGPUStage` for opaque, alpha-tested and transparent native scenes. A compute pass culls instances against the camera frustum. Indexed indirect draws consume the results on the GPU without waiting for the CPU to read a counter.
 
+See [reflections and HDR controls](reflections.md) for polished surfaces and water.
+
 Give the stage its own canvas in a secure context with WebGPU support. Set drawing-buffer dimensions before drawing. The stage shares the WebGL 2 [camera](stage.md), background, sun direction and ambient intensity settings.
 
 ```js

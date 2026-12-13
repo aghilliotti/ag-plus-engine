@@ -1,10 +1,10 @@
 # AG+ Engine
 
-Browser game runtime and rendering lab · MIT · v10.6.0
+Browser game runtime and rendering lab · MIT · v10.7.0
 
 ## Try the updated demos
 
-- [LUX · The Sun Vault](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html) · Align three linked lenses in a sunlit temple. Drag to look around. Press L to compare the lighting or [download the offline game](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux-offline.html).
+- [LUX Ultra · The Sun Vault](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?quality=ultra) · Align three linked lenses. Watch the stained glass move in the marble. Press U to switch quality, L to compare lighting or [download the offline game](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux-offline.html).
 - [Summit](https://ag-plus-engine.aghilliotti.chatgpt.site/Summit.html) · Scrub through the alpine flight and pinch to zoom. Three workers build the valley as you approach.
 - [Manta](https://ag-plus-engine.aghilliotti.chatgpt.site/Manta.html) · Tap to bank the ray and scatter nearby fish. Inspect the animated skeleton or orbit the reef.
 - [EDEN Tidefall](https://ag-plus-engine.aghilliotti.chatgpt.site/Eden.html#tide) · Dash through floating lanterns. The water shows their motion. Their collisions leave the race controls unchanged.
@@ -17,6 +17,7 @@ Browser game runtime and rendering lab · MIT · v10.6.0
 
 Build a scene in JavaScript or TypeScript and run its simulation headlessly in Node. The native runtime owns its scene graph, renderer, input and replay. It runs independently of the games, editor and PlayCanvas adapter.
 
+- [Planar reflections](docs/reflections.md) bring off-camera objects into floors and water on both GPU renderers. [Compare the new LUX, Beacon and Iris captures](https://ag-plus-engine.aghilliotti.chatgpt.site/#lux).
 - [Software rendering](docs/software-stage.md) keeps LUX playable when GPU APIs are unavailable. [Force CPU mode](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?renderer=cpu) to compare simplified shading.
 - [Atmosphere and indirect lighting](docs/illumination.md) work on both native stages. Cast shadows through the air, spread light from emissive surfaces and update a room when its lights change.
 - [WebGL 2](docs/stage.md) supports GPU skinning, shadows, transparent materials, [dynamic lights](docs/lights.md), [image-based lighting](docs/environment.md), HDR, temporal antialiasing and bloom. [WebGPU](docs/gpu-stage.md) offers experimental GPU skinning, compute culling, detail selection, mipmaps, dynamic lights, [sun shadows](docs/gpu-shadows.md), [environment maps](docs/gpu-environment.md), [HDR, bloom and temporal antialiasing](docs/gpu-post.md), sorted transparency and indirect draws.
@@ -35,7 +36,7 @@ node tools/native.mjs check scene.json
 node tools/native.mjs pack scene.json scene.html
 ```
 
-Install the generated dist/ag-plus-native-10.6.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
+Install the generated dist/ag-plus-native-10.7.0.tgz from a local path in another project. It contains JavaScript modules, TypeScript declarations, an ag-scene executable and the browser script. The package installs offline with zero dependencies. Use the full checkout for development and comparisons.
 
 See [CPU comparisons](benchmarks/graph.json), [renderer checks](benchmarks/native-check.json) and the [release review](REVIEW.md). The examples below exercise several different backends, each with its own limits.
 
@@ -113,7 +114,7 @@ The demos exercise separate SDK paths. See [module limits](SDK.md#30-modules) be
 
 **[Nova](https://ag-plus-engine.aghilliotti.chatgpt.site/Nova.html)** runs orbital particle simulation, visibility filtering and indirect drawing in WebGPU. It selects a WebGL 2 point renderer when WebGPU is unavailable. Choose up to 1,048,576 particles. The limit describes capacity. Measured frame rates depend on the device.
 
-**[Iris](https://ag-plus-engine.aghilliotti.chatgpt.site/mesh-gpu.html)** runs 252 curved vanes, twelve moving rigid bodies and six local lights. [Its source](examples/mesh-gpu.html) uses the [WebGPU stage](docs/gpu-stage.md) with HDR bloom, environment reflections and a WebGL 2 fallback.
+**[Iris](https://ag-plus-engine.aghilliotti.chatgpt.site/mesh-gpu.html)** animates layered metal vanes, twelve moving rigid bodies and six local lights. [Its source](examples/mesh-gpu.html) uses the [WebGPU stage](docs/gpu-stage.md) with HDR bloom, environment reflections and a WebGL 2 fallback.
 
 The [4.0 comparison](benchmarks/duel/README.md) checks three 2D workloads against Three.js, Babylon.js and PlayCanvas. Its scope is WebGL 2 sprite rendering. The [site pipeline](web/README.md) assembles the benchmark page from checked-in measurements.
 

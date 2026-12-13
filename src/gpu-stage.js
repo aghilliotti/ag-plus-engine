@@ -4,6 +4,12 @@ import {
   atmosphereWGSL,
   volumeWGSL,
 } from "./illumination.js";
+import {
+  prepareReflection,
+  reflectCamera,
+  reflectionSize,
+  reflectionWGSL,
+} from "./reflection.js";
 import { gpuPose } from "./scene.js";
 import { prepareLightData } from "./lights.js";
 import { view, lightMatrix, projectBox } from "./stage.js";
@@ -281,8 +287,6 @@ const extraLights = `
   }
 `;
 
-const shadowSize = 1024;
-const shadowCost = shadowSize * shadowSize * 4 + 64;
 const visibility = `
 @group(0) @binding(10) var shadowMap:texture_depth_2d;
 @group(0) @binding(11) var shadowSampler:sampler_comparison;
@@ -307,8 +311,11 @@ function render(
   blend,
   fog,
   volume,
+  reflection,
+  capture,
 ) {
-  const motion = hdr?.taa && !caster;
+  const motion = hdr?.taa && !caster && !capture;
+  const receiver = reflection && !capture && !caster && !blend;
   return (
     shared(
       lighting
@@ -353,6 +360,22 @@ ${
 @group(0) @binding(16) var agField:texture_3d<f32>;
 @group(0) @binding(17) var agSampler:sampler;
 ${volumeWGSL}`
+    : ""
+}
+${
+  reflection && !caster
+    ? `
+struct MirrorUniform { vp:mat4x4f, settings:vec4f, details:vec4f }
+@group(0) @binding(18) var<uniform> mirror:MirrorUniform;
+`
+    : ""
+}
+${
+  receiver
+    ? `
+@group(0) @binding(19) var mirrorMap:texture_2d<f32>;
+@group(0) @binding(20) var mirrorSampler:sampler;
+${reflectionWGSL}`
     : ""
 }
 ${mapped ? mapping : ""}
@@ -425,9 +448,10 @@ fn brdf(base:vec3f,metal:f32,rough:f32,n:vec3f,v:vec3f,l:vec3f)->vec3f {
 }
 fn shade(s:Surface,front:bool)->vec4f {
   ${mapped ? "let uvX=dpdx(s.uv); let uvY=dpdy(s.uv);" : ""}
-  let face=cross(dpdy(s.pos),dpdx(s.pos));
+  let face=${capture ? "-" : ""}cross(dpdy(s.pos),dpdx(s.pos));
   let back=front==(s.flags.x<0.);
   if((back && s.flags.z==0.) || s.flags.w>0.){discard;}
+  ${capture ? "if(s.pos.y<=mirror.settings.x+min(.01,mirror.details.x*.4)){discard;}" : ""}
   var n=normalize(select(select(s.normal,-s.normal,back),face,s.flags.y>0.));
   let v=normalize(frame.eye-s.pos);
 
@@ -445,10 +469,11 @@ fn shade(s:Surface,front:bool)->vec4f {
   ${lighting ? "direct*=frame.sunIntensity;" + extraLights : ""}
   let sky=mix(vec3f(.32,.28,.26),vec3f(.89,.95,1.),.5+.5*n.y);
   let spec=mix(f0,vec3f(1.),pow(1.-saturate(nv),5.))*(1.-.53*rough)*(.81+.48*reflect(-v,n).y);
-  ${volume || fog ? "var" : "let"} c=clamp(emission+direct+
+  ${volume || fog || receiver ? "var" : "let"} c=clamp(emission+direct+
       frame.ambient*ao*${env ? "agEnvironment(n,v,base,metal,rough)" : "(sky*base*(1.-metal)+spec)"},vec3f(0.),vec3f(16384.));
   ${volume ? "c+=ao*base*(1.-metal)*agBounce(s.pos,n);" : ""}
-  ${fog ? `c=agScatter(c,s.pos,frame.eye,frame.sun,${lighting ? "frame.sunIntensity" : "1."},s.clip.xy);` : ""}
+  ${receiver ? "c=agMirror(c,s.pos,n,v,rough);" : ""}
+  ${fog ? `c=agScatter(c,s.pos,${capture ? "mix(frame.eye,s.pos,clamp((mirror.settings.x-frame.eye.y)/max(.0001,s.pos.y-frame.eye.y),0.,1.))" : "frame.eye"},frame.sun,${lighting ? "frame.sunIntensity" : "1."},s.clip.xy);` : ""}
   ${
     hdr
       ? "return vec4f(c,opacity);"
@@ -585,6 +610,8 @@ export async function createGPUStage(
     sun = [0.45, 0.85, 0.4],
     ambient = 0.3,
     shadows = false,
+    shadowSize = 1024,
+    reflection,
     atmosphere,
     irradiance,
     lights,
@@ -611,6 +638,11 @@ export async function createGPUStage(
   const lighting = lights !== undefined || sunIntensity !== 1;
   const collect = lighting ? prepareLightData(lights) : null;
   if (typeof shadows !== "boolean") throw RangeError("Invalid shadows");
+  if (![512, 1024, 2048, 4096].includes(shadowSize))
+    throw RangeError("Invalid shadowSize");
+  const shadowCost = shadows ? shadowSize * shadowSize * 4 + 64 : 0;
+  const mirror = prepareReflection(reflection);
+  if (mirror && !highRange) throw RangeError("Reflection requires HDR");
   const fog = prepareAtmosphere(atmosphere, shadows);
   const volume = checkVolume(irradiance);
   const dimensions = volume && [...volume.size];
@@ -619,7 +651,7 @@ export async function createGPUStage(
     (volume ? volume.data.byteLength + volume.uniforms.byteLength : 0);
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
     throw RangeError("Invalid maxBytes");
-  if (probe + illuminationBytes + (shadows ? shadowCost : 0) > maxBytes)
+  if (probe + illuminationBytes + shadowCost + (mirror ? 96 : 0) > maxBytes)
     throw RangeError("WebGPU stage maxBytes exceeded");
   const clearValue = [
     ...triple(background, "background").map((x) => {
@@ -640,7 +672,13 @@ export async function createGPUStage(
     if (dimensions?.some((x) => x > device.limits.maxTextureDimension3D))
       throw RangeError("Irradiance exceeds WebGPU texture limits");
     const format = gpu.getPreferredCanvasFormat();
-    function renderPipeline(mapped, skinned, caster = false, blend = false) {
+    function renderPipeline(
+      mapped,
+      skinned,
+      caster = false,
+      blend = false,
+      capture = false,
+    ) {
       const locations = mapped ? [0, 1, 2, 3, 4] : [0, 1, 2];
       if (skinned) locations.push(5, 6);
       const module = device.createShaderModule({
@@ -655,10 +693,13 @@ export async function createGPUStage(
           blend,
           fog,
           volume,
+          mirror,
+          capture,
         ),
       });
       const descriptor = {
         layout: "auto",
+        primitive: { frontFace: capture ? "cw" : "ccw" },
         vertex: {
           module,
           entryPoint: "vertex",
@@ -703,7 +744,9 @@ export async function createGPUStage(
                       }
                     : undefined,
                 },
-                ...(highRange?.taa ? [{ format: "rgba16float" }] : []),
+                ...(highRange?.taa && !capture
+                  ? [{ format: "rgba16float" }]
+                  : []),
               ],
         },
         depthStencil: {
@@ -733,24 +776,18 @@ export async function createGPUStage(
           entryPoint: "cull",
         },
       }),
-      renderPipeline(false, false),
-      renderPipeline(true, false),
-      ...(skinning === "gpu"
-        ? [renderPipeline(false, true), renderPipeline(true, true)]
-        : []),
-      ...(shadows
-        ? [
-            renderPipeline(false, false, true),
-            renderPipeline(true, false, true),
-            ...(skinning === "gpu"
-              ? [
-                  renderPipeline(false, true, true),
-                  renderPipeline(true, true, true),
-                ]
-              : []),
-          ]
-        : []),
+      ...variants(),
+      ...(shadows ? variants(true) : []),
+      ...(mirror ? variants(false, true) : []),
     ]);
+    function variants(caster = false, capture = false) {
+      return Array.from({ length: skinning === "gpu" ? 4 : 2 }, (_, i) =>
+        renderPipeline(!!(i & 1), i >= 2, caster, false, capture),
+      );
+    }
+    const captures = mirror
+      ? pipelines.splice(skinning === "gpu" ? -4 : -2)
+      : null;
     const casters = shadows ? pipelines.splice(pipelines.length / 2) : null;
     const env = probe ? createGPUEnvironment(device, environment) : null;
     if ((env?.bytes ?? 0) !== probe)
@@ -783,7 +820,16 @@ export async function createGPUStage(
       post,
       env,
       casters,
-      { fog, volume, dimensions, illuminationBytes },
+      {
+        fog,
+        volume,
+        dimensions,
+        illuminationBytes,
+        shadowSize,
+        shadowCost,
+        mirror,
+        captures,
+      },
     );
   } catch (error) {
     device.destroy();
@@ -809,7 +855,16 @@ function stage(
   post,
   env,
   casters,
-  { fog, volume, dimensions, illuminationBytes },
+  {
+    fog,
+    volume,
+    dimensions,
+    illuminationBytes,
+    shadowSize,
+    shadowCost,
+    mirror,
+    captures,
+  },
 ) {
   const { limits, queue } = device,
     U = GPUBufferUsage;
@@ -817,6 +872,32 @@ function stage(
     device.createBuffer({ size, usage: usage | U.COPY_DST });
   const uniform = buffer(frame.byteLength, U.UNIFORM);
   const temporal = post?.taa && buffer(80, U.UNIFORM);
+  const fullDetail = casters || captures;
+  const mirrorData = mirror && new Float32Array(24);
+  const mirrorUniform = mirror && buffer(96, U.UNIFORM);
+  const mirrorFrame = mirror && buffer(frame.byteLength, U.UNIFORM);
+  const mirrorSampler =
+    mirror &&
+    device.createSampler({ minFilter: "linear", magFilter: "linear" });
+  let mirrorColor, mirrorDepth, mirrorView;
+  function resizeMirror({ width, height }) {
+    if (mirrorColor?.width === width && mirrorColor.height === height) return;
+    mirrorColor?.destroy();
+    mirrorDepth?.destroy();
+    mirrorColor = device.createTexture({
+      size: [width, height],
+      format: "rgba16float",
+      usage:
+        GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+    mirrorDepth = device.createTexture({
+      size: [width, height],
+      format: "depth24plus",
+      usage: GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+    mirrorView = mirrorColor.createView();
+    if (storage) storage.renderGroups = pipelines.map(storage.bindRender);
+  }
   const shadowMap =
     casters &&
     device.createTexture({
@@ -952,6 +1033,11 @@ function stage(
           resource: { buffer: geometry.priorPalette },
         });
     }
+    if (captures && !batch.blend)
+      batch.captureGroup = device.createBindGroup({
+        layout: captures[variant].getBindGroupLayout(1),
+        entries: entries.filter((e) => e.binding !== 8),
+      });
     if (casters && !batch.blend)
       batch.casterGroup = device.createBindGroup({
         layout: casters[variant].getBindGroupLayout(1),
@@ -1054,7 +1140,12 @@ function stage(
         ],
       });
     }
-    const bindRender = (pipeline) =>
+    // The capture pass must never bind its own color attachment for sampling.
+    const captureExtras = mirror
+      ? [...extras, { binding: 18, resource: { buffer: mirrorUniform } }]
+      : extras;
+    const bindRender = (pipeline, variant) =>
+      (!mirror || mirrorView) &&
       bind(
         pipeline,
         [
@@ -1068,7 +1159,13 @@ function stage(
               ]
             : []),
         ],
-        extras,
+        mirror && variant < 4
+          ? [
+              ...captureExtras,
+              { binding: 19, resource: mirrorView },
+              { binding: 20, resource: mirrorSampler },
+            ]
+          : extras,
       );
     storage = {
       objects,
@@ -1100,7 +1197,18 @@ function stage(
         [4, models],
         ...(details ? [[5, details]] : []),
       ]),
-      casterIDs: casters && buffer(count * 4, U.VERTEX),
+      captureGroups: captures?.map((pipeline) =>
+        bind(
+          pipeline,
+          [
+            [0, mirrorFrame],
+            [1, objects],
+            [4, models],
+          ],
+          captureExtras,
+        ),
+      ),
+      casterIDs: fullDetail && buffer(count * 4, U.VERTEX),
       casterGroups: casters?.map((pipeline) =>
         bind(pipeline, [
           [1, objects],
@@ -1136,7 +1244,7 @@ function stage(
     )
       throw RangeError("WebGPU instance limit exceeded");
     let bytes =
-      base + count * (stride + (temporal ? 64 : 0) + (casters ? 8 : 4));
+      base + count * (stride + (temporal ? 64 : 0) + (fullDetail ? 8 : 4));
     check(bytes);
     const next = new Map(),
       groups = [],
@@ -1292,6 +1400,7 @@ function stage(
           params: prior?.params,
           group: prior?.group,
           casterGroup: prior?.casterGroup,
+          captureGroup: prior?.captureGroup,
         };
         geometry.groups.set(key, batch);
       }
@@ -1347,17 +1456,19 @@ function stage(
         edited,
         changed,
       } = storage;
-      if (casters) {
+      if (fullDetail) {
         // Full-detail IDs are independent of the camera survivor ranges.
-        const boxes = items.map((item, i) => {
-          const batch = slots[i];
-          edited[batch.cursor++] = i;
-          if (batch.box) return batch;
-          const box = new Float32Array(6);
-          projectBox(box, item.matrix, batch.geometry.box);
-          return { box };
-        });
-        write(light, lightMatrix(frame.subarray(20, 23), [{ items: boxes }]));
+        for (let i = 0; i < count; i++) edited[slots[i].cursor++] = i;
+        if (casters) {
+          const boxes = items.map((item, i) => {
+            const batch = slots[i];
+            if (batch.box) return batch;
+            const box = new Float32Array(6);
+            projectBox(box, item.matrix, batch.geometry.box);
+            return { box };
+          });
+          write(light, lightMatrix(frame.subarray(20, 23), [{ items: boxes }]));
+        }
         write(storage.casterIDs, edited);
       }
       const words = new Uint32Array(data.buffer);
@@ -1526,6 +1637,7 @@ function stage(
           );
           storage.renderGroups[variant] = storage.bindRender(
             pipelines[variant],
+            variant,
           );
         }
       }
@@ -1540,21 +1652,34 @@ function stage(
     batches = sorted.length ? groups.filter((batch) => !batch.binding) : groups;
     return bytes - base;
   }
-  function submit(pass, shadow, list = batches) {
+  function submit(pass, mode, list = batches) {
+    const shadow = mode === "shadow",
+      capture = mode === "capture";
+    const direct = shadow || capture;
+    const programs = shadow ? casters : capture ? captures : pipelines;
+    const groups = shadow
+      ? storage.casterGroups
+      : capture
+        ? storage.captureGroups
+        : storage.renderGroups;
     let active;
     for (const batch of list) {
       const geometry = batch.geometry;
-      const selected = (shadow ? casters : pipelines)[batch.variant];
+      const selected = programs[batch.variant];
       if (active !== selected) {
         pass.setPipeline(selected);
-        pass.setBindGroup(
-          0,
-          (shadow ? storage.casterGroups : storage.renderGroups)[batch.variant],
-        );
+        pass.setBindGroup(0, groups[batch.variant]);
         active = selected;
       }
       if (batch.group)
-        pass.setBindGroup(1, shadow ? batch.casterGroup : batch.group);
+        pass.setBindGroup(
+          1,
+          shadow
+            ? batch.casterGroup
+            : capture
+              ? batch.captureGroup
+              : batch.group,
+        );
       if (geometry.skin) {
         const slot = batch.maps ? 5 : 3;
         pass.setVertexBuffer(slot, geometry.joints);
@@ -1566,19 +1691,19 @@ function stage(
       }
       pass.setVertexBuffer(0, geometry.position);
       pass.setVertexBuffer(1, geometry.normal ?? geometry.position);
-      for (let j = 0; j < (shadow ? 1 : geometry.levels.length); j++) {
+      for (let j = 0; j < (direct ? 1 : geometry.levels.length); j++) {
         const level = geometry.levels[j];
         pass.setVertexBuffer(
           2,
-          shadow ? storage.casterIDs : storage.ids,
-          (shadow ? batch.casterStart : batch.start + j * batch.count) * 4,
+          direct ? storage.casterIDs : storage.ids,
+          (direct ? batch.casterStart : batch.start + j * batch.count) * 4,
           batch.count * 4,
         );
         pass.setIndexBuffer(
           level.buffer,
           level.indices instanceof Uint16Array ? "uint16" : "uint32",
         );
-        if (shadow) pass.drawIndexed(level.indices.length, batch.count);
+        if (direct) pass.drawIndexed(level.indices.length, batch.count);
         else pass.drawIndexedIndirect(storage.args, (batch.index + j) * 20);
       }
     }
@@ -1601,9 +1726,12 @@ function stage(
         throw RangeError("Irradiance dimensions changed");
     }
     const colorBytes = post?.bytes(width, height) ?? 0;
+    const target = mirror && reflectionSize(mirror, width, height);
+    const reflectionBytes = mirror ? target.bytes + 96 + frame.byteLength : 0;
     const base =
       illuminationBytes +
-      (casters ? shadowCost : 0) +
+      shadowCost +
+      reflectionBytes +
       width * height * 4 +
       frame.byteLength +
       (temporal ? 80 : 0) +
@@ -1668,11 +1796,31 @@ function stage(
       fieldRevision = volume.revision;
       post?.reset();
     }
+    if (mirror) resizeMirror(target);
     const sceneView = post?.begin(width, height);
     frame.set(temporal ? post.project(m, width, height, write, temporal) : m);
     frame.set(eye, 16);
     new Uint32Array(frame.buffer)[19] = items.length;
     write(uniform, frame);
+    if (mirror) {
+      // Use an unjittered capture and the same VP for projective lookup.
+      const reflected = reflectCamera(m, eye, mirror.height);
+      mirrorData.set(reflected.m);
+      mirrorData.set(
+        [
+          mirror.height,
+          mirror.strength,
+          mirror.roughness,
+          mirror.distortion,
+          mirror.tolerance,
+        ],
+        16,
+      );
+      write(mirrorUniform, mirrorData);
+      frame.set(reflected.m);
+      frame.set(reflected.eye, 16);
+      write(mirrorFrame, frame);
+    }
     const encoder = device.createCommandEncoder();
     if (storage) {
       write(storage.args, storage.commands);
@@ -1700,8 +1848,28 @@ function stage(
           depthStoreOp: "store",
         },
       });
-      submit(shadowPass, true);
+      submit(shadowPass, "shadow");
       shadowPass.end();
+    }
+    if (mirror && storage) {
+      const capture = encoder.beginRenderPass({
+        colorAttachments: [
+          {
+            view: mirrorView,
+            loadOp: "clear",
+            clearValue,
+            storeOp: "store",
+          },
+        ],
+        depthStencilAttachment: {
+          view: mirrorDepth.createView(),
+          depthLoadOp: "clear",
+          depthClearValue: 1,
+          depthStoreOp: "discard",
+        },
+      });
+      submit(capture, "capture");
+      capture.end();
     }
     const output = context.getCurrentTexture().createView();
     const pass = encoder.beginRenderPass({
@@ -1723,14 +1891,14 @@ function stage(
         depthStoreOp: "discard",
       },
     });
-    if (storage) submit(pass, false);
+    if (storage) submit(pass, "main");
     if (transparent.length) {
       for (const batch of transparent) {
         const b = batch.box;
         batch.depth = m[3] * b[0] + m[7] * b[1] + m[11] * b[2] + m[15];
       }
       transparent.sort((a, b) => b.depth - a.depth || a.index - b.index);
-      submit(pass, false, transparent);
+      submit(pass, "main", transparent);
     }
     pass.end();
     if (temporal && storage) {
@@ -1759,6 +1927,13 @@ function stage(
     uploaded += initial;
     initial = 0;
     frameReady = true;
+    const fullTriangles =
+      updateShadow || mirror
+        ? batches.reduce(
+            (n, b) => n + (b.geometry.levels[0].indices.length * b.count) / 3,
+            0,
+          )
+        : 0;
     return {
       instances: items.length,
       batches: storage?.n ?? 0,
@@ -1769,12 +1944,10 @@ function stage(
       irradianceBytes,
       shadowBytes: casters ? shadowCost + items.length * 4 : 0,
       shadowDrawCalls: updateShadow ? batches.length : 0,
-      shadowTriangles: updateShadow
-        ? batches.reduce(
-            (n, b) => n + (b.geometry.levels[0].indices.length * b.count) / 3,
-            0,
-          )
-        : 0,
+      shadowTriangles: updateShadow ? fullTriangles : 0,
+      reflectionDrawCalls: mirror ? batches.length : 0,
+      reflectionTriangles: mirror ? fullTriangles : 0,
+      reflectionBytes: target?.bytes ?? 0,
       environmentBytes: env?.bytes ?? 0,
       hdrBytes: post ? width * height * 4 + colorBytes : 0,
       postDrawCalls,
@@ -1829,6 +2002,10 @@ function stage(
       meshes.clear();
       images.clear();
       storage = null;
+      mirrorColor?.destroy();
+      mirrorDepth?.destroy();
+      mirrorUniform?.destroy();
+      mirrorFrame?.destroy();
       shadowMap?.destroy();
       light?.destroy();
       fogBuffer?.destroy();

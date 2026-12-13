@@ -8,10 +8,10 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.getenv("CHROME"),
                                 args=["--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width":1440,"height":810}, offline=True)
-    page.set_default_timeout(180000)
+    page.set_default_timeout(500000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(URL + "?test")
+    page.goto(URL + "?test&quality=ultra")
     page.add_style_tag(content="main, #status {visibility:hidden}")
     states = []
     for mode in ("lux", "lux-direct"):
@@ -21,6 +21,8 @@ with sync_playwright() as p:
         state = page.evaluate("luxTest.state")
         assert state["hdr"] and not state["gpu"] and state["full"] == (mode=="lux")
         assert state["stats"]["temporalSamples"] == 8 and not errors, errors
+        assert state["quality"] == "ultra"
+        assert bool(state["stats"]["reflectionBytes"]) == (mode == "lux")
         states.append(state)
         print(mode, state["grid"], flush=True)
         page.locator("canvas").screenshot(path="dist/"+mode+".jpg",quality=95)

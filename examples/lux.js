@@ -94,28 +94,139 @@
     }
     tri([0, 0.837, 0.05], [-0.118, 1.03, 0.03], [0.118, 1.03, 0.03]);
   });
-  const dial = shape((tri, quad) => {
-    for (let i = 0; i < 10; i++) {
-      const a = (i * PI) / 5,
-        b = a + PI / 5;
-      const l = polar(a, i % 2 ? 0.33 : 0.43, 0.08),
-        r = polar(b, i % 2 ? 0.43 : 0.33, 0.08);
-      tri(l, r, [0, 0, 0.49]);
-      tri(r, l, [0, 0, -0.37]);
-      quad(l, r, polar(b, 0.52, 0.02), polar(a, 0.52, 0.02));
+  // Each lens is built from a girdle, a faceted crown and an articulated
+  // brass setting. The rotating needle sits in front of the table.
+  const cuts = [0, 1, 2, 3].map((finish) =>
+    shape((tri, quad) => {
+      for (let i = 0; i < 24; i++) {
+        const a = (i * PI) / 12,
+          b = a + PI / 12,
+          h = (a + b) * 0.5;
+        const top = polar(a, 0.205, 0.37),
+          next = polar(b, 0.205, 0.37);
+        const low = polar(a, 0.484, 0.15),
+          edge = polar(b, 0.484, 0.15);
+        const facet = polar(h, i % 2 ? 0.397 : 0.349, 0.287);
+        if (finish === 0) {
+          tri(top, next, [0, 0, 0.416]);
+          tri(low, edge, [0, 0, -0.34]);
+          quad(low, edge, polar(b, 0.509, 0.047), polar(a, 0.509, 0.047));
+        }
+        if (finish === 1 + (i % 2)) tri(low, edge, facet);
+        if (finish === 1 + ((i + 1) % 3)) tri(top, next, facet);
+        if (finish === 1 + ((i + 2) % 3)) tri(top, low, facet);
+        if (finish === 1 + (i % 3)) tri(next, edge, facet);
+      }
+    }),
+  );
+  const cage = shape((tri, quad) => {
+    for (let i = 0; i < 96; i++) {
+      const a = (i * PI) / 48,
+        b = a + PI / 48;
+      for (const [r, z] of [
+        [0.518, 0.07],
+        [0.562, 0.055],
+        [0.675, 0.015],
+      ]) {
+        quad(
+          polar(a, r - 0.009, z),
+          polar(b, r - 0.009, z),
+          polar(b, r + 0.008, z + 0.016),
+          polar(a, r + 0.008, z + 0.016),
+        );
+        quad(
+          polar(a, r + 0.008, z + 0.016),
+          polar(b, r + 0.008, z + 0.016),
+          polar(b, r + 0.018, z - 0.022),
+          polar(a, r + 0.018, z - 0.022),
+        );
+      }
+      if (i % 8 === 0) {
+        const tip = polar(a, 0.41, 0.263);
+        for (const j of [-1, 1]) {
+          const edge = polar(a + j * 0.08, 0.55, 0.082);
+          tri(polar(a, 0.56, 0.16), edge, tip);
+          tri(polar(a, 0.56, 0.16), edge, polar(a, 0.693, 0.011));
+        }
+      }
     }
   });
+  // Leave the large openings empty so direct sunlight still crosses the nave.
+  // Small glass mosaics are attached to the rotating tracery.
+  const panes = [
+    [0.032, 0.42, 0.69],
+    [0.053, 0.21, 0.46],
+    [0.067, 0.61, 0.58],
+    [1.65, 0.62, 0.115],
+    [2.4, 1.34, 0.4],
+  ];
+  for (const [index, tint] of panes.entries()) {
+    const mosaic = shape((tri, quad) => {
+      for (let i = 0; i < 16; i++) {
+        const axis = ((i + 0.5) * PI) / 8;
+        const xy = (angle, r) => [r * cos(angle), r * sin(angle), -0.068];
+        const x = 3.1 * cos(axis),
+          y = 3.1 * sin(axis);
+        for (let j = 0; j < 16; j++) {
+          const a = (j * PI) / 8,
+            b = a + PI / 8;
+          const point = (t, r) => [x + r * cos(t), y + r * sin(t), -0.05];
+          if (index === (i % 4 === 0 ? 3 : (i + (j % 2)) % 3))
+            quad(
+              point(a, 0.154),
+              point(a, 0.422),
+              point(b, 0.422),
+              point(b, 0.154),
+            );
+          if (index === 4) tri([x, y, -0.048], point(a, 0.15), point(b, 0.15));
+        }
+        if (index === i % 3) {
+          for (const side of [-1, 1]) {
+            const points = [
+              xy(axis, 1.14),
+              xy(axis + side * 0.057, 1.72),
+              xy(axis + side * 0.023, 2.37),
+              xy(axis, 2.7),
+            ];
+            quad(...points);
+          }
+        }
+        for (let j = 0; j < 6; j++) {
+          const a = (i * PI) / 8 + (j * PI) / 48;
+          if (index === (j % 3 === 0 ? 4 : (i + j) % 3))
+            quad(
+              xy(a + 0.003, 3.715),
+              xy(a + 0.003, 3.802),
+              xy(a + 0.061, 3.802),
+              xy(a + 0.061, 3.715),
+            );
+        }
+      }
+    });
+    scene.add({
+      id: "enamel" + index,
+      parent: "vault-wheel",
+      mesh: mosaic,
+      material: {
+        color: scale(tint, 0.28),
+        emissive: tint,
+        roughness: 0.14,
+        metallic: 0.38,
+        doubleSided: true,
+      },
+    });
+  }
   const arrow = shape((tri) => {
     for (const sign of [1, -1]) {
       tri([0, 0.69, 0.56], [sign * 0.128, 0.288, 0.55], [0, 0.36, 0.59]);
       tri([0, 0.36, 0.59], [sign * 0.128, 0.288, 0.55], [0, -0.15, 0.52]);
     }
   });
-  const lightMat = (c) => ({
-    color: c,
-    metallic: 0.4,
-    roughness: 0.21,
-    emissive: scale(c, 0.14),
+  const lightMat = (c, facet) => ({
+    color: scale(c, [0.35, 0.62, 0.82, 0.31][facet]),
+    metallic: [0.54, 0.25, 0.47, 0.68][facet],
+    roughness: [0.12, 0.23, 0.16, 0.09][facet],
+    emissive: scale(c, [0.043, 0.18, 0.55, 0.09][facet]),
     doubleSided: true,
   });
   const needleMat = (c) => ({
@@ -142,12 +253,14 @@
       material: gold,
       scale: i === 1 ? [1.28, 1.28, 1.28] : [1, 1, 1],
     });
-    scene.add({
-      id: "jewel" + i,
-      parent: id,
-      mesh: dial,
-      material: lightMat(colors[i]),
-    });
+    scene.add({ id: "lensCage" + i, parent: id, mesh: cage, material: gold });
+    for (const [f, mesh] of cuts.entries())
+      scene.add({
+        id: "jewel" + i + "-" + f,
+        parent: id,
+        mesh,
+        material: lightMat(colors[i], f),
+      });
     scene.add({
       id: "arrow" + i,
       parent: id,
@@ -232,12 +345,13 @@
       doubleSided: true,
     },
   });
-  const quality = matchMedia("(pointer:coarse)").matches ? "mobile" : "desktop";
+  const mobile = matchMedia("(pointer:coarse)").matches;
+  let ultra = query.get("quality") === "ultra";
   function resize() {
     const ratio = Math.min(
-      devicePixelRatio || 1,
+      ultra ? Math.max(1.5, devicePixelRatio || 1) : devicePixelRatio || 1,
       Math.sqrt(
-        (software ? 420000 : quality === "mobile" ? 670000 : 1640000) /
+        (software ? 420000 : ultra ? 3686400 : mobile ? 870000 : 2340000) /
           (innerWidth * innerHeight),
       ),
     );
@@ -262,15 +376,43 @@
     resize();
     const options = {
       sun,
-      ambient: 0.115,
+      ambient: 0.13,
       sunIntensity: 2,
       lights,
       shadows: true,
+      shadowSize: full && hdr ? (ultra ? 4096 : mobile ? 1024 : 2048) : 1024,
+      ...(gpu && ultra ? { maxBytes: 448 * 1024 * 1024 } : {}),
       background: [4.5, 3.4, 1.95],
-      hdr: hdr ? { taa: true, bloom: 0.38, threshold: 0.62, levels: 5 } : false,
+      hdr: hdr
+        ? {
+            taa: true,
+            bloom: 0.25,
+            threshold: 0.78,
+            levels: 5,
+            ...(full
+              ? {
+                  occlusion: 1.04,
+                  sharpen: 0.22,
+                  vignette: 0.18,
+                  contrast: 1.08,
+                  saturation: 1.07,
+                }
+              : {}),
+          }
+        : false,
       ...(full
         ? {
             irradiance: volume,
+            reflection: hdr
+              ? {
+                  height: -0.004,
+                  scale: ultra ? 1 : mobile ? 0.5 : 0.75,
+                  strength: 0.76,
+                  roughness: 0.34,
+                  distortion: 0.125,
+                  tolerance: 0.009,
+                }
+              : undefined,
             atmosphere: {
               density: 0.034,
               color: [0.062, 0.106, 0.162],
@@ -278,7 +420,7 @@
               strength: 0.56,
               anisotropy: 0.53,
               heightFalloff: 0.069,
-              steps: quality === "mobile" ? 8 : 16,
+              steps: ultra ? 32 : mobile ? 10 : 20,
               maxDistance: 45,
             },
           }
@@ -315,7 +457,10 @@
       canvas = old.cloneNode();
       old.replaceWith(canvas);
       stage = null;
-      if (gpu) {
+      if (ultra && hdr) {
+        ultra = false;
+        notice("Restoring adaptive detail");
+      } else if (gpu) {
         gpu = false;
         notice("Switched to WebGL 2");
       } else if (hdr) hdr = false;
@@ -331,10 +476,12 @@
         }
       });
     }
+    $("ultra").hidden = software || !hdr || !full;
+    $("ultra").setAttribute("aria-pressed", String(ultra));
     $("detail").textContent =
       "AG+ Engine    /    " +
       (software ? "CPU preview" : gpu ? "WebGPU" : "WebGL 2") +
-      (hdr ? "    ·    HDR" : "");
+      (hdr ? (ultra ? "    ·    Ultra HDR" : "    ·    HDR") : "");
     $("compare").textContent = software
       ? full
         ? "CPU · Bounce on"
@@ -375,10 +522,10 @@
       eye,
       target: [
         yaw * 2.1,
-        3.12 + pitch + finish * 0.38 + (aspect < 0.9 ? -1.8 : 0),
+        (aspect < 0.9 ? 1.32 : 1.62) + pitch + finish * 0.55,
         -6 - Math.max(0, 10 - z) * 0.5,
       ],
-      fov: Math.min(1.64, Math.max(0.84, 2 * Math.atan(0.435 / aspect))),
+      fov: Math.min(1.64, Math.max(1.005, 2 * Math.atan(0.435 / aspect))),
       near: 0.11,
       far: 60,
     };
@@ -450,7 +597,8 @@
       );
       lights[i].color = c;
       lights[i].intensity = locked ? 21 : 8;
-      scene.set("jewel" + i, { material: lightMat(c) });
+      for (let f = 0; f < cuts.length; f++)
+        scene.set("jewel" + i + "-" + f, { material: lightMat(c, f) });
       scene.set("arrow" + i, { material: needleMat(c) });
     }
     $("count").textContent = solved
@@ -520,6 +668,12 @@
   };
   $("reset").onclick = reset;
   $("hint").onclick = hint;
+  $("ultra").onclick = () => {
+    if (busy || software || !hdr || !full) return;
+    ultra = !ultra;
+    notice(ultra ? "Ultra detail · 4K shadows" : "Adaptive detail");
+    start().catch(fail);
+  };
   $("compare").onclick = () => {
     if (!busy) {
       full = !full;
@@ -598,6 +752,7 @@
     if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
     if (/^[123]$/.test(e.key)) turn(+e.key - 1);
     if (e.key.toLowerCase() === "r") reset();
+    if (e.key.toLowerCase() === "u") $("ultra").click();
     if (e.key.toLowerCase() === "l") $("compare").click();
     if (e.key === "ArrowUp" || e.key === "ArrowDown") {
       zoom = clamp(zoom + (e.key === "ArrowUp" ? 1 : -1), -1, 12);
@@ -623,8 +778,16 @@
       try {
         draw(dt);
       } catch (e) {
-        fail(e);
-        return;
+        if (ultra && !software) {
+          ultra = false;
+          notice(
+            "Ultra exceeds this device’s limits. Restoring adaptive detail.",
+          );
+          start().catch(fail);
+        } else {
+          fail(e);
+          return;
+        }
       }
     }
     requestAnimationFrame(frame);
@@ -636,6 +799,7 @@
       get state() {
         return {
           stats,
+          quality: ultra ? "ultra" : mobile ? "mobile" : "desktop",
           grid,
           solved,
           moves,

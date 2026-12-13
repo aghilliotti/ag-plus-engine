@@ -341,6 +341,38 @@
           top: 24%;
         }
       }
+      #ultra[aria-pressed="true"] {
+        background: #fae0a5;
+        color: #181410;
+      }
+      @media (max-width: 425px) {
+        .brand {
+          font-size: 17px;
+          letter-spacing: 0.2em;
+        }
+        .brand svg {
+          width: 20px;
+        }
+        header,
+        nav {
+          gap: 5px;
+        }
+        nav button {
+          font-size: 12px;
+          padding: 8px 9px;
+        }
+        main {
+          padding-inline: 12px;
+        }
+      }
+      @media (max-width: 350px) {
+        .brand svg {
+          display: none;
+        }
+        nav button {
+          padding: 7px 8px;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         * {
           transition: none !important;
@@ -362,6 +394,13 @@
           >LUX</a
         >
         <nav>
+          <button
+            id="ultra"
+            aria-pressed="false"
+            title="Toggle Ultra detail and 4096-pixel shadows (U)"
+          >
+            Ultra
+          </button>
           <button
             id="compare"
             aria-pressed="true"

@@ -72,6 +72,7 @@ try {
     copy("src/" + file + ".d.ts");
   }
   for (const file of [
+    "src/reflection.js",
     "src/radiance.js",
     "src/post.js",
     "src/gpu-post.js",

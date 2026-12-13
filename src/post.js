@@ -87,18 +87,62 @@ void main(){
   }
   pixel=vec4(c/16.,0.);
 }`;
-const finish =
-  header +
-  `
+// A plane has affine reciprocal depth, so opposing samples cancel its slope.
+// Reject incomplete pairs and fade depth jumps to avoid silhouette halos.
+// Use compile-time constants so disabled filters cost no texture reads.
+function finish({ occlusion, sharpen, contrast, saturation, vignette }) {
+  return (
+    header +
+    `
 uniform highp sampler2D glow;
 uniform float exposure,strength;
+const float occlusion=${occlusion.toExponential()}, sharpen=${sharpen.toExponential()};
+const float contrast=${contrast.toExponential()}, saturation=${saturation.toExponential()}, vignette=${vignette.toExponential()};
+float cavity(ivec2 p,ivec2 d,ivec2 size,float z){
+  if(any(lessThan(p,abs(d))) || any(greaterThanEqual(p+abs(d),size))) return 0.;
+  vec2 pairZ=vec2(texelFetch(source,p+d,0).w,texelFetch(source,p-d,0).w);
+  if(min(pairZ.x,pairZ.y)<=0.) return 0.;
+  vec2 delta=z/pairZ-1.;
+  float jump=max(abs(delta.x),abs(delta.y));
+  return smoothstep(.002,.026,delta.x+delta.y)*(1.-smoothstep(.04,.14,jump));
+}
 void main(){
-  vec3 c=texture(source,uv).rgb+strength*texture(glow,uv).rgb;
+  vec3 c=texture(source,uv).rgb;
+  ivec2 p=ivec2(gl_FragCoord.xy),size=textureSize(source,0);
+  if(sharpen>0.){
+    vec3 a=texelFetch(source,max(p-ivec2(1,0),ivec2(0)),0).rgb;
+    vec3 b=texelFetch(source,min(p+ivec2(1,0),size-1),0).rgb;
+    vec3 l=texelFetch(source,max(p-ivec2(0,1),ivec2(0)),0).rgb;
+    vec3 r=texelFetch(source,min(p+ivec2(0,1),size-1),0).rgb;
+    vec3 lo=min(c,min(min(a,b),min(l,r))),hi=max(c,max(max(a,b),max(l,r)));
+    c=clamp(c+sharpen*(c-.25*(a+b+l+r)),lo,hi);
+  }
+  if(occlusion>0.){
+    float z=texelFetch(source,p,0).w;
+    if(z>0.){
+      int radius=max(1,int(floor(float(size.y)/240.+.5)));
+      float shade=0.;
+      for(int i=0;i<2;i++){
+        int d=radius*(1+2*i);
+        shade+=cavity(p,ivec2(d,0),size,z)+cavity(p,ivec2(0,d),size,z)
+              +cavity(p,ivec2(d,d),size,z)+cavity(p,ivec2(d,-d),size,z);
+      }
+      c*=1.-.045*occlusion*shade*(1.-smoothstep(.65,2.,max(c.r,max(c.g,c.b))));
+    }
+  }
+  c+=strength*texture(glow,uv).rgb;
   c=clamp(c*exposure,0.,16384.);
   c=clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.,1.);
+  if(contrast!=1.) c+=2.*(contrast-1.)*c*(1.-c)*(c-.5);
+  if(saturation!=1.) c=clamp(mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,saturation),0.,1.);
+  if(vignette>0.){
+    vec2 q=uv*2.-1.;
+    c*=1.-.65*vignette*smoothstep(.15,2.,dot(q,q));
+  }
   pixel=vec4(mix(12.92*c,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),1.);
-}`;
-
+}`
+  );
+}
 export function hdrSettings(options) {
   if (options === false || options === undefined) return null;
   if (options === true) options = {};
@@ -107,6 +151,11 @@ export function hdrSettings(options) {
   const {
     taa = false,
     exposure = 1,
+    occlusion = 0,
+    sharpen = 0,
+    contrast = 1,
+    saturation = 1,
+    vignette = 0,
     bloom = 0,
     threshold = 1,
     levels = 5,
@@ -130,7 +179,29 @@ export function hdrSettings(options) {
     throw RangeError(
       "Invalid HDR taa, exposure, bloom, threshold, levels or maxBytes",
     );
-  return { exposure, bloom, threshold, levels, maxBytes, taa };
+  for (const [key, value, min, max] of [
+    ["occlusion", occlusion, 0, 2],
+    ["sharpen", sharpen, 0, 1],
+    ["contrast", contrast, 0.5, 2],
+    ["saturation", saturation, 0, 2],
+    ["vignette", vignette, 0, 1],
+  ])
+    if (!Number.isFinite(value) || value < min || value > max)
+      throw RangeError(`Invalid HDR ${key}, expected [${min}, ${max}]`);
+  if (occlusion && !taa) throw RangeError("HDR occlusion requires taa: true");
+  return {
+    exposure,
+    bloom,
+    threshold,
+    levels,
+    maxBytes,
+    taa,
+    occlusion,
+    sharpen,
+    contrast,
+    saturation,
+    vignette,
+  };
 }
 
 export function postProcess(gl, settings, owner, scope, program) {
@@ -144,7 +215,7 @@ export function postProcess(gl, settings, owner, scope, program) {
   const temporal = taa && compile(accumulate);
   const down = bloom && compile(reduce),
     up = bloom && compile(expand),
-    resolve = compile(finish);
+    resolve = compile(finish(settings));
   const vao = owner.make("VertexArray");
   const limit = Math.min(
     gl.getParameter(gl.MAX_TEXTURE_SIZE),

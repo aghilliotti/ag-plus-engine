@@ -1,4 +1,8 @@
 import { readFileSync } from "node:fs";
+const {runs: luxRuns} = JSON.parse(readFileSync("benchmarks/lux-check.json"));
+const vaultCPU = luxRuns.find(r => r.software);
+const vaultGL = luxRuns.find(r => !r.software && !r.gpu);
+const vaultGPU = luxRuns.find(r => r.gpu);
 const native = JSON.parse(readFileSync("benchmarks/native-check.json"));
 const { webgpu, animation } = JSON.parse(readFileSync("benchmarks/native-pipeline.json"));
 const gpuRows = [
@@ -109,7 +113,7 @@ function page(file, title, body) {
 <body class="${file}"><a class="skip" href="#content">Skip to content</a><header><div class="wrap head">${brand}<nav id="navigation" aria-label="Main"><a href="/" ${home ? 'aria-current="page"' : ""}>Overview</a><a href="Studio.html">Studio</a><a href="/#demos">Demos</a><a href="benchmarks.html" ${file === "benchmarks" ? 'aria-current="page"' : ""}>Benchmarks</a><a href="docs.html" ${file === "docs" ? 'aria-current="page"' : ""}>Docs</a></nav>
 <div class="actions"><a class="github" aria-label="GitHub" href="${github}">${git} GitHub</a><a href="ag-plus.js" download="ag-plus.js" class="button compact">${download} Get SDK</a><button id="menu" aria-expanded="false" aria-label="Navigation" aria-controls="navigation"><svg width="24" height="24" stroke="currentColor" stroke-width="2"><path d="M2 8h20M2 16h20"/></svg></button></div></div></header>
 <main id="content" tabindex="-1">${body}</main>
-<footer class="wrap">${brand}<small>AG+ Engine 10.6 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
+<footer class="wrap">${brand}<small>AG+ Engine 10.7 · MIT License</small><a href="${github}">GitHub</a><a href="docs.html">Docs</a><a href="benchmarks.html">Benchmarks</a></footer><script src="site.js" defer></script></body></html>`,
   );
 }
 const views = [
@@ -166,7 +170,7 @@ page(
 <div class="shade"></div>
 <div class="wrap stage">
 <div class="pitch">
-<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.6</small></div>
+<div class="engine-mark">AG<span>+</span> Engine <small>Open source &nbsp; / &nbsp; 10.7</small></div>
 <h1 id="sceneTitle">${views[0].title}</h1>
 <p id="sceneIntro">${views[0].copy}</p>
 <div class="buttons"><a class="button hot" id="scenePlay" href="${views[0].href}">${play}<span>${views[0].action}</span></a><button class="button glass" id="trailer" aria-haspopup="dialog" aria-label="Watch EDEN film, grove and flight">EDEN film <span><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 14L14 2M3 2h11v11"/></svg></span></button></div>
@@ -183,17 +187,23 @@ ${views
 </section>
 <dialog id="screening" aria-label="EDEN film, grove and flight"><div><small>EDEN &nbsp; / &nbsp; Grove and flight</small><button aria-label="Close film" id="closeFilm">×</button></div><video id="show" aria-label="EDEN forest and flight film" aria-describedby="filmDescription" controls playsinline preload="none" poster="eden.jpg" src="eden.mp4"></video><p id="filmDescription">An in-engine tour of the original flooded grove, followed by a flight through the island course. Music accompanies the film.</p><a href="Eden.html">Play the grove ↗</a></dialog>
 <section class="wrap block" id="lux" aria-labelledby="vault-title">
-<div class="eyebrow">New in 10.6 &nbsp; / &nbsp; Native lighting</div>
+<div class="eyebrow">Graphics &nbsp; / &nbsp; 10.7</div>
 <h2 id="vault-title">The Sun Vault</h2>
-<p>Drag the divider to see the sun cut through the haze and lantern light spread across the stone. Both images come from the same camera inside LUX.</p>
+<div class="capture-choice" role="group" aria-label="Choose a graphics comparison">
+<button aria-pressed="true" data-pair="light">Lighting</button>
+<button aria-pressed="false" data-pair="lux">LUX</button>
+<button aria-pressed="false" data-pair="beacon">Beacon</button>
+<button aria-pressed="false" data-pair="iris">Iris</button>
+</div>
+<p id="capture-caption" aria-live="polite">Drag across the floor to reveal the rose window in the marble. Both frames use the same camera in LUX Ultra.</p>
 <div class="vault-frame">
 <img loading="lazy" width="1440" height="810" src="lux.jpg" alt="Shafts of sunlight through a carved window above three colored lenses">
-<img loading="lazy" width="1440" height="810" class="vault-base" src="lux-direct.jpg" alt="The same room without light scattering or bounced light">
+<img loading="lazy" width="1440" height="810" class="vault-base" src="lux-direct.jpg" alt="Direct lighting in the vault without reflections or shafts of sunlight">
 <div class="split-rail" aria-hidden="true"><b>‹ ›</b></div>
-<div class="split-labels" aria-hidden="true"><span>Base</span><span>Full lighting</span></div>
+<div class="split-labels" aria-hidden="true"><span>Direct</span><span>Full lighting</span></div>
 <input type="range" id="reveal" min="0" max="100" value="33" aria-label="Lighting comparison, percentage showing the base image">
 </div>
-<div class="buttons"><a class="button hot" href="Lux.html">${play}Play LUX</a><a class="button glass" href="Lux.html?renderer=webgpu">Try WebGPU</a><a class="button glass" href="Lux.html?renderer=cpu">Try CPU mode</a><a class="button glass" href="Lux-offline.html" download="Lux-offline.html">${download}Save offline</a></div>
+<div class="buttons" id="capture-actions"><a class="button hot" href="Lux.html?quality=ultra">${play}<span>Play LUX Ultra</span></a><a class="button glass" href="Lux.html?renderer=webgpu&amp;quality=ultra">Try WebGPU</a><a class="button glass" href="Lux.html?renderer=cpu">Try CPU mode</a><a class="button glass" href="Lux-offline.html" download="Lux-offline.html">${download}Save offline</a></div>
 </section>
 <section class="squall" id="storm">
 <video muted playsinline loop preload="none" poster="storm.jpg" aria-label="In-engine capture of a flight through the storm"><source src="storm.mp4" type="video/mp4"></video>
@@ -213,16 +223,16 @@ ${views
 <div class="buttons"><a class="button hot" href="Lumen.html">${play}Play Lumen</a><a class="button glass" href="Play.html">Open Studio Play</a></div>
 </div><a href="Lumen.html"><img loading="lazy" decoding="async" width="1440" height="900" src="lumen.jpg" alt="Play Lumen, an overhead view of the moth among stone ruins and lily pads"></a>
 </div></section>
-<section class="wide beacon" id="beacon"><div class="wrap split"><div><div class="eyebrow">Built with the public SDK</div><h2>Beacon</h2><p>Hop across the archipelago and light all three rings. Watch the fragments scatter on landing as drones sweep the platforms. Open the source to see the lights, shadows and physics in a single HTML file.</p><div class="buttons"><a href="Beacon.html" class="button hot">${play}Play Beacon</a><a href="${github}/blob/main/examples/Beacon.html" class="button glass">View source</a><a class="button glass" download href="Beacon-offline.html">Save game</a></div></div><a href="Beacon.html"><img loading="lazy" src="beacon.jpg" alt="Play Beacon, a platform game on mechanical islands"></a></div></section>
-<section><div class="wrap split"><div><div class="eyebrow">Create with 10.6</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
+<section class="wide beacon" id="beacon"><div class="wrap split"><div><div class="eyebrow">Built with the public SDK</div><h2>Beacon</h2><p>Hop across the archipelago and light all three rings. Watch the rings light up in the water as drones sweep the platforms. Open the source to see the lights, shadows and physics in a single HTML file.</p><div class="buttons"><a href="Beacon.html" class="button hot">${play}Play Beacon</a><a href="${github}/blob/main/examples/Beacon.html" class="button glass">View source</a><a class="button glass" download href="Beacon-offline.html">Save game</a></div></div><a href="Beacon.html"><img loading="lazy" src="beacon.jpg" alt="Play Beacon, a platform game on mechanical islands"></a></div></section>
+<section><div class="wrap split"><div><div class="eyebrow">Create with 10.7</div><h2>AG+ Studio</h2><p>Place objects, adjust lights and preview your scene as you work. Take the whole scene with you as a single HTML file.</p><div class="buttons"><a href="Studio.html" class="button hot">Open Studio</a><a href="Workshop.html" class="button glass">GLB Workshop</a></div></div><a href="Studio.html"><img loading="lazy" src="studio.jpg" alt="AG+ Studio scene editor"></a></div></section>
 <section class="wrap block" id="demos" tabindex="-1"><div class="eyebrow">Live demos</div><h2>Run it in your browser.</h2>
 <div class="features">
-<a href="Lux.html" class="feature"><img loading="lazy" src="lux.jpg" alt="The sun wheel illuminates the interior of a vaulted temple"><small>10.6 · Light transport</small><h3>LUX</h3><p>Align three linked lenses. Switch the lighting on and off as you play.</p></a>
+<a href="Lux.html" class="feature"><img loading="lazy" src="lux.jpg" alt="The sun wheel illuminates the interior of a vaulted temple"><small>10.7 · Reflections</small><h3>LUX</h3><p>Align three linked lenses. Switch the lighting on and off as you play.</p></a>
 <a href="Summit.html" class="feature"><img loading="lazy" src="summit.jpg" alt="Mountain terrain across a lake"><small>10.5 · Terrain streaming</small><h3>Summit</h3><p>Scrub through a 68-second flight over a forested valley. Pinch to zoom or switch on the aurora.</p></a>
 <a href="Manta.html" class="feature"><img loading="lazy" src="manta.jpg" alt="A manta ray gliding through sunbeams"><small>10.5 · Skeletal animation</small><h3>Manta</h3><p>Tap to bank the ray and scatter the shoals. Reveal the 29 joints behind each wingbeat.</p></a>
-<a href="mesh-gpu.html" class="feature"><img loading="lazy" src="iris.jpg" alt="Amber and blue blades around a luminous core"><small>10.5 · Interactive physics</small><h3>Iris</h3><p>Send a pulse through a chamber of mirrored spheres. Drag to follow the reflections.</p></a>
+<a href="mesh-gpu.html" class="feature"><img loading="lazy" src="iris.jpg" alt="Amber and blue blades around a luminous core"><small>10.7 · Interactive physics</small><h3>Iris</h3><p>Send a pulse through a chamber of mirrored spheres. Drag to follow the reflections.</p></a>
 <a href="Eden.html#tide" class="feature"><img loading="lazy" src="tide.jpg" alt="Floating lanterns on the water at the observatory"><small>EDEN · Water race</small><h3>EDEN Tidefall</h3><p>Dash past the first pair of lanterns. Watch their reflections move and the ripples spread.</p></a>
-<a href="Beacon.html" class="feature"><img loading="lazy" src="beacon.jpg" alt="Blue platforms over a violet sea"><small>10.6 · Platformer</small><h3>Beacon</h3><p>Time each jump between drone patrols. Light each beacon to see its glow spill onto the rocks.</p></a>
+<a href="Beacon.html" class="feature"><img loading="lazy" src="beacon.jpg" alt="Blue platforms over a violet sea"><small>10.7 · Platformer</small><h3>Beacon</h3><p>Time each jump between drone patrols. Light each beacon to see its glow spill onto the rocks.</p></a>
 <a href="Orbit.html" class="feature"><img loading="lazy" src="orbit.jpg" alt="A belt of asteroids in Orbit"><small>WebGPU · Indirect rendering</small><h3>Orbit</h3><p>Dive through 65,536 asteroids. The GPU decides which rocks to draw and how much detail each needs.</p></a>
 <a href="Atlas.html" class="feature"><img loading="lazy" src="atlas.jpg" alt="Atlas puzzle board"><small>Blueprint · Playable</small><h3>Atlas</h3><p>Collect stars, slide across ice and push blocks into place. Try three puzzles or request a hint from the solver.</p></a>
 <a href="Forge.html" class="feature"><img loading="lazy" src="forge.jpg" alt="Forge source editor and playable preview"><small>Game editor</small><h3>Forge</h3><p>Edit a puzzle, check that it can be solved and export a playable HTML file. All changes stay local.</p></a>
@@ -231,7 +241,7 @@ ${views
 <a href="Meridian.html" class="feature"><img loading="lazy" src="slipstream.jpg" alt="Slipstream flight challenge"><small>WebGL 2 · Playable</small><h3>Meridian</h3><p>Choose Race to fly through 11 gates. Watch your recorded inputs recreate the flight.</p></a>
 <a href="Afterlight.html" class="feature"><img loading="lazy" src="city.jpg" alt="A neon waterfront"><small>WebGL 2 · Stress test</small><h3>Afterlight</h3><p>Scale the city to 65,536 buildings. Compare two rendering paths and export your timings.</p></a>
 </div></section>
-<section class="iris"><div class="wrap"><div class="eyebrow">WebGPU &nbsp; / &nbsp; WebGL 2</div><h2>Inside Iris.</h2><p>Drag to look between 252 rotating vanes. Hit Pulse to scatter twelve spheres and watch the light skim across them as they collide.</p><a class="button hot" href="mesh-gpu.html">${play} Launch Iris</a></div></section>
+<section class="iris"><div class="wrap"><div class="eyebrow">WebGPU &nbsp; / &nbsp; WebGL 2</div><h2>Inside Iris.</h2><p>Drag to look between spinning rings of metal vanes. Hit Pulse to scatter twelve spheres and watch the light skim across them as they collide.</p><a class="button hot" href="mesh-gpu.html">${play} Launch Iris</a></div></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">Developer kit</div><h2>Your first scene.</h2><p>Start with one script and a canvas. Explore the source for an animated field of 512 crystals.</p><div class="buttons"><a class="button hot" href="docs.html">Read the docs</a><a class="button glass" href="crystals.html">Run example</a></div></div><pre><code><em>const</em> draw = AGPlus.createRenderer(canvas)
 
 draw({
@@ -245,7 +255,7 @@ page(
   "benchmarks",
   "Benchmarks • AG+ Engine",
   `
-<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.6 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
+<section class="wrap block intro" id="native-bench"><div class="eyebrow">Native SDK 10.7 / WebGL 2 + WebGPU</div><h1>Benchmarks</h1>
 <p>Time 10,000 moving objects in your browser, compare scene updates with Three.js or measure how fast your device can simulate a stack of boxes.</p>
 <div class="buttons"><a class="button hot" href="#device-lab">Test this device</a><a class="button glass" href="#physics-test">Test physics</a><a class="button glass" href="#lighting">Lighting</a><a class="button glass" href="#quality">Rendering quality</a><a class="button glass" href="#transforms">Compare engines</a><a class="button glass" href="#skinning">Test skinning</a><a class="button glass" href="#device">Game tests</a></div></section>
 <section id="device-lab"></section>
@@ -303,14 +313,16 @@ page(
 <p>In another check the camera circled terrain split into ${quality.terrain.pages} pages. All ${quality.terrain.path.length} views showed terrain. The streamer reserved at most ${number(quality.terrain.maxBytes)} bytes for decoded meshes out of ${number(quality.terrain.totalBytes)} bytes across all pages. The cap excludes the source files, textures and GPU allocations.</p>
 <div class="buttons"><a class="button glass" href="native-quality.json">Frame and page data</a><a class="button glass" href="${github}/blob/main/benchmarks/native-quality.py">Verification code</a></div></section>
 <section class="wrap block intro" id="lighting">
-<div class="eyebrow">Lighting / LUX</div><h2>Light through stone.</h2>
-<p>LUX turns 111,692 triangles into a 32 × 22 × 50 grid. Light spreads through empty space over six iterations. The game reuses the grid geometry when you turn a lens. A changed lighting field uploads 140,800 texture bytes. An unchanged field uploads zero texture bytes.</p>
-<p>The browser test solves the five-turn puzzle in WebGL 2 and WebGPU, then resets and toggles the lighting. A separate pixel test moves a roof across the sun and switches the indirect light from red to blue. Both tests use Chromium software graphics.</p>
-<p>With WebGL 2 disabled, the CPU fallback drew 117,731 triangles into a 2D canvas and completed the same puzzle. It redraws on input with simplified materials. The CPU version omits shadow shafts and bloom.</p>
-<div class="buttons"><a class="button glass" href="/#lux">Compare captures</a><a class="button glass" href="lux-check.json">Lighting checks</a><a class="button glass" href="${github}/blob/main/test/illumination-render.test.js">Pixel test</a></div></section>
+<div class="eyebrow">Lighting / LUX</div><h2>What the mirror costs.</h2>
+<p>The vault floor shows objects outside the main camera’s view. A second camera renders ${number(vaultGL.ultra.reflectionTriangles)} triangles into a color and depth buffer. Ultra increases the resolution of that buffer, uses 4,096 × 4,096 sun shadows and takes 32 samples along each atmospheric ray.</p>
+<table class="times native-times" aria-label="Reflection target bytes and draw calls per frame in LUX"><thead><tr><th>Viewport</th><th>Adaptive<br>bytes</th><th>Ultra<br>bytes</th><th>Ultra<br>draws</th></tr></thead>
+<tbody>${[[vaultGL,"WebGL 2","512 × 288"],[vaultGPU,"WebGPU","328 × 536"]].map(([r,api,res]) => `<tr><th scope="row">${api}<br>${res}</th><td>${number(r.standard.reflectionBytes)}</td><td>${number(r.ultra.reflectionBytes)}</td><td>${r.ultra.reflectionDrawCalls}</td></tr>`).join("")}</tbody></table>
+<p>These figures cover the mirror pass alone. Each row compares two settings on the same viewport. The WebGPU run emulates a phone layout. Chromium used software graphics for both runs. Device frame rates remain unmeasured.</p>
+<p>LUX builds its indirect lighting grid from ${number(vaultGL.initial.triangles)} triangles. Light spreads through ${number(vaultGL.initial.cells)} cells over ${vaultGL.initial.iterations} iterations. Each change uploads ${number(vaultGL.initial.bytes)} bytes. The CPU fallback draws ${number(vaultCPU.standard.triangles)} triangles with simpler materials and no mirror. All three paths completed the puzzle.</p>
+<div class="buttons"><a class="button glass" href="/#lux">Compare captures</a><a class="button glass" href="lux-check.json">Lighting checks</a><a class="button glass" href="${github}/blob/main/test/reflection.test.js">Reflection test</a><a class="button glass" href="${github}/blob/main/test/illumination-render.test.js">Lighting test</a></div></section>
 <section class="wrap block intro" id="picking"><div class="eyebrow">CPU / Picking</div><h2>Find the first hit.</h2>
 <p>We fired ${number(picking.batchSize)} rays at each scene. Both versions returned identical hit records, including misses. The first click starts the search index. Both builds expand branches as rays reach them. The picking code is unchanged in this release. The next columns time full batches after warmup.</p>
-<table class="times native-times" aria-label="Median CPU time in milliseconds for first pick and warm batches"><thead><tr><th>Scene</th><th>First<br>10.5 / 10.6</th><th>Batch<br>10.5</th><th>Batch<br>10.6</th></tr></thead>
+<table class="times native-times" aria-label="Median CPU time in milliseconds for first pick and warm batches"><thead><tr><th>Scene</th><th>First<br>10.6 / 10.7</th><th>Batch<br>10.6</th><th>Batch<br>10.7</th></tr></thead>
 <tbody>${Object.entries(picking.summary).map(([key,{baseline:b,current:c}])=>`<tr><th scope="row">${pickNames[key]}</th><td>${b.firstMs.toFixed(2)} / ${c.firstMs.toFixed(2)}</td><td>${b.batchMs.toFixed(2)}</td><td>${c.batchMs.toFixed(2)}</td></tr>`).join("")}</tbody></table>
 <p>Milliseconds in Node ${picking.node}. Five pairs of fresh processes alternated the order. First picks show the median of five timings. Batches show the median of five run medians, each with ${picking.samples} samples after ${picking.warmups} warmups.</p>
 <div class="buttons"><a class="button glass" href="pick-series.json">Ray timings and hashes</a><a class="button glass" href="${github}/blob/main/benchmarks/pick-series.mjs">Run the test</a></div></section>
@@ -382,7 +394,7 @@ page(
 <div class="explain"><p id="notes"></p><div class="buttons"><a class="button glass" id="raw" download>Raw JSON</a><a class="button glass" id="method">Methodology</a></div></div>
 </section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">10.0 archive / EDEN</div><h2>Flight test.</h2><p>In ${trials.scenarios.toLocaleString("en-US")} paired simulations, the scripted pilot averaged ${trials.steered[0]} rings against ${trials.neutral[0].toFixed(2)} for zero steering with matched boost. Input rates ranged from 30 to 240 Hz.</p><p>In a separate browser run, our scripted pilot crossed all 18 rings in 19.33 seconds and earned 14,067 points. With steering and boost left idle, the same assist system reached 7 rings and earned 2,379 points. Times use the simulation clock. Chromium also checked replay and simultaneous touch input.</p><div class="buttons"><a class="button glass" href="scenarios.json">Simulations</a><a class="button glass" href="eden-check.json">Browser run</a><a class="button glass" href="${github}/blob/main/eden/verify.py">Test script</a></div></div><div><img src="isles.jpg" alt="Island course" loading="lazy"></div></div></section>
-<section class="wide"><div class="wrap split"><div><div class="eyebrow">10.0 archive / Summit</div><h2>Terrain in memory.</h2><p>Summit loaded 361 tiles and evicted 201 across four stops. The cache held up to 160 meshes using 5.22 MiB, plus a 2.63 MiB texture array. This excludes shared indices, render targets and driver overhead.</p><div class="buttons"><a class="button glass" href="summit10.json">10.0 flight data</a><a class="button glass" href="summit-current.json">10.6 flight data</a><a class="button glass" href="Summit.html">Fly Summit</a></div></div><img loading="lazy" src="aurora.jpg" alt="Moonrise over the mountains"></div></section>
+<section class="wide"><div class="wrap split"><div><div class="eyebrow">10.0 archive / Summit</div><h2>Terrain in memory.</h2><p>Summit loaded 361 tiles and evicted 201 across four stops. The cache held up to 160 meshes using 5.22 MiB, plus a 2.63 MiB texture array. This excludes shared indices, render targets and driver overhead.</p><div class="buttons"><a class="button glass" href="summit10.json">10.0 flight data</a><a class="button glass" href="summit-current.json">10.7 flight data</a><a class="button glass" href="Summit.html">Fly Summit</a></div></div><img loading="lazy" src="aurora.jpg" alt="Moonrise over the mountains"></div></section>
 <section class="wrap split"><div><div class="eyebrow">Forge / Solver test</div><h2>From seed to game.</h2><p>Of 20,000 randomly generated boards, ${puzzles.solved.toLocaleString("en-US")} had solutions. We replayed and reversed each solution. The eight longest became Vaults, a playable challenge pack.</p><div class="buttons"><a href="Vaults.html" class="button hot">Play Vaults</a><a href="puzzles.json" class="button glass">Results</a></div></div><img loading="lazy" src="atlas.jpg" alt="Puzzle grid"></section>
 <section class="wide"><div class="wrap split"><div><div class="eyebrow">Local test</div><h2>Test your own device.</h2><p>Afterlight checks 12 views for identical pixels before comparing full and paged rendering. Choose Benchmark in the demo and keep the tab active.</p><a href="Afterlight.html" class="button hot">${play} Launch Afterlight</a></div><img src="city.jpg" alt="Afterlight skyline"></div></section>`,
 );
@@ -415,6 +427,7 @@ node tools/native.mjs pack scene.json scene.html</code></pre>
 <p>Import <code>ag-plus-engine/native</code> from the full package. The smaller local archive exposes <code>ag-plus-native</code>. Both include typed scene editing, fixed-step replay, triangle picking, world streaming and collision.</p>
 <h2>Animate a model.</h2>
 <p>When browser graphics APIs are unavailable, the <a href="${github}/blob/main/docs/software-stage.md">optional software renderer</a> draws the same scene into a 2D canvas. <a href="ag-software.js" download>Get the CPU script</a>.</p>
+<p>For a mirror or a lake, set <code>hdr: { taa: true, occlusion: 0.8 }</code> and <code>reflection: { height: 0, scale: 0.5 }</code> on the stage. Use <code>shadowSize</code> to adjust the sun shadow map. <a href="${github}/blob/main/docs/reflections.md">Read the reflection guide</a>.</p>
 <p>For shadowed sun shafts, enable <code>shadows</code> and set <code>atmosphere</code> on either stage. To spread light from surfaces, create an irradiance volume, update it with the scene and lights, and pass it to the stage. <a href="${github}/blob/main/docs/illumination.md">See the lighting guide</a> or <a href="Lux.html">play LUX</a>.</p>
 <p>Import a self-contained GLB with up to four joint influences per vertex. Blend between clips and pick the deformed surface. WebGL 2 uses GPU skinning by default and supports cutouts and sorted alpha blending. Geometry queries can still read the current pose on the CPU. Animate up to 64 dense morph targets per mesh. Meshes combining morph targets and skinning deform on the CPU.</p>
 <div class="buttons"><a href="${github}/blob/main/docs/model.md" class="button glass">GLB support</a><a href="${github}/blob/main/docs/animation.md" class="button glass">Play and blend clips</a><a href="${github}/blob/main/docs/skin.md" class="button glass">Skeletal animation</a></div>

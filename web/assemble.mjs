@@ -195,6 +195,7 @@ out("benchmarks/lumen-software.json", "lumen-software.json");
 out("benchmarks/adventure-stress.json", "adventure-stress.json");
 out("benchmarks/contact-review.json", "contact-review.json");
 const media = [
+  "lux-106.jpg", "beacon-106.jpg", "iris-106.jpg",
   "lux.jpg",
   "lux-direct.jpg",
   "tide.jpg",

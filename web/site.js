@@ -592,10 +592,57 @@ if (startDevice)
   };
 const reveal = $("reveal");
 if (reveal) {
-  const position = () => {
-    reveal.parentElement.style.setProperty("--cut", reveal.value + "%");
-    reveal.setAttribute("aria-valuetext", reveal.value + "% base, " + (100 - reveal.value) + "% full lighting");
+  const frame = reveal.parentElement;
+  const [current, base] = frame.querySelectorAll("img");
+  const [left, right] = frame.querySelectorAll(".split-labels span");
+  const caption = $("capture-caption");
+  const title = $("vault-title");
+  const actions = $("capture-actions");
+  const launch = actions.querySelector("a");
+  const options = document.querySelectorAll("[data-pair]");
+  const lux = {
+    title: title.textContent, alt: current.alt,
+    href: launch.getAttribute("href"), action: launch.textContent.trim()
   };
+  const pairs = {
+    light: { ...lux, caption: caption.textContent },
+    lux: { ...lux, caption: "Compare the two opening shots. In 10.7 the wider view takes in the marble floor, stained glass and three faceted jewels." },
+    beacon: {
+      title: "Beacon", alt: "A chain of landing pads crossing a sunset bay",
+      caption: "Watch the landing pads and the coastal cliffs appear in the water. The game draws the reflected view from below the waves.",
+      href: "Beacon.html", action: "Play Beacon"
+    },
+    iris: {
+      title: "Iris", alt: "Metal vanes spiraling around a luminous core",
+      caption: "Look into the center of the turbine. Rings turn around a bright plasma core and light catches the raised edges of each blade.",
+      href: "mesh-gpu.html", action: "Launch Iris"
+    }
+  };
+  function position() {
+    frame.style.setProperty("--cut", reveal.value + "%");
+    reveal.setAttribute("aria-valuetext", reveal.value + "% " + left.textContent + ", " + (100 - reveal.value) + "% " + right.textContent);
+  }
+  function selectPair(option) {
+    const key = option.dataset.pair;
+    const pair = pairs[key];
+    const light = key === "light";
+    const name = light ? "lux" : key;
+    for (const btn of options) btn.setAttribute("aria-pressed", String(btn === option));
+    title.textContent = pair.title;
+    caption.textContent = pair.caption;
+    left.textContent = light ? "Direct" : "10.6";
+    right.textContent = light ? "Full lighting" : "10.7";
+    current.src = name + ".jpg";
+    current.alt = pair.alt + " in AG+ 10.7";
+    base.src = light ? "lux-direct.jpg" : name + "-106.jpg";
+    base.alt = light ? "The vault in direct light" : pair.alt + " in AG+ 10.6";
+    launch.href = pair.href;
+    launch.querySelector("span").textContent = pair.action;
+    actions.classList.toggle("single", name !== "lux");
+    reveal.setAttribute("aria-label", pair.title + " comparison, percentage showing " + left.textContent);
+    position();
+  }
+  for (const option of options) option.addEventListener("click", () => selectPair(option));
   reveal.addEventListener("input", position);
   position();
 }

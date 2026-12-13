@@ -18,7 +18,7 @@ const stats = stage.draw(scene, { eye: [3, 3, 5] });
 console.log(stats.shadowDrawCalls, stats.shadowTriangles, stats.shadowBytes);
 ```
 
-The stage fits one 1024 × 1024 orthographic depth map to the world bounds of all scene-visible geometry. A caster outside the camera frustum can still shade a visible surface. The depth pass uses the finest triangle list, current skin pose, face orientation and material alpha mask. Camera culling and level-of-detail choices remain independent. Large distances between objects reduce the map resolution available to each one.
+The stage fits one orthographic depth map (1024 × 1024 by default, configurable with [shadowSize](reflections.md)) to the world bounds of all scene-visible geometry. A caster outside the camera frustum can still shade a visible surface. The depth pass uses the finest triangle list, current skin pose, face orientation and material alpha mask. Camera culling and level-of-detail choices remain independent. Large distances between objects reduce the map resolution available to each one.
 
 Four filtered depth comparisons soften shadow edges. A slope-dependent depth bias reduces self-shadowing. Only direct sunlight is attenuated. Local lights, ambient lighting, environment reflections and emission remain independent.
 

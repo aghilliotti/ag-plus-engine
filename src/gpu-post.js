@@ -49,6 +49,11 @@ struct Vertex {
 override exposure: f32 = 1;
 override bloom: f32 = 0;
 override threshold: f32 = 1;
+override occlusion: f32 = 0;
+override sharpen: f32 = 0;
+override contrast: f32 = 1;
+override saturation: f32 = 1;
+override vignette: f32 = 0;
 
 fn sampleLight(at: vec2f, t: f32) -> vec3f {
   let c = textureSampleLevel(source, linearSampler, at, 0).rgb;
@@ -78,13 +83,52 @@ fn sampleLight(at: vec2f, t: f32) -> vec3f {
   }
   return vec4f(c / 16., 0);
 }
+// Opposing reciprocal-depth samples cancel planar slopes (see post.js).
+fn cavity(p: vec2i, d: vec2i, size: vec2i, z: f32) -> f32 {
+  if (any(p < abs(d)) || any(p+abs(d) >= size)) { return 0.; }
+  let pairZ = vec2f(textureLoad(source,p+d,0).w,textureLoad(source,p-d,0).w);
+  if (min(pairZ.x,pairZ.y) <= 0.) { return 0.; }
+  let delta = z/pairZ-1.;
+  let jump = max(abs(delta.x),abs(delta.y));
+  return smoothstep(.002,.026,delta.x+delta.y)*(1.-smoothstep(.04,.14,jump));
+}
 @fragment fn resolve(v: Vertex) -> @location(0) vec4f {
   var c = textureSampleLevel(source, linearSampler, v.uv, 0).rgb;
+  let p = vec2i(v.position.xy);
+  let size = vec2i(textureDimensions(source));
+  if (sharpen > 0.) {
+    let a = textureLoad(source,max(p-vec2i(1,0),vec2i(0)),0).rgb;
+    let b = textureLoad(source,min(p+vec2i(1,0),size-1),0).rgb;
+    let l = textureLoad(source,max(p-vec2i(0,1),vec2i(0)),0).rgb;
+    let r = textureLoad(source,min(p+vec2i(0,1),size-1),0).rgb;
+    let lo = min(c,min(min(a,b),min(l,r)));
+    let hi = max(c,max(max(a,b),max(l,r)));
+    c = clamp(c+sharpen*(c-.25*(a+b+l+r)),lo,hi);
+  }
+  if (occlusion > 0.) {
+    let z = textureLoad(source,p,0).w;
+    if (z > 0.) {
+      let radius = max(1,i32(floor(f32(size.y)/240.+.5)));
+      var shade = 0.;
+      for (var i = 0; i < 2; i++) {
+        let d = radius*(1+2*i);
+        shade += cavity(p,vec2i(d,0),size,z)+cavity(p,vec2i(0,d),size,z)
+               + cavity(p,vec2i(d,d),size,z)+cavity(p,vec2i(d,-d),size,z);
+      }
+      c *= 1.-.045*occlusion*shade*(1.-smoothstep(.65,2.,max(c.r,max(c.g,c.b))));
+    }
+  }
   if (bloom > 0.) {
     c += (bloom / f32(max(v.level,1u))) * textureSampleLevel(auxiliary, linearSampler, v.uv, 0).rgb;
   }
   c = clamp(c * exposure, vec3f(0), vec3f(16384));
   c = saturate(c * (2.51*c + 0.03) / (c * (2.43*c + 0.59) + 0.14));
+  if (contrast != 1.) { c += 2.*(contrast-1.)*c*(1.-c)*(c-.5); }
+  if (saturation != 1.) { c = saturate(mix(vec3f(dot(c,vec3f(.2126,.7152,.0722))),c,saturation)); }
+  if (vignette > 0.) {
+    let q = v.uv*2.-1.;
+    c *= 1.-.65*vignette*smoothstep(.15,2.,dot(q,q));
+  }
   return vec4f(select(12.92*c, 1.055*pow(c, vec3f(1./2.4))-0.055, c >= vec3f(0.0031308)), 1);
 }`;
 
@@ -94,6 +138,7 @@ export async function createGPUPost(device, format, hdr) {
   const settings = gpuHDRSettings(hdr);
   if (!settings) return null;
   const { exposure, bloom, threshold, levels, maxBytes, taa } = settings;
+  const { occlusion, sharpen, contrast, saturation, vignette } = settings;
   const color = "rgba16float";
   const module = device.createShaderModule({ code: shader });
   const sampler = device.createSampler({
@@ -109,7 +154,11 @@ export async function createGPUPost(device, format, hdr) {
     });
   }
   const [resolve, down, up, temporal] = await Promise.all([
-    pipeline("resolve", { format }, { exposure, bloom }),
+    pipeline(
+      "resolve",
+      { format },
+      { exposure, bloom, occlusion, sharpen, contrast, saturation, vignette },
+    ),
     bloom && pipeline("reduce", { format: color }, { threshold }),
     bloom &&
       levels > 1 &&

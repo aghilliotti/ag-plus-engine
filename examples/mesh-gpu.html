@@ -154,8 +154,8 @@
       },
       bronze = { color: [0.9, 0.38, 0.13], metallic: 0.9, roughness: 0.22 },
       chrome = { color: [0.81, 0.88, 0.92], metallic: 0.98, roughness: 0.13 },
-      ice = { emissive: [0.08, 3.5, 5.8] },
-      fire = { emissive: [8, 1, 0.06] };
+      ice = { emissive: [0.045, 2.7, 4.9] },
+      fire = { emissive: [6, 0.95, 0.06] };
     const rotate = (a) => [0, 0, sin(a / 2), cos(a / 2)];
     const polar = (r, a, z = 0) => [r * cos(a), r * sin(a), z];
     const size = (s) => [s, s, s];
@@ -204,76 +204,125 @@
         indices: new Uint16Array(indices),
       };
     }
-    function ring(radius, width, depth) {
+    function ring(radius, width, depth, span = tau, segments = 128) {
       const r = radius - width / 2,
         R = radius + width / 2,
-        d = depth / 2;
+        d = depth / 2,
+        bevel = Math.min(d, width / 2) * 0.4;
       return sweep(
-        128,
+        Math.max(6, Math.ceil((segments * span) / tau)),
         [
           [R, -d],
-          [R, d],
-          [r, d],
+          [R, d - bevel],
+          [R - bevel, d],
+          [r + bevel, d],
+          [r, d - bevel],
           [r, -d],
           [R, -d],
         ],
-        (t, r, z) => polar(r, t * tau, z),
+        (t, r, z) => polar(r, t * span, z),
       );
     }
     // Fluted vanes overlap like shutter blades. The raised edges catch the travelling lights.
-    function vane(profile, start = 0, end = 1) {
-      return sweep(22, profile, (t, w, h) => {
-        const u = start + t * (end - start);
-        return polar(
-          3.26 + 4.6 * u,
-          0.74 * u - 0.17 * u * u + (w * tau) / 36,
-          2.7 * u + 0.35 * sin(PI * u) + h - 0.24 * w,
-        );
-      });
+    function vane(profile, start = 0, end = 1, steps = 28) {
+      return sweep(
+        Math.max(2, Math.ceil(steps * (end - start))),
+        profile,
+        (t, w, h) => {
+          const u = start + t * (end - start);
+          return polar(
+            3.26 + 4.6 * u,
+            0.74 * u - 0.17 * u * u + (w * tau) / 36,
+            2.7 * u + 0.35 * sin(PI * u) + h - 0.24 * w,
+          );
+        },
+      );
     }
     const shell = vane([
         [0, -0.22],
         [0, 0],
-        [0.07, 0.06],
-        [0.84, 0.06],
+        [0.075, 0.074],
+        [0.15, 0.074],
+        [0.19, 0.012],
+        [0.32, 0.012],
+        [0.39, 0.1],
+        [0.52, 0.115],
+        [0.8, 0.08],
+        [0.87, 0.036],
         [0.91, 0],
         [1.04, 0],
         [1.04, -0.22],
       ]),
-      channel = vane(
+      // Distant banks only reveal the edge of the vane, so omit the
+      // recessed channel and keep a coarser sweep behind the second hub.
+      innerShell = vane(
         [
-          [0.16, 0.065],
-          [0.32, 0.065],
+          [0, -0.22],
+          [0, 0],
+          [0.075, 0.074],
+          [0.8, 0.08],
+          [0.91, 0],
+          [1.04, 0],
+          [1.04, -0.22],
         ],
-        0.04,
-        0.97,
+        0,
+        1,
+        10,
       ),
+      channel = vane([
+        [0.18, 0.03],
+        [0.33, 0.03],
+      ]),
       filament = vane(
         [
-          [0.2, 0.072],
-          [0.27, 0.072],
+          [0.21, 0.04],
+          [0.28, 0.04],
         ],
-        0.08,
-        0.82,
+        0.068,
+        0.86,
       ),
       tip = vane(
         [
-          [0.05, 0.06],
-          [0.83, 0.06],
+          [0.07, 0.13],
+          [0.82, 0.13],
         ],
-        0,
+        0.012,
         0.024,
       ),
       trim = vane(
         [
-          [0.81, 0.065],
-          [0.84, 0.065],
+          [0.81, 0.083],
+          [0.845, 0.061],
         ],
         0.02,
         0.98,
       ),
+      // The retaining straps span a recessed light pipe. A bank of short
+      // dark slots breaks up the wider polished face of each blade.
+      strapProfile = [
+        [0.08, 0.08],
+        [0.12, 0.13],
+        [0.35, 0.15],
+        [0.45, 0.106],
+      ],
+      straps = [0.11, 0.49, 0.515].map((u) => vane(strapProfile, u, u + 0.014)),
+      slots = Array.from({ length: 5 }, (_, k) => {
+        const u = 0.175 + k * 0.026;
+        return vane(
+          [
+            [0.54, 0.118],
+            [0.745, 0.093],
+          ],
+          u,
+          u + 0.014,
+        );
+      }),
       hub = ring(3.29, 0.19, 0.26),
-      strip = ring(3.21, 0.036, 0.04);
+      strip = ring(3.21, 0.036, 0.04),
+      bearing = ring(3.105, 0.19, 0.15, tau / 12 - 0.018),
+      race = ring(3.045, 0.023, 0.036, tau / 12 - 0.045),
+      socket = ring(0.046, 0.026, 0.026, tau, 12),
+      liner = ring(3.14, 0.22, 0.24);
     for (let j = 0; j < 7; j++) {
       const r = 0.87 ** j,
         rotor = node(null, null, null, [0, 0, -j * 1.3], undefined, size(r));
@@ -287,10 +336,27 @@
         : ice;
       node(rotor, hub, dim ? graphite : steel);
       node(rotor, strip, glow, [0, 0, 0.14]);
+      if (j < 2) {
+        node(rotor, liner, graphite, [0, 0, -0.105]);
+        for (let k = 0; k < 12; k++) {
+          const mount = node(
+            rotor,
+            bearing,
+            dim ? graphite : k % 3 ? steel : bronze,
+            [0, 0, 0.045],
+            rotate((k * tau) / 12),
+          );
+          node(mount, race, dim ? glow : chrome, [0, 0, 0.08], rotate(0.014));
+          if (!dim) {
+            for (const a of [0.035, tau / 12 - 0.053])
+              node(mount, socket, graphite, polar(3.123, a, 0.082));
+          }
+        }
+      }
       for (let i = 0; i < 36; i++) {
         const blade = node(
           rotor,
-          shell,
+          j < 2 ? shell : innerShell,
           dim ? graphite : i % 6 === 0 ? bronze : i % 2 ? graphite : steel,
           undefined,
           rotate((i * tau) / 36),
@@ -298,7 +364,22 @@
         node(blade, tip, dim ? glow : i % 3 === 0 ? fire : glow);
         if (j < 2) {
           node(blade, channel, graphite);
-          node(blade, filament, dim ? glow : i % 6 === 0 ? fire : glow);
+          node(
+            blade,
+            filament,
+            dim
+              ? glow
+              : i % 6 === 0
+                ? fire
+                : i % 2
+                  ? glow
+                  : { emissive: [0.025, 0.42, 0.73], color: [0, 0, 0] },
+          );
+          if (!dim) {
+            for (const part of straps)
+              node(blade, part, i % 6 === 0 ? steel : chrome);
+            for (const part of slots) node(blade, part, graphite);
+          }
           node(blade, trim, dim ? steel : chrome);
         }
       }
@@ -307,23 +388,60 @@
     const core = node(
       null,
       ball,
-      { emissive: [5, 1.2, 0.12] },
+      { emissive: [4.2, 0.76, 0.068] },
       [0, 0, 0],
       undefined,
       size(0.83),
     );
-    const belt = ring(1, 0.035, 0.08);
-    for (let i = -6; i <= 6; i++) {
-      const y = i * 0.13;
-      node(
-        core,
-        belt,
-        i === 0 ? fire : bronze,
-        [0, y, 0],
-        [0.70710678, 0, 0, 0.70710678],
-        size(Math.sqrt(1 - y * y)),
+    const belt = ring(1, 0.035, 0.08, tau, 40);
+    // A segmented copper pressure shell floats just above the plasma.
+    // Align the three equatorial hoops with its open seam.
+    const axis = [0.70710678, 0, 0, 0.70710678],
+      jacket = node(core, null, null, undefined, axis),
+      plates = [];
+    for (let k = 0; k < 4; k++) {
+      const start = 0.12 + k * 0.34;
+      const profile = [];
+      for (let i = 0; i <= 6; i++) {
+        const angle = start + i * 0.043,
+          r = i === 0 || i === 6 ? 1.003 : 1.035;
+        profile.push([r * cos(angle), r * sin(angle)]);
+      }
+      plates.push(
+        sweep(16, profile, (t, r, z) => polar(r, t * (tau / 8 - 0.04), z)),
       );
     }
+    for (const side of [1, -1]) {
+      const half = node(
+        jacket,
+        null,
+        null,
+        undefined,
+        side === 1 ? rotate(0) : [1, 0, 0, 0],
+      );
+      for (let k = 0; k < 8; k++)
+        plates.forEach((plate, i) =>
+          node(
+            half,
+            plate,
+            i === 1 ? graphite : bronze,
+            undefined,
+            rotate((k * tau) / 8 + 0.18 * i),
+          ),
+        );
+      node(half, ring(1.025, 0.072, 0.048), steel, [0, 0, 0.09]);
+    }
+    node(jacket, ring(1.04, 0.064, 0.045), { emissive: [9, 3.6, 0.8] });
+    const cage = node(core, null, null, undefined, [
+      0.31,
+      0,
+      0,
+      Math.sqrt(1 - 0.31 ** 2),
+    ]);
+    node(cage, ring(1.145, 0.056, 0.12), chrome);
+    const arc = ring(1.145, 0.032, 0.03, tau / 12 - 0.077);
+    for (let k = 0; k < 12; k++)
+      node(cage, arc, k % 3 ? fire : ice, [0, 0, 0.06], rotate((k * tau) / 12));
     // Two thin, translucent fronts travel across the orbital chamber.
     // Share the mesh so sorting, depth and blending use the same code as
     // an imported BLEND material. Keep motion optional for reduced motion.
@@ -378,7 +496,9 @@
         undefined,
         size(r),
       );
-      node(id, belt, i % 3 === 0 ? fire : ice);
+      const band = node(id, null, null, undefined, [0.6, 0, 0, 0.8]);
+      node(band, belt, i % 3 === 0 ? fire : ice);
+      for (const z of [-0.115, 0.115]) node(band, belt, graphite, [0, 0, z]);
       satellites.push({ id, move: scene.bindTransform(id) });
       world.add({
         id,
@@ -422,12 +542,24 @@
         { size: 32, samples: 48 },
       );
     }
+    const mobile = matchMedia("(pointer: coarse)").matches;
     const options = {
       lights,
-      sunIntensity: 0.03,
+      sun: [-0.55, 0.72, 0.64],
+      sunIntensity: 0.29,
+      shadows: true,
+      shadowSize: mobile ? 1024 : 2048,
       ambient: 0.29,
       background: [0.001, 0.003, 0.007],
-      hdr: { bloom: 0.18, taa: !matchMedia("(pointer: coarse)").matches },
+      hdr: {
+        bloom: 0.21,
+        taa: !mobile,
+        occlusion: mobile ? 0 : 0.82,
+        sharpen: 0.18,
+        contrast: 1.06,
+        saturation: 1.05,
+        vignette: 0.16,
+      },
       environment: studio(),
     };
     let canvas = document.querySelector("canvas"),
@@ -437,7 +569,7 @@
       pause = document.querySelector("#pause"),
       message = document.querySelector("#message"),
       stats = document.querySelector("#stats");
-    let animation;
+    let animation, frameStats;
     let paused = matchMedia("(prefers-reduced-motion: reduce)").matches,
       time = 0,
       last = 0,
@@ -479,13 +611,24 @@
         0.68 * sin(0.36 * t + 0.7) + y,
         8.25 + 0.32 * sin(0.47 * t),
       ];
-      stage.draw(scene, {
+      frameStats = stage.draw(scene, {
         eye,
         target: [-0.22 * eye[0], -0.22 * eye[1], 0],
-        fov: 2 * Math.atan(0.61 / Math.min(1, aspect)),
+        fov: 2 * Math.atan(0.565 / Math.min(1, aspect)),
         near: 0.1,
         far: 42,
       });
+      // Settle the subpixel samples without advancing the simulation.
+      const { temporalSamples } = frameStats;
+      if (paused && temporalSamples > 0 && temporalSamples < 4)
+        animation = requestAnimationFrame(render);
+    }
+    function refresh() {
+      if (paused) {
+        cancelAnimationFrame(animation);
+        stage.resetHistory();
+      }
+      render();
     }
     function resize() {
       const ratio = Math.min(
@@ -495,7 +638,7 @@
       );
       canvas.width = Math.max(2, Math.round(innerWidth * ratio));
       canvas.height = Math.max(2, Math.round(innerHeight * ratio));
-      if (stage) render();
+      if (stage) refresh();
     }
     function frame(now) {
       if (paused || !stage) return;
@@ -514,7 +657,7 @@
       pulse.disabled = paused;
       last = 0;
       stage?.resetHistory();
-      if (!paused) animation = requestAnimationFrame(frame);
+      animation = requestAnimationFrame(paused ? render : frame);
     }
     pulse.onclick = () => {
       for (const { id } of satellites) {
@@ -536,7 +679,7 @@
       const clamp = (v) => Math.max(-3, Math.min(3, v));
       x = clamp(x + dx);
       y = clamp(y + dy);
-      if (paused) render();
+      if (paused) refresh();
     }
     addEventListener("keydown", (e) => {
       if (!stage || e.altKey || e.metaKey || e.ctrlKey) return;

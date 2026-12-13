@@ -29,6 +29,11 @@ def check(browser, fallback):
     assert stats["irradianceBytes"] > 0, stats
     assert stats["shadowTriangles"] > 0 and stats["textures"] >= 3, stats
     assert (stats["hdrBytes"] > 0 and stats["postDrawCalls"] > 1) == (not fallback), stats
+    if fallback:
+        assert stats["reflectionBytes"] == stats["reflectionDrawCalls"] == 0, stats
+    else:
+        assert stats["reflectionBytes"] > 0 and stats["reflectionDrawCalls"] > 0, stats
+        assert stats["reflectionTriangles"] > 0, stats
     page.keyboard.press("ArrowUp")
     assert advance(63)["parts"] == 8
     page.keyboard.press("p")
@@ -66,4 +71,4 @@ if __name__ == "__main__":
         check(browser, False)
         check(browser, True)
         browser.close()
-    print("Beacon passed HDR, LDR fallback, shadows, checkpoint lighting, landing contacts, pause and cleanup.")
+    print("Beacon passed HDR reflections, LDR fallback, shadows, checkpoint lighting, landing contacts, pause and cleanup.")

@@ -22,6 +22,8 @@ def exercise(browser, url, gpu):
     backend = "WebGPU" if gpu else "WebGL 2"
     assert page.text_content("#stats").startswith(backend), errors
     assert page.evaluate("paused && !time && pulse.disabled")
+    assert page.evaluate("frameStats.shadowDrawCalls > 0 && frameStats.shadowTriangles > 0")
+    assert page.evaluate("frameStats.postDrawCalls > 0 && frameStats.temporalSamples > 0")
     page.keyboard.press("ArrowRight")
     assert page.evaluate("x > 0")
     page.mouse.move(400, 300)

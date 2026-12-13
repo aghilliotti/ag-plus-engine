@@ -1,5 +1,11 @@
 import { radianceGLSL } from "./radiance.js";
 
+import {
+  prepareReflection,
+  reflectCamera,
+  reflectionSize,
+  reflectionGLSL,
+} from "./reflection.js";
 import { postProcess, hdrSettings } from "./post.js";
 import { gpuPose } from "./scene.js";
 import { lightGLSL, prepareLights } from "./lights.js";
@@ -151,8 +157,15 @@ ${volumeGLSL}
 #ifdef ATMOSPHERE
 ${atmosphereGLSL}
 #endif
+#ifdef REFLECTION
+${reflectionGLSL}
+#endif
 void main(){
   vec3 n=flatNormal?normalize(cross(dFdx(P),dFdy(P))):normalize(N);
+  #ifdef REFLECTION
+  // Reflection reverses screen-space orientation, including derivative normals.
+  if(mirrorPass && flatNormal)n=-n;
+  #endif
   if(!flatNormal && !gl_FrontFacing)n=-n;
   vec3 v=normalize(eye-P);
   vec3 color=baseColor;
@@ -194,8 +207,22 @@ void main(){
   #ifdef IRRADIANCE
   c+=ao*color*(1.-metallic)*agBounce(P,n);
   #endif
+  #ifdef REFLECTION
+  if(mirrorPass){
+    // Bias the clip plane to keep shallow receiver ripples out of the capture.
+    if(P.y<=mirrorSettings.x+min(.01,mirrorDetails.x*.4))discard;
+  }else if(mode!=2){
+    c=agMirror(c,P,n,v,roughness);
+  }
+  #endif
   #ifdef ATMOSPHERE
-  c=agScatter(c,P,eye,sun,sunIntensity);
+  vec3 fogEye=eye;
+  #ifdef REFLECTION
+  // The main view integrates the eye-to-plane segment. Start the return ray
+  // at its intersection with the water to avoid integrating that segment twice.
+  if(mirrorPass)fogEye=mix(eye,P,clamp((mirrorSettings.x-eye.y)/max(.0001,P.y-eye.y),0.,1.));
+  #endif
+  c=agScatter(c,P,fogEye,sun,sunIntensity);
   #endif
   #ifdef TEMPORAL
   if(mode==2 || priorClip.w<=0. || deforming) {
@@ -488,8 +515,9 @@ function program(gl, owner, source, vertexSource = vertex) {
   }
   return { id, u };
 }
-const shadowSize = 1024;
-function shadowPass(gl, owner) {
+function shadowPass(gl, owner, shadowSize) {
+  if (shadowSize > gl.getParameter(gl.MAX_TEXTURE_SIZE))
+    throw RangeError("shadowSize exceeds WebGL texture limit");
   const pass = program(gl, owner, depthFragment);
   const texture = owner.make("Texture");
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -524,6 +552,46 @@ function shadowPass(gl, owner) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, null);
   return { ...pass, texture, target };
+}
+// Keep the reflection target independent of post-processing history and budget.
+// Unit 12 holds the irradiance volume.
+const mirrorUnit = 13;
+function mirrorTarget(gl, buffers, width, height) {
+  const limit = Math.min(
+    gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+  );
+  if (Math.max(width, height) > limit)
+    throw RangeError("Reflection exceeds WebGL target size");
+  const texture = buffers.make("Texture"),
+    depth = buffers.make("Renderbuffer"),
+    fbo = buffers.make("Framebuffer");
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, width, height);
+  for (const param of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+    gl.texParameteri(gl.TEXTURE_2D, param, gl.LINEAR);
+  for (const param of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D, param, gl.CLAMP_TO_EDGE);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, width, height);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    texture,
+    0,
+  );
+  gl.framebufferRenderbuffer(
+    gl.FRAMEBUFFER,
+    gl.DEPTH_ATTACHMENT,
+    gl.RENDERBUFFER,
+    depth,
+  );
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+    throw Error("Incomplete reflection framebuffer");
+  return { texture, fbo, width, height };
 }
 function uploadMesh(gl, m, stats) {
   const { positions, normals, uvs } = m.mesh;
@@ -731,9 +799,9 @@ function syncMotion(gl, g, stats) {
     stats.uploadedBytes += 64 * n;
   }
 }
-function syncGroup(gl, g, frustum, shadows, stats) {
-  // The same transform stream serves both passes. Only the visible prefix is
-  // consumed by the main draw, while the light pass consumes the whole stream.
+function syncGroup(gl, g, frustum, fullStream, stats) {
+  // The main draw consumes the visible prefix. Shadows and reflections
+  // also need instances outside the camera frustum.
   // Partition in place. A pan that loses a single object swaps at most
   // two slots rather than shifting every subsequent instance.
   if (g.order.length !== g.items.length) g.order = g.items.slice();
@@ -753,7 +821,7 @@ function syncGroup(gl, g, frustum, shadows, stats) {
     g.order[back] = tmp;
   }
   g.visible = front;
-  const count = shadows ? g.items.length : front;
+  const count = fullStream ? g.items.length : front;
   let capacity = g.data.length / 16;
   const oversized = capacity > Math.max(32, 4 * g.items.length);
   if (!count) {
@@ -889,6 +957,9 @@ function empty(contextLost = false) {
     transparentDrawCalls: 0,
     shadowDrawCalls: 0,
     shadowTriangles: 0,
+    reflectionDrawCalls: 0,
+    reflectionTriangles: 0,
+    reflectionBytes: 0,
     batches: 0,
     meshes: 0,
     textures: 0,
@@ -902,6 +973,8 @@ function renderer(gl, settings) {
     background,
     ambient,
     shadows,
+    shadowSize,
+    reflection,
     skinning,
     environment,
     lights,
@@ -912,7 +985,9 @@ function renderer(gl, settings) {
   const temporal = !!settings.hdr?.taa;
   const transparent = [];
   const maxJoints = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  let uploadVolume,
+  const mirrorBuffers = reflection && scope(gl);
+  let mirror,
+    uploadVolume,
     initialBytes = 0,
     post;
   const owner = scope(gl),
@@ -942,6 +1017,7 @@ function renderer(gl, settings) {
     data.clear();
     dynamic.clear();
     bindings.fill(null);
+    mirrorBuffers?.free();
     post?.dispose();
     owner.free();
     sceneRef = null;
@@ -951,6 +1027,7 @@ function renderer(gl, settings) {
       settings.hdr && "HDR",
       temporal && "TEMPORAL",
       shadows && "SHADOW",
+      reflection && "REFLECTION",
       environment && "ENVIRONMENT",
       lights && "LIGHTS",
       atmosphere && "ATMOSPHERE",
@@ -973,6 +1050,18 @@ function renderer(gl, settings) {
     maps.forEach(([, name], unit) => gl.uniform1i(main.u[name], unit));
     gl.uniform1i(main.u.bones, 6);
     if (temporal) gl.uniform1i(main.u.priorBones, 11);
+    if (reflection) {
+      const { height, strength, roughness, distortion, tolerance } = reflection;
+      gl.uniform1i(main.u.mirrorMap, mirrorUnit);
+      gl.uniform4f(
+        main.u.mirrorSettings,
+        height,
+        strength,
+        roughness,
+        distortion,
+      );
+      gl.uniform2f(main.u.mirrorDetails, tolerance, 0);
+    }
     if (environment)
       initialBytes = bindEnvironment(gl, main.id, environment, 7, owner);
     if (atmosphere)
@@ -981,7 +1070,7 @@ function renderer(gl, settings) {
     if (shadows) {
       gl.uniform1i(main.u.depthMap, maps.length);
       gl.activeTexture(gl.TEXTURE0 + maps.length);
-      shadow = shadowPass(gl, owner);
+      shadow = shadowPass(gl, owner, shadowSize);
       gl.useProgram(shadow.id);
       gl.uniform1i(shadow.u.bones, 6);
       gl.uniform1i(shadow.u.baseMap, 0);
@@ -1137,10 +1226,10 @@ function renderer(gl, settings) {
       bindings[unit] = entry;
     }
   }
-  function submit(g, count, stats, u, offset = 0) {
+  function submit(g, count, stats, u, offset = 0, reflecting = false) {
     const geometry = g.geometry;
     const n = geometry.mesh.indices.length;
-    gl.frontFace(g.side ? gl.CW : gl.CCW);
+    gl.frontFace(g.side ^ reflecting ? gl.CW : gl.CCW);
     if (g.material.doubleSided) gl.disable(gl.CULL_FACE);
     else gl.enable(gl.CULL_FACE);
     gl.bindVertexArray(g.vao);
@@ -1197,7 +1286,7 @@ function renderer(gl, settings) {
       const frustum = planes(camera.m);
       transparent.length = 0;
       for (const g of groups) {
-        syncGroup(gl, g, frustum, shadows && !g.blend, stats);
+        syncGroup(gl, g, frustum, (shadows || reflection) && !g.blend, stats);
         if (temporal) syncMotion(gl, g, stats);
         if (!g.blend) continue;
         const m = camera.m;
@@ -1254,23 +1343,8 @@ function renderer(gl, settings) {
       uploadVolume(stats);
       if (stats.irradianceBytes) post?.reset();
     }
-    let raster = camera.m;
-    if (post)
-      raster = post.begin(
-        gl.drawingBufferWidth,
-        gl.drawingBufferHeight,
-        camera.m,
-        sceneRef !== scene,
-      );
-    else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    gl.clearColor(...(post ? settings.linearBackground : background), 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const u = main.u;
     gl.useProgram(main.id);
-    post?.prepare(u);
-    gl.uniformMatrix4fv(u.camera, false, raster);
-    gl.uniform3fv(u.eye, camera.eye);
     gl.uniform3fv(u.sun, sun);
     gl.uniform1f(u.ambient, ambient);
     gl.uniform1f(u.sunIntensity, settings.sunIntensity);
@@ -1281,7 +1355,7 @@ function renderer(gl, settings) {
       gl.uniformMatrix4fv(u.lightVP, false, lightVP);
     }
 
-    function shade(g, count, offset = 0) {
+    function shade(g, count, offset = 0, reflecting = false) {
       const {
         color = [0.8, 0.8, 0.8],
         metallic = 0,
@@ -1306,10 +1380,61 @@ function renderer(gl, settings) {
       gl.uniform3fv(u.emission, emissive);
       gl.uniform1f(u.metal, metallic);
       gl.uniform1f(u.rough, roughness);
-      submit(g, count, stats, u, offset);
-      stats.visible += count;
-      stats.batches++;
+      submit(g, count, stats, u, offset, reflecting);
+      if (!reflecting) {
+        stats.visible += count;
+        stats.batches++;
+      }
     }
+    if (reflection) {
+      const { width, height, bytes } = reflectionSize(
+        reflection,
+        gl.drawingBufferWidth,
+        gl.drawingBufferHeight,
+      );
+      gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
+      if (mirror?.width !== width || mirror.height !== height) {
+        mirrorBuffers.free();
+        mirror = mirrorTarget(gl, mirrorBuffers, width, height);
+      } else gl.bindFramebuffer(gl.FRAMEBUFFER, mirror.fbo);
+      // Sampling an attached texture is invalid even behind a uniform branch.
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gl.viewport(0, 0, width, height);
+      gl.clearColor(...settings.linearBackground, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const reflected = reflectCamera(camera.m, camera.eye, reflection.height);
+      gl.uniformMatrix4fv(u.camera, false, reflected.m);
+      gl.uniform3fv(u.eye, reflected.eye);
+      gl.uniform1i(u.mirrorPass, 1);
+      if (temporal) {
+        // The mirror is unjittered even before the first history frame.
+        gl.uniform2f(u.pixelSize, 1 / width, 1 / height);
+        gl.uniform2f(u.jitterOffset, 0, 0);
+      }
+      for (const g of groups) if (!g.blend) shade(g, g.count, 0, true);
+      stats.reflectionBytes = bytes;
+      stats.reflectionDrawCalls = stats.drawCalls - stats.shadowDrawCalls;
+      stats.reflectionTriangles = stats.triangles - stats.shadowTriangles;
+      gl.uniform1i(u.mirrorPass, 0);
+      gl.uniformMatrix4fv(u.mirrorVP, false, reflected.m);
+      gl.activeTexture(gl.TEXTURE0 + mirrorUnit);
+      gl.bindTexture(gl.TEXTURE_2D, mirror.texture);
+    }
+    let raster = camera.m;
+    if (post)
+      raster = post.begin(
+        gl.drawingBufferWidth,
+        gl.drawingBufferHeight,
+        camera.m,
+        sceneRef !== scene,
+      );
+    else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.clearColor(...(post ? settings.linearBackground : background), 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    post?.prepare(u);
+    gl.uniformMatrix4fv(u.camera, false, raster);
+    gl.uniform3fv(u.eye, camera.eye);
     for (const g of groups) {
       if (g.geometry.skin) stats.gpuSkins += g.count;
       if (g.visible && !g.blend) shade(g, g.visible);
@@ -1376,6 +1501,7 @@ export function createStage(canvas, options = {}) {
     ambient = 0.3,
     sunIntensity = 1,
     shadows = false,
+    shadowSize = 1024,
     skinning = "gpu",
     lights,
     environment,
@@ -1386,9 +1512,16 @@ export function createStage(canvas, options = {}) {
     throw TypeError("Expected gpu or cpu skinning");
   if (finite(sunIntensity, "sunIntensity") < 0)
     throw RangeError("Negative sunIntensity");
+  if (![512, 1024, 2048, 4096].includes(shadowSize))
+    throw RangeError("Invalid shadowSize");
+  const hdr = hdrSettings(options.hdr);
+  const reflection = prepareReflection(options.reflection);
+  if (reflection && !hdr) throw RangeError("Reflection requires HDR");
   const settings = {
     sunIntensity,
-    hdr: hdrSettings(options.hdr),
+    hdr,
+    reflection,
+    shadowSize,
     linearBackground: triple(background, "background", true).map((x) =>
       Math.min(16384, x),
     ),

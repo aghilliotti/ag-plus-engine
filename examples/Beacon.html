@@ -398,9 +398,9 @@
       const sky = ctx.createLinearGradient(0, 190, 0, 397);
       for (const [h, c] of [
         [0, "#101339"],
-        [0.4, "#383477"],
-        [0.65, "#af517e"],
-        [0.88, "#ff855e"],
+        [0.4, "#544580"],
+        [0.65, "#b66481"],
+        [0.88, "#ff976a"],
         [1, "#ffc275"],
       ])
         sky.addColorStop(h, c);
@@ -410,9 +410,9 @@
         ctx.fillStyle = "rgba(255,234,202," + rnd() + ")";
         ctx.fillRect(rnd() * 2048, rnd() * 335, 1.3, 1.3);
       }
-      const halo = ctx.createRadialGradient(1390, 301, 24, 1390, 301, 208);
+      const halo = ctx.createRadialGradient(1390, 301, 24, 1390, 301, 316);
       halo.addColorStop(0, "#ffc162");
-      halo.addColorStop(0.19, "#ff964d97");
+      halo.addColorStop(0.24, "#ffab7397");
       halo.addColorStop(1, "#ff784100");
       ctx.fillStyle = halo;
       ctx.fillRect(0, 0, 2048, 512);
@@ -423,7 +423,7 @@
       for (let i = 0; i < 54; i++) {
         const x = rnd() * 2048,
           y = 255 + rnd() * 111;
-        ctx.fillStyle = y > 312 ? "#ffb68552" : "#ed94bb38";
+        ctx.fillStyle = y > 312 ? "#ffb68539" : "#ed94bb27";
         for (let j = 0; j < 10; j++) {
           ctx.beginPath();
           ctx.ellipse(
@@ -440,7 +440,10 @@
       }
       // Overlapping ridges, with fine scree on the nearer slopes.
       for (let j = 0; j < 4; j++) {
-        ctx.fillStyle = ["#c56977", "#8a4571", "#543265", "#262146"][j];
+        const mist = ctx.createLinearGradient(0, 310 + j * 15, 0, 398 + j * 12);
+        mist.addColorStop(0, ["#bc6274", "#864577", "#462b58", "#231f43"][j]);
+        mist.addColorStop(1, ["#ffab7a", "#e48783", "#975c80", "#5a416e"][j]);
+        ctx.fillStyle = mist;
         ctx.beginPath();
         ctx.moveTo(0, 512);
         for (let i = 0; i <= 2048; i += 2) {
@@ -458,6 +461,11 @@
         ctx.lineTo(2048, 512);
         ctx.fill();
       }
+      const haze = ctx.createRadialGradient(1390, 303, 10, 1390, 303, 430);
+      haze.addColorStop(0, "#ffb46a53");
+      haze.addColorStop(1, "#ff956000");
+      ctx.fillStyle = haze;
+      ctx.fillRect(0, 0, 2048, 512);
       return ctx.canvas;
     }
     add(
@@ -474,7 +482,11 @@
       "sky",
     );
     const sea = texture(1536, 2048);
-    sea.fillStyle = "#041232";
+    const swell = sea.createLinearGradient(0, 0, 0, 2048);
+    swell.addColorStop(0, "#624465");
+    swell.addColorStop(0.22, "#202e58");
+    swell.addColorStop(1, "#0b2042");
+    sea.fillStyle = swell;
     sea.fillRect(0, 0, 1536, 2048);
     function reflection(x, z, color, w, h) {
       sea.save();
@@ -487,12 +499,34 @@
       sea.fillRect(-1, -1, 2, 2);
       sea.restore();
     }
+    // Store the breaker lines in the same space as the light pools.
+    function wash(x, z, radius) {
+      sea.save();
+      sea.translate(768 + x * 32, 1856 + z * 32);
+      for (let i = 0; i < 3; i++) {
+        sea.beginPath();
+        sea.ellipse(
+          0,
+          0,
+          radius + i * 6,
+          (radius + i * 6) * 0.91,
+          0,
+          0,
+          2 * PI,
+        );
+        sea.strokeStyle = ["#a0eaffbe", "#93d4ff67", "#92deff38"][i];
+        sea.lineWidth = 2.1 - i * 0.58;
+        sea.stroke();
+      }
+      sea.restore();
+    }
     const basalt = ["#373758", "#223055", "#182342", "#45294a"].map((hex) =>
       surface(
         [1, 3, 5].map((i) =>
           Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2),
         ),
-        0.28,
+        0.12,
+        0.53,
       ),
     );
     const cliff = lathe(
@@ -517,24 +551,47 @@
         ],
         7,
       ),
-      needles = surface([0.018, 0.024, 0.062], 0, 0.8);
+      needles = surface([0.012, 0.043, 0.067], 0, 0.8);
     // The overhanging tips on the boughs break the rim light into facets.
-    const bough = lathe(
-      [
-        [-0.22, 0],
-        [-0.3, 1],
-        [0.21, 0.52],
-        [0.82, 0],
-      ],
-      13,
-    );
-    for (let i = 13; i < 39; i++) {
-      const w = i % 2 ? 0.62 : 1.1;
-      bough.positions[3 * i] *= w;
-      bough.positions[3 * i + 1] +=
-        (i % 2 ? 0.08 : -0.13) + 0.18 * Math.sin(i * 13);
-      bough.positions[3 * i + 2] *= w;
+    function branches() {
+      const positions = [],
+        indices = [];
+      // Each branch has a raised spine and two drooping skirts.
+      for (let i = 0; i < 19; i++) {
+        const angle = (i * 2 * PI) / 19,
+          reach = 0.72 + 0.36 * Math.sin(i * 13) ** 2;
+        const point = (a, r, y) =>
+          positions.push(r * Math.sin(a), y, r * Math.cos(a));
+        const n = positions.length / 3;
+        point(angle, 0, 0.83);
+        point(angle - 0.34, reach * 0.64, -0.32);
+        point(angle, reach, -0.27 + 0.15 * Math.sin(i));
+        point(angle + 0.34, reach * 0.64, -0.32);
+        point(angle, reach * 0.53, 0.14);
+        indices.push(
+          n,
+          n + 1,
+          n + 4,
+          n + 4,
+          n + 1,
+          n + 2,
+          n,
+          n + 4,
+          n + 3,
+          n + 4,
+          n + 2,
+          n + 3,
+          n + 1,
+          n + 3,
+          n + 2,
+        );
+      }
+      return {
+        positions: new Float32Array(positions),
+        indices: new Uint16Array(indices),
+      };
     }
+    const bough = branches();
     const lanternLights = [];
     for (let i = 0; i < 40; i++) {
       const side = i % 2 ? 1 : -1,
@@ -544,12 +601,15 @@
       for (let j = 0; j < 6; j++) {
         const d = j * rnd() * 2.5,
           radius = 0.6 + rnd() * 1.35,
-          height = j ? 0.25 + rnd() * (1.48 + d * 0.48) : h;
+          height = j ? 0.25 + rnd() * (1.48 + d * 0.28) : h;
+        const rockX = x + side * d,
+          rockZ = z + (j ? rnd() * 4 - 2 : 0);
+        if (Math.abs(rockX) < 8) wash(rockX, rockZ, radius * 35);
         add(
           cliff,
           basalt[j % 4],
-          [x + side * d, height / 2 - 0.23, z + (j ? rnd() * 4 - 2 : 0)],
-          [radius, height, radius * 0.88],
+          [rockX, height / 2 - 0.23, rockZ],
+          [radius + d * 0.16, height, radius * 0.88 + d * 0.17],
           undefined,
           turn(rnd() * PI),
         );
@@ -559,6 +619,16 @@
         add(prism, basalt[0], [x, foot, z], [0.205, 1.23, 0.205]);
         add(deck, brass, [x, foot + 0.6, z], 0.38);
         add(prism, ember, [x, foot + 0.89, z], [0.23, 0.56, 0.23]);
+        for (let k = 0; k < 6; k++) {
+          const a = (k * PI) / 3;
+          add(
+            box,
+            brass,
+            [x + 0.24 * Math.cos(a), foot + 0.89, z + 0.24 * Math.sin(a)],
+            [0.033, 0.6, 0.033],
+          );
+        }
+        add(deck, brass, [x, foot + 1.18, z], [0.34, 0.13, 0.34]);
         add(roof, navy, [x, foot + 1.31, z], [0.54, 0.5, 0.54]);
         add(gem, brass, [x, foot + 1.7, z], 0.12);
         reflection(x, z, "#ff7830", 42, 150);
@@ -573,17 +643,43 @@
       for (let j = 0; j < 3; j++) {
         const tx = x + side * (1 + rnd() * 4),
           tz = z + rnd() * 3,
-          height = 1.5 + rnd() * 4.7;
+          height = 2.1 + rnd() * 4.1;
         add(prism, navy, [tx, height * 0.39, tz], [0.105, height, 0.105]);
         for (let k = 0; k < 5; k++) {
-          const width = height * (0.268 - k * 0.04);
+          const width = height * (0.238 - k * 0.037);
           add(
             bough,
             needles,
             [tx, height * (0.47 + k * 0.105), tz],
-            [width, height * 0.316, width],
+            [width, height * 0.244, width],
             undefined,
             turn(rnd()),
+          );
+        }
+      }
+    }
+    // Low headlands carry the tree line beyond the playable channel.
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 12; i++) {
+        const x = side * (15 + 2 * Math.sin(i)),
+          z = -6 - i * 5;
+        add(
+          cliff,
+          basalt[1],
+          [x, 0, z],
+          [6, 4 + 2 * Math.cos(i), 6],
+          undefined,
+          turn(i),
+        );
+        for (let j = 0; j < 4; j++) {
+          const h = 3 + 1.5 * Math.sin(i * 7 + j * 13);
+          add(
+            bough,
+            needles,
+            [x - side * 2, 2, z + j],
+            [1.7, h, 1.7],
+            undefined,
+            turn(j),
           );
         }
       }
@@ -606,9 +702,13 @@
             z = tower(r),
             signal = r > 0 && r % 5 === 0,
             c = signal ? gold : teal;
-          reflection(x, z, signal ? "#db6326" : "#0787bc", 68, 90);
+          reflection(x, z, signal ? "#e58c36" : "#058ec6", 59, 108);
+          wash(x, z, 21);
           const pad = group("pad" + r + "/" + j, [x, 1.55, z]);
           add(prism, navy, [0, -0.95, 0], [0.57, 1.6, 0.57], pad);
+          add(deck, steel, [0, -1.36, 0], [0.61, 0.48, 0.61], pad);
+          add(band, c, [0, -1.31, 0], [0.53, 0.39, 0.53], pad);
+          add(band, brass, [0, -0.58, 0], [0.77, 0.9, 0.77], pad);
           add(deck, navy, [0, -0.14, 0], 0.92, pad);
           add(deck, steel, [0, 0, 0], 1, pad);
           add(band, c, [0, -0.105, 0], 1, pad);
@@ -683,26 +783,44 @@
     function waves() {
       const normals = texture(768, 1024);
       const map = normals.createImageData(768, 1024);
+      // Superpose wind ripples at three scales. Derivatives bend both
+      // the normal field and the baked light for the non-HDR path.
+      const field = texture(1536, 2048);
+      for (const [w, h, weight] of [
+        [60, 220, 1],
+        [164, 556, 0.52],
+        [440, 1300, 0.24],
+      ]) {
+        const noise = texture(w, h),
+          grid = noise.createImageData(w, h);
+        for (let i = 0; i < grid.data.length; i += 4) {
+          grid.data[i] = rnd() * 255;
+          grid.data[i + 3] = 255;
+        }
+        noise.putImageData(grid, 0, 0);
+        field.globalAlpha = weight;
+        field.drawImage(noise.canvas, 0, 0, 1536, 2048);
+      }
+      const heights = field.getImageData(0, 0, 1536, 2048).data;
       const pixels = sea.getImageData(0, 0, 1536, 2048),
-        data = pixels.data;
+        data = pixels.data,
+        original = data.slice();
       for (let y = 0; y < 2048; y++) {
-        const row = data.slice(y * 6144, (y + 1) * 6144);
-        let shift = 0,
-          value = 1;
         for (let x = 0; x < 1536; x++) {
-          if (rnd() < 0.23) {
-            shift = Math.floor((rnd() - 0.5) * 29);
-            value = 0.54 + rnd() ** 3 * 0.94;
-          }
+          const i = (y * 1536 + x) * 4;
+          const dx = x < 1534 ? heights[i + 8] - heights[i] : 0;
+          const dz = y < 2047 ? heights[i + 6144] - heights[i] : 0;
           if (!(x % 2 || y % 2)) {
             const j = (y * 384 + x / 2) * 4;
-            map.data[j] = 128 + shift;
-            map.data[j + 1] = 128 + (value - 0.68) * 88;
+            map.data[j] = 128 + dx * 0.76;
+            map.data[j + 1] = 128 + dz * 0.88;
             map.data[j + 2] = map.data[j + 3] = 255;
           }
-          const src = ((x + shift + 1536) % 1536) * 4;
-          for (let c = 0; c < 3; c++)
-            data[y * 6144 + x * 4 + c] = row[src + c] * value;
+          const u = Math.max(0, Math.min(1535, Math.round(x + dx * 0.36)));
+          const v = Math.max(0, Math.min(2047, Math.round(y + dz * 0.24)));
+          const src = (v * 1536 + u) * 4;
+          const value = 0.86 + dz * 0.011 + Math.max(0, dz - 21) * 0.017;
+          for (let c = 0; c < 3; c++) data[i + c] = original[src + c] * value;
         }
       }
       sea.putImageData(pixels, 0, 0);
@@ -712,8 +830,8 @@
     // Continue the water past the last signal using an unlit corner of
     // the reflection atlas, keeping the wave normals on the distant sea.
     const ocean = {
-      ...surface([0.001, 0.011, 0.038], 0.36, 0.76),
-      emissive: [0.87, 0.52, 0.64],
+      ...surface([0.001, 0.011, 0.038], 0.29, 0.38),
+      emissive: [0.78, 0.55, 0.68],
       emissiveTexture: sea.canvas,
       normalTexture: waves(),
     };
@@ -749,6 +867,7 @@
         "pilot",
       );
     }
+    add(trim, brass, [0, 0.669, 0], [0.312, 1.5, 0.312], "pilot");
     add(trim, gold, [0, 0.69, 0], [0.3, 1, 0.3], "pilot");
     const patrols = sentries.map((r) => {
       const id = group("guard" + r, bot(r, 0));
@@ -1090,7 +1209,7 @@
     function resize() {
       const s = Math.min(
         devicePixelRatio,
-        Math.sqrt(720000 / (innerWidth * innerHeight)),
+        Math.sqrt(1555200 / (innerWidth * innerHeight)),
       );
       canvas.width = Math.max(2, Math.round(innerWidth * s));
       canvas.height = Math.max(2, Math.round(innerHeight * s));
@@ -1148,10 +1267,10 @@
         atmosphere: flat
           ? undefined
           : {
-              density: 0.048,
-              color: [0.018, 0.025, 0.091],
+              density: 0.054,
+              color: [0.042, 0.048, 0.119],
               sunColor: [1, 0.39, 0.21],
-              strength: 0.12,
+              strength: 0.145,
               anisotropy: 0.63,
               heightFalloff: 0.22,
               baseHeight: 0,
@@ -1159,12 +1278,34 @@
               maxDistance: 60,
             },
         shadows: true,
+        shadowSize: innerWidth < 780 ? 1024 : 2048,
+        reflection:
+          hdr && !flat
+            ? {
+                height: 0,
+                scale: 0.5,
+                strength: 0.56,
+                roughness: 0.27,
+                distortion: 0.014,
+                tolerance: 0.14,
+              }
+            : undefined,
         sun: [0.52, 0.57, -0.98],
-        ambient: 0.14,
+        ambient: 0.18,
         sunIntensity: 0.38,
         lights,
         background: [0.042, 0.015, 0.063],
-        hdr: hdr && { bloom: 0.37, threshold: 0.77, levels: 4, taa: !test },
+        hdr: hdr && {
+          bloom: 0.32,
+          threshold: 0.79,
+          levels: 4,
+          taa: !test,
+          occlusion: test ? 0 : 0.76,
+          sharpen: 0.15,
+          contrast: 1.055,
+          saturation: 1.035,
+          vignette: 0.13,
+        },
       });
       paint();
     } catch (error) {

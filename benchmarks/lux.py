@@ -12,7 +12,7 @@ ARGS = ["--enable-unsafe-webgpu","--enable-unsafe-swiftshader",
 def run(browser,gpu,software=False):
     errors=[]
     page = browser.new_page(offline=True,viewport={"width":328,"height":536} if gpu else {"width":512,"height":288},has_touch=gpu)
-    page.set_default_timeout(140000)
+    page.set_default_timeout(195000)
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("console",lambda e:errors.append(e.text) if e.type=='error' else None)
     if software:
@@ -37,6 +37,8 @@ def run(browser,gpu,software=False):
         assert picture!=page.evaluate("document.querySelector('canvas').toDataURL()")
         page.keyboard.press("ArrowDown")
     else:
+        assert start["stats"]["reflectionBytes"] > 0 and start["stats"]["reflectionDrawCalls"] > 0
+        assert start["stats"]["reflectionTriangles"] > 120000 and page.locator("#ultra").is_visible()
         assert start["stats"]["temporalSamples"]==8 and start["stats"]["irradianceBytes"]==0
     assert page.evaluate("document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight")
     assert start["grid"]["lit"]>1000
@@ -58,15 +60,26 @@ def run(browser,gpu,software=False):
     off=ready()
     if software:
         assert off["software"] and picture!=page.evaluate("document.querySelector('canvas').toDataURL()")
+    else:
+        assert off["stats"]["reflectionBytes"] == 0 and off["stats"]["reflectionDrawCalls"] == 0
     assert off["turns"]==start["turns"] and not off["full"] and not off["solved"]
     page.locator("#compare").click()
     restored=ready()
     assert restored["gpu"]==gpu and restored["full"] and not errors,errors
     if software:
         assert restored["software"] and picture==page.evaluate("document.querySelector('canvas').toDataURL()")
+    ultra=None
+    if not software:
+        page.locator("#ultra").click()
+        peak=ready()
+        assert peak["quality"]=="ultra" and peak["gpu"]==gpu and peak["hdr"], peak
+        assert peak["stats"]["reflectionBytes"] > start["stats"]["reflectionBytes"]
+        assert peak["stats"]["reflectionTriangles"] == start["stats"]["reflectionTriangles"]
+        assert peak["turns"]==start["turns"]
+        ultra=peak["stats"]
     print("LUX", "CPU" if software else "WebGPU" if gpu else "WebGL 2","solved, reset and lighting switched",flush=True)
     page.close()
-    return dict(gpu=gpu,software=software,initial=start["grid"],after=final["grid"],moves=final["moves"],hdr=start["hdr"],samples=start["stats"].get("temporalSamples",1),softwareFrame=start["stats"] if software else None)
+    return dict(gpu=gpu,software=software,ultra=ultra,standard=start["stats"],initial=start["grid"],after=final["grid"],moves=final["moves"],hdr=start["hdr"],samples=start["stats"].get("temporalSamples",1),softwareFrame=start["stats"] if software else None)
 
 if __name__=="__main__":
     files=["ag-native.js","ag-software.js","examples/Lux.html","examples/lux.js","examples/vault-geometry.js","benchmarks/lux.py"]

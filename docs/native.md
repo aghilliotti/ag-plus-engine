@@ -2,6 +2,8 @@
 
 Build a browser scene in JavaScript or TypeScript. Run the same scene and simulation in Node for tests. The standalone SDK uses WebGL 2 by default and has no runtime dependencies. An [experimental WebGPU renderer](gpu-stage.md) supports GPU-selected detail levels, GPU skinning, dynamic lights, mipmaps, masked and blended materials, temporal antialiasing, [shadows](gpu-shadows.md), [HDR and bloom](gpu-post.md) and [environment lighting](gpu-environment.md).
 
+For real-time water and polished floors, use [planar reflections and HDR controls](reflections.md). [Try LUX Ultra](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?quality=ultra) and press U to switch quality.
+
 Both stages support [shadowed atmosphere and grid-based indirect light](illumination.md). Try the same room on [WebGL 2](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html) and [WebGPU](https://ag-plus-engine.aghilliotti.chatgpt.site/Lux.html?renderer=webgpu). The demo falls back to WebGL 2 if needed.
 
 For browsers without WebGL 2 or WebGPU, the optional [software renderer](software-stage.md) draws the same scene into a 2D canvas with simplified shading.
@@ -31,7 +33,7 @@ Use one classic script per page. The larger ag-plus.js distribution includes all
 From a source checkout with Node 22 or 24, run `npm ci`, `npm run build` and `npm run pack:native`. The last command creates a local npm archive in dist. The commands below assume you copied the archive into a separate, empty project. No registry publication is required.
 
 ```sh
-npm install --offline ./ag-plus-native-10.6.0.tgz
+npm install --offline ./ag-plus-native-10.7.0.tgz
 npx --offline ag-scene init scene.json
 npx --offline ag-scene check scene.json
 npx --offline ag-scene pack scene.json scene.html
